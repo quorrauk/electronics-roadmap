@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Electronics Roadmap: from breadboard to wearable tech</title>
+  <meta name="description" content="A learning roadmap and project catalogue: electronics basics, PCB design, wearables, armour builds, smart glasses, AI and home automation.">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="hero">
+    <nav class="topnav">
+      <a href="#roadmap">Roadmap</a>
+      <a href="#projects">Projects</a>
+      <a href="#toolkit">Toolkit</a>
+      <a href="#resources">Resources</a>
+      <a href="#safety">Safety</a>
+    </nav>
+    <h1>From breadboard to <span class="glow">wearable tech</span></h1>
+    <p class="lede">A personal roadmap for learning electronics: drafting my own boards, then building wearables, armour, smart glasses, AI gadgets and home automation.</p>
+    <div class="progress-wrap" aria-live="polite">
+      <div class="progress-bar"><div id="progress-fill"></div></div>
+      <span id="progress-text">0 projects done</span>
+    </div>
+  </header>
+
+  <main>
+    <section id="roadmap">
+      <h2>Roadmap</h2>
+      <p class="section-lede">Each stage unlocks the next. Home automation runs alongside from Stage 2, because it's a great place to use every new skill in something you'll use every day.</p>
+      <ol class="stages">
+        <li class="stage">
+          <div class="stage-num">1</div>
+          <div>
+            <h3>Foundations <small>weeks 1–4</small></h3>
+            <p>Ohm's law, reading schematics, multimeter, soldering, transistors and power/batteries.</p>
+            <p class="milestone">Milestone: you can build a circuit from a schematic and explain why each part is there.</p>
+            <a class="stage-link" href="#projects" data-track="foundations">See projects →</a>
+          </div>
+        </li>
+        <li class="stage">
+          <div class="stage-num">2</div>
+          <div>
+            <h3>Microcontrollers <small>months 1–3</small></h3>
+            <p>Arduino, then ESP32 and Pico: sensors, displays, LEDs, servos, Wi-Fi and Bluetooth.</p>
+            <p class="milestone">Milestone: an ESP32 project you control from your phone.</p>
+            <a class="stage-link" href="#projects" data-track="mcu">See projects →</a>
+          </div>
+        </li>
+        <li class="stage">
+          <div class="stage-num">3</div>
+          <div>
+            <h3>PCB design in KiCad <small>months 3–6</small></h3>
+            <p>Schematic capture, layout, design rules, ordering boards, SMD soldering, then factory assembly.</p>
+            <p class="milestone">Milestone: your own ESP32 board with USB-C and battery charging, working first or second time.</p>
+            <a class="stage-link" href="#projects" data-track="pcb">See projects →</a>
+          </div>
+        </li>
+        <li class="stage">
+          <div class="stage-num">4</div>
+          <div>
+            <h3>Wearables & armour <small>months 6–12</small></h3>
+            <p>Small batteries, LEDs, sound, servos and CAD for enclosures. Put it on your body and make it survive.</p>
+            <p class="milestone">Milestone: a motorised helmet or smartwatch running on a board you designed.</p>
+            <a class="stage-link" href="#projects" data-track="armour">See projects →</a>
+          </div>
+        </li>
+        <li class="stage">
+          <div class="stage-num">5</div>
+          <div>
+            <h3>Glasses, AI & integration <small>12 months +</small></h3>
+            <p>Micro-displays and optics, on-device ML, voice control and linking many boards into one system.</p>
+            <p class="milestone">Milestone: AI camera glasses or a networked suit with voice commands.</p>
+            <a class="stage-link" href="#projects" data-track="glasses">See projects →</a>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <section id="projects">
+      <h2>Project catalogue</h2>
+      <p class="section-lede">Costs are rough parts-only estimates in GBP. Tick a project off when you've built it; progress is saved in this browser.</p>
+      <div class="filters">
+        <div class="chips" id="track-chips" role="toolbar" aria-label="Filter by track"></div>
+        <div class="filter-row">
+          <label>Level
+            <select id="level-filter">
+              <option value="0">Any level</option>
+              <option value="1">Beginner</option>
+              <option value="2">Improver</option>
+              <option value="3">Intermediate</option>
+              <option value="4">Advanced</option>
+              <option value="5">Stretch goal</option>
+            </select>
+          </label>
+          <label>Search <input id="search" type="search" placeholder="e.g. servo, KiCad, BLE"></label>
+          <label class="check"><input id="hide-done" type="checkbox"> Hide done</label>
+        </div>
+      </div>
+      <div id="track-blurb" class="track-blurb"></div>
+      <div id="project-grid" class="grid"></div>
+      <p id="empty" class="empty" hidden>No projects match those filters.</p>
+    </section>
+
+    <section id="toolkit">
+      <h2>Starter toolkit</h2>
+      <div class="cols">
+        <div class="card">
+          <h3>Buy first (about £80–120)</h3>
+          <ul>
+            <li>Temperature-controlled soldering iron (Pinecil or similar), solder, flux, tip cleaner</li>
+            <li>Digital multimeter with continuity beep</li>
+            <li>Breadboards, jumper wires, resistor/capacitor/LED kit</li>
+            <li>Arduino Uno R4 or Nano, plus a couple of ESP32-C3/S3 boards</li>
+            <li>Side cutters, wire strippers, tweezers, helping hands</li>
+            <li>Fume extractor or a small fan and an open window</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Add later</h3>
+          <ul>
+            <li>Bench power supply with current limit (£40–80)</li>
+            <li>Hot-air station or mini hotplate for SMD</li>
+            <li>Cheap logic analyser (8-channel) for I²C/SPI debugging</li>
+            <li>3D printer (Bambu Lab A1 mini, Prusa MINI+ or similar) for enclosures and armour</li>
+            <li>Small USB oscilloscope or entry-level scope</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>UK suppliers</h3>
+          <ul>
+            <li><a href="https://thepihut.com/">The Pi Hut</a>: Pi, Pico, Adafruit, kits</li>
+            <li><a href="https://shop.pimoroni.com/">Pimoroni</a>: breakouts, LEDs, Pico</li>
+            <li><a href="https://coolcomponents.co.uk/">Cool Components</a>: SparkFun, Adafruit</li>
+            <li><a href="https://www.mouser.co.uk/">Mouser</a>, <a href="https://uk.farnell.com/">Farnell</a>, <a href="https://uk.rs-online.com/">RS</a>: components for your PCBs</li>
+            <li><a href="https://jlcpcb.com/">JLCPCB</a>, <a href="https://www.pcbway.com/">PCBWay</a>, <a href="https://aisler.net/">Aisler</a>: PCB fabs</li>
+            <li>AliExpress for cheap modules (slower, check reviews)</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="resources">
+      <h2>Best learning resources</h2>
+      <div class="cols">
+        <div class="card">
+          <h3>Fundamentals</h3>
+          <ul>
+            <li><a href="https://learn.sparkfun.com/tutorials">SparkFun tutorials</a> and <a href="https://learn.adafruit.com/">Adafruit Learn</a></li>
+            <li><a href="https://eater.net/">Ben Eater</a>: build-a-computer videos, superb for intuition</li>
+            <li><em>Make: Electronics</em> (Charles Platt): learn by doing</li>
+            <li><em>Practical Electronics for Inventors</em>: the reference to keep nearby</li>
+            <li><a href="https://www.falstad.com/circuit/">Falstad simulator</a> to play with circuits</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>PCB design</h3>
+          <ul>
+            <li><a href="https://www.kicad.org/">KiCad</a> (free) with its <a href="https://docs.kicad.org/">official docs</a></li>
+            <li><a href="https://www.youtube.com/@PhilsLab">Phil's Lab</a>: KiCad and hardware design</li>
+            <li><a href="https://www.youtube.com/@RobertFeranec">Robert Feranec</a>: layout and high-speed tips</li>
+            <li><a href="https://www.youtube.com/@EEVblog">EEVblog</a>: practical engineering</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Projects & AI</h3>
+          <ul>
+            <li><a href="https://randomnerdtutorials.com/">Random Nerd Tutorials</a>: ESP32 recipes</li>
+            <li><a href="https://esphome.io/">ESPHome</a> + <a href="https://www.home-assistant.io/">Home Assistant</a></li>
+            <li><a href="https://docs.edgeimpulse.com/">Edge Impulse</a>: tinyML on microcontrollers</li>
+            <li><a href="https://hackaday.io/">Hackaday.io</a> and <a href="https://www.printables.com/">Printables</a> for inspiration</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="safety">
+      <h2>Safety notes</h2>
+      <div class="cols">
+        <div class="card warn">
+          <h3>Lithium batteries</h3>
+          <p>Use cells with protection circuits, a proper charger IC, and never charge unattended or while the cell is squashed inside a costume. Puffy cell = bin it (at a battery recycling point).</p>
+        </div>
+        <div class="card warn">
+          <h3>Mains electricity</h3>
+          <p>Keep projects low-voltage. For anything plugged into the wall, use certified smart plugs or relays rather than DIY mains boards. In England and Wales, much fixed mains wiring work falls under Part P of the Building Regulations.</p>
+        </div>
+        <div class="card warn">
+          <h3>Fumes, lasers & eyes</h3>
+          <p>Ventilate when soldering or resin printing. In glasses projects keep LEDs dim and out of direct line of sight, and never point lasers near eyes.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Add a project by editing <code>data/projects.js</code>. Built as a static site for GitHub Pages.</p>
+  </footer>
+
+  <script src="data/projects.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+(function () {
+  const LEVELS = ["", "Beginner", "Improver", "Intermediate", "Advanced", "Stretch goal"];
+  const STORE = "electronics-roadmap-done";
+  const done = new Set(JSON.parse(localStorage.getItem(STORE) || "[]"));
+  const state = { track: "all", level: 0, q: "", hideDone: false };
+
+  const grid = document.getElementById("project-grid");
+  const chips = document.getElementById("track-chips");
+  const blurb = document.getElementById("track-blurb");
+  const empty = document.getElementById("empty");
+
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function renderChips() {
+    const all = [["all", { name: "All", icon: "✨" }], ...Object.entries(TRACKS)];
+    chips.innerHTML = all.map(([id, t]) => {
+      const n = id === "all" ? PROJECTS.length : PROJECTS.filter((p) => p.track === id).length;
+      return `<button class="chip${state.track === id ? " active" : ""}" data-track="${id}" aria-pressed="${state.track === id}">${t.icon} ${esc(t.name)} <span>${n}</span></button>`;
+    }).join("");
+  }
+
+  function card(p) {
+    const t = TRACKS[p.track];
+    const isDone = done.has(p.id);
+    return `<article class="project${isDone ? " done" : ""}" id="p-${p.id}">
+      <div class="meta">
+        <span class="tag">${t.icon} ${esc(t.name)}</span>
+        <span class="level l${p.level}">${LEVELS[p.level]}</span>
+      </div>
+      <h3>${esc(p.title)}</h3>
+      <p>${esc(p.summary)}</p>
+      <div class="facts"><span>💷 ${esc(p.cost)}</span><span>⏱️ ${esc(p.time)}</span></div>
+      <details>
+        <summary>Skills, parts & links</summary>
+        <h4>You'll learn</h4>
+        <ul class="pills">${p.skills.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>
+        <h4>Parts</h4>
+        <ul>${p.parts.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>
+        <h4>Start here</h4>
+        <ul>${p.links.map((l) => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a></li>`).join("")}</ul>
+      </details>
+      <label class="done-toggle"><input type="checkbox" data-id="${p.id}"${isDone ? " checked" : ""}> Built it</label>
+    </article>`;
+  }
+
+  function render() {
+    const q = state.q.toLowerCase();
+    const list = PROJECTS.filter((p) =>
+      (state.track === "all" || p.track === state.track) &&
+      (!state.level || p.level === state.level) &&
+      (!state.hideDone || !done.has(p.id)) &&
+      (!q || [p.title, p.summary, ...p.skills, ...p.parts].join(" ").toLowerCase().includes(q))
+    ).sort((a, b) => a.level - b.level);
+    grid.innerHTML = list.map(card).join("");
+    empty.hidden = list.length > 0;
+    blurb.textContent = state.track === "all" ? "" : TRACKS[state.track].blurb;
+    renderChips();
+    updateProgress();
+  }
+
+  function updateProgress() {
+    const n = PROJECTS.filter((p) => done.has(p.id)).length;
+    document.getElementById("progress-fill").style.width = (100 * n / PROJECTS.length) + "%";
+    document.getElementById("progress-text").textContent = `${n} of ${PROJECTS.length} projects built`;
+  }
+
+  chips.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-track]");
+    if (!b) return;
+    state.track = b.dataset.track;
+    render();
+  });
+  document.querySelectorAll(".stage-link").forEach((a) => a.addEventListener("click", () => {
+    state.track = a.dataset.track;
+    render();
+  }));
+  document.getElementById("level-filter").addEventListener("change", (e) => { state.level = +e.target.value; render(); });
+  document.getElementById("search").addEventListener("input", (e) => { state.q = e.target.value; render(); });
+  document.getElementById("hide-done").addEventListener("change", (e) => { state.hideDone = e.target.checked; render(); });
+  grid.addEventListener("change", (e) => {
+    const id = e.target.dataset.id;
+    if (!id) return;
+    e.target.checked ? done.add(id) : done.delete(id);
+    localStorage.setItem(STORE, JSON.stringify([...done]));
+    e.target.closest(".project").classList.toggle("done", e.target.checked);
+    updateProgress();
+  });
+
+  render();
+})();
