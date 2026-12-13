@@ -9,6 +9,10 @@
   const blurb = document.getElementById("track-blurb");
   const empty = document.getElementById("empty");
 
+  const STEP = {};
+  PATH.flat().forEach((id, i) => { STEP[id] = i + 1; });
+  const byId = Object.fromEntries(PROJECTS.map((p) => [p.id, p]));
+
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   function renderChips() {
@@ -27,7 +31,7 @@
         <span class="tag">${t.icon} ${esc(t.name)}</span>
         <span class="level l${p.level}">${LEVELS[p.level]}</span>
       </div>
-      <h3>${esc(p.title)}</h3>
+      <h3>${STEP[p.id] ? `<span class="step-no">Step ${STEP[p.id]}</span> ` : ""}${esc(p.title)}</h3>
       <p>${esc(p.summary)}</p>
       <div class="facts"><span>💷 ${esc(p.cost)}</span><span>⏱️ ${esc(p.time)}</span></div>
       <details>
@@ -50,7 +54,7 @@
       (!state.level || p.level === state.level) &&
       (!state.hideDone || !done.has(p.id)) &&
       (!q || [p.title, p.summary, ...p.skills, ...p.parts].join(" ").toLowerCase().includes(q))
-    ).sort((a, b) => a.level - b.level);
+    ).sort((a, b) => (STEP[a.id] || 999) - (STEP[b.id] || 999));
     grid.innerHTML = list.map(card).join("");
     empty.hidden = list.length > 0;
     blurb.textContent = state.track === "all" ? "" : TRACKS[state.track].blurb;
@@ -58,7 +62,20 @@
     updateProgress();
   }
 
+  function renderPath() {
+    document.querySelectorAll("ol.path").forEach((ol) => {
+      const ids = PATH[+ol.dataset.stage - 1] || [];
+      ol.start = STEP[ids[0]];
+      ol.innerHTML = ids.map((id) => {
+        const p = byId[id], t = TRACKS[p.track];
+        return `<li class="${done.has(id) ? "done" : ""}"><a href="#p-${id}" data-goto="${id}">${esc(p.title)}</a>
+          <span class="step-meta">${t.icon} ${esc(t.name)} · ${LEVELS[p.level]} · ${esc(p.cost)}</span></li>`;
+      }).join("");
+    });
+  }
+
   function updateProgress() {
+    renderPath();
     const n = PROJECTS.filter((p) => done.has(p.id)).length;
     document.getElementById("progress-fill").style.width = (100 * n / PROJECTS.length) + "%";
     document.getElementById("progress-text").textContent = `${n} of ${PROJECTS.length} projects built`;
@@ -70,10 +87,21 @@
     state.track = b.dataset.track;
     render();
   });
-  document.querySelectorAll(".stage-link").forEach((a) => a.addEventListener("click", () => {
-    state.track = a.dataset.track;
+  document.getElementById("roadmap").addEventListener("click", (e) => {
+    const a = e.target.closest("a[data-goto]");
+    if (!a) return;
+    e.preventDefault();
+    Object.assign(state, { track: "all", level: 0, q: "", hideDone: false });
+    document.getElementById("level-filter").value = "0";
+    document.getElementById("search").value = "";
+    document.getElementById("hide-done").checked = false;
     render();
-  }));
+    const el = document.getElementById("p-" + a.dataset.goto);
+    el.querySelector("details").open = true;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    el.classList.add("flash");
+    setTimeout(() => el.classList.remove("flash"), 1500);
+  });
   document.getElementById("level-filter").addEventListener("change", (e) => { state.level = +e.target.value; render(); });
   document.getElementById("search").addEventListener("input", (e) => { state.q = e.target.value; render(); });
   document.getElementById("hide-done").addEventListener("change", (e) => { state.hideDone = e.target.checked; render(); });

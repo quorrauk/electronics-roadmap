@@ -10,7 +10,7 @@
 <body>
   <header class="hero">
     <nav class="topnav">
-      <a href="#roadmap">Roadmap</a>
+      <a href="#roadmap">Step-by-step path</a>
       <a href="#projects">Projects</a>
       <a href="#toolkit">Toolkit</a>
       <a href="#resources">Resources</a>
@@ -18,6 +18,7 @@
     </nav>
     <h1>From breadboard to <span class="glow">wearable tech</span></h1>
     <p class="lede">A personal roadmap for learning electronics: drafting my own boards, then building wearables, armour, smart glasses, AI gadgets and home automation.</p>
+    <p class="cta"><a href="#roadmap">Start at step 1 →</a></p>
     <div class="progress-wrap" aria-live="polite">
       <div class="progress-bar"><div id="progress-fill"></div></div>
       <span id="progress-text">0 projects done</span>
@@ -26,8 +27,8 @@
 
   <main>
     <section id="roadmap">
-      <h2>Roadmap</h2>
-      <p class="section-lede">Each stage unlocks the next. Home automation runs alongside from Stage 2, because it's a great place to use every new skill in something you'll use every day.</p>
+      <h2>Your step-by-step path</h2>
+      <p class="section-lede">Work down the numbered steps: 32 projects, in order, from your first LED to AI glasses and a networked suit. Click any step for its parts, costs and links. Each stage unlocks the next. Home automation runs alongside from Stage 2, because it's a great place to use every new skill in something you'll use every day.</p>
       <ol class="stages">
         <li class="stage">
           <div class="stage-num">1</div>
@@ -35,7 +36,7 @@
             <h3>Foundations <small>weeks 1–4</small></h3>
             <p>Ohm's law, reading schematics, multimeter, soldering, transistors and power/batteries.</p>
             <p class="milestone">Milestone: you can build a circuit from a schematic and explain why each part is there.</p>
-            <a class="stage-link" href="#projects" data-track="foundations">See projects →</a>
+            <ol class="path" data-stage="1"></ol>
           </div>
         </li>
         <li class="stage">
@@ -44,7 +45,7 @@
             <h3>Microcontrollers <small>months 1–3</small></h3>
             <p>Arduino, then ESP32 and Pico: sensors, displays, LEDs, servos, Wi-Fi and Bluetooth.</p>
             <p class="milestone">Milestone: an ESP32 project you control from your phone.</p>
-            <a class="stage-link" href="#projects" data-track="mcu">See projects →</a>
+            <ol class="path" data-stage="2"></ol>
           </div>
         </li>
         <li class="stage">
@@ -53,7 +54,7 @@
             <h3>PCB design in KiCad <small>months 3–6</small></h3>
             <p>Schematic capture, layout, design rules, ordering boards, SMD soldering, then factory assembly.</p>
             <p class="milestone">Milestone: your own ESP32 board with USB-C and battery charging, working first or second time.</p>
-            <a class="stage-link" href="#projects" data-track="pcb">See projects →</a>
+            <ol class="path" data-stage="3"></ol>
           </div>
         </li>
         <li class="stage">
@@ -62,7 +63,7 @@
             <h3>Wearables & armour <small>months 6–12</small></h3>
             <p>Small batteries, LEDs, sound, servos and CAD for enclosures. Put it on your body and make it survive.</p>
             <p class="milestone">Milestone: a motorised helmet or smartwatch running on a board you designed.</p>
-            <a class="stage-link" href="#projects" data-track="armour">See projects →</a>
+            <ol class="path" data-stage="4"></ol>
           </div>
         </li>
         <li class="stage">
@@ -71,7 +72,7 @@
             <h3>Glasses, AI & integration <small>12 months +</small></h3>
             <p>Micro-displays and optics, on-device ML, voice control and linking many boards into one system.</p>
             <p class="milestone">Milestone: AI camera glasses or a networked suit with voice commands.</p>
-            <a class="stage-link" href="#projects" data-track="glasses">See projects →</a>
+            <ol class="path" data-stage="5"></ol>
           </div>
         </li>
       </ol>

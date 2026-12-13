@@ -4,6 +4,57 @@ A personal learning roadmap and project catalogue for getting from breadboard ba
 
 It's a plain static site (no build step) made for GitHub Pages.
 
+## The step-by-step path
+
+Build these in order. Full details (parts, costs, links) are on the site.
+
+### Stage 1: Foundations (weeks 1–4)
+
+1. **Breadboard LED & resistor lab** (Foundations, Beginner, £15–25)
+2. **Solder your first kit** (Foundations, Beginner, £35–60 (iron is the main cost))
+3. **555 timer & transistor switching** (Foundations, Improver, £10–15)
+4. **Power, regulators & batteries** (Foundations, Improver, £15–25)
+
+### Stage 2: Microcontrollers (months 1–3)
+
+5. **Arduino sensor dashboard** (Microcontrollers, Beginner, £20–35)
+6. **Set up Home Assistant** (Home automation, Beginner, £70–120)
+7. **ESP32 Wi-Fi controlled LEDs** (Microcontrollers, Improver, £20–30)
+8. **Pico servo & motor controller** (Microcontrollers, Improver, £15–25)
+9. **ESPHome room sensors** (Home automation, Improver, £10–20 per room)
+10. **Arc-reactor chest light** (Armour & props, Beginner, £20–35)
+11. **Bluetooth LE remote & phone app link** (Microcontrollers, Intermediate, £10–20)
+12. **Zigbee network & smart switches** (Home automation, Improver, £40–80)
+
+### Stage 3: PCB design in KiCad (months 3–6)
+
+13. **First PCB: LED badge in KiCad** (PCB design, Improver, £10–20 incl. shipping)
+14. **SMD sensor breakout board** (PCB design, Intermediate, £40–90 (mostly tools))
+15. **Glowing sound-reactive cuff** (Wearables, Improver, £20–35)
+16. **Repulsor glove with sound** (Armour & props, Improver, £25–45)
+17. **Your own ESP32 board** (PCB design, Advanced, £30–60 for 5 assembled)
+18. **Whole-home energy monitor** (Home automation, Intermediate, £40–70)
+
+### Stage 4: Wearables & armour (months 6–12)
+
+19. **Gesture recognition on a microcontroller** (AI & edge ML, Intermediate, £15–35)
+20. **DIY fitness band** (Wearables, Intermediate, £25–40)
+21. **Motorised helmet faceplate** (Armour & props, Intermediate, £40–80 (+ filament))
+22. **Offline wake word & voice commands** (AI & edge ML, Intermediate, £15–30)
+23. **LED notification glasses** (Smart glasses, Intermediate, £20–35)
+24. **Object-detecting camera** (AI & edge ML, Intermediate, £110–170)
+25. **Flex PCB & tiny form factors** (PCB design, Advanced, £30–70)
+26. **Custom multi-sensor PCB** (Home automation, Advanced, £50–100 for 5)
+
+### Stage 5: Glasses, AI & integration (12 months +)
+
+27. **Custom smartwatch on your own PCB** (Wearables, Advanced, £50–100)
+28. **Clip-on HUD display** (Smart glasses, Advanced, £30–60)
+29. **Helmet HUD with camera** (Armour & props, Advanced, £60–110)
+30. **Local AI home assistant** (AI & edge ML, Advanced, £80–300 (depends on the PC))
+31. **AI camera glasses** (Smart glasses, Stretch goal, £40–90)
+32. **Networked suit: one brain, many limbs** (Armour & props, Stretch goal, £150–300)
+
 ## What's in it
 
 - **Roadmap**: five stages, from foundations to microcontrollers, PCB design in KiCad, wearables & armour, then glasses/AI/integration.

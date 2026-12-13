@@ -380,3 +380,12 @@ window.PROJECTS = [
     ]
   }
 ];
+
+// The step-by-step journey: every project in the order to build it, grouped by roadmap stage.
+window.PATH = [
+  ["breadboard-basics", "soldering-kit", "555-timer", "bench-psu"],
+  ["arduino-starter", "ha-setup", "esp32-web", "pico-servo", "esphome-sensors", "arc-reactor", "ble-remote", "zigbee"],
+  ["kicad-led-badge", "smd-breakout", "led-cuffs", "repulsor", "esp32-devboard", "energy-monitor"],
+  ["gesture-ml", "fitness-band", "servo-helmet", "wake-word", "notify-glasses", "vision-pi", "flex-pcb", "custom-ha-pcb"],
+  ["smartwatch", "hud-glasses", "hud-helmet", "local-assistant", "ai-glasses", "suit-network"]
+];

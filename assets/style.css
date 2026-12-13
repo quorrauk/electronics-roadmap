@@ -73,7 +73,7 @@ select, input[type=search] {
 }
 .track-blurb { color: var(--muted); font-style: italic; min-height: 1.2em; margin-bottom: 1rem; }
 
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; align-items: start; }
 .project {
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
   padding: 1.1rem 1.2rem; display: flex; flex-direction: column; gap: .4rem;
@@ -110,3 +110,15 @@ details ul { margin: 0; padding-left: 1.1rem; }
 .card.warn { border-left: 4px solid var(--warn); }
 
 footer { text-align: center; color: var(--muted); padding: 3rem 1rem; font-size: .9rem; }
+
+.cta { margin: 0 0 1rem; }
+.cta a { display: inline-block; background: var(--accent); color: var(--bg); font-weight: 700; padding: .5rem 1.1rem; border-radius: 99px; text-decoration: none; }
+.path { margin: .8rem 0 0; padding-left: 1.6rem; display: grid; gap: .35rem; }
+.path li::marker { color: var(--accent); font-weight: 700; }
+.path a { font-weight: 600; text-decoration: none; }
+.path a:hover { text-decoration: underline; }
+.path .step-meta { display: block; color: var(--muted); font-size: .82rem; }
+.path li.done a { color: var(--ok); }
+.path li.done a::after { content: " ✓"; }
+.step-no { color: var(--accent); font-size: .8rem; font-weight: 700; margin-right: .2rem; }
+.project.flash { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79, 209, 255, .35); }
