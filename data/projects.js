@@ -68,7 +68,8 @@ window.PROJECTS = [
     cost: "£20–35", time: "1 weekend",
     links: [
       { label: "Arduino docs", url: "https://docs.arduino.cc/" },
-      { label: "Random Nerd Tutorials", url: "https://randomnerdtutorials.com/" }
+      { label: "Random Nerd Tutorials", url: "https://randomnerdtutorials.com/" },
+      { label: "Paul McWhorter: Arduino lessons", url: "https://toptechboy.com/arduino-lessons/" }
     ]
   },
   {
@@ -217,7 +218,8 @@ window.PROJECTS = [
     cost: "£40–80 (+ filament)", time: "1–2 months",
     links: [
       { label: "Adafruit servo motors guide", url: "https://learn.adafruit.com/adafruit-motor-selection-guide" },
-      { label: "Fusion personal use", url: "https://www.autodesk.com/products/fusion-360/personal" }
+      { label: "Fusion personal use", url: "https://www.autodesk.com/products/fusion-360/personal" },
+      { label: "Paul McWhorter: Fusion 360 tutorial", url: "https://toptechboy.com/3d-cad-design-tutorials/fusion-360-tutorial/" }
     ]
   },
   {
@@ -287,7 +289,8 @@ window.PROJECTS = [
     cost: "£15–35", time: "2 weekends",
     links: [
       { label: "Edge Impulse docs", url: "https://docs.edgeimpulse.com/" },
-      { label: "Arduino ML guides", url: "https://docs.arduino.cc/" }
+      { label: "Arduino ML guides", url: "https://docs.arduino.cc/" },
+      { label: "Paul McWhorter: 9-axis IMU lessons", url: "https://toptechboy.com/arduino-based-9-axis-inertial-measurement-unit-imu-based-on-bno055-sensor/" }
     ]
   },
   {
@@ -309,7 +312,9 @@ window.PROJECTS = [
     cost: "£110–170", time: "2–3 weekends",
     links: [
       { label: "Raspberry Pi AI docs", url: "https://www.raspberrypi.com/documentation/accessories/ai-camera.html" },
-      { label: "Frigate NVR", url: "https://frigate.video/" }
+      { label: "Frigate NVR", url: "https://frigate.video/" },
+      { label: "Paul McWhorter: AI on the Edge with Pi 5", url: "https://toptechboy.com/ai-on-the-edge-with-the-raspberry-pi-5/" },
+      { label: "Paul McWhorter: YOLO on Raspberry Pi", url: "https://toptechboy.com/yolo-on-raspberry-pi-lessons/" }
     ]
   },
   {
