@@ -76,7 +76,7 @@ window.PROJECTS = [
     id: "esp32-web", track: "mcu", level: 2, title: "ESP32 Wi-Fi controlled LEDs",
     summary: "Drive a strip of addressable LEDs (WS2812/NeoPixel) from an ESP32 and control colours from your phone over Wi-Fi.",
     skills: ["ESP32", "Addressable LEDs", "Wi-Fi & web servers", "Level shifting & power injection"],
-    parts: ["ESP32-S3 or ESP32-C3 dev board", "1 m WS2812B strip", "5 V 4 A supply", "74AHCT125 level shifter, 1000 µF cap"],
+    parts: ["ESP32-C6 Super Mini (you have one)", "1 m WS2812B strip", "5 V 4 A supply", "74AHCT125 level shifter, 1000 µF cap"],
     cost: "£20–30", time: "1–2 weekends",
     links: [
       { label: "Adafruit NeoPixel Überguide", url: "https://learn.adafruit.com/adafruit-neopixel-uberguide" },
@@ -98,7 +98,7 @@ window.PROJECTS = [
     id: "ble-remote", track: "mcu", level: 3, title: "Bluetooth LE remote & phone app link",
     summary: "Make an ESP32 BLE peripheral that talks to your phone (nRF Connect or a simple web-Bluetooth page). You'll reuse this for wearables and glasses.",
     skills: ["Bluetooth Low Energy", "GATT services", "Low-power sleep modes", "Web Bluetooth"],
-    parts: ["ESP32-C3 or nRF52840 board (e.g. XIAO)", "Buttons", "Small LiPo"],
+    parts: ["ESP32-C6 Super Mini (you have one)", "Buttons", "Small LiPo"],
     cost: "£10–20", time: "2 weekends",
     links: [
       { label: "Adafruit: Intro to BLE", url: "https://learn.adafruit.com/introduction-to-bluetooth-low-energy" },
@@ -192,7 +192,7 @@ window.PROJECTS = [
     id: "arc-reactor", track: "armour", level: 1, title: "Arc-reactor chest light",
     summary: "A 3D-printed chest piece with a NeoPixel ring, diffuser and a slow 'power-up' animation. Easy first armour win.",
     skills: ["LED animation", "Diffusers & light pipes", "Battery packs", "Prop finishing"],
-    parts: ["NeoPixel 24-ring", "QT Py / XIAO board", "LiPo + charger or USB power bank", "Printed housing + frosted acrylic"],
+    parts: ["NeoPixel 24-ring", "XIAO ESP32-S3 Sense (you have one)", "LiPo + charger or USB power bank", "Printed housing + frosted acrylic"],
     cost: "£20–35", time: "1 weekend",
     links: [
       { label: "Adafruit cosplay & props", url: "https://learn.adafruit.com/category/costuming" },
@@ -272,7 +272,7 @@ window.PROJECTS = [
     id: "ai-glasses", track: "glasses", level: 5, title: "AI camera glasses",
     summary: "Camera in the frame sends images to your phone or a local AI model that describes the scene, reads text or answers questions, with audio through a bone-conduction or small speaker.",
     skills: ["Camera modules on MCUs", "Streaming to phone/server", "Vision-language models", "Privacy-aware design"],
-    parts: ["XIAO ESP32-S3 Sense (camera + mic)", "Small speaker or bone-conduction transducer", "Custom flex/rigid PCB", "Printed frame"],
+    parts: ["XIAO ESP32-S3 Sense (camera + mic, you have one)", "Small speaker or bone-conduction transducer", "Custom flex/rigid PCB", "Printed frame"],
     cost: "£40–90", time: "2–3 months",
     links: [
       { label: "XIAO ESP32-S3 Sense", url: "https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/" },
@@ -344,7 +344,7 @@ window.PROJECTS = [
     id: "esphome-sensors", track: "home", level: 2, title: "ESPHome room sensors",
     summary: "Cheap ESP32 boards with temperature, humidity, light and mmWave presence sensors, configured in YAML and added to Home Assistant automatically.",
     skills: ["ESPHome YAML", "Presence detection (mmWave)", "OTA updates", "Small enclosures"],
-    parts: ["ESP32-C3 boards", "SHT40 / BME280", "LD2410 mmWave sensor", "USB power"],
+    parts: ["ESP32-C6 Super Mini (you have one)", "SHT40 / BME280", "LD2410 mmWave sensor", "USB power"],
     cost: "£10–20 per room", time: "1 weekend",
     links: [
       { label: "ESPHome", url: "https://esphome.io/" },

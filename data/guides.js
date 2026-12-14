@@ -297,3 +297,424 @@ GUIDES["bench-psu"] = {
   ],
   doneWhen: "You can charge a LiPo safely, choose between a linear and a buck regulator, and estimate battery life for a project. Stage 1 is complete, and you're ready for microcontrollers."
 };
+
+/* =====================================================================
+   STAGE 2: MICROCONTROLLERS (+ home automation alongside)
+   Your boards: Seeed XIAO ESP32-S3 Sense, ESP32-C6 Super Mini.
+   ===================================================================== */
+
+GUIDES["arduino-starter"] = {
+  need: [
+    "A board: Arduino Uno R4 / Nano, <em>or</em> your XIAO ESP32-S3 Sense (this guide works with either)",
+    "BME280 or SHT31 temperature/humidity breakout (I²C)",
+    "0.96\" SSD1306 OLED (I²C, 4 pins)",
+    "Light-dependent resistor (LDR) and a 10 kΩ resistor",
+    "Breadboard, jumper wires, a USB data cable (some cables only charge)"
+  ],
+  intro: "Paul McWhorter's Arduino lessons go well with this project if you want a video alongside it.",
+  steps: [
+    {
+      t: "Install the Arduino IDE and make an LED blink",
+      do: "<p>Install Arduino IDE 2 from arduino.cc. If you're using the XIAO, first add ESP32 support: File → Preferences → Additional boards manager URLs, add <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code>, then install <strong>esp32 by Espressif</strong> in the Boards Manager. Select your board and port, open File → Examples → Basics → <strong>Blink</strong> and upload it.</p>",
+      check: "The board's built-in LED blinks once a second.",
+      hint: "On the XIAO the board is called <strong>XIAO_ESP32S3</strong>. If uploading fails, hold the BOOT button while plugging in USB, then upload again. Try a different cable if no port appears, because many USB cables only carry power."
+    },
+    {
+      t: "Make it your own: change the blink",
+      do: "<p>Change the code so the LED gives two quick flashes, then pauses. Then add <code>Serial.begin(115200)</code> and print a message each time it blinks. Open the Serial Monitor to see it.</p>",
+      check: "You get your own blink pattern, and the messages appear in the Serial Monitor.",
+      hint: "The rhythm is just a series of <code>digitalWrite</code> and <code>delay</code> calls. Set the Serial Monitor's speed to match the number in <code>Serial.begin</code>. On the XIAO, also set Tools → USB CDC On Boot → Enabled."
+    },
+    {
+      t: "Read light levels (analog input)",
+      do: "<p>Build a <strong>voltage divider</strong>: the LDR from 3.3 V (or 5 V on an Uno) to an analog pin, and 10 kΩ from that same pin to ground. Use <code>analogRead()</code> and print the value every half a second. Cover the LDR with your hand.</p>",
+      check: "The number changes smoothly as you cover and uncover the LDR.",
+      hint: "Your Step 1 knowledge applies here: two resistances in series split the voltage between them, and the LDR's resistance changes with light. On the XIAO, use pin A0 (D0). The ESP32 reads 0–4095, while an Uno reads 0–1023."
+    },
+    {
+      t: "Find your sensor on the I²C bus",
+      do: "<p>Wire the BME280/SHT31: VCC to 3.3 V, GND to GND, SDA and SCL to your board's I²C pins. Search for and run an <strong>I²C scanner</strong> sketch.</p>",
+      check: "The scanner prints an address (usually 0x76 or 0x77 for the BME280, 0x44 for the SHT31).",
+      hint: "On the XIAO ESP32-S3, SDA is D4 and SCL is D5. On an Uno R4, they are labelled SDA/SCL near the AREF pin. If nothing is found, swap SDA and SCL. It's the most common mistake."
+    },
+    {
+      t: "Read temperature and humidity",
+      do: "<p>Install the Adafruit library for your sensor (Tools → Manage Libraries). Open its example sketch, get it working, then cut it down to just what you need inside your own sketch.</p>",
+      check: "The Serial Monitor shows sensible readings. Breathe on the sensor and the humidity jumps.",
+      hint: "If the example says 'sensor not found', it may be looking at the wrong address. Look for where the example calls <code>begin()</code>. You can usually pass your address from Step 4 into it."
+    },
+    {
+      t: "Add the OLED",
+      do: "<p>Wire the OLED to the <em>same</em> SDA and SCL pins. That's the point of I²C: many devices share two wires. Run the scanner again, then get the Adafruit SSD1306 example running.</p>",
+      check: "The scanner shows two addresses (the OLED is usually 0x3C), and the example animation plays on the screen.",
+      hint: "If the display stays blank, check the address in the example's <code>display.begin(...)</code> line, and whether your screen is 128×64 or 128×32."
+    },
+    {
+      t: "Build the dashboard",
+      do: "<p>Combine everything: show temperature, humidity and light level on the OLED, updated every second. Design a layout that's easy to read at a glance.</p>",
+      check: "All three readings update live on the screen.",
+      hint: "Each update loop: <code>clearDisplay()</code> → set cursor and text size → print → <code>display()</code>. Nothing appears until you call <code>display()</code>."
+    },
+    {
+      t: "Stretch: make it react",
+      do: "<p>Add an LED (with its resistor) that turns on when the room gets dark or too humid. Choose your own thresholds.</p>",
+      check: "The LED switches on and off at the thresholds you set.",
+      hint: "An <code>if</code> statement comparing a reading with a number is all you need. To stop it flickering when the reading hovers near the threshold, look up 'hysteresis'."
+    }
+  ],
+  doneWhen: "You've used digital output, analog input and I²C, read a datasheet-backed sensor library, and built a working display. Those are the building blocks of nearly every later project."
+};
+
+GUIDES["ha-setup"] = {
+  need: [
+    "Home Assistant Green, <em>or</em> a Raspberry Pi 5 (4 GB+) with an SSD or a good microSD card",
+    "Ethernet cable to your router",
+    "A phone with the Home Assistant app"
+  ],
+  intro: "Home Assistant is the hub that later steps (ESPHome sensors, Zigbee, your voice assistant) all connect to.",
+  steps: [
+    {
+      t: "Install Home Assistant OS",
+      do: "<p>If you have a Green, just plug it in. On a Pi, use <strong>Raspberry Pi Imager</strong>: Choose OS → Other specific-purpose OS → Home assistants and home automation → Home Assistant, write it to the card or SSD, then boot the Pi with Ethernet connected.</p>",
+      check: "After a few minutes, <code>http://homeassistant.local:8123</code> opens in your browser.",
+      hint: "First boot can take up to 20 minutes while it downloads updates. If <code>homeassistant.local</code> doesn't work, find the Pi's IP address in your router's device list and use that instead."
+    },
+    {
+      t: "Complete onboarding",
+      do: "<p>Create your user account, set your home location (this gives you sunrise and sunset times), and let it find devices on your network.</p>",
+      check: "You can log in, and the Overview dashboard shows at least the weather and sun.",
+      hint: "Use a strong password and store it somewhere safe. You'll need it for the mobile app too."
+    },
+    {
+      t: "Add your existing devices",
+      do: "<p>Go to Settings → Devices &amp; services. Add any discovered devices (smart TVs, speakers, plugs) and install the phone app.</p>",
+      check: "At least one real device can be controlled from Home Assistant, and your phone shows up as a device.",
+      hint: "If something isn't discovered, click Add Integration and search for the brand by name."
+    },
+    {
+      t: "Build your first automation",
+      do: "<p>Settings → Automations &amp; scenes → Create automation. Make something useful, for example: <em>when the sun sets, if someone's home, turn on a lamp</em>, or <em>send a notification to my phone when…</em></p>",
+      check: "The automation runs. Test it with its <strong>Run</strong> button, then wait for the real trigger.",
+      hint: "Every automation has three parts: a <strong>trigger</strong> (when), <strong>conditions</strong> (only if) and <strong>actions</strong> (do). The automation's Traces view shows exactly what happened and why."
+    },
+    {
+      t: "Make a dashboard of your own",
+      do: "<p>Create a new dashboard and arrange the cards so the things you use most are easy to reach on your phone.</p>",
+      check: "You'd actually use this dashboard day to day.",
+      hint: "Start from an empty dashboard rather than editing the auto-generated one, so you choose what goes on it."
+    },
+    {
+      t: "Install the ESPHome add-on and set up backups",
+      do: "<p>Install the <strong>ESPHome Device Builder</strong> add-on (newer versions may call add-ons 'Apps'), ready for Step 9. Then go to Settings → System → Backups and set up automatic backups, ideally copied somewhere other than the Home Assistant box itself.</p>",
+      check: "ESPHome appears in the sidebar, and at least one backup exists.",
+      hint: "A backup stored only on the same SD card disappears with the card. Look at the backup location options, such as a network share or Google Drive."
+    }
+  ],
+  doneWhen: "Home Assistant is running, controls at least one device, runs one automation, and is backed up. You'll add your own hardware to it from Step 9 onwards."
+};
+
+GUIDES["esp32-web"] = {
+  need: [
+    "Your <strong>ESP32-C6 Super Mini</strong> (or the XIAO ESP32-S3)",
+    "1 m WS2812B LED strip (60 LEDs)",
+    "5 V power supply, 4 A or more (barrel jack + screw-terminal adapter)",
+    "74AHCT125 level shifter, a 330 Ω resistor, a 1000 µF capacitor (6.3 V or higher)"
+  ],
+  steps: [
+    {
+      t: "Work out the power before you plug anything in",
+      do: "<p>Each WS2812B LED can draw up to about 60 mA at full white. Calculate the worst case for your strip. Is your supply big enough? Could the USB port on your computer supply it?</p>",
+      check: "You have a maximum current figure in amps, and you know why the strip needs its own supply.",
+      hint: "60 LEDs × 60 mA. A computer's USB port gives around 0.5–0.9 A. In practice you'll also cap the brightness in software."
+    },
+    {
+      t: "Get the C6 working",
+      do: "<p>In the Arduino IDE (with esp32 by Espressif installed), select <strong>ESP32C6 Dev Module</strong> and set Tools → USB CDC On Boot → Enabled. Upload Blink, changing the LED pin to the Super Mini's on-board LED.</p>",
+      check: "The on-board LED blinks, and Serial Monitor messages work.",
+      hint: "Search for your board's pinout: on most C6 Super Minis the plain LED is on GPIO15 and a tiny RGB LED is on GPIO8. If the upload hangs, hold BOOT while you plug in USB."
+    },
+    {
+      t: "Wire the strip safely",
+      do: "<p>Wire it like this:</p><ul><li>5 V supply + and − to the strip's 5 V and GND, with the 1000 µF capacitor across them at the strip end (stripe to GND)</li><li>Board GND to the strip's GND (a shared ground is essential)</li><li>Data: ESP32 pin → 74AHCT125 (powered from 5 V) → 330 Ω → strip's DIN</li></ul><p>Make sure the strip's arrows point <em>away</em> from your board.</p>",
+      check: "Before powering up, your meter's continuity mode shows no short between the strip's 5 V and GND.",
+      hint: "Why a level shifter? The ESP32's data signal is 3.3 V, and a strip running at 5 V wants at least about 3.5 V to read a reliable 'high'. On the 74AHCT125, tie that channel's OE pin to GND to enable it."
+    },
+    {
+      t: "Light it up",
+      do: "<p>Install the <strong>Adafruit NeoPixel</strong> library and run its <code>strandtest</code> example, with the pin and LED count changed to match your setup. Set the brightness to about 50 at first.</p>",
+      check: "Colour wipes and rainbows run along the whole strip.",
+      hint: "If the first LED flickers or shows random colours, check the shared ground and the level shifter. If the colours are wrong (red appears green), look at the colour-order flag in the strip setup line."
+    },
+    {
+      t: "Write your own effect",
+      do: "<p>Write a slow 'breathing' effect, where the whole strip gently fades up and down in one colour, without copying an example.</p>",
+      check: "It fades smoothly, with no flicker or visible steps.",
+      hint: "A loop that changes brightness up then down is fine to start with. For smoother breathing, look at how a sine wave rises and falls, and use <code>millis()</code> rather than <code>delay()</code> so your code can do other things at the same time."
+    },
+    {
+      t: "Control it from your phone",
+      do: "<p>Connect the C6 to your Wi-Fi and run a small web server (the <code>WebServer</code> library) with a page offering buttons for 'red', 'blue', 'rainbow' and 'off'.</p>",
+      check: "Tapping a button on your phone's browser changes the strip.",
+      hint: "Print the board's IP address to Serial once Wi-Fi connects, then browse to it. Each button can simply be a link to a different path, like <code>/red</code>, with a handler for each path."
+    },
+    {
+      t: "Compare with ready-made firmware",
+      do: "<p>Flash <strong>WLED</strong> onto a board from its web installer (kno.wled.ge) and explore its effects and app. Notice what it does that yours doesn't.</p>",
+      check: "WLED is running and controllable from the WLED app.",
+      hint: "Check WLED's install page for supported chips. If the C6 isn't listed, use your XIAO ESP32-S3 for this step. You can always reflash it afterwards."
+    }
+  ],
+  doneWhen: "You can power a high-current LED strip safely, drive it from a 3.3 V microcontroller, write your own effects, and control them over Wi-Fi. You'll reuse all of this in the arc reactor and wearables."
+};
+
+GUIDES["pico-servo"] = {
+  need: [
+    "Raspberry Pi Pico 2 (or Pico) with header pins",
+    "2× SG90 or MG90S micro servos",
+    "28BYJ-48 stepper motor with a ULN2003 driver board",
+    "A separate 5 V supply for the motors (e.g. a breadboard power module or a 4×AA pack)"
+  ],
+  intro: "This step uses MicroPython, so you'll learn a second language and a second board. The same ideas apply to your ESP32s.",
+  steps: [
+    {
+      t: "Install MicroPython and Thonny",
+      do: "<p>Hold the Pico's <strong>BOOTSEL</strong> button while plugging it in. It appears as a USB drive. Drag the MicroPython UF2 file for your exact board onto it. Install <strong>Thonny</strong> and select the MicroPython (Raspberry Pi Pico) interpreter.</p>",
+      check: "Typing <code>print('hello')</code> into Thonny's shell prints hello.",
+      hint: "The Pico 2 needs a different UF2 file from the original Pico. Download it from the Raspberry Pi MicroPython documentation page."
+    },
+    {
+      t: "Blink in Python",
+      do: "<p>Blink the on-board LED using <code>machine.Pin</code>, then save it as <code>main.py</code> on the Pico so it runs without the computer.</p>",
+      check: "The LED blinks even when powered from a phone charger.",
+      hint: "On the Pico, the on-board LED is available as <code>Pin('LED', Pin.OUT)</code>."
+    },
+    {
+      t: "Understand the servo signal",
+      do: "<p>A hobby servo expects a pulse 50 times a second. The pulse length (roughly 0.5–2.5 ms) sets the angle. Work out what fraction of each 20 ms period a 1.5 ms pulse is. Then convert that to a value between 0 and 65535 for <code>duty_u16()</code>.</p>",
+      check: "You have a number for the centre position and can explain how you got it.",
+      hint: "50 times a second means each period lasts 1 ÷ 50 seconds. Then the pulse time ÷ the period time gives the fraction. Multiply that by 65535."
+    },
+    {
+      t: "Move a servo",
+      warn: "Power the servos from the separate 5 V supply, not the Pico's 3.3 V pin. Connect the supply's ground to the Pico's ground.",
+      do: "<p>Connect the servo's signal wire (orange or yellow) to a GPIO pin. Create a PWM at 50 Hz and send it your centre value, then values for each end of its travel.</p>",
+      check: "The servo moves to centre, then to each end.",
+      hint: "If it buzzes or strains at the ends, you're asking for a pulse it can't reach. Narrow the range a little. Write a function <code>angle(deg)</code> that converts 0–180 into a duty value, so you never do that maths again."
+    },
+    {
+      t: "Make it move smoothly",
+      do: "<p>Make the servo sweep slowly from one end to the other, like a faceplate opening, rather than snapping across. Then control two servos so they move together.</p>",
+      check: "A slow, smooth sweep with both servos in step.",
+      hint: "Move in small steps with a short pause between each. Think of a 'speed' as how many degrees you move per step."
+    },
+    {
+      t: "Drive the stepper motor",
+      do: "<p>Connect the ULN2003 board's IN1–IN4 to four GPIO pins, and power it from 5 V. Look up the 8-step 'half-step' sequence for the 28BYJ-48 and step through it in a loop.</p>",
+      check: "The motor turns. Reversing the sequence makes it turn the other way.",
+      hint: "If it just vibrates, the sequence or pin order is wrong. Check IN1–IN4 against your list. One full turn takes about 4096 half-steps, because of the gearbox inside."
+    },
+    {
+      t: "Add a button",
+      do: "<p>Add a push button that toggles the servos between 'open' and 'closed'. Each press should toggle exactly once.</p>",
+      check: "One press gives one toggle, every time.",
+      hint: "Use <code>Pin.PULL_UP</code> so you don't need an external resistor. If one press triggers several toggles, look up 'debouncing'."
+    }
+  ],
+  doneWhen: "You can drive servos and steppers from a separate motor supply, move them smoothly, and trigger them with a button. That's the core of the motorised helmet in Step 21."
+};
+
+GUIDES["esphome-sensors"] = {
+  need: [
+    "Your <strong>ESP32-C6 Super Mini</strong>",
+    "SHT40 (or BME280) temperature/humidity breakout",
+    "LD2410 (or LD2410C) mmWave presence sensor",
+    "USB power supply, jumper wires, and Home Assistant with the ESPHome add-on (Step 6)"
+  ],
+  intro: "ESPHome lets you describe what's connected in a short YAML file. You don't need to write C++, and the device appears in Home Assistant automatically.",
+  steps: [
+    {
+      t: "Create the device in ESPHome",
+      do: "<p>Open ESPHome in Home Assistant → New Device. Give it a name like <code>office-sensor</code> and choose ESP32-C6. For the first install, plug the board into the computer running your browser and choose 'Plug into this computer'.</p>",
+      check: "The device shows as <strong>Online</strong> in ESPHome, and Home Assistant offers to add it.",
+      hint: "If your browser can't see the serial port, use Chrome or Edge (Web Serial doesn't work in Firefox or Safari). Hold BOOT while plugging in if it won't connect."
+    },
+    {
+      t: "Read the YAML",
+      do: "<p>Click Edit on the device. Find the sections for the board, Wi-Fi, the API (link to Home Assistant) and OTA (over-the-air updates). Write a one-line comment above each section explaining what it does.</p>",
+      check: "You can explain every section in the file.",
+      hint: "ESPHome's documentation has a page for every section name. Search esphome.io for any line you're not sure about."
+    },
+    {
+      t: "Add the temperature sensor",
+      do: "<p>Wire the SHT40 to two free GPIO pins for I²C. Add an <code>i2c:</code> section and an <code>sht4x</code> sensor (find the exact name on esphome.io). Install it over Wi-Fi.</p>",
+      check: "Temperature and humidity appear in Home Assistant and update.",
+      hint: "On the C6, avoid GPIO8, GPIO9 and GPIO15 for sensors. They're 'strapping' pins that affect how the chip boots. Check the device logs for an I²C scan, which shows whether the sensor was found."
+    },
+    {
+      t: "Add mmWave presence",
+      do: "<p>Power the LD2410 from 5 V. Connect its TX to a C6 RX pin and its RX to a C6 TX pin. Add a <code>uart:</code> section and the <code>ld2410</code> component, following the ESPHome docs page.</p>",
+      check: "A 'presence' sensor in Home Assistant turns on when you sit near it and off after you leave.",
+      hint: "TX always connects to RX, crossed over. The LD2410's default baud rate is unusually high. Check the docs for the exact value. Unlike a PIR motion sensor, mmWave detects you even when you sit still."
+    },
+    {
+      t: "Tune it",
+      do: "<p>Add an <code>offset</code> filter if the temperature reads high (the board's own heat warms the sensor). Set the LD2410's detection distance to suit the room.</p>",
+      check: "Readings match a thermometer within about 0.5 °C, and presence covers the room without triggering from the next room.",
+      hint: "Moving the temperature sensor a few centimetres away from the ESP32 on a short lead often fixes the reading better than an offset does."
+    },
+    {
+      t: "Use it in an automation",
+      do: "<p>Make a Home Assistant automation that uses your sensor, for example: <em>turn the light off 5 minutes after nobody's in the room</em>.</p>",
+      check: "The automation works in real life for a few days.",
+      hint: "Most triggers have a 'for' option (e.g. 'not detected for 5 minutes'). It's far more reliable than adding a delay to the actions."
+    }
+  ],
+  doneWhen: "Your own sensor board is live in Home Assistant, updates itself over Wi-Fi, and runs a real automation. Make one for each room."
+};
+
+GUIDES["arc-reactor"] = {
+  need: [
+    "Your <strong>XIAO ESP32-S3 Sense</strong> (it has a built-in LiPo charger) or the C6 Super Mini",
+    "24-LED NeoPixel / WS2812 ring",
+    "Small 1S LiPo (500–1000 mAh) with protection",
+    "Frosted acrylic disc or printed diffuser, 3D-printed housing (or a jar lid to start)",
+    "Fusion (free personal licence) for designing the housing"
+  ],
+  intro: "Your first wearable armour piece. Step 4's battery budget and Step 7's LED skills come together here.",
+  steps: [
+    {
+      t: "Plan the power",
+      do: "<p>Using your Step 4 calculation, decide on the maximum brightness and a battery size that gives the run time you want (e.g. a whole convention day, or 2 hours).</p>",
+      check: "You have a target brightness, current draw and run time written down.",
+      hint: "A ring that looks bright in a dim room is often only 20–30% of full brightness. Measure the actual current with your USB meter in Step 3."
+    },
+    {
+      t: "Wire the ring",
+      do: "<p>Connect the ring's power and ground, and its data input to a GPIO pin through a 330 Ω resistor. For testing, power everything from USB.</p>",
+      check: "The NeoPixel strandtest runs on the ring.",
+      hint: "Running from a single LiPo (3.7–4.2 V), the ring usually accepts 3.3 V data without a level shifter, unlike the 5 V strip in Step 7. Can you work out why from the 'high' threshold?"
+    },
+    {
+      t: "Design the power-up animation",
+      do: "<p>Write an animation: LEDs light one by one around the ring, then the whole ring brightens into a steady glow with a gentle pulse. Choose a colour that looks like your reference.</p>",
+      check: "Your power-up sequence runs once at start-up, then settles into the idle pulse.",
+      hint: "Use two stages in code: a 'startup' stage and an 'idle' stage. A variable that tracks which stage you're in (a simple state machine) keeps it tidy. Pale cyan-white usually comes from mixing a lot of blue and green with a little red."
+    },
+    {
+      t: "Run it from the battery",
+      warn: "Check polarity three times before connecting a LiPo. Reversing it can destroy the board instantly.",
+      do: "<p>Connect the LiPo to the XIAO's battery pads on the underside. Power the ring from the battery as well, so it isn't limited by the board's regulator. Add a switch on the battery's + wire.</p>",
+      check: "The reactor runs without USB, and it charges when you plug USB in.",
+      hint: "Look up the XIAO ESP32-S3's battery pad positions on the Seeed wiki. Measure the real current draw and recheck your run time against Step 1."
+    },
+    {
+      t: "Design the housing in Fusion",
+      do: "<p>Measure the ring and board with calipers or a ruler, and model a round housing with a slot for the diffuser, a pocket for the battery and a hole for the USB port and switch.</p>",
+      check: "The printed housing (or a cardboard mock-up) fits the parts first or second time.",
+      hint: "Add 0.2–0.4 mm of clearance to every dimension you'll fit something into, because prints come out slightly tight. Paul McWhorter's Fusion 360 lessons are a good walkthrough if you're new to CAD."
+    },
+    {
+      t: "Diffuse the light",
+      do: "<p>Try different diffusers: frosted acrylic, a sheet of paper, white PLA printed thin, or sanded clear plastic. Vary the gap between the LEDs and the diffuser.</p>",
+      check: "You can't see individual LED dots, just a smooth glowing ring.",
+      hint: "The bigger the gap between the LEDs and the diffuser, the smoother the glow, but the dimmer it looks. Find the balance."
+    },
+    {
+      t: "Make it wearable",
+      do: "<p>Mount the reactor on a chest strap or into a shirt. Add strain relief so wires don't break where they flex, and make sure you can reach the switch and charge it without taking it apart.</p>",
+      check: "You can wear it for an hour while moving around, and nothing comes loose.",
+      hint: "Hot glue or a cable tie where each wire leaves a solder joint stops the joint fatiguing and snapping. Velcro makes mounting easy to adjust."
+    }
+  ],
+  doneWhen: "A battery-powered, glowing arc reactor you can wear, with a power-up animation, that recharges over USB. Your first armour piece is done."
+};
+
+GUIDES["ble-remote"] = {
+  need: [
+    "Your <strong>ESP32-C6 Super Mini</strong> (it supports Bluetooth LE 5)",
+    "Two push buttons, an LED with resistor",
+    "The free <strong>nRF Connect</strong> app on your phone",
+    "Optional: small LiPo for the low-power test"
+  ],
+  intro: "Bluetooth Low Energy (BLE) is how wearables and glasses talk to phones. Learn it here on a breadboard first.",
+  steps: [
+    {
+      t: "Learn the BLE vocabulary",
+      do: "<p>Look up these terms and write a one-line definition of each: <strong>peripheral</strong>, <strong>central</strong>, <strong>service</strong>, <strong>characteristic</strong>, <strong>UUID</strong>, <strong>read</strong>, <strong>write</strong>, <strong>notify</strong>.</p>",
+      check: "You can explain how a phone would read a heart rate from a fitness band, using those words.",
+      hint: "Adafruit's 'Introduction to Bluetooth Low Energy' guide (linked on this project) explains them in plain English. A service is like a folder; characteristics are the values inside it."
+    },
+    {
+      t: "Advertise",
+      do: "<p>Open the Arduino BLE examples for ESP32 and get a basic <strong>server</strong> example running on the C6, with your own device name.</p>",
+      check: "Your device's name appears in nRF Connect's scanner.",
+      hint: "Look under File → Examples → BLE. If it compiles but nothing appears, check that you selected ESP32C6 Dev Module and that the phone's Bluetooth and location permissions are on."
+    },
+    {
+      t: "Control an LED from your phone (write)",
+      do: "<p>Create your own service and a characteristic that the phone can <strong>write</strong>. When the phone writes 1, turn the LED on; when it writes 0, turn it off.</p>",
+      check: "Writing values in nRF Connect toggles your LED.",
+      hint: "You'll need a callback that runs when the characteristic is written. Generate your own random UUIDs online rather than copying the example's."
+    },
+    {
+      t: "Send button presses to your phone (notify)",
+      do: "<p>Add a second characteristic that <strong>notifies</strong> the phone with a number each time a button is pressed (e.g. 1 for button A, 2 for button B).</p>",
+      check: "With notifications enabled in nRF Connect, each press shows up on the phone immediately.",
+      hint: "Notify only reaches the phone after the phone subscribes. In nRF Connect, tap the triple-arrow icon on the characteristic."
+    },
+    {
+      t: "Handle disconnects",
+      do: "<p>Disconnect from the phone, then reconnect. Make sure the device starts advertising again automatically and keeps working.</p>",
+      check: "You can disconnect and reconnect five times in a row without resetting the board.",
+      hint: "Many examples stop advertising after the first connection. Look for a 'disconnect' callback and restart advertising inside it."
+    },
+    {
+      t: "Make it last on a battery",
+      do: "<p>Measure the current draw while advertising. Then make the board go into <strong>deep sleep</strong> after 30 seconds of no use, and wake when a button is pressed.</p>",
+      check: "The current in sleep is a tiny fraction of the awake current, and a button press wakes it.",
+      hint: "On the C6, only some pins (the low-power GPIOs) can wake it from deep sleep. Check the datasheet or Espressif's sleep-mode docs for which ones. After waking, the code starts again from <code>setup()</code>."
+    }
+  ],
+  doneWhen: "A battery-friendly BLE gadget that your phone can control and that reports button presses. The same pattern powers the notification glasses and fitness band later."
+};
+
+GUIDES["zigbee"] = {
+  need: [
+    "Zigbee USB coordinator (e.g. SONOFF ZBDongle-E / -P or SMLIGHT SLZB) and a USB extension cable",
+    "A few certified Zigbee devices: a door sensor, a button and a smart plug",
+    "Your <strong>ESP32-C6 Super Mini</strong> for the final challenge (it has a Zigbee radio built in)"
+  ],
+  steps: [
+    {
+      t: "Plug in the coordinator",
+      do: "<p>Connect the coordinator to your Home Assistant machine using a <strong>USB extension cable</strong>, so it sits about 50 cm away from the computer. Add the <strong>ZHA</strong> integration (simpler) or install Zigbee2MQTT (more control).</p>",
+      check: "Home Assistant shows the Zigbee network as running.",
+      hint: "USB 3 ports and SSDs give off radio noise at 2.4 GHz, which can ruin Zigbee range. The extension cable is not optional."
+    },
+    {
+      t: "Pair your first device",
+      do: "<p>Put the coordinator into pairing mode ('Add device'), then put the sensor into pairing mode, usually by holding its button for about 5 seconds.</p>",
+      check: "The device appears in Home Assistant with a sensible name you gave it.",
+      hint: "Pair battery devices close to the coordinator first. You can move them after they've joined."
+    },
+    {
+      t: "Build the mesh",
+      do: "<p>Pair the smart plugs next, placed between the coordinator and far-away rooms. Then open the network map.</p>",
+      check: "The map shows the far sensors connecting <em>through</em> your plugs.",
+      hint: "Mains-powered Zigbee devices act as <strong>routers</strong> that pass messages on. Battery devices don't route, to save power. This is why Zigbee gets more reliable as you add plugs."
+    },
+    {
+      t: "Automate with a button",
+      do: "<p>Make the Zigbee button do something useful: a single press toggles a lamp, a double press turns everything off.</p>",
+      check: "Both press types do different things, reliably.",
+      hint: "Look for the button's 'device triggers' in the automation editor. Many buttons report single, double and long presses as separate events."
+    },
+    {
+      t: "Challenge: make your own Zigbee device",
+      do: "<p>Your ESP32-C6 has a Zigbee radio. In the Arduino IDE, open the Zigbee examples (look for the On/Off Light example). Set Tools → Zigbee mode to <strong>End device</strong> and choose a Zigbee partition scheme. Flash it and pair it to your network.</p>",
+      check: "Your C6 shows up in Home Assistant as a light, and turning it on lights its LED.",
+      hint: "If pairing fails, erase the flash (Tools → Erase All Flash Before Sketch Upload → Enabled) and try again, with the C6 close to the coordinator. Read the example's comments carefully, because the required Tools menu settings are listed at the top."
+    }
+  ],
+  doneWhen: "You have a reliable Zigbee mesh in Home Assistant with certified devices, a working button automation, and a Zigbee device you built yourself. Stage 2 is complete!"
+};
