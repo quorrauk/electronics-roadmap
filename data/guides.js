@@ -1042,3 +1042,626 @@ GUIDES["energy-monitor"] = {
   ],
   doneWhen: "Your home's energy use is live in Home Assistant, calibrated, and driving at least one useful automation."
 };
+
+/* =====================================================================
+   STAGE 4: WEARABLES & ARMOUR
+   ===================================================================== */
+
+GUIDES["gesture-ml"] = {
+  need: [
+    "Your XIAO ESP32-S3 (Sense) plus an MPU6050 or LSM6DS3 IMU breakout, <em>or</em> a board with a built-in IMU such as the XIAO nRF52840 Sense",
+    "A free Edge Impulse account",
+    "Node.js on your computer (for the Edge Impulse command-line tools)"
+  ],
+  intro: "You'll teach a tiny neural network to recognise gestures from motion data, then run it on the microcontroller itself, with no internet needed.",
+  steps: [
+    {
+      t: "Stream motion data",
+      do: "<p>Write a sketch that prints the accelerometer's X, Y and Z values as comma-separated numbers, about 50–100 times a second.</p>",
+      check: "The Serial Plotter shows three clear lines that move when you wave the board.",
+      hint: "Keep the sample rate steady by timing each sample with <code>micros()</code> or <code>millis()</code>. The ML model expects evenly spaced samples."
+    },
+    {
+      t: "Collect training data",
+      do: "<p>Install the Edge Impulse CLI and run its <strong>data forwarder</strong>, which sends your serial data to your Edge Impulse project. Record 2-second samples of 3–4 gestures (e.g. punch, swipe, circle) plus 'idle', with at least 30 samples each.</p>",
+      check: "Your project's Data acquisition page lists balanced samples for each gesture.",
+      hint: "Vary the gestures slightly: faster, slower, different angles. If every sample is identical, the model only learns that one exact movement. 'Idle' (random small movements) is essential, or the model thinks everything is a gesture."
+    },
+    {
+      t: "Design and train the model",
+      do: "<p>Create an impulse: a time-series input, a <strong>Spectral Analysis</strong> processing block, and a <strong>Classification</strong> learning block. Generate features, then train.</p>",
+      check: "Validation accuracy is above about 85%, and the feature explorer shows your gestures as separate clusters.",
+      hint: "If two gestures overlap in the feature explorer, they're too similar to tell apart. Make them more different or collect more data. The confusion matrix shows which gestures get mixed up."
+    },
+    {
+      t: "Test on new data",
+      do: "<p>Record a fresh set of samples you didn't train on and use <strong>Model testing</strong>.</p>",
+      check: "Test accuracy is close to the training accuracy.",
+      hint: "If training accuracy is high but test accuracy is low, the model has 'memorised' your samples rather than learning the gestures. More varied data is usually the fix."
+    },
+    {
+      t: "Run it on the board",
+      do: "<p>Deploy as an <strong>Arduino library</strong>, add it to the IDE (Sketch → Include Library → Add .ZIP), and adapt the included example to use your IMU.</p>",
+      check: "Your board prints the right gesture name when you perform it.",
+      hint: "The example has a buffer that must be filled with exactly the window size of samples, at the same rate you trained with."
+    },
+    {
+      t: "Use it",
+      do: "<p>Connect the gesture output to something real: fire the repulsor (Step 16) with a punch, or change the arc reactor's colour with a circle.</p>",
+      check: "A gesture reliably triggers your prop, and normal arm movement doesn't.",
+      hint: "Only act when the model's confidence is above a threshold (e.g. 0.8), and ignore new gestures for a moment after one triggers."
+    }
+  ],
+  doneWhen: "A gesture model you trained yourself runs on a microcontroller and controls one of your props."
+};
+
+GUIDES["fitness-band"] = {
+  need: [
+    "ESP32-C6 Super Mini, or an nRF52840 board for much longer battery life",
+    "MAX30102 heart-rate / SpO₂ sensor, an LSM6DS3 or MPU6050 IMU",
+    "1.28\" round GC9A01 display (or a small OLED)",
+    "Small LiPo, wrist strap"
+  ],
+  steps: [
+    {
+      t: "Measure your heart rate",
+      do: "<p>Wire the MAX30102 (I²C), install the SparkFun MAX3010x library and run its heart-rate example with your fingertip resting gently on the sensor.</p>",
+      check: "Your BPM reading matches counting your pulse for 15 seconds × 4, within about 5 BPM.",
+      hint: "Pressing too hard squeezes the blood out and the signal disappears. Movement ruins readings too. That's why real fitness bands filter heavily."
+    },
+    {
+      t: "Count steps",
+      do: "<p>Read the IMU and count steps from the accelerometer. Walk 100 steps and compare.</p>",
+      check: "Your count is within about 10% of 100.",
+      hint: "Work out the overall acceleration size (√(x² + y² + z²)) so it doesn't matter which way the band is facing. Then count peaks above a threshold, with a minimum time between steps."
+    },
+    {
+      t: "Design the watch face",
+      do: "<p>Get the display working with a library (e.g. Adafruit GC9A01A or TFT_eSPI), then design a face showing time, heart rate and steps.</p>",
+      check: "Readable at a glance, and updating without flicker.",
+      hint: "Redraw only the parts that change instead of clearing the whole screen. That stops the flicker and saves power."
+    },
+    {
+      t: "Send heart rate to your phone",
+      do: "<p>Use your Step 11 BLE skills to implement the standard <strong>Heart Rate Service</strong>, so ordinary fitness apps can read it.</p>",
+      check: "A heart-rate app on your phone (or nRF Connect) shows your BPM live.",
+      hint: "The Heart Rate Service has a standard UUID (0x180D), with Heart Rate Measurement (0x2A37) inside. Using standard UUIDs is what lets other apps understand your device."
+    },
+    {
+      t: "Make the battery last",
+      do: "<p>Measure the current draw. Then cut it: dim or switch off the screen when your wrist is down, sample heart rate less often, and sleep between readings.</p>",
+      check: "Battery life at least doubles from your first measurement.",
+      hint: "The display backlight and radio are usually the biggest users. Use the IMU to detect a 'wrist raise' to turn the screen on."
+    },
+    {
+      t: "Build the band",
+      do: "<p>Design a compact case in Fusion with a window for the sensor on the underside, touching your skin. Wear it for a day.</p>",
+      check: "It's comfortable for a day, and readings work while worn.",
+      hint: "The sensor must sit flat against your skin, with no light leaking in at the sides."
+    }
+  ],
+  doneWhen: "A working fitness band that measures heart rate and steps and streams to your phone. Step 27 (the smartwatch) builds on this."
+};
+
+GUIDES["servo-helmet"] = {
+  need: [
+    "Microcontroller (ESP32 or Pico), 2× metal-gear servos (MG996R or DS3218)",
+    "5–6 V UBEC/BEC rated 3 A or more, a battery pack to power it",
+    "LED eye panels or NeoPixels, a 3D-printed helmet and hinge parts",
+    "Fusion for the hinge mechanism"
+  ],
+  intro: "This combines Step 8 (servos), Step 10 (LEDs and battery) and your CAD skills. Mechanics are half the work.",
+  steps: [
+    {
+      t: "Design the mechanism first",
+      warn: "This moves near your face. Design it so it can't pinch skin or trap you, and so you can always open it by hand if the power fails.",
+      do: "<p>Sketch how the faceplate hinges and where the servos push. Model it in Fusion, including the faceplate's weight and pivot point, and animate the movement with a joint.</p>",
+      check: "In Fusion, the faceplate opens and closes without hitting anything.",
+      hint: "Fusion's 'Joint' and 'Motion study' tools let you test movement before you print. A longer servo horn means less force but more travel."
+    },
+    {
+      t: "Check the servos are strong enough",
+      do: "<p>Estimate the torque needed: the faceplate's weight × the distance from the hinge to its centre of mass. Compare with the servo's rated torque, leaving at least 2× spare.</p>",
+      check: "You have a torque figure and a servo rated well above it.",
+      hint: "Servo torque is usually given in kg·cm. Weigh the printed faceplate on a kitchen scale and measure the distance in cm."
+    },
+    {
+      t: "Power the servos properly",
+      do: "<p>Look up the servo's <strong>stall current</strong>. Size the UBEC and battery to supply two servos stalling at once. Keep the motor power separate from the microcontroller's supply, with grounds joined.</p>",
+      check: "Moving the servos never resets your microcontroller.",
+      hint: "If the board resets when the servos move, the voltage is dipping. A large capacitor (e.g. 1000 µF) across the servo supply helps."
+    },
+    {
+      t: "Code smooth, safe movement",
+      do: "<p>Reuse your smooth-sweep code from Step 8. Add soft limits so the servos never push past the fully open or closed positions. Add a timeout that stops pushing after the move finishes.</p>",
+      check: "The faceplate opens and closes smoothly and the servos go quiet once each move is done.",
+      hint: "A servo straining against a stop gets hot and draws its stall current. Detaching the signal once in position stops that."
+    },
+    {
+      t: "Add eyes and triggers",
+      do: "<p>Make the eyes fade on when the faceplate closes. Trigger with a hidden button first, then add a second trigger: a gesture (Step 19) or a voice command (Step 22).</p>",
+      check: "Both triggers work reliably.",
+      hint: "Reuse your state machine pattern from Step 16: OPEN, CLOSING, CLOSED, OPENING."
+    },
+    {
+      t: "Wear-test it",
+      do: "<p>Fit everything in the helmet, with padding. Wear it and operate it 50 times.</p>",
+      check: "50 cycles with no slipping, stalling or loose parts, and you can open it by hand.",
+      hint: "Use threaded inserts (melted in with an iron) instead of screwing straight into plastic. They survive far longer."
+    }
+  ],
+  doneWhen: "A motorised helmet faceplate that opens and closes smoothly on command, with glowing eyes, and is safe to wear."
+};
+
+GUIDES["wake-word"] = {
+  need: [
+    "Your <strong>XIAO ESP32-S3 Sense</strong> (it has the PSRAM and microphone that voice models need)",
+    "MAX98357A I²S amplifier and a small speaker (optional, for spoken replies)",
+    "Home Assistant with ESPHome"
+  ],
+  intro: "There are two paths: the ESPHome route (easiest, works with Home Assistant) and Espressif's ESP-SR (fully offline voice commands on the chip).",
+  steps: [
+    {
+      t: "Check the microphone",
+      do: "<p>Using the microphone code from Step 15, record and print loudness while you speak at different distances.</p>",
+      check: "Your voice is clearly louder than background noise from 2 metres away.",
+      hint: "If it only works up close, check the gain settings in your microphone code."
+    },
+    {
+      t: "Run a wake word on the chip",
+      do: "<p>Create an ESPHome device for the XIAO S3 with the <code>micro_wake_word</code> component. Use the 'hey jarvis' model (one of the ready-made models).</p>",
+      check: "The board detects 'Hey Jarvis' (for example, it lights an LED) with no internet connection.",
+      hint: "The ESPHome docs for micro_wake_word and voice_assistant include sample configurations. The ESP32-S3's PSRAM must be enabled in the YAML."
+    },
+    {
+      t: "Measure its reliability",
+      do: "<p>Say the wake word 20 times from different distances and log how many are detected. Then play a podcast for 30 minutes and count false triggers.</p>",
+      check: "Detected 18 or more times out of 20, with few false triggers.",
+      hint: "Each model has a 'probability cutoff' setting. Raising it means fewer false triggers but more missed ones. Find a balance."
+    },
+    {
+      t: "Add voice commands",
+      do: "<p>Connect the device to Home Assistant's voice pipeline (Assist). Say 'Hey Jarvis, turn on the office light'.</p>",
+      check: "The command works end to end.",
+      hint: "For fully local recognition, install Home Assistant's Speech-to-Phrase or Whisper add-ons. Step 30 takes this further with a local AI model."
+    },
+    {
+      t: "Stretch: commands with no hub at all",
+      do: "<p>For armour that works away from home, explore Espressif's <strong>ESP-SR</strong> (WakeNet + MultiNet), which recognises a list of commands like 'open faceplate' entirely on the S3.</p>",
+      check: "One spoken command triggers an action with no Wi-Fi.",
+      hint: "ESP-SR uses ESP-IDF rather than Arduino. Start from one of its example projects and change just the command list."
+    }
+  ],
+  doneWhen: "'Hey Jarvis' wakes your device, and voice commands control your home and (with ESP-SR) your armour."
+};
+
+GUIDES["notify-glasses"] = {
+  need: [
+    "A small board: XIAO nRF52840 is ideal (tiny, very low power), or the ESP32-C6 for a first prototype",
+    "2–3 tiny LEDs (0603 SMD on thin wire, or a small LED module)",
+    "100–150 mAh LiPo",
+    "Cheap glasses frames to modify, or a 3D-printed clip-on arm"
+  ],
+  steps: [
+    {
+      t: "Plan where everything goes",
+      warn: "Keep LEDs dim and at the edge of your vision. Never shine light straight into your eye.",
+      do: "<p>Measure the glasses' arms. Decide where the board, battery and LEDs go, and check the total weight on a kitchen scale.</p>",
+      check: "A sketch with every part placed and a total added weight of under about 15 g.",
+      hint: "Balance matters: put the battery on one arm and the board on the other, so the glasses don't tilt."
+    },
+    {
+      t: "Prototype the notifications",
+      do: "<p>Get notifications to the board. Easiest first version: use Home Assistant's phone app, which can report your phone's notifications, and send them to a C6 running ESPHome.</p>",
+      check: "A phone notification makes the LED blink within a few seconds.",
+      hint: "Look for the 'last notification' sensor in the Home Assistant Android app's sensor settings. It needs enabling. On iPhone this sensor isn't available, so go to step 3."
+    },
+    {
+      t: "Go direct with Bluetooth",
+      do: "<p>Remove the need for Wi-Fi. On an iPhone, an nRF52840 can subscribe to notifications using Apple's <strong>ANCS</strong> service (Adafruit's Bluefruit nRF52 library has an example). On Android, use an app such as Gadgetbridge or write a small companion app.</p>",
+      check: "Notifications blink the LED with your router turned off.",
+      hint: "Different colours or blink patterns for different apps (messages, calls, calendar) make it far more useful. ANCS tells you which app each notification came from."
+    },
+    {
+      t: "Shrink it",
+      do: "<p>Replace breadboard wiring with thin enamelled or flexible silicone wire, and solder the parts as small as possible. Measure the current draw and work out the battery life.</p>",
+      check: "It lasts a full day on its battery.",
+      hint: "On the nRF52840, use the low-power examples. An idle BLE connection can use well under 1 mA."
+    },
+    {
+      t: "Build it into the frames",
+      do: "<p>Design a clip-on housing in Fusion, or carefully embed parts into the frame arm. Wear it for a day.</p>",
+      check: "Comfortable for a day, and you notice the notifications without them being distracting.",
+      hint: "Step 25 (flex PCBs) lets you make a custom board shaped exactly like the glasses arm."
+    }
+  ],
+  doneWhen: "Glasses that quietly flash when your phone gets a notification, lasting all day."
+};
+
+GUIDES["vision-pi"] = {
+  need: [
+    "Raspberry Pi 5 (4–8 GB) with official power supply and a cooler",
+    "Raspberry Pi AI Camera (IMX500) <em>or</em> Camera Module 3 plus the AI HAT+",
+    "Home Assistant with the Mosquitto MQTT broker add-on"
+  ],
+  intro: "Paul McWhorter's 'AI on the Edge with the Raspberry Pi 5' and 'YOLO on Raspberry Pi' series follow this project closely if you want to watch along.",
+  steps: [
+    {
+      t: "Set up the Pi and camera",
+      do: "<p>Install Raspberry Pi OS (64-bit) with Raspberry Pi Imager. Connect the camera, update the system, and test it with the <code>rpicam-hello</code> command.</p>",
+      check: "A live camera preview appears.",
+      hint: "If no camera is found, the ribbon cable is usually in the wrong way round, or not pushed in fully. Check the contacts face the right way."
+    },
+    {
+      t: "Run the official object-detection demo",
+      do: "<p>Follow Raspberry Pi's documentation for your AI camera or AI HAT+ to run its object-detection example.</p>",
+      check: "Boxes with labels like 'person' and 'cup' appear around objects in the preview.",
+      hint: "The models are pre-trained on a common dataset of everyday objects. Check the list of classes it knows, so you know what to point it at."
+    },
+    {
+      t: "Get detections into Python",
+      do: "<p>Use the Picamera2 Python examples so your own script receives the detections as data: label, confidence and box position.</p>",
+      check: "Your script prints e.g. <code>person 0.91</code> when you walk into view.",
+      hint: "Start from a working example and print what it gives you before changing anything."
+    },
+    {
+      t: "Send events to Home Assistant",
+      do: "<p>Install the Mosquitto add-on in Home Assistant. In your script, publish an MQTT message (e.g. <code>camera/porch/person</code> = ON/OFF) using the paho-mqtt library.</p>",
+      check: "Home Assistant shows a binary sensor that turns on when a person is detected.",
+      hint: "Only publish when the state <em>changes</em>, not every frame. Add a short delay before switching back to OFF, or it will flicker."
+    },
+    {
+      t: "Do something useful",
+      do: "<p>Automate: send a phone notification when a person is at the door, or turn on a light when someone enters a room.</p>",
+      check: "It runs reliably for several days without false alarms annoying you.",
+      hint: "Use only the part of the image you care about (a 'zone'). Ignoring detections outside the doorway cuts most false alarms."
+    },
+    {
+      t: "Stretch: train your own model",
+      do: "<p>Train a YOLO model on your own objects (your cat, your parcels, your helmet) and deploy it.</p>",
+      check: "It recognises your custom object.",
+      hint: "Follow the YOLO lessons for the full process. Collecting and labelling around 100 varied photos is a good start."
+    }
+  ],
+  doneWhen: "A camera that recognises objects locally and drives Home Assistant automations, with no cloud service."
+};
+
+GUIDES["flex-pcb"] = {
+  need: [
+    "KiCad, Fusion, and your design from an earlier step to adapt (e.g. the notification glasses or cuff)",
+    "A fab offering flex PCBs (e.g. JLCPCB), FPC connectors or solder pads"
+  ],
+  intro: "Flex PCBs bend to fit glasses arms, wrists and helmets. They follow extra rules, so read your fab's flex design guide first.",
+  steps: [
+    {
+      t: "Model the shape in 3D",
+      do: "<p>In Fusion, model where the flex board will sit, including how it bends. Flatten that shape and export the outline as a DXF.</p>",
+      check: "A flat outline that, when bent, matches the space in your 3D model.",
+      hint: "Fusion's Sheet Metal tools can unfold a bent shape into a flat pattern, which works well for flex PCB outlines."
+    },
+    {
+      t: "Learn the flex rules",
+      do: "<p>Read your fab's flex PCB guidelines. Write down their rules for minimum bend radius, tracks across a bend, vias near bends, and stiffeners.</p>",
+      check: "A list of rules for your design.",
+      hint: "In general: tracks cross a bend at right angles, no vias or parts in a bend area, and curved rather than sharp-cornered tracks."
+    },
+    {
+      t: "Lay out the flex board",
+      do: "<p>Import the DXF onto Edge.Cuts. Place parts only in the flat areas. Route following your rule list, and use a hatched (cross-hatch) ground fill for flexibility.</p>",
+      check: "DRC passes, and your rules are all followed.",
+      hint: "Add stiffeners under connectors and component areas, so soldered joints don't flex and crack."
+    },
+    {
+      t: "Order and assemble",
+      do: "<p>Order the flex boards, with stiffeners where you planned them. Assemble one carefully.</p>",
+      check: "The board works, and it can bend into its final shape.",
+      hint: "Tape the flex board flat onto a rigid surface while soldering, so it can't move."
+    },
+    {
+      t: "Fit and test",
+      do: "<p>Install it in the device. If it's a moving part, bend it 100 times and test that it still works.</p>",
+      check: "Works after 100 bends.",
+      hint: "If a track cracks, check whether it ran through the bend at an angle or too close to the edge."
+    }
+  ],
+  doneWhen: "A custom flex PCB that fits a curved space and survives bending."
+};
+
+GUIDES["custom-ha-pcb"] = {
+  need: [
+    "KiCad, plus your designs from Step 14 (SMD board) and Step 17 (ESP32 board)",
+    "An ESP32-C6-MINI-1 module (Wi-Fi, BLE and Zigbee/Thread), SCD40 CO₂ sensor, LD2410 mmWave sensor, SHT40",
+    "PCBA from your fab"
+  ],
+  intro: "This combines Step 9's breadboard sensor and your PCB skills into one tidy product for every room.",
+  steps: [
+    {
+      t: "Write a requirements list",
+      do: "<p>Before designing, write down: what it measures, how it's powered (USB-C?), how it mounts on the wall, what the case looks like, and what it costs per board.</p>",
+      check: "A one-page list you'll check the finished board against.",
+      hint: "Including a 'won't do' list (e.g. no battery, no display) stops the design growing out of control."
+    },
+    {
+      t: "Design it",
+      do: "<p>Reuse your Step 17 power and USB design and your Step 14 sensor layout. Place the temperature sensor far from the ESP32 and LDO, with slots cut in the board to block heat.</p>",
+      check: "ERC and DRC are clean, and every requirement from step 1 is covered.",
+      hint: "The SCD40 needs airflow, so think about vents in the case right in front of it."
+    },
+    {
+      t: "Design the case alongside the board",
+      do: "<p>Export the board as a STEP file from KiCad and design the case around it in Fusion, with vents and a window for the mmWave sensor.</p>",
+      check: "The board fits the case in Fusion, with nothing colliding.",
+      hint: "mmWave signals pass through thin plastic, but not through metal or metallic paint."
+    },
+    {
+      t: "Order, assemble and configure",
+      do: "<p>Order a few assembled boards, print cases, and write the ESPHome YAML for your board.</p>",
+      check: "All sensors show up in Home Assistant.",
+      hint: "Your YAML from Step 9 is most of the way there. Only the pins change."
+    },
+    {
+      t: "Validate and improve",
+      do: "<p>Run it for a week next to a reference thermometer. Compare with your requirements list and write a list of changes for revision B.</p>",
+      check: "It meets your requirements, or you have a clear list of what to fix.",
+      hint: "Making a revision B is completely normal. Professional boards almost always need more than one revision."
+    }
+  ],
+  doneWhen: "A multi-sensor board you designed, running in your home, that you could make more of for every room. Stage 4 is complete!"
+};
+
+/* =====================================================================
+   STAGE 5: GLASSES, AI & INTEGRATION
+   ===================================================================== */
+
+GUIDES["smartwatch"] = {
+  need: [
+    "Your fitness band from Step 20 as a starting point",
+    "nRF52840 (best for battery life) or ESP32-S3, round 1.28\" touch display (GC9A01 + CST816 touch)",
+    "Vibration motor with a transistor driver, small LiPo, KiCad, Fusion"
+  ],
+  steps: [
+    {
+      t: "Set requirements and a power budget",
+      do: "<p>Decide the features (time, notifications, heart rate, steps) and a battery-life target. Estimate current for each part and check the battery size you can fit.</p>",
+      check: "A power budget showing your target battery life is achievable.",
+      hint: "The screen and radio dominate. A watch that lasts days keeps the screen off most of the time, which is why the wrist-raise detection from Step 20 matters."
+    },
+    {
+      t: "Build the UI on dev boards",
+      do: "<p>Use the <strong>LVGL</strong> graphics library to build a watch face, a notifications screen and a heart-rate screen, with swiping between them.</p>",
+      check: "Smooth swiping between three screens on the real display.",
+      hint: "LVGL has a simulator you can run on your PC, which is much faster for designing screens than uploading each time."
+    },
+    {
+      t: "Sync time and notifications",
+      do: "<p>Use BLE to set the clock from your phone and show notifications (reuse the ANCS or Gadgetbridge approach from Step 23). Buzz the vibration motor for each one.</p>",
+      check: "The watch keeps correct time and buzzes for phone notifications.",
+      hint: "The standard BLE Current Time Service lets phones set the time. The vibration motor needs a transistor and a flyback diode, just like the motor in Step 3."
+    },
+    {
+      t: "Design the round PCB",
+      do: "<p>Design a round board (often 4-layer) that fits under the display, with the charging circuit from Step 17 and a connector for the display's FPC cable.</p>",
+      check: "DRC is clean, and the STEP model fits the case design in Fusion.",
+      hint: "A 4-layer board (signal, ground, power, signal) makes routing a dense board much easier. Look at how open-source watches such as the PineTime are laid out."
+    },
+    {
+      t: "Build and live with it",
+      do: "<p>Assemble it, put it in its case, and wear it for a week. Keep a list of bugs and annoyances.</p>",
+      check: "It lasts at least a day on battery, and you keep wearing it.",
+      hint: "Firmware updates over Bluetooth (OTA) mean you can fix bugs without opening the case. Worth adding once the basics work."
+    }
+  ],
+  doneWhen: "A smartwatch running on hardware and firmware you made."
+};
+
+GUIDES["hud-glasses"] = {
+  need: [
+    "Micro OLED display (0.49\"–0.96\")",
+    "Beam-splitter glass or acrylic (a small piece of plain glass works to start), plus a small lens (around 25–50 mm focal length)",
+    "XIAO nRF52840 or ESP32-C6, small LiPo, Fusion for the housing"
+  ],
+  intro: "The hard part of smart glasses is optics, not electronics. This project is mostly about experimenting with light.",
+  steps: [
+    {
+      t: "See the reflection trick",
+      do: "<p>Hold a piece of clear glass at 45° in front of your eye and put your phone (showing white text on black) below it. Look through the glass.</p>",
+      check: "You see the text floating over the world. Notice which way round it appears.",
+      hint: "A reflection flips the image, so your display code will need to mirror the text. Dark backgrounds are invisible; only bright pixels show."
+    },
+    {
+      t: "Fix the focus",
+      do: "<p>Your eye can't focus on something 3 cm away. Experiment with a lens between the display and the splitter, changing the distances until the text looks sharp while you look at something across the room.</p>",
+      check: "Text looks sharp while your eye is focused at a distance.",
+      hint: "Look up how a magnifying lens creates a 'virtual image' when the object is closer than the focal length. You're making a tiny magnifier."
+    },
+    {
+      t: "Drive the micro display",
+      do: "<p>Get the micro OLED showing mirrored text from your board.</p>",
+      check: "The text reads correctly through your optics.",
+      hint: "Most display libraries have a rotation or mirror setting. If yours doesn't, you can flip the X coordinate yourself when drawing."
+    },
+    {
+      t: "Design the housing",
+      do: "<p>Design a clip-on housing in Fusion that holds the display, lens and splitter at your tested distances, with a way to adjust focus.</p>",
+      check: "Clipped to glasses, the image is sharp and stays in place.",
+      hint: "Make the lens position adjustable with a sliding mount. Getting the distance exactly right from measurements alone is hard."
+    },
+    {
+      t: "Show something useful",
+      do: "<p>Send content over BLE from your phone: the time, notifications, or live sensor data from Home Assistant.</p>",
+      check: "Useful information appears in your view without blocking your sight.",
+      hint: "Keep text short and large. Less is more in a HUD."
+    }
+  ],
+  doneWhen: "A clip-on heads-up display that shows useful information over your view of the world."
+};
+
+GUIDES["hud-helmet"] = {
+  need: [
+    "Raspberry Pi Zero 2 W and a Pi camera module",
+    "Small display (round or rectangular, SPI or HDMI)",
+    "5 V 3 A power source (a slim power bank to start)",
+    "Your helmet from Step 21"
+  ],
+  steps: [
+    {
+      t: "Get a live camera feed on the small display",
+      do: "<p>Set up the Pi Zero 2 W with Raspberry Pi OS Lite. Connect the camera and display, and show a live preview using Picamera2.</p>",
+      check: "A smooth live image on the small display.",
+      hint: "For SPI displays, check the display maker's instructions for the driver. Lower resolutions give smoother frame rates on the Zero."
+    },
+    {
+      t: "Draw an overlay",
+      do: "<p>Draw a HUD on top of the camera image: a crosshair, the time and the battery level.</p>",
+      check: "The overlay is drawn over the live video without slowing it down much.",
+      hint: "OpenCV or pygame can draw shapes and text onto each frame. Draw the parts that don't change once and reuse them."
+    },
+    {
+      t: "Add live data",
+      do: "<p>Show data from the suit's other boards: heading from an IMU, temperature, or the arc reactor's state.</p>",
+      check: "Values update live in the HUD.",
+      hint: "Communicate over the network (MQTT or UDP), or use a serial link from an ESP32 that gathers the sensor data."
+    },
+    {
+      t: "Manage heat and power",
+      do: "<p>Run it in the closed helmet for 30 minutes. Check temperatures with <code>vcgencmd measure_temp</code> and measure battery drain.</p>",
+      check: "It runs for 30 minutes without overheating or throttling.",
+      hint: "A small heatsink and a vent path help a lot. Dropping the camera resolution or frame rate reduces heat."
+    },
+    {
+      t: "Mount it",
+      do: "<p>Mount the display where you can see it comfortably, and route the cables safely inside the helmet.</p>",
+      check: "Comfortable to wear and readable for 30 minutes.",
+      hint: "A display very close to your eye needs a lens to focus, as in Step 28."
+    }
+  ],
+  doneWhen: "A helmet HUD with live camera, overlay and data from your suit."
+};
+
+GUIDES["local-assistant"] = {
+  need: [
+    "Home Assistant (from Step 6) running on a machine with enough power for the AI parts: a mini PC with 16 GB+ RAM is best",
+    "A voice satellite: your XIAO ESP32-S3 Sense with a MAX98357A amp and speaker (from Step 22)",
+    "Ollama installed on the mini PC (or another computer on your network)"
+  ],
+  intro: "Your own private 'Jarvis': everything runs in your house, with no cloud and no subscription.",
+  steps: [
+    {
+      t: "Set up local speech",
+      do: "<p>Install Home Assistant's local speech-to-text (Whisper or Speech-to-Phrase) and text-to-speech (Piper) add-ons. Create an Assist pipeline that uses them.</p>",
+      check: "Typing and speaking to Assist in the Home Assistant app both work fully locally.",
+      hint: "Smaller Whisper models are faster but less accurate. Start small and only move up if it misunderstands you."
+    },
+    {
+      t: "Connect your satellite",
+      do: "<p>Point your Step 22 ESPHome device at the new pipeline, and add the speaker so it can reply.</p>",
+      check: "'Hey Jarvis, what's the temperature in the office?' gets a spoken answer.",
+      hint: "Only devices you've 'exposed' to Assist can be controlled by voice. Check Settings → Voice assistants → Expose."
+    },
+    {
+      t: "Add a local AI model",
+      do: "<p>Install Ollama, download a small model suited to your hardware, and add the Ollama integration in Home Assistant as the pipeline's conversation agent.</p>",
+      check: "You can ask open questions ('how do I calculate an LED resistor?') and get sensible spoken answers.",
+      hint: "Model size is limited by your RAM. Start with a small model (a few billion parameters). Allow the agent to control Home Assistant only once you trust it."
+    },
+    {
+      t: "Give it a personality and limits",
+      do: "<p>Write the system prompt (instructions) for your assistant: its name, style, and what it should and shouldn't control.</p>",
+      check: "It responds in your chosen style, and refuses actions you've ruled out.",
+      hint: "Short, clear instructions work best. Test with tricky requests to see where it misbehaves."
+    },
+    {
+      t: "Measure and tune",
+      do: "<p>Time the delay from the end of your sentence to the start of the reply. Find which stage is slowest using the pipeline's debug view, and speed it up.</p>",
+      check: "Replies start within a few seconds.",
+      hint: "Common causes are a model too big for the hardware, or a large speech model. Simple device commands can be handled before the AI model is involved at all ('prefer handling commands locally')."
+    }
+  ],
+  doneWhen: "A private voice assistant that controls your home and answers questions, all running in your house."
+};
+
+GUIDES["ai-glasses"] = {
+  need: [
+    "Your <strong>XIAO ESP32-S3 Sense</strong> (camera + mic), a small speaker or bone-conduction transducer with amp",
+    "A computer running Ollama with a vision model (or your phone as a relay)",
+    "Small LiPo, frames or a clip-on housing, Fusion and KiCad"
+  ],
+  intro: "Press a button, the glasses take a photo, and a local AI describes the scene or reads text aloud.",
+  steps: [
+    {
+      t: "Get the camera working",
+      warn: "Respect other people's privacy. Add a visible LED that lights whenever the camera is in use, and don't photograph people without their consent.",
+      do: "<p>Run the XIAO Sense camera example and view captured images in your browser.</p>",
+      check: "You can capture a clear JPEG photo.",
+      hint: "Start with a medium resolution. Large images are slow to send and AI models don't need many pixels to describe a scene."
+    },
+    {
+      t: "Send a photo to the AI",
+      do: "<p>On button press, capture a photo and send it via HTTP to a small server on your computer. The server passes it to a vision model in Ollama with a prompt like 'Describe this in one sentence' and returns the text.</p>",
+      check: "Pressing the button prints a sensible description on your computer.",
+      hint: "A short Python script with Flask or FastAPI can receive the image and call Ollama's API. Test the server with a photo from your PC first."
+    },
+    {
+      t: "Hear the answer",
+      do: "<p>Turn the text into speech (e.g. Piper on the server) and play it on the glasses' speaker, or on your phone or earbuds.</p>",
+      check: "You hear the description within a few seconds of pressing the button.",
+      hint: "Playing audio on the phone is easier at first. Moving the speaker onto the glasses can come once everything else works."
+    },
+    {
+      t: "Add modes",
+      do: "<p>Add different prompts for different presses: describe the scene, read the text, or identify an object.</p>",
+      check: "Each mode gives a useful answer.",
+      hint: "Prompt wording makes a big difference. Test each prompt on saved photos at your computer before using it on the glasses."
+    },
+    {
+      t: "Build the glasses",
+      do: "<p>Design the housing (and maybe a flex PCB from Step 25) to fit the camera, board, battery and button on the frames.</p>",
+      check: "Wearable, balanced, and the camera points where you look.",
+      hint: "The camera module gets warm. Leave an air gap and keep it away from your temple."
+    }
+  ],
+  doneWhen: "AI glasses that see and describe the world around you, running on your own hardware and your own AI server."
+};
+
+GUIDES["suit-network"] = {
+  need: [
+    "Custom ESP32 boards (from Step 17) for each part: chest, gloves, helmet",
+    "2S or 3S Li-ion pack with a BMS, buck converters for each part, fuses",
+    "Harness connectors (XT30 for power, JST for signals), and your earlier props"
+  ],
+  intro: "The final boss: all your props become one system with a central brain, shared power and voice control.",
+  steps: [
+    {
+      t: "Draw the system diagram",
+      do: "<p>Draw every board, what it does, what it needs to send and receive, and how much power it uses. Add up the total power budget.</p>",
+      check: "A system diagram and a power budget for the whole suit.",
+      hint: "Use the battery-life maths from Step 4. Servos and LEDs will dominate."
+    },
+    {
+      t: "Design the power system",
+      warn: "Larger lithium packs can deliver enough current to start fires. Use a proper BMS, fuse every branch, and fit a master switch you can reach.",
+      do: "<p>Choose a pack and BMS. Distribute power to each part through fuses, with a local buck converter at each board.</p>",
+      check: "The schematic shows a fuse on every branch and an easy-to-reach master switch.",
+      hint: "Sending higher voltage (7.4 V or 11.1 V) through the harness and converting locally means lower current in the wires, so thinner and lighter cables."
+    },
+    {
+      t: "Design the messages",
+      do: "<p>Use <strong>ESP-NOW</strong> to link the boards. Define a message format: who it's from, what it is (e.g. 'fire', 'open faceplate'), and its data.</p>",
+      check: "Two boards exchange your messages correctly.",
+      hint: "A C <code>struct</code> sent as bytes is the simplest format. Include a message type field, so new message types can be added later."
+    },
+    {
+      t: "Build the central controller",
+      do: "<p>Make one board the brain: it receives inputs (gestures, voice, buttons) and sends commands to the other parts.</p>",
+      check: "A voice command or gesture triggers the right action in another part of the suit.",
+      hint: "Keep each part working on its own too. If the network fails, the glove should still fire by itself."
+    },
+    {
+      t: "Build the harness and test",
+      do: "<p>Build a wiring harness with connectors so each part can be unplugged. Test the whole suit for an hour.</p>",
+      check: "Everything works together for an hour, and you can remove any part without cutting wires.",
+      hint: "Label every connector. Choose connectors that can't be plugged in the wrong way."
+    }
+  ],
+  doneWhen: "A fully networked suit: one brain, many parts, voice and gesture control, safe power. You've gone from your first LED to a complete system."
+};
