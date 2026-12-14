@@ -1,0 +1,86 @@
+(function () {
+  const LEVELS = ["", "Beginner", "Improver", "Intermediate", "Advanced", "Stretch goal"];
+  const id = new URLSearchParams(location.search).get("p");
+  const order = PATH.flat();
+  const byId = Object.fromEntries(PROJECTS.map((p) => [p.id, p]));
+  const p = byId[id];
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const $ = (x) => document.getElementById(x);
+
+  if (!p) {
+    $("g-title").textContent = "Project not found";
+    $("g-summary").innerHTML = '<a href="index.html#roadmap">Back to the step-by-step path</a>';
+    return;
+  }
+
+  const stepNo = order.indexOf(id) + 1;
+  const g = GUIDES[id];
+  const t = TRACKS[p.track];
+  document.title = `Step ${stepNo}: ${p.title} · Electronics Roadmap`;
+  $("g-meta").innerHTML = `<span class="tag">Step ${stepNo} of ${order.length} · ${t.icon} ${esc(t.name)}</span><span class="level l${p.level}">${LEVELS[p.level]}</span>`;
+  $("g-title").textContent = p.title;
+  $("g-summary").textContent = p.summary;
+
+  const need = (g && g.need) || p.parts;
+  $("g-need").innerHTML = `<h2>What you need</h2><ul>${need.map((x) => `<li>${x}</li>`).join("")}</ul>
+    <p class="facts"><span>💷 ${esc(p.cost)}</span><span>⏱️ ${esc(p.time)}</span></p>
+    ${g && g.intro ? `<p>${g.intro}</p>` : ""}`;
+
+  const KEY = "electronics-roadmap-steps-" + id;
+  const doneSteps = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+
+  if (!g) {
+    $("g-steps").outerHTML = `<section class="card"><h2>Walkthrough coming soon</h2>
+      <p>The step-by-step guide for this project hasn't been written yet. Until then, use these starting points:</p>
+      <ul>${p.links.map((l) => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a></li>`).join("")}</ul></section>`;
+    $("g-progress").textContent = "";
+  } else {
+    $("g-steps").innerHTML = g.steps.map((s, i) => `
+      <li class="g-step${doneSteps.has(i) ? " done" : ""}" id="s${i + 1}">
+        <div class="g-num">${i + 1}</div>
+        <div class="g-body">
+          <h3>${s.t}</h3>
+          ${s.warn ? `<p class="g-warn">⚠️ ${s.warn}</p>` : ""}
+          <div class="g-do">${s.do}</div>
+          ${s.check ? `<p class="g-check"><strong>✅ Checkpoint:</strong> ${s.check}</p>` : ""}
+          ${s.hint ? `<details class="g-hint"><summary>💡 Stuck? Open a hint</summary><div>${s.hint}</div></details>` : ""}
+          <label class="done-toggle"><input type="checkbox" data-i="${i}"${doneSteps.has(i) ? " checked" : ""}> Done this step</label>
+        </div>
+      </li>`).join("");
+    $("g-done").innerHTML = `<h2>🎉 You've finished when…</h2><p>${g.doneWhen}</p>
+      <label class="done-toggle big"><input type="checkbox" id="proj-done"> I've built this project</label>`;
+    $("g-steps").addEventListener("change", (e) => {
+      const i = e.target.dataset.i;
+      if (i === undefined) return;
+      e.target.checked ? doneSteps.add(+i) : doneSteps.delete(+i);
+      localStorage.setItem(KEY, JSON.stringify([...doneSteps]));
+      e.target.closest(".g-step").classList.toggle("done", e.target.checked);
+      progress();
+    });
+    progress();
+  }
+
+  function progress() {
+    if (!g) return;
+    const n = doneSteps.size, total = g.steps.length;
+    $("g-fill").style.width = (100 * n / total) + "%";
+    $("g-progress").textContent = `${n} of ${total} steps done`;
+  }
+
+  // Whole-project "built it" flag shares storage with the catalogue page.
+  const STORE = "electronics-roadmap-done";
+  const built = new Set(JSON.parse(localStorage.getItem(STORE) || "[]"));
+  const pd = $("proj-done");
+  if (pd) {
+    pd.checked = built.has(id);
+    pd.addEventListener("change", () => {
+      pd.checked ? built.add(id) : built.delete(id);
+      localStorage.setItem(STORE, JSON.stringify([...built]));
+    });
+  }
+
+  const prev = order[stepNo - 2], next = order[stepNo];
+  $("g-nav").innerHTML =
+    (prev ? `<a class="btn ghost" href="guide.html?p=${prev}">← Step ${stepNo - 1}: ${esc(byId[prev].title)}</a>` : "<span></span>") +
+    (next ? `<a class="btn" href="guide.html?p=${next}">Step ${stepNo + 1}: ${esc(byId[next].title)} →</a>` : "");
+})();

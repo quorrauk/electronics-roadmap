@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Project guide · Electronics Roadmap</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="index.html#roadmap">← All steps</a>
+    <div id="g-meta" class="meta"></div>
+    <h1 id="g-title">Loading…</h1>
+    <p id="g-summary" class="lede-left"></p>
+    <div class="progress-wrap left" aria-live="polite">
+      <div class="progress-bar"><div id="g-fill"></div></div>
+      <span id="g-progress"></span>
+    </div>
+  </header>
+
+  <main class="guide-main">
+    <section class="howto card">
+      <h2>How to use this guide</h2>
+      <ol>
+        <li>Do each step in order, and tick it off when you've done it.</li>
+        <li><strong>✅ Checkpoint</strong> tells you what you should see or measure. Don't move on until you get it.</li>
+        <li><strong>💡 Hint</strong> is hidden on purpose. Try first, then open it only if you're stuck. Hints nudge you rather than give the answer.</li>
+      </ol>
+    </section>
+
+    <section id="g-need" class="card"></section>
+    <ol id="g-steps" class="g-steps"></ol>
+    <section id="g-done" class="card done-card"></section>
+    <nav id="g-nav" class="g-nav"></nav>
+  </main>
+
+  <script src="data/projects.js"></script>
+  <script src="data/guides.js"></script>
+  <script src="assets/guide.js"></script>
+</body>
+</html>

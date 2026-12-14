@@ -34,6 +34,7 @@
       <h3>${STEP[p.id] ? `<span class="step-no">Step ${STEP[p.id]}</span> ` : ""}${esc(p.title)}</h3>
       <p>${esc(p.summary)}</p>
       <div class="facts"><span>💷 ${esc(p.cost)}</span><span>⏱️ ${esc(p.time)}</span></div>
+      <a class="btn guide-btn" href="guide.html?p=${p.id}">${GUIDES[p.id] ? "Open step-by-step guide →" : "Open project page →"}</a>
       <details>
         <summary>Skills, parts & links</summary>
         <h4>You'll learn</h4>
@@ -68,7 +69,7 @@
       ol.start = STEP[ids[0]];
       ol.innerHTML = ids.map((id) => {
         const p = byId[id], t = TRACKS[p.track];
-        return `<li class="${done.has(id) ? "done" : ""}"><a href="#p-${id}" data-goto="${id}">${esc(p.title)}</a>
+        return `<li class="${done.has(id) ? "done" : ""}"><a href="guide.html?p=${id}">${esc(p.title)}</a>
           <span class="step-meta">${t.icon} ${esc(t.name)} · ${LEVELS[p.level]} · ${esc(p.cost)}</span></li>`;
       }).join("");
     });
