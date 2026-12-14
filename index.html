@@ -19,6 +19,7 @@
     <h1>From breadboard to <span class="glow">wearable tech</span></h1>
     <p class="lede">A personal roadmap for learning electronics: drafting my own boards, then building wearables, armour, smart glasses, AI gadgets and home automation.</p>
     <p class="cta"><a href="guide.html?p=breadboard-basics">Start at step 1 →</a></p>
+    <div id="mode-switch" class="center"></div>
     <div class="progress-wrap" aria-live="polite">
       <div class="progress-bar"><div id="progress-fill"></div></div>
       <span id="progress-text">0 projects done</span>
@@ -36,6 +37,11 @@
           <li>Each guide walks you through the build one instruction at a time, with a checkpoint to confirm you got it right and a hidden hint if you get stuck.</li>
           <li>Tick steps off as you go. When you finish, the guide links straight to the next step.</li>
         </ol>
+        <h3>No parts yet? Start online</h3>
+        <p>Each step is marked <strong>💻 Online</strong>, <strong>💻🔧 Part online</strong> or <strong>🔧 Real parts</strong>, and every guide says which simulator to use: <a href="https://www.tinkercad.com/circuits">Tinkercad Circuits</a> for breadboard circuits, <a href="https://www.falstad.com/circuit/">Falstad</a> to watch current flow, and <a href="https://wokwi.com/">Wokwi</a> for Arduino, ESP32 and Pico code.</p>
+        <p>Use the <strong>💻 Online first / 🔧 Real parts</strong> switch at the top of the page. In online mode, steps and sub-steps that need real parts are greyed out so you can skip them and come back later. Flip the switch once your parts arrive.</p>
+        <p><strong>When to switch:</strong> Step 1 and Step 3 work fully online. <strong>Step 2 (soldering) is the first that needs real tools</strong>, so order an iron, a multimeter and a starter kit when you reach it. While you wait for delivery, carry on with the online parts of Steps 5, 7, 8 and 10.</p>
+        <p class="online-key">You don't have to wait for parts to make progress.</p>
       </div>
       <ol class="stages">
         <li class="stage">
@@ -219,6 +225,7 @@
 
   <script src="data/projects.js"></script>
   <script src="data/guides.js"></script>
+  <script src="assets/mode.js"></script>
   <script src="assets/app.js"></script>
 </body>
 </html>

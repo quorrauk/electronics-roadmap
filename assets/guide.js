@@ -26,6 +26,20 @@
     <p class="facts"><span>💷 ${esc(p.cost)}</span><span>⏱️ ${esc(p.time)}</span></p>
     ${g && g.intro ? `<p>${g.intro}</p>` : ""}`;
 
+  const ON = window.ONLINE && ONLINE[id];
+  if (ON) {
+    const lab = { online: ["💻", "You can do this one online"], mixed: ["💻🔧", "Partly online, partly real parts"], parts: ["🔧", "Needs real parts"] }[ON.mode];
+    const box = document.createElement("section");
+    box.className = "card online-box mode-" + ON.mode;
+    box.innerHTML = `<h2>${lab[0]} ${lab[1]}</h2><p>${ON.note}</p>`;
+    document.querySelector(".howto").before(box);
+  }
+
+  function needsParts(i) {
+    if (!ON) return false;
+    return ON.parts === "all" ? true : (ON.parts || []).includes(i + 1);
+  }
+
   const KEY = "electronics-roadmap-steps-" + id;
   const doneSteps = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
 
@@ -36,9 +50,10 @@
     $("g-progress").textContent = "";
   } else {
     $("g-steps").innerHTML = g.steps.map((s, i) => `
-      <li class="g-step${doneSteps.has(i) ? " done" : ""}" id="s${i + 1}">
+      <li class="g-step${doneSteps.has(i) ? " done" : ""}${needsParts(i) ? " needs-parts" : ""}" id="s${i + 1}">
         <div class="g-num">${i + 1}</div>
         <div class="g-body">
+          ${needsParts(i) ? '<p class="later-tag">🔧 Real parts step. If you\'re working online, skip it for now and come back later.</p>' : ""}
           <h3>${s.t}</h3>
           ${s.warn ? `<p class="g-warn">⚠️ ${s.warn}</p>` : ""}
           <div class="g-do">${s.do}</div>
@@ -78,6 +93,8 @@
       localStorage.setItem(STORE, JSON.stringify([...built]));
     });
   }
+
+  ModeSwitch.mount(document.getElementById("mode-switch"));
 
   const prev = order[stepNo - 2], next = order[stepNo];
   $("g-nav").innerHTML =

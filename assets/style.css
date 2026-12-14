@@ -163,3 +163,20 @@ footer { text-align: center; color: var(--muted); padding: 3rem 1rem; font-size:
   .g-step { grid-template-columns: 1fr; }
   .g-nav .btn { width: 100%; text-align: center; }
 }
+.online-box h2 { font-size: 1.1rem !important; }
+.online-box p { margin: .3rem 0 0; }
+.online-box.mode-online { border-left: 4px solid var(--accent); }
+.online-box.mode-mixed { border-left: 4px solid var(--accent-2); }
+.online-box.mode-parts { border-left: 4px solid var(--muted); }
+.howto-home h3 + p, .howto-home p { margin: .4rem 0; }
+.online-key { color: var(--muted); font-size: .9rem; }
+.mode-switch { display: inline-flex; background: var(--panel); border: 1px solid var(--line); border-radius: 99px; padding: 3px; margin: 0 0 1rem; }
+.mode-switch button { background: none; border: 0; color: var(--muted); font: inherit; font-size: .9rem; padding: .45rem .9rem; border-radius: 99px; cursor: pointer; }
+.mode-switch button[aria-pressed="true"] { background: var(--accent); color: var(--bg); font-weight: 700; }
+#mode-switch.center { text-align: center; }
+.later-tag, .later-pill { display: none; }
+.mode-online .g-step.needs-parts { opacity: .5; }
+.mode-online .g-step.needs-parts .later-tag { display: block; color: var(--accent-2); font-size: .85rem; margin: 0 0 .3rem; }
+.mode-online .path li.needs-parts { opacity: .5; }
+.mode-online .later-pill { display: inline; font-size: .75rem; color: var(--accent-2); border: 1px solid var(--accent-2); border-radius: 99px; padding: 0 .4rem; margin-left: .3rem; }
+.mode-online .online-box { border-width: 2px; }

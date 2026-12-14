@@ -69,8 +69,9 @@
       ol.start = STEP[ids[0]];
       ol.innerHTML = ids.map((id) => {
         const p = byId[id], t = TRACKS[p.track];
-        return `<li class="${done.has(id) ? "done" : ""}"><a href="guide.html?p=${id}">${esc(p.title)}</a>
-          <span class="step-meta">${t.icon} ${esc(t.name)} · ${LEVELS[p.level]} · ${esc(p.cost)}</span></li>`;
+        const later = ModeSwitch.get() === "online" && ONLINE[id] && ONLINE[id].mode === "parts";
+        return `<li class="${done.has(id) ? "done" : ""}${later ? " needs-parts" : ""}"><a href="guide.html?p=${id}">${esc(p.title)}</a>${later ? ' <span class="later-pill">later, with parts</span>' : ""}
+          <span class="step-meta">${ONLINE[id] ? ({ online: "💻 Online", mixed: "💻🔧 Part online", parts: "🔧 Real parts" })[ONLINE[id].mode] + " · " : ""}${LEVELS[p.level]} · ${esc(p.cost)}</span></li>`;
       }).join("");
     });
   }
@@ -115,5 +116,6 @@
     updateProgress();
   });
 
+  ModeSwitch.mount(document.getElementById("mode-switch"), renderPath);
   render();
 })();

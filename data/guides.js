@@ -1665,3 +1665,53 @@ GUIDES["suit-network"] = {
   ],
   doneWhen: "A fully networked suit: one brain, many parts, voice and gesture control, safe power. You've gone from your first LED to a complete system."
 };
+
+/* =====================================================================
+   TRY IT ONLINE: which steps work in a simulator, and when you need real parts.
+   mode: "online" = whole project works in a simulator
+         "mixed"  = some of it works online, the rest needs parts
+         "parts"  = needs real hardware (design/CAD work may still be done on a computer)
+   ===================================================================== */
+const SIMS = {
+  tinkercad: '<a href="https://www.tinkercad.com/circuits" target="_blank" rel="noopener">Tinkercad Circuits</a>',
+  falstad: '<a href="https://www.falstad.com/circuit/" target="_blank" rel="noopener">Falstad</a>',
+  wokwi: '<a href="https://wokwi.com/" target="_blank" rel="noopener">Wokwi</a>',
+  ei: '<a href="https://studio.edgeimpulse.com/" target="_blank" rel="noopener">Edge Impulse</a>',
+  kicad: '<a href="https://www.kicad.org/download/" target="_blank" rel="noopener">KiCad</a> (free download for your computer)',
+  fusion: '<a href="https://www.autodesk.com/products/fusion-360/personal" target="_blank" rel="noopener">Fusion</a>',
+  hademo: '<a href="https://demo.home-assistant.io/" target="_blank" rel="noopener">the Home Assistant online demo</a>'
+};
+window.ONLINE = {
+  "breadboard-basics": { mode: "online", parts: [], note: `Build it all in ${SIMS.tinkercad}: it has a breadboard, LEDs, resistors and a multimeter you can switch between volts, amps and ohms. For step 1, use the multimeter's resistance setting instead of the beep (near 0 Ω means connected). Step 11 uses ${SIMS.falstad}, which shows current flowing.` },
+  "soldering-kit": { mode: "parts", parts: "all", note: "This is the first step that needs real tools and parts: you can't learn soldering in a simulator. <strong>Switch here.</strong> Order an iron, solder, a multimeter and a kit now. While you wait, do steps 3, 5, 7, 8 and 10 online and come back." },
+  "555-timer": { mode: "online", parts: [], note: `Everything works in ${SIMS.tinkercad}, which has the 555, MOSFET, DC motor, diodes and potentiometer. Use ${SIMS.falstad} for step 5 to watch the capacitor charge and discharge on a graph, and for step 8 to try the PWM circuit.` },
+  "bench-psu": { mode: "mixed", parts: [2, 4], note: `Steps 1, 3, 5, 6, 7 and 8 are reading and maths, so do them on paper and try the regulator circuits in ${SIMS.falstad}. Steps 2 and 4 (measuring and charging a real battery) need real parts.` },
+  "arduino-starter": { mode: "online", parts: [], note: `Use ${SIMS.wokwi}: start a new <strong>ESP32-S3</strong> project (the same chip as your XIAO) and add an SSD1306 OLED, a photoresistor and a temperature/humidity sensor from the + menu. If Wokwi doesn't list your exact sensor, use the DHT22 it offers. The code ideas are the same.` },
+  "ha-setup": { mode: "mixed", parts: [1, 2, 3, 6], note: `Explore ${SIMS.hademo} to learn the dashboards and automation editor. Installing your own needs hardware (a Home Assistant Green, a Raspberry Pi, or a spare PC running it in a virtual machine).` },
+  "esp32-web": { mode: "mixed", parts: [3, 6, 7], note: `In ${SIMS.wokwi}, start an <strong>ESP32-C6</strong> project with a NeoPixel strip and do steps 4 and 5 (effects). Wokwi simulates Wi-Fi, but your phone can't reach a simulated board without extra setup, so steps 6–7 and the wiring and power steps need the real board.` },
+  "pico-servo": { mode: "mixed", parts: [1, 6], note: `${SIMS.wokwi} has a Raspberry Pi Pico with MicroPython, servos and push buttons, so steps 2–5 and 7 work online. The stepper step (6) and the separate motor power supply are best done with real parts.` },
+  "esphome-sensors": { mode: "parts", parts: "all", note: "Needs your ESP32-C6, the sensors and a running Home Assistant. You can read the ESPHome docs and draft your YAML file in advance." },
+  "arc-reactor": { mode: "mixed", parts: [4, 6, 7], note: `Write and test the power-up animation (step 3) in ${SIMS.wokwi} with a 24-LED NeoPixel ring. Design the housing (step 5) in ${SIMS.fusion}. Battery, diffuser and wearing it need real parts.` },
+  "ble-remote": { mode: "parts", parts: [2, 3, 4, 5, 6], note: "Wokwi doesn't simulate Bluetooth, so this needs your real ESP32-C6. Step 1 (the vocabulary) can be done any time." },
+  "zigbee": { mode: "parts", parts: "all", note: "Needs a Zigbee coordinator, devices and Home Assistant." },
+  "kicad-led-badge": { mode: "mixed", parts: [6, 7, 8], note: `Steps 1–5 happen on your computer in ${SIMS.kicad}, so you can design the whole board with no parts. Ordering and assembly (steps 6–8) need real parts and the board itself.` },
+  "smd-breakout": { mode: "mixed", parts: [5, 6, 7], note: `Design work (steps 1–4) in ${SIMS.kicad}. Reflow soldering and testing need parts, a stencil and a hotplate.` },
+  "led-cuffs": { mode: "mixed", parts: [1, 2, 4, 5], note: `Wokwi can't simulate a microphone. Practise step 3's LED logic in ${SIMS.wokwi} with a potentiometer standing in for the 'loudness' value. The sound parts need the real XIAO Sense.` },
+  "repulsor": { mode: "mixed", parts: [2, 7], note: `${SIMS.wokwi} has the MPU6050 motion sensor and NeoPixels, so steps 1, 3, 4 and 5 (the gesture, state machine and light show) work online. Sound and building the glove need real parts.` },
+  "esp32-devboard": { mode: "mixed", parts: [6, 7], note: `Design (steps 1–5) in ${SIMS.kicad}. Ordering and bring-up need real boards.` },
+  "energy-monitor": { mode: "parts", parts: [2, 3, 4, 5, 6], note: "Needs real hardware and access to your meter tails. Read step 1 any time." },
+  "gesture-ml": { mode: "mixed", parts: [1, 5, 6], note: `${SIMS.ei} can use your <strong>phone</strong> as the motion sensor: connect it from the Devices page, collect gestures and train the model with no hardware. Running the model on a board (step 5) needs a real board and IMU.` },
+  "fitness-band": { mode: "mixed", parts: [1, 4, 5, 6], note: `Prototype step counting and the display layout in ${SIMS.wokwi} with an MPU6050 and a display. The heart-rate sensor, Bluetooth and the band itself need real parts.` },
+  "servo-helmet": { mode: "mixed", parts: [2, 3, 6], note: `Design the mechanism in ${SIMS.fusion} and test servo code and smooth movement in ${SIMS.wokwi}. Everything physical needs real parts.` },
+  "wake-word": { mode: "parts", parts: "all", note: "Needs the real XIAO ESP32-S3 Sense: wake words need a real microphone." },
+  "notify-glasses": { mode: "parts", parts: [2, 3, 4, 5], note: "Needs real parts. You can plan the layout in Fusion first." },
+  "vision-pi": { mode: "parts", parts: "all", note: "Needs a Raspberry Pi 5 and AI camera. Paul McWhorter's lessons are good to watch before you buy." },
+  "flex-pcb": { mode: "mixed", parts: [4, 5], note: `Design in ${SIMS.fusion} and ${SIMS.kicad}. Ordering and testing need real boards.` },
+  "custom-ha-pcb": { mode: "mixed", parts: [4, 5], note: `Requirements and design in ${SIMS.kicad} and ${SIMS.fusion}. Building and testing need real parts.` },
+  "smartwatch": { mode: "mixed", parts: [3, 5], note: "The watch UI (step 2) can be built in LVGL's PC simulator, and the PCB in KiCad. Everything else needs real parts." },
+  "hud-glasses": { mode: "parts", parts: "all", note: "Optics have to be tried for real. Step 1 only needs a piece of glass and your phone!" },
+  "hud-helmet": { mode: "parts", parts: "all", note: "Needs a Raspberry Pi Zero 2 W, camera and display." },
+  "local-assistant": { mode: "parts", parts: "all", note: "Needs Home Assistant, a computer for the AI model and a voice satellite. You can try Ollama on your own computer first." },
+  "ai-glasses": { mode: "mixed", parts: [1, 5], note: "Build and test the AI server (steps 2–4) on your computer with photos from your phone. The glasses need the real XIAO ESP32-S3 Sense." },
+  "suit-network": { mode: "parts", parts: [2, 3, 4, 5], note: "Needs your built props. The system diagram (step 1) can be drawn any time." }
+};
