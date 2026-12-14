@@ -718,3 +718,327 @@ GUIDES["zigbee"] = {
   ],
   doneWhen: "You have a reliable Zigbee mesh in Home Assistant with certified devices, a working button automation, and a Zigbee device you built yourself. Stage 2 is complete!"
 };
+
+/* =====================================================================
+   STAGE 3: PCB DESIGN IN KICAD
+   ===================================================================== */
+
+GUIDES["kicad-led-badge"] = {
+  need: [
+    "KiCad (free, latest version) installed",
+    "The parts from your Step 3 blinker, but use a <strong>TLC555</strong> (CMOS version) instead of the NE555",
+    "CR2032 coin-cell holder (through-hole) and a CR2032 battery",
+    "An account at a PCB fab: JLCPCB, PCBWay or Aisler"
+  ],
+  intro: "Why the TLC555? A coin cell gives 3 V, and the original NE555 needs at least 4.5 V. Checking minimum supply voltages in datasheets is a real design habit, so start it here.",
+  steps: [
+    {
+      t: "Do the KiCad tutorial",
+      do: "<p>Work through KiCad's official <strong>Getting Started</strong> guide (linked on this project). It walks you from schematic to Gerbers with a small example. Do it all the way through once, before your own design.</p>",
+      check: "You've produced a set of Gerber files for the tutorial board.",
+      hint: "Learn these hotkeys early: <strong>A</strong> add symbol, <strong>W</strong> wire, <strong>R</strong> rotate, <strong>M</strong> move, <strong>X</strong> route a track, <strong>E</strong> edit properties."
+    },
+    {
+      t: "Draw the schematic",
+      do: "<p>Create a new project and draw your blinker: TLC555, timing resistors and capacitor, LED and resistor, coin cell. Use power symbols (+3V and GND) rather than drawing long wires. Then run the <strong>Electrical Rules Check (ERC)</strong>.</p>",
+      check: "ERC shows no errors, and the schematic is tidy enough for someone else to follow.",
+      hint: "An ERC error about 'power input not driven' usually means KiCad doesn't know the battery supplies power. Look up the <strong>PWR_FLAG</strong> symbol. Recalculate R2 for your blink rate using the formula from Step 3."
+    },
+    {
+      t: "Choose footprints",
+      do: "<p>Open the footprint assignment tool and give every symbol a <strong>through-hole</strong> footprint that matches the parts you'll actually buy, e.g. DIP-8 for the chip and 'Axial, P10.16mm' for resistors.</p>",
+      check: "Every symbol has a footprint, and you've checked the less obvious ones (battery holder, capacitor, LED) against the real part's datasheet dimensions.",
+      hint: "The footprint viewer shows a preview, and you can measure your real parts with calipers or a ruler. The battery holder is the most likely to be wrong, so search for its exact part number."
+    },
+    {
+      t: "Lay out the board with a fun shape",
+      do: "<p>Update the PCB from the schematic. Draw the board outline on the <strong>Edge.Cuts</strong> layer. Make it a shape you like: a shield, a reactor, a helmet (or import a simple SVG outline). Place the parts, then route all the tracks.</p>",
+      check: "No 'ratsnest' lines (thin unrouted connections) remain.",
+      hint: "Place first, route second. Keep the LED somewhere visible, and the battery on the back. Use wider tracks (0.4–0.5 mm) for power. KiCad's 3D viewer (Alt+3) shows how it will look."
+    },
+    {
+      t: "Check the design rules",
+      do: "<p>Look up your fab's minimum track width, spacing and drill size, and set them in Board Setup. Then run the <strong>Design Rules Check (DRC)</strong>.</p>",
+      check: "DRC passes with no errors.",
+      hint: "Search for '[your fab name] KiCad design rules'. Some fabs publish a file you can import. Add your name and the date on the silkscreen layer so you can tell revisions apart."
+    },
+    {
+      t: "Print it at 1:1 before ordering",
+      do: "<p>Print the board layout at 100% scale on paper. Push the real parts' legs through the paper to check every footprint.</p>",
+      check: "Every part fits its footprint on the paper.",
+      hint: "This 5-minute test catches the most common first-board mistake: a footprint that doesn't match the real part."
+    },
+    {
+      t: "Order your boards",
+      do: "<p>Plot the Gerber and drill files (File → Fabrication Outputs). Zip them and upload them to your fab. Check the fab's preview carefully, then order 5 boards.</p>",
+      check: "The fab's online viewer shows your board exactly as you designed it, and the order is placed.",
+      hint: "Make sure Edge.Cuts is included in the plot, or the fab won't know your board's shape. Pick a colour you like, because it's your first board."
+    },
+    {
+      t: "Assemble and test",
+      do: "<p>When the boards arrive, solder one using your Step 2 skills, low parts first, and test it.</p>",
+      check: "Your own badge blinks. You designed a working PCB!",
+      hint: "If it doesn't work, compare the board against your schematic one connection at a time with the continuity mode on your meter. Note any fix needed in a 'Rev B changes' list, even if you never make Rev B."
+    }
+  ],
+  doneWhen: "You've taken a circuit from schematic to a manufactured PCB that works. Wear the badge with pride."
+};
+
+GUIDES["smd-breakout"] = {
+  need: [
+    "An SHT40 temperature/humidity sensor and 0805-size resistors and capacitors",
+    "A 3.3 V LDO in SOT-23-5 (e.g. ME6211 or AP2112K) and two JST-SH 4-pin (Qwiic / STEMMA QT) connectors",
+    "Solder paste, a stencil (order one with the boards), a mini hotplate (or a hot-air station)",
+    "Flux, fine tweezers, a magnifier or your phone camera"
+  ],
+  intro: "Surface-mount (SMD) parts are what almost all modern boards use. Your target: a small sensor board with plug-in Qwiic connectors that works with your XIAO or C6.",
+  steps: [
+    {
+      t: "Study a professional board",
+      do: "<p>Download the open-source KiCad or EAGLE files for an Adafruit or SparkFun SHT40 breakout. Study how they placed the decoupling capacitor, pull-up resistors and connectors.</p>",
+      check: "You can explain why every part on their board is there.",
+      hint: "Both companies publish design files on GitHub. Look for which parts sit closest to the sensor chip and ask why."
+    },
+    {
+      t: "Read the sensor datasheet's layout advice",
+      do: "<p>Read the SHT40 datasheet sections on the recommended circuit and PCB layout. Note what it says about decoupling and heat.</p>",
+      check: "You have a short list of rules from the datasheet to apply to your board.",
+      hint: "Temperature sensors are easily warmed by nearby parts. Look up why many sensor breakouts have slots cut in the PCB around the sensor."
+    },
+    {
+      t: "Draw the schematic",
+      do: "<p>Include: two Qwiic connectors (in and out, so boards can chain), the LDO, the sensor, I²C pull-up resistors, decoupling capacitors, and a power LED.</p>",
+      check: "ERC is clean, and every part value comes from a datasheet or your own calculation.",
+      hint: "Look up the Qwiic connector pin order (GND, 3.3 V, SDA, SCL). A standard decoupling value is 100 nF, placed as close to each chip's power pin as possible."
+    },
+    {
+      t: "Lay out with a ground plane",
+      do: "<p>Use 0805 footprints. Fill the back copper layer with a <strong>ground zone</strong>. Put decoupling caps right next to their pins, and keep the sensor away from the LDO.</p>",
+      check: "DRC passes, and the board is under about 25 × 25 mm.",
+      hint: "To add a ground plane, draw a zone on B.Cu, assign it to GND, and press B to fill it. Use vias to connect ground pads on the top layer to the plane."
+    },
+    {
+      t: "Order boards and a stencil",
+      do: "<p>Order 5 boards and a stainless-steel stencil for the top layer.</p>",
+      check: "Your order includes the stencil and its preview shows openings over every pad.",
+      hint: "If you'd rather skip the hand soldering, most fabs also offer assembly. But try doing one board yourself. It's a very useful skill."
+    },
+    {
+      t: "Apply paste and reflow",
+      warn: "Hotplates reach over 200 °C. Ventilate the room and let the board cool on the plate before touching it.",
+      do: "<p>Tape the board down, line up the stencil, and spread solder paste across it with a card in one smooth pass. Place every part with tweezers. Heat on the hotplate and watch the paste turn shiny as it melts.</p>",
+      check: "All parts sit straight on their pads after reflow, with shiny joints.",
+      hint: "Too much paste causes bridges; too little leaves gaps. Watch the parts self-align as the solder melts, which is the satisfying part. Fix bridges afterwards with flux and a clean iron tip."
+    },
+    {
+      t: "Test it with your board",
+      do: "<p>Check for shorts between 3.3 V and GND first. Then plug it into your XIAO or C6 with a Qwiic cable and run the I²C scanner from Step 5, then the sensor example.</p>",
+      check: "The sensor is found and gives sensible readings.",
+      hint: "If it's not found, use your meter to check 3.3 V at the sensor's power pin, then check the I²C lines are connected to the right connector pins."
+    }
+  ],
+  doneWhen: "You've designed and reflowed your own surface-mount board, and it works. You can now design compact boards for wearables."
+};
+
+GUIDES["led-cuffs"] = {
+  need: [
+    "Your XIAO ESP32-S3 Sense (it has a digital microphone built in) or the C6 with an INMP441 I²S microphone",
+    "Short WS2812B strip or a flexible LED ring",
+    "500 mAh LiPo with protection",
+    "Printed or fabric wristband, Velcro"
+  ],
+  steps: [
+    {
+      t: "Read the microphone",
+      do: "<p>Use the XIAO Sense's built-in microphone (see Seeed's wiki for the example) or wire an INMP441. Print the raw sound values to the Serial Plotter while you clap or play music.</p>",
+      check: "The plotter shows big spikes when you clap and a wobbly waveform with music.",
+      hint: "These microphones send digital audio over a protocol called I²S. The Seeed wiki page for the XIAO ESP32-S3 Sense has a working microphone example to start from."
+    },
+    {
+      t: "Turn sound into loudness",
+      do: "<p>Convert the waveform into a single 'loudness' number about 30 times a second, and print it.</p>",
+      check: "The loudness number rises with volume and falls in silence.",
+      hint: "Sound waves swing above and below zero, so averaging them gives about zero. Average how far each sample is from zero instead."
+    },
+    {
+      t: "Make the LEDs react",
+      do: "<p>Map the loudness onto the strip: a level meter, a brightness pulse or a colour change. Smooth it so it looks good, not jittery.</p>",
+      check: "The cuff pulses clearly in time with music.",
+      hint: "For smoothing, try: <span class='formula'>smooth = smooth × 0.8 + new × 0.2</span>. Rising fast and falling slowly looks the most natural."
+    },
+    {
+      t: "Stretch: react to bass vs treble",
+      do: "<p>Use an FFT library (e.g. arduinoFFT) to split the sound into frequency bands. Make the bass control one colour and the treble another.</p>",
+      check: "A bass-heavy song looks different from a voice or a whistle.",
+      hint: "An FFT turns a slice of audio into 'how much of each frequency'. You only need to group the output into a few bands."
+    },
+    {
+      t: "Package it for your wrist",
+      do: "<p>Design a slim case in Fusion for the board and battery. Fix the LEDs into the band with a diffuser. Add strain relief and a power switch.</p>",
+      check: "You can wear it for an evening and it survives arm movement.",
+      hint: "Flexible silicone wire bends far more times than standard PVC wire before breaking. Wrists flex constantly, so leave a loop of slack at each joint."
+    }
+  ],
+  doneWhen: "A sound-reactive, battery-powered cuff you can wear. Your first real wearable."
+};
+
+GUIDES["repulsor"] = {
+  need: [
+    "XIAO ESP32-S3 or ESP32-C6, MPU6050 (or similar) IMU breakout, and/or a flex sensor",
+    "NeoPixel Jewel (7 LEDs) or a high-power LED with a MOSFET (Step 3 skills)",
+    "DFPlayer Mini, a microSD card, a small 4–8 Ω speaker",
+    "LiPo battery from earlier steps, a glove"
+  ],
+  intro: "The palm glows, charges up when you raise your hand, and 'fires' with a sound. This is a great project for learning state machines.",
+  steps: [
+    {
+      t: "Pick a trigger and test it",
+      do: "<p>Decide how you'll fire: bending your fingers back (flex sensor), or raising your palm forwards (IMU). Read the sensor and print its values while you make the gesture.</p>",
+      check: "The values clearly differ between 'relaxed hand' and your trigger gesture.",
+      hint: "A flex sensor is a variable resistor, so use a voltage divider like the LDR in Step 5. For an IMU, the accelerometer axis pointing along your palm changes a lot when you raise your hand."
+    },
+    {
+      t: "Get the sound working",
+      do: "<p>Put sound files on the microSD card, wire the DFPlayer to your board's serial pins and the speaker, and play a file using the DFRobotDFPlayerMini library.</p>",
+      check: "A sound plays when your code asks for it.",
+      hint: "The DFPlayer is picky about file names and folders. Check its wiki (linked on this project). Put a 1 kΩ resistor in series with the line from your board to its RX pin to reduce noise."
+    },
+    {
+      t: "Design the states",
+      do: "<p>On paper, draw a <strong>state diagram</strong>: IDLE → CHARGING → READY → FIRING → COOLDOWN → IDLE. Write next to each arrow what causes the change.</p>",
+      check: "Your diagram covers what happens if you lower your hand halfway through charging.",
+      hint: "Each state has its own light and sound behaviour. The arrows are triggered by the sensor or by time running out."
+    },
+    {
+      t: "Code the state machine",
+      do: "<p>Implement your diagram using a variable that holds the current state, and a <code>switch</code> statement. Use <code>millis()</code> for timing, never <code>delay()</code>, so the lights, sensor and sound all keep running together.</p>",
+      check: "Charge, fire and cooldown all work and feel responsive.",
+      hint: "Store the time you entered each state. Then 'has 1.5 seconds passed?' becomes <span class='formula'>millis() − stateStart &gt; 1500</span>."
+    },
+    {
+      t: "Make it dramatic",
+      do: "<p>Tune the effect: a building glow while charging, a bright white flash and blast sound on firing, then a slow fade.</p>",
+      check: "Other people say 'whoa' when they see it.",
+      hint: "Timing matters more than brightness. Try a short dim moment just before the flash, which makes the flash feel brighter."
+    },
+    {
+      t: "Stretch: design its PCB",
+      do: "<p>Use your Stage 3 skills to design a small board that holds the microcontroller, DFPlayer, IMU connections and battery connector, shaped to fit the back of your hand.</p>",
+      check: "A neat board replaces the breadboard wiring.",
+      hint: "Use connectors (JST-PH for the battery, JST-SH or pin headers for sensors) so parts can be swapped without soldering."
+    },
+    {
+      t: "Fit it into the glove",
+      do: "<p>Mount the LED in the palm with a diffuser, the electronics on the back of the hand, and the battery at the wrist. Run cables along the fingers if you use flex sensors.</p>",
+      check: "You can wear it, move your hand freely, and fire 20 times without anything coming loose.",
+      hint: "Sew or glue small fabric channels for the wires so they can slide a little as your hand bends."
+    }
+  ],
+  doneWhen: "A working repulsor glove with light, sound and gesture trigger, built around a clean state machine you can reuse for the helmet."
+};
+
+GUIDES["esp32-devboard"] = {
+  need: [
+    "KiCad and the Espressif ESP32-S3 hardware design guidelines (linked on this project)",
+    "ESP32-S3-WROOM-1 module, USB-C connector (16-pin), 3.3 V LDO rated 500 mA+, MCP73831 charger",
+    "Buttons (BOOT, RESET), LEDs, 0402/0603 passives",
+    "A JLCPCB (or similar) account for assembled boards (PCBA)",
+    "Ideally, a bench power supply with a current limit"
+  ],
+  intro: "This is the 'graduation project' for Stage 3: your own ESP32 board with USB-C and battery charging, which can be the brain of any later project.",
+  steps: [
+    {
+      t: "Study reference designs",
+      do: "<p>Read the relevant sections of Espressif's hardware design guidelines. Then look at the open-source schematics for an Espressif DevKit and a Seeed XIAO. Note what they all include.</p>",
+      check: "You have a list of every block your board needs: power in, charging, regulator, ESP32 module, USB data, BOOT/RESET, LEDs, connectors.",
+      hint: "Look especially at the EN (reset) pin circuit, how BOOT (GPIO0) is pulled up, and which GPIOs carry native USB D+ and D− on the S3."
+    },
+    {
+      t: "Design the USB-C input",
+      do: "<p>Draw the USB-C connector so it works with any USB-C charger, including C-to-C cables.</p>",
+      check: "You can explain the purpose of each resistor on the CC pins.",
+      hint: "A USB-C charger won't supply power until it sees the right resistors on the CC1 and CC2 pins. Search 'USB-C 5.1k CC resistors'."
+    },
+    {
+      t: "Design the power path",
+      do: "<p>Add the MCP73831 charger, the battery connector, and an LDO that can supply the ESP32's peak current. Work out how the board is powered from USB and from the battery, and what happens when both are connected.</p>",
+      check: "Your schematic shows the board running from USB, from the battery, and charging the battery while running.",
+      hint: "Wi-Fi transmissions cause short current peaks of several hundred mA, so check the LDO's maximum output current. Look up a simple 'load sharing' or power-path circuit using a P-channel MOSFET and diode."
+    },
+    {
+      t: "Complete the schematic and pick parts",
+      do: "<p>Add the module, buttons, a status LED, a battery-voltage divider to an ADC pin, and pin headers or castellated edges. Choose real part numbers available from your fab's assembly parts library.</p>",
+      check: "ERC is clean, and every part has a real part number that's in stock.",
+      hint: "JLCPCB splits parts into 'basic' (cheap) and 'extended' (extra fee per part type). Choosing basic parts where you can saves money."
+    },
+    {
+      t: "Lay it out",
+      do: "<p>Place the module with its antenna overhanging the board edge or over a copper-free area. Keep the USB data lines short and run them side by side. Decoupling caps go close to their pins. Use a solid ground plane.</p>",
+      check: "DRC passes, the antenna area is free of copper on all layers, and the 3D view looks like a real product.",
+      hint: "The module's datasheet shows the antenna keep-out area. USB D+ and D− should be routed as a pair of equal length."
+    },
+    {
+      t: "Order assembled boards",
+      do: "<p>Export Gerbers plus the BOM and placement (CPL) files, and order 5 assembled boards.</p>",
+      check: "The fab's placement preview shows every part in the right place, the right way round.",
+      hint: "Rotations in the placement preview are a common source of errors. Check every chip and diode's pin 1 marker against your design."
+    },
+    {
+      t: "Bring the board to life",
+      warn: "Power a new board through a current-limited supply first. If it draws far more current than expected, turn it off immediately.",
+      do: "<p>Bring up one board in stages: (1) check for shorts; (2) power it with a current limit and check the 3.3 V rail; (3) plug in USB and see if it appears as a port; (4) upload Blink; (5) test charging and Wi-Fi.</p>",
+      check: "Your own board runs Blink and connects to Wi-Fi.",
+      hint: "Keep a bring-up log: what you tested, what you measured, what you fixed. If USB isn't detected, hold BOOT while plugging in, then check D+ and D− aren't swapped."
+    }
+  ],
+  doneWhen: "You've designed, ordered and brought up your own ESP32 board. Stage 3 is complete. From now on, any project can have a custom brain."
+};
+
+GUIDES["energy-monitor"] = {
+  need: [
+    "An ESPHome-compatible energy monitor kit with CT clamps (e.g. one based on the ATM90E32 chip), or an ESP32 with an SCT-013 clamp and the parts for a DIY interface",
+    "A 9 V AC plug-in transformer if your kit uses one for voltage sensing",
+    "Home Assistant with ESPHome"
+  ],
+  intro: "A clamp sensor measures current without touching any bare wires. It just clips around an insulated cable.",
+  steps: [
+    {
+      t: "Understand how a CT clamp works",
+      do: "<p>Read about current transformers (CTs). Answer: why must the clamp go around only <em>one</em> conductor, not the whole cable?</p>",
+      check: "You can explain what the clamp would read around both live and neutral together, and why.",
+      hint: "In a cable, current flows out on one wire and back on the other. What happens to their magnetic fields when they're measured together?"
+    },
+    {
+      t: "Plan safely where the clamp goes",
+      warn: "Never remove covers from your consumer unit (fuse box) or meter. If the only place to clamp is inside, ask an electrician.",
+      do: "<p>Find the 'meter tails', the thick insulated cables between your electricity meter and the consumer unit. Identify the live tail (usually brown or red) without opening anything.</p>",
+      check: "You've found a place to clip the clamp around a single insulated tail, with no covers removed.",
+      hint: "If the tails aren't accessible, a UK smart meter may let you read usage with a consumer access device (e.g. a Glow display) instead, with no wiring at all."
+    },
+    {
+      t: "Set up the monitor in ESPHome",
+      do: "<p>Flash the kit's board with ESPHome using its documentation. Plug in the CT clamp and the AC voltage transformer if it has one.</p>",
+      check: "Current (A) and power (W) appear in Home Assistant.",
+      hint: "A clamp alone can only estimate power, because it doesn't know the voltage or power factor. A voltage reference makes real-power readings accurate."
+    },
+    {
+      t: "Calibrate it",
+      do: "<p>Switch on a known load, e.g. a 2 kW kettle, and compare your monitor's reading with the kettle's rating and your smart meter display. Adjust the calibration values.</p>",
+      check: "Your readings agree with the meter within about 5%.",
+      hint: "Use a purely resistive load (kettle, heater) for calibration. Their power factor is close to 1, which makes the maths simpler."
+    },
+    {
+      t: "Set up the Energy dashboard",
+      do: "<p>Add an energy (kWh) sensor to Home Assistant's Energy dashboard and enter your electricity tariff.</p>",
+      check: "After a day, the dashboard shows your hourly usage and its cost in £.",
+      hint: "The Energy dashboard needs a total energy (kWh) sensor, not power (W). ESPHome's 'total_daily_energy' or 'integration' sensors convert one into the other."
+    },
+    {
+      t: "Automate with it",
+      do: "<p>Use the data: get a phone notification when the washing machine finishes, or find your 'always-on' baseline usage and hunt down what's causing it.</p>",
+      check: "One useful automation or one real saving found.",
+      hint: "'Washing machine finished' = power drops below a few watts <em>for</em> a couple of minutes after being high."
+    }
+  ],
+  doneWhen: "Your home's energy use is live in Home Assistant, calibrated, and driving at least one useful automation."
+};

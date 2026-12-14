@@ -111,7 +111,7 @@ window.PROJECTS = [
     id: "kicad-led-badge", track: "pcb", level: 2, title: "First PCB: LED badge in KiCad",
     summary: "Redraw your 555 blinker as a schematic, lay it out as a small through-hole badge with a fun board shape, and order 5 boards. The classic first board.",
     skills: ["KiCad schematic", "Footprints & symbols", "PCB layout & DRC", "Gerbers & ordering"],
-    parts: ["Your 555 circuit parts", "CR2032 holder", "5× PCBs from JLCPCB/PCBWay/Aisler"],
+    parts: ["Your 555 circuit parts (TLC555 version for 3 V)", "CR2032 holder", "5× PCBs from JLCPCB/PCBWay/Aisler"],
     cost: "£10–20 incl. shipping", time: "2 weekends + 1–2 weeks shipping",
     links: [
       { label: "KiCad Getting Started", url: "https://docs.kicad.org/9.0/en/getting_started_in_kicad/getting_started_in_kicad.html" },
