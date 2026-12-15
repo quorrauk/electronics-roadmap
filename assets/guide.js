@@ -26,6 +26,7 @@
   $("g-need").innerHTML = `<h2>What you need</h2><ul>${need.map((x) => `<li>${x}</li>`).join("")}</ul>
     <p class="facts"><span>💷 ${esc(p.cost)}</span><span>⏱️ ${esc(p.time)}</span></p>
     ${g && g.intro ? `<p>${g.intro}</p>` : ""}
+    ${p.skills ? `<p class="g-look"><strong>🔎 Topics to look up for this project:</strong> ${p.skills.map((k) => `<a href="https://www.google.com/search?q=${encodeURIComponent(k + " electronics tutorial")}" target="_blank" rel="noopener">${esc(k)}</a>`).join(" · ")}</p>` : ""}
     ${g && g.learn ? `<h2>By the end you'll be able to…</h2><ul>${g.learn.map((x) => `<li>${x}</li>`).join("")}</ul>` : ""}`;
 
   const search = (q) => `<a href="https://www.google.com/search?q=${encodeURIComponent(q)}" target="_blank" rel="noopener">${esc(q)}</a>`;
@@ -80,6 +81,9 @@
           <label class="done-toggle"><input type="checkbox" data-i="${i}"${doneSteps.has(i) ? " checked" : ""}> Done this step</label>
         </div>
       </li>`).join("");
+    if (!g.bridge && ON && ON.mode !== "parts") {
+      g.bridge = "<p>Do the online steps first, in the simulator named at the top. When your parts arrive: rebuild the circuit in the same layout as your simulation, copy your code across, then change the <strong>pin numbers</strong> to match your real board's pinout. Add what simulators don't need: a proper power supply sized for your LEDs or motors, a shared ground, and decoupling capacitors. Real parts vary a little, so re-tune any thresholds or timings.</p>";
+    }
     $("g-done").innerHTML = (g.bridge ? `<div class="bridge"><h2>🔁 Moving it from online to real parts</h2>${g.bridge}</div>` : "") +
       (g.quiz ? `<div class="final-quiz"><h2>🏁 End-of-project quiz</h2>${g.quiz.map(quizHTML).join("")}</div>` : "") +
       (g.challenge ? `<div class="challenge"><h2>🏆 Challenge (no hints)</h2><p>${g.challenge}</p></div>` : "") +

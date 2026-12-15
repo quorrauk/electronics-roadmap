@@ -64,6 +64,10 @@ Build these in order. Full details (parts, costs, links) are on the site.
 - **Learning resources**, including Paul McWhorter's lessons (toptechboy.com) linked from the matching steps.
 - **Starter toolkit**, software (KiCad for boards, Fusion for enclosures and armour), UK suppliers, the best learning resources, and safety notes.
 
+## Guide depth
+
+`data/deep-*.js` use `enrich(id, {...})` to add per-step `why`, `lookup`, `code` (starter code with TODOs) and `quiz`, plus project-level `learn`, `quiz`, `bridge` (online to real parts) and `challenge`. Step numbers are final numbers after any inserts.
+
 ## Add or edit a project
 
 Edit [`data/projects.js`](data/projects.js): copy an existing entry, give it a unique `id`, and pick a `track` and `level` (1–5).
