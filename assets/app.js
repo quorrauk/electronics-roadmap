@@ -31,7 +31,7 @@
         <span class="tag">${t.icon} ${esc(t.name)}</span>
         <span class="level l${p.level}">${LEVELS[p.level]}</span>
       </div>
-      <h3>${STEP[p.id] ? `<span class="step-no">Step ${STEP[p.id]}</span> ` : p.side ? `<span class="step-no">Side quest</span> ` : ""}${esc(p.title)}</h3>
+      <h3>${STEP[p.id] ? `<span class="step-no">Step ${STEP[p.id]}</span> ` : p.degree ? `<span class="step-no">Degree</span> ` : p.side ? `<span class="step-no">Side quest</span> ` : ""}${esc(p.title)}</h3>
       <p>${esc(p.summary)}</p>
       <div class="facts"><span>💷 ${esc(p.cost)}</span><span>⏱️ ${esc(p.time)}</span></div>
       <a class="btn guide-btn" href="guide.html?p=${p.id}">${GUIDES[p.id] ? "Open step-by-step guide →" : "Open project page →"}</a>
@@ -77,10 +77,15 @@
   }
 
   function renderSide() {
-    const el = document.getElementById("side-list");
-    if (!el || !window.SIDE) return;
+    renderGroups("side-list", window.SIDE);
+    renderGroups("degree-list", window.DEGREE);
+  }
+
+  function renderGroups(elId, groups) {
+    const el = document.getElementById(elId);
+    if (!el || !groups) return;
     const online = ModeSwitch.get() === "online";
-    el.innerHTML = SIDE.map((g) => `<div class="card side-group"><h3>${esc(g.title)}</h3><p class="muted">${esc(g.blurb)}</p><ul class="side">${
+    el.innerHTML = groups.map((g) => `<div class="card side-group"><h3>${esc(g.title)}</h3><p class="muted">${esc(g.blurb)}</p><ul class="side">${
       g.ids.map((id) => {
         const p = byId[id], o = ONLINE[id];
         const later = online && o && o.mode === "parts";

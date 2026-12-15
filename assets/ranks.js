@@ -7,7 +7,8 @@ window.Ranks = (function () {
     { name: "Maker", icon: "🛠️", need: "Finish Stage 3 to become a Board Designer" },
     { name: "Board Designer", icon: "🟩", need: "Finish Stage 4 to become an Engineer" },
     { name: "Engineer", icon: "⚙️", need: "Finish Stage 5 to become a Chief Engineer" },
-    { name: "Chief Engineer", icon: "🚀", need: "You've completed the whole path!" }
+    { name: "Chief Engineer", icon: "🚀", need: "Finish every Degree path level to graduate" },
+    { name: "Graduate Engineer", icon: "🎓", need: "You've completed the path and the degree!" }
   ];
   const STAGE_BADGES = [
     ["⚡", "Spark", "Finish Stage 1: Foundations"],
@@ -28,8 +29,11 @@ window.Ranks = (function () {
     const stagesDone = PATH.map((ids) => ids.every((id) => built.has(id)));
     let rank = 0;
     while (rank < 5 && stagesDone[rank]) rank++;
-    const sideDone = PROJECTS.filter((p) => p.side && built.has(p.id)).length;
-    return { built, quiz: quiz.size, steps, stagesDone, rank, sideDone };
+    const degree = PROJECTS.filter((p) => p.degree);
+    if (rank === 5 && degree.length && degree.every((p) => built.has(p.id))) rank = 6;
+    const sideDone = PROJECTS.filter((p) => p.side && !p.degree && built.has(p.id)).length;
+    const degreeDone = degree.filter((p) => built.has(p.id)).length;
+    return { built, quiz: quiz.size, steps, stagesDone, rank, sideDone, degreeDone };
   }
 
   function badges() {
@@ -38,6 +42,9 @@ window.Ranks = (function () {
     [[1, "🎯", "First build"], [5, "🧩", "Explorer"], [10, "🗺️", "Adventurer"], [25, "🏅", "Completionist"]].forEach(([n, icon, name]) =>
       list.push({ icon, name, how: `Finish ${n} side quest${n > 1 ? "s" : ""}`, got: s.sideDone >= n }));
     (window.SIDE || []).forEach((g) => list.push({ icon: "🏆", name: g.title.replace(/^\S+\s/, "") + " master", how: `Finish every build in “${g.title}”`, got: g.ids.every((id) => s.built.has(id)) }));
+    [[1, "📘", "Freshman"], [12, "📗", "Second year"], [24, "📙", "Final year"]].forEach(([n, icon, name]) =>
+      list.push({ icon, name, how: `Finish ${n} Degree path level${n > 1 ? "s" : ""}`, got: s.degreeDone >= n }));
+    (window.DEGREE || []).forEach((g) => list.push({ icon: "🎓", name: g.title.replace(/^\S+\s/, "") + " graduate", how: `Finish every level in “${g.title}”`, got: g.ids.every((id) => s.built.has(id)) }));
     [[10, "❓", "Quiz taker"], [50, "🎓", "Quiz whiz"], [150, "🧪", "Professor"]].forEach(([n, icon, name]) =>
       list.push({ icon, name, how: `Answer ${n} quiz questions correctly`, got: s.quiz >= n }));
     [[25, "👣", "Getting going"], [100, "🔥", "Dedicated"], [300, "💪", "Unstoppable"]].forEach(([n, icon, name]) =>

@@ -1,0 +1,223 @@
+// Degree path, part A: framework + Maths, Circuit theory, Analogue, Digital.
+// Each level is a guided page with a hands-on prototype (online sim or real parts).
+(function () {
+  TRACKS.degree = { name: "Degree path", icon: "🎓", blurb: "University-level electronics engineering, in gentle levels, each with a hands-on prototype." };
+  window.DEGREE = window.DEGREE || [];
+  const L = (url, text) => `<a href="${url}" target="_blank" rel="noopener">${text}</a>`;
+  window.SIMLINKS = {
+    falstad: L("https://www.falstad.com/circuit/", "Falstad"),
+    ltspice: L("https://www.analog.com/en/resources/design-tools-and-calculators/ltspice-simulator.html", "LTspice (free download)"),
+    wokwi: L("https://wokwi.com/", "Wokwi"),
+    tinkercad: L("https://www.tinkercad.com/circuits", "Tinkercad Circuits"),
+    desmos: L("https://www.desmos.com/calculator", "Desmos"),
+    circuitverse: L("https://circuitverse.org/simulator", "CircuitVerse"),
+    edaplay: L("https://www.edaplayground.com/", "EDA Playground"),
+    onlinegdb: L("https://www.onlinegdb.com/online_c_compiler", "OnlineGDB (C compiler)"),
+    kicad: L("https://www.kicad.org/", "KiCad")
+  };
+  const Q = (q, options, answer, why) => ({ q, options, answer, why });
+  const S = (t, d, check, hint, extra) => Object.assign({ t, do: d, check, hint }, extra || {});
+
+  // add(track title, blurb, levels[])
+  window.addDegreeTrack = function (title, blurb, levels) {
+    DEGREE.push({ title, blurb, ids: levels.map((l) => l.id) });
+    levels.forEach((l, i) => {
+      PROJECTS.push({ id: l.id, track: "degree", level: l.level || Math.min(4, 2 + i), after: l.after, side: true, degree: true,
+        title: `${title.replace(/^\S+\s/, "")} ${i + 1}: ${l.title}`, summary: l.summary, skills: l.skills, parts: l.parts,
+        cost: l.cost || "£0 online", time: l.time || "1–2 evenings", links: l.links || [] });
+      GUIDES[l.id] = { intro: l.intro, learn: l.learn, steps: l.steps, quiz: l.quiz, challenge: l.challenge, bridge: l.bridge,
+        doneWhen: l.doneWhen || "You can explain this level's ideas in your own words and your prototype works." };
+      ONLINE[l.id] = l.online;
+    });
+  };
+  const F = SIMLINKS;
+
+  /* ================= MATHS ================= */
+  addDegreeTrack("📐 Maths for engineers", "Only the maths electronics actually uses, each idea tied to a circuit you build.", [
+    { id: "deg-m1", after: 4, title: "Algebra for circuits", summary: "Rearrange any formula to find the value you need, and build your own component calculator.",
+      skills: ["Rearranging formulas", "Units and prefixes", "Spreadsheet calculators"], parts: ["A spreadsheet (Google Sheets / Excel) or Desmos", "Falstad to check answers"],
+      learn: ["Rearrange V = IR, P = VI and the 555 formula for any unknown", "Use prefixes (m, µ, k, M) without mistakes", "Build a calculator you'll reuse"],
+      online: { mode: "online", parts: [], note: `All online: a spreadsheet or ${F.desmos} for maths, and ${F.falstad} to check.` },
+      steps: [
+        S("Prefixes and units", "<p>Make a cheat sheet: pico, nano, micro, milli, kilo, mega, and what each multiplies by. Convert 4.7 kΩ, 220 nF and 15 mA into plain units.</p>", "Three correct conversions.", "Each step is ×1000. 220 nF = 220 × 10⁻⁹ F.", { why: "Most calculation mistakes in electronics are prefix mistakes, not maths mistakes.", lookup: ["SI prefixes table", "engineering notation"], quiz: Q("10 mA is…", ["0.1 A", "0.01 A", "0.001 A"], 1, "milli = ÷1000, so 10 ÷ 1000 = 0.01 A.") }),
+        S("Rearranging", "<p>Starting from V = I × R, rearrange it to find I, then R. Do the same for P = V × I. Then rearrange the 555 formula to find C.</p>", "All rearrangements written out, each checked by putting numbers back in.", "Whatever you do to one side, do to the other. To get R alone from V = I × R, divide both sides by I.", { lookup: ["rearranging formulas step by step"] }),
+        S("Prototype: your calculator", "<p>Build a spreadsheet with three tabs: LED resistor (supply, LED voltage, current → R and power), voltage divider (R1, R2, Vin → Vout) and 555 timer (R1, R2, C → frequency).</p>", "Each tab gives the same answers as your hand calculations.", "Put inputs in one colour and formulas in another so you never overwrite a formula.", { why: "Engineers build small tools to avoid repeating sums. You'll use this all the time." }),
+        S("Check it in a simulator", "<p>Pick one result from each tab and build that circuit in Falstad. Compare.</p>", "Simulated values within a few percent of your calculator.", "If they disagree, check units first.")
+      ],
+      quiz: [Q("Rearrange P = V × I to find V.", ["V = P × I", "V = P ÷ I", "V = I ÷ P"], 1, "Divide both sides by I.")],
+      challenge: "Add a 'nearest standard resistor (E12)' column that picks the closest real value." },
+    { id: "deg-m2", after: 5, title: "Trigonometry and waves", summary: "Sine waves are everywhere in electronics: mains, audio, radio. Learn amplitude, frequency and phase, then make your own wave.",
+      skills: ["Sine and cosine", "Frequency and period", "Phase", "Lookup tables"], parts: ["Desmos", "Wokwi (ESP32 + LED) or a real ESP32 + LED"],
+      learn: ["Describe a wave by amplitude, frequency and phase", "Convert between frequency and period", "Generate a sine wave with code"],
+      online: { mode: "online", parts: [], note: `Graph waves in ${F.desmos}, see AC in ${F.falstad}, and code it in ${F.wokwi}.` },
+      steps: [
+        S("Graph a sine wave", "<p>In Desmos, plot y = A·sin(2π·f·x + φ). Add sliders for A, f and φ and play with them.</p>", "You can describe what each slider does.", "A = height, f = how many cycles per second, φ = shift left or right.", { lookup: ["sine wave amplitude frequency phase"], why: "AC electricity, audio and radio signals are all built from sine waves." }),
+        S("Period and frequency", "<p>UK mains is 50 Hz. Work out its period. A 1 kHz tone? A 2.4 GHz Wi-Fi wave?</p>", "Three periods with correct units.", "Period = 1 ÷ frequency.", { quiz: Q("50 Hz has a period of…", ["50 ms", "20 ms", "2 ms"], 1, "1 ÷ 50 = 0.02 s = 20 ms.") }),
+        S("See AC on a scope", "<p>In Falstad, add an AC source and a scope. Measure the peak voltage and the period from the trace.</p>", "Your scope readings match the source settings.", "Right-click the scope to change the time scale."),
+        S("Prototype: breathing LED from a sine table", "<p>In Wokwi (or on your ESP32), make a table of 64 sine values (0–255), then step through it to set LED brightness with PWM.</p>", "A smooth breathing LED.", "Compute the table in setup() with sin(), shifting and scaling it from −1…1 to 0…255.", { code: "const int N = 64;\nuint8_t table[N];\n\nvoid setup() {\n  for (int i = 0; i < N; i++) {\n    float angle = 2 * PI * i / N;\n    // TODO: turn sin(angle) (-1..1) into 0..255 and store it\n  }\n}\n\nvoid loop() {\n  // TODO: step through the table, writing each value to the LED with analogWrite\n}" })
+      ],
+      quiz: [Q("Two waves are 180° out of phase. Added together they…", ["Double", "Cancel out", "Change frequency"], 1, "One is at its peak when the other is at its trough.")],
+      challenge: "Make two LEDs breathe 90° out of phase, so one is brightest when the other is halfway." },
+    { id: "deg-m3", after: 8, title: "Exponentials, logs and decibels", summary: "Capacitors charge along an exponential curve, and engineers measure gain in decibels. Measure a real charging curve.",
+      skills: ["Exponential growth and decay", "Time constant τ = RC", "Logarithms and decibels"], parts: ["Falstad", "Optional: ESP32, 10 µF capacitor, 100 kΩ resistor"],
+      learn: ["Predict a capacitor's voltage at any time", "Explain τ = RC", "Convert ratios to decibels"],
+      online: { mode: "mixed", parts: [4], note: `Do it all in ${F.falstad} and ${F.desmos}. Step 4 optionally measures a real capacitor with your ESP32.` },
+      steps: [
+        S("The charging curve", "<p>Build an RC circuit in Falstad (10 kΩ, 100 µF) with a switch, and watch the capacitor voltage on the scope.</p>", "A curve that rises fast, then slows.", "This shape is V = Vs × (1 − e^(−t/RC)).", { lookup: ["RC charging curve", "time constant RC explained"], why: "This curve explains timers, filters, debouncing and sensor settling." }),
+        S("The time constant", "<p>Work out τ = R × C. Measure the voltage at t = τ, 2τ and 5τ in Falstad.</p>", "About 63%, 86% and 99% of the supply.", "After 5τ a capacitor is considered fully charged.", { quiz: Q("10 kΩ and 100 µF give τ = …", ["1 s", "0.1 s", "10 s"], 0, "10,000 × 0.0001 = 1 second.") }),
+        S("Decibels", "<p>Look up the decibel formula for voltage gain. Convert gains of 2×, 10× and 100× into dB.</p>", "About 6 dB, 20 dB and 40 dB.", "dB = 20 × log₁₀(Vout ÷ Vin).", { lookup: ["decibels voltage gain 20 log"] }),
+        S("Prototype: measure a real curve", "<p>Charge a 10 µF capacitor through 100 kΩ from an ESP32 pin, read the voltage with analogRead every 50 ms, and paste the numbers into a spreadsheet chart.</p>", "Your real curve matches the predicted one.", "Discharge the capacitor first by setting the pin LOW for a few seconds.")
+      ],
+      quiz: [Q("A filter reduces a signal to 1/10 of its voltage. That's…", ["−10 dB", "−20 dB", "−40 dB"], 1, "20 × log₁₀(0.1) = −20 dB.")],
+      challenge: "Use your measured curve to work out the real capacitance, and compare it with the label." },
+    { id: "deg-m4", after: 12, title: "Complex numbers and a taste of calculus", summary: "Complex numbers make AC circuits easy, and calculus explains how capacitors and inductors behave. Plot both with Python.",
+      skills: ["Complex numbers and impedance", "Derivatives as rate of change", "Integrals as accumulation", "Plotting with Python"], parts: ["Python on your computer (or an online Python notebook)", "Falstad"],
+      learn: ["Write impedance as a complex number", "Explain i = C·dv/dt in words", "Plot a circuit's response in Python"],
+      online: { mode: "online", parts: [], note: `All on your computer: Python for plotting and ${F.falstad} to compare.` },
+      steps: [
+        S("Complex numbers", "<p>Learn what j (engineers' i) means, and how to add and multiply complex numbers. Then look up the impedance of a resistor, capacitor and inductor.</p>", "You can write the impedance of a 1 µF capacitor at 1 kHz.", "Capacitor: Z = 1 ÷ (j·2πfC).", { lookup: ["complex numbers for electrical engineering", "impedance of capacitor"], why: "Complex numbers let you treat capacitors like resistors in AC calculations." }),
+        S("Derivatives in words", "<p>A derivative is 'how fast something changes'. A capacitor's current is i = C × dv/dt. In words: what does that say?</p>", "One sentence explaining it.", "Current only flows when the voltage is changing. Steady voltage = no current.", { quiz: Q("The voltage across a capacitor is steady. Its current is…", ["Large", "Zero", "Negative"], 1, "No change in voltage, no current.") }),
+        S("Prototype: plot an RC circuit in Python", "<p>Write a Python script that steps time in small increments and updates the capacitor voltage, then plots it. Compare with Falstad.</p>", "Your plot matches Falstad's curve.", "Each tiny step: current = (Vs − Vc) ÷ R; Vc increases by current × dt ÷ C. This is calculus done by computer.", { code: "import matplotlib.pyplot as plt\n\nVs, R, C = 5.0, 10e3, 100e-6\ndt = 0.001\nvc, t = 0.0, 0.0\nts, vs = [], []\n\nwhile t < 5:\n    i = 0     # TODO: current through the resistor\n    vc += 0   # TODO: how much does vc change in dt?\n    t += dt\n    ts.append(t); vs.append(vc)\n\nplt.plot(ts, vs); plt.xlabel('time (s)'); plt.ylabel('Vc (V)'); plt.show()" })
+      ],
+      quiz: [Q("A capacitor's impedance as frequency rises…", ["Rises", "Falls", "Stays the same"], 1, "Z = 1 ÷ (2πfC): higher f, lower Z. That's why capacitors pass high frequencies.")],
+      challenge: "Extend your Python model to an RL circuit and compare with Falstad." }
+  ]);
+
+  /* ================= CIRCUIT THEORY ================= */
+  addDegreeTrack("🔁 Circuit theory", "The tools engineers use to analyse any circuit, from Kirchhoff to filters.", [
+    { id: "deg-c1", after: 4, title: "Kirchhoff and nodal analysis", summary: "Solve circuits too complex for series and parallel rules, then check your answers in a simulator.",
+      skills: ["Kirchhoff's current and voltage laws", "Nodal analysis", "Simultaneous equations"], parts: ["Paper", "Falstad"],
+      online: { mode: "online", parts: [], note: `Solve on paper and check in ${F.falstad}.` },
+      steps: [
+        S("Kirchhoff's current law", "<p>Current into a junction equals current out. Build a circuit in Falstad with one source and three resistors branching, and check KCL at each junction.</p>", "Currents add up at every junction.", "Hover over wires in Falstad to see current.", { lookup: ["Kirchhoff current law"], why: "KCL and KVL are the foundation of every circuit analysis method." }),
+        S("Nodal analysis", "<p>Learn nodal analysis. Pick a circuit with two unknown node voltages and write one KCL equation per node.</p>", "Two equations with two unknowns.", "Label every node, choose ground, then write 'currents leaving this node add to zero'.", { lookup: ["nodal analysis step by step"] }),
+        S("Prototype: solve and verify", "<p>Solve your equations by hand (or with an online equation solver), then build the circuit in Falstad and compare every node voltage.</p>", "Hand answers match the simulation.", "If one node is off, recheck the sign of each current in that node's equation.")
+      ],
+      quiz: [Q("Three currents enter a node: 2 mA, 3 mA, and one leaves. The leaving current is…", ["1 mA", "5 mA", "6 mA"], 1, "In = out: 2 + 3 = 5 mA.")],
+      challenge: "Solve a Wheatstone bridge with an unknown resistor, and explain why it's used in sensors." },
+    { id: "deg-c2", after: 5, title: "Thevenin and Norton", summary: "Replace any messy circuit with one source and one resistor. Prove it on a breadboard or in a simulator.",
+      skills: ["Thevenin equivalents", "Norton equivalents", "Loading effects"], parts: ["Falstad or Tinkercad", "Optional: resistors, multimeter"],
+      online: { mode: "online", parts: [], note: `${F.tinkercad} has a multimeter for open-circuit voltage and short-circuit current. ${F.falstad} works too.` },
+      steps: [
+        S("Measure the circuit's 'output'", "<p>Build a voltage divider with a load. Measure the open-circuit voltage (load removed) and short-circuit current.</p>", "Two measurements written down.", "Open circuit: nothing connected. Short circuit: an ammeter straight across the output.", { lookup: ["Thevenin theorem explained"] }),
+        S("Build the equivalent", "<p>Vth = open-circuit voltage. Rth = Vth ÷ short-circuit current. Build a single source with Rth in series, and compare it with the original circuit under three different loads.</p>", "Both circuits give the same load voltages.", "That's the magic: from outside, they're indistinguishable.", { why: "This explains why sensor readings sag when you connect a load, and why outputs need low resistance." }),
+        S("Prototype: explain a real sag", "<p>Connect your LDR voltage divider (from Step 5) to a low-resistance load and watch the reading drop. Use Thevenin to predict by how much.</p>", "Your prediction matches the measurement.", "The divider's Thevenin resistance is R1 and R2 in parallel.")
+      ],
+      quiz: [Q("A divider of two 10 kΩ resistors from 10 V has Rth = …", ["20 kΩ", "10 kΩ", "5 kΩ"], 2, "Rth = R1 ∥ R2 = 5 kΩ, and Vth = 5 V.")],
+      challenge: "Find the Norton equivalent of the same circuit and show it gives identical results." },
+    { id: "deg-c3", after: 8, title: "AC, reactance and filters", summary: "Build low-pass and high-pass filters, find their cut-off frequency, and turn PWM into a smooth voltage.",
+      skills: ["Reactance", "RC filters", "Cut-off frequency", "Bode plots"], parts: ["Falstad", "Optional: ESP32, 10 kΩ, 10 µF"],
+      online: { mode: "mixed", parts: [4], note: `Filters and frequency sweeps in ${F.falstad}. Step 4 uses your ESP32 (or Wokwi to write the code).` },
+      steps: [
+        S("Low-pass filter", "<p>Build an RC low-pass in Falstad: resistor in series, capacitor to ground. Feed it sine waves of different frequencies.</p>", "Low frequencies pass, high ones shrink.", "The capacitor's impedance falls with frequency, shorting high frequencies to ground.", { lookup: ["RC low pass filter explained"], why: "Filters remove noise, separate bass and treble, and smooth PWM into analog voltages." }),
+        S("Cut-off frequency", "<p>Calculate fc = 1 ÷ (2πRC). Check that the output is about 70.7% (−3 dB) of the input at fc.</p>", "Calculation and simulation agree.", "−3 dB is the standard definition of 'cut-off'.", { quiz: Q("At the cut-off frequency, output voltage is about…", ["50%", "70.7%", "100%"], 1, "That's −3 dB.") }),
+        S("Bode plot", "<p>Record the output at 10 frequencies and plot gain (dB) against frequency (log scale) in a spreadsheet.</p>", "A flat line that bends down at fc.", "Above fc, a first-order filter falls 20 dB per decade (×10 frequency)."),
+        S("Prototype: PWM to analog", "<p>Filter an ESP32 PWM output with an RC low-pass and measure the smooth DC voltage as you change the duty cycle.</p>", "Smooth voltage proportional to duty cycle.", "Choose fc well below the PWM frequency, but not so low that changes are sluggish.")
+      ],
+      quiz: [Q("Swap R and C in a low-pass and you get…", ["A high-pass filter", "No filter", "An amplifier"], 0, "Now the capacitor blocks low frequencies.")],
+      challenge: "Design a band-pass filter for 1 kHz from a high-pass and a low-pass, and show it in a Bode plot." },
+    { id: "deg-c4", after: 12, title: "Transients and resonance", summary: "See what happens the instant a circuit switches, and build an LC circuit that rings at its own frequency.",
+      skills: ["RL and RC transients", "LC resonance", "Q factor", "SPICE simulation"], parts: ["LTspice (free)", "Falstad"],
+      online: { mode: "online", parts: [], note: `${F.ltspice} on your computer, plus ${F.falstad}.` },
+      steps: [
+        S("Install and learn LTspice", "<p>Install LTspice and simulate a simple RC circuit with a step input (.tran analysis).</p>", "A plot of the capacitor voltage after the step.", "LTspice is what professionals use. Follow a beginner video for the first circuit.", { lookup: ["LTspice beginner tutorial transient analysis"], why: "SPICE simulation is a core professional skill used in every electronics company." }),
+        S("RL transient", "<p>Replace the capacitor with an inductor. Plot the current when switched on and off.</p>", "Current rises gradually, and a voltage spike appears at switch-off.", "That spike is why motors need flyback diodes (Step 3)."),
+        S("Prototype: LC resonance", "<p>Simulate an LC circuit and an RLC band-pass filter with an AC sweep (.ac). Find the resonant frequency and compare with f = 1 ÷ (2π√LC).</p>", "Peak at the calculated frequency.", "Higher resistance makes the peak wider and lower (lower Q).", { quiz: Q("Doubling the capacitance makes the resonant frequency…", ["Double", "Fall by about 30% (÷√2)", "Halve"], 1, "f ∝ 1/√C.") })
+      ],
+      quiz: [Q("What is resonance used for?", ["Tuning radios to one station", "Making circuits hotter", "Nothing"], 0, "An LC circuit picks out one frequency.")],
+      challenge: "Simulate your metal detector coil's oscillator (from the side quest) and predict how adding a coin changes its frequency." }
+  ]);
+
+  /* ================= ANALOGUE ================= */
+  addDegreeTrack("📈 Analogue electronics", "Diodes, transistors and op-amps: the building blocks of amplifiers, sensors and power supplies.", [
+    { id: "deg-a1", after: 4, title: "Diodes and rectifiers", summary: "Turn AC into DC with diodes and smoothing capacitors, the first stage of every mains power supply.",
+      skills: ["Diode behaviour", "Half- and full-wave rectifiers", "Smoothing and ripple"], parts: ["Falstad", "Optional: 1N4001 diodes, capacitors, low-voltage AC adaptor"],
+      online: { mode: "online", parts: [], note: `All in ${F.falstad}. Never experiment with mains: low-voltage AC adaptors only.` },
+      steps: [
+        S("One-way valve", "<p>In Falstad, put a diode in series with a resistor and an AC source. Watch which half of the wave gets through.</p>", "Only one half of each cycle appears.", "A diode conducts when its anode is about 0.7 V above its cathode.", { lookup: ["how a diode works", "half wave rectifier"] }),
+        S("Full-wave bridge", "<p>Build a four-diode bridge rectifier. Compare its output with the half-wave version.</p>", "Both halves of the wave come out positive.", "Trace current through two diodes for each half of the cycle.", { why: "Every mains-powered device starts with this circuit." }),
+        S("Prototype: smoothing", "<p>Add capacitors of different sizes across the output and measure the ripple (wobble) with Falstad's scope under a load.</p>", "Bigger capacitor = less ripple.", "Ripple ≈ I ÷ (f × C) for a full-wave rectifier, where f is twice the mains frequency.", { quiz: Q("Doubling the smoothing capacitor makes ripple…", ["Double", "Halve", "Unchanged"], 1, "Ripple is inversely proportional to C.") })
+      ],
+      quiz: [Q("A silicon diode drops about…", ["0.07 V", "0.7 V", "7 V"], 1, "About 0.6–0.7 V when conducting.")],
+      challenge: "Design a 5 V supply from a 9 V AC adaptor: rectifier, smoothing and a linear regulator. Simulate it under a 200 mA load." },
+    { id: "deg-a2", after: 8, title: "Transistor amplifiers", summary: "Make a single transistor amplify a small signal, and set it up (bias it) so it doesn't distort.",
+      skills: ["Common-emitter amplifier", "Biasing", "Gain and distortion"], parts: ["Falstad or LTspice", "Optional: BC547, resistors, capacitors, electret mic"],
+      online: { mode: "mixed", parts: [4], note: `Design and test in ${F.falstad} or ${F.ltspice}. Step 4 builds it for real.` },
+      steps: [
+        S("Switch vs amplifier", "<p>You've used transistors as switches. Look up the difference between a switch (fully on or off) and an amplifier (in between).</p>", "One sentence on each.", "An amplifier works in the 'active' region, where a small base current controls a proportionally bigger collector current.", { lookup: ["transistor amplifier vs switch", "BJT active region"] }),
+        S("Biasing", "<p>Build a common-emitter amplifier with a voltage-divider bias in Falstad. Set the collector at about half the supply with no signal.</p>", "Collector at roughly half supply.", "Half supply gives the most room for the signal to swing up and down.", { why: "Without correct bias, an amplifier clips and distorts." }),
+        S("Gain", "<p>Feed in a small sine wave and measure the output. Compare with the gain estimate Rc ÷ Re.</p>", "Measured gain close to the estimate.", "Increase the input until the output flattens at the top or bottom. That's clipping.", { quiz: Q("Rc = 4.7 kΩ, Re = 470 Ω. Approximate gain?", ["1", "10", "100"], 1, "4700 ÷ 470 = 10.") }),
+        S("Prototype: microphone preamp", "<p>Build it with an electret mic and listen through headphones (via a capacitor), or read it with your ESP32's ADC.</p>", "Your voice comes through louder.", "Electret mics need a resistor (about 2.2 kΩ) from the supply to power them.")
+      ],
+      quiz: [Q("Clipping happens when…", ["The output tries to swing beyond the supply rails", "The input is too small", "The transistor is cold"], 0, "It can't go above the supply or below ground.")],
+      challenge: "Add a second stage to get a gain of 100, and show where clipping starts." },
+    { id: "deg-a3", after: 12, title: "Op-amps", summary: "Op-amps make precise amplifiers, comparators and filters with just a few resistors. Build a light-activated switch and a preamp.",
+      skills: ["Inverting and non-inverting amplifiers", "Comparators", "Virtual ground"], parts: ["Falstad", "Optional: LM358 or MCP6002, resistors, LDR"],
+      online: { mode: "mixed", parts: [4], note: `${F.falstad} has ideal op-amps. Step 4 builds a real one.` },
+      steps: [
+        S("The golden rules", "<p>Learn the two op-amp golden rules (with negative feedback).</p>", "You can state both rules.", "1) The inputs draw no current. 2) The output does whatever it takes to make the two inputs equal.", { lookup: ["op amp golden rules"], why: "With these two rules you can analyse almost any op-amp circuit in your head." }),
+        S("Non-inverting amplifier", "<p>Build one in Falstad with a gain of 11.</p>", "Output is 11 × input.", "Gain = 1 + Rf ÷ Rg.", { quiz: Q("Rf = 100 kΩ, Rg = 10 kΩ, non-inverting. Gain?", ["10", "11", "0.1"], 1, "1 + 100/10 = 11.") }),
+        S("Comparator", "<p>Remove feedback and compare an LDR divider against a reference voltage set by a pot.</p>", "Output snaps fully high or low as the light crosses the threshold.", "Add a little positive feedback (hysteresis) to stop chattering."),
+        S("Prototype: real op-amp", "<p>Build the comparator for real with an LM358 or MCP6002, lighting an LED in the dark.</p>", "A clean dark-activated LED with no flicker.", "Real op-amps can't always swing right to the supply rails. Look up 'rail-to-rail'.")
+      ],
+      quiz: [Q("In an inverting amplifier with gain −10, a +0.2 V input gives…", ["+2 V", "−2 V", "−0.2 V"], 1, "Gain −10 × 0.2 V = −2 V (needs a negative supply or offset).")],
+      challenge: "Design a microphone preamp with an op-amp running from a single 3.3 V supply (hint: virtual ground)." },
+    { id: "deg-a4", after: 15, title: "Oscillators and active filters", summary: "Make circuits that create their own sine waves, and sharper filters with op-amps.",
+      skills: ["Feedback oscillators", "Sallen-Key filters", "Filter order"], parts: ["LTspice or Falstad", "Optional: op-amp, resistors, capacitors"],
+      online: { mode: "mixed", parts: [3], note: `Design in ${F.ltspice} or ${F.falstad}; Step 3 can be built for real.` },
+      steps: [
+        S("How oscillators work", "<p>Look up the Barkhausen criterion: an oscillator is an amplifier whose output feeds back to its input with the right gain and phase.</p>", "You can explain it in two sentences.", "Too little gain: it dies away. Too much: it clips into a square wave.", { lookup: ["Barkhausen criterion", "Wien bridge oscillator"] }),
+        S("Wien bridge oscillator", "<p>Simulate a Wien bridge oscillator for 1 kHz.</p>", "A steady sine wave near 1 kHz.", "f = 1 ÷ (2πRC). Gain must be slightly above 3."),
+        S("Prototype: sharper filter", "<p>Design a second-order Sallen-Key low-pass at 1 kHz and compare its Bode plot with your first-order RC filter from Circuit theory 3.</p>", "It falls twice as steeply (40 dB per decade).", "Use an online Sallen-Key calculator, then check it in simulation.", { quiz: Q("A second-order filter falls at…", ["20 dB/decade", "40 dB/decade", "6 dB/decade"], 1, "Each order adds 20 dB per decade.") })
+      ],
+      quiz: [Q("An oscillator's output is a clipped square wave instead of a sine. The loop gain is…", ["Too low", "Too high", "Perfect"], 1, "Reduce the gain slightly.")],
+      challenge: "Feed your oscillator through your filter and show the improvement in waveform shape." }
+  ]);
+
+  /* ================= DIGITAL ================= */
+  addDegreeTrack("🔢 Digital electronics", "From logic gates to flip-flops, state machines and programming real FPGA hardware.", [
+    { id: "deg-d1", after: 4, title: "Logic gates and Boolean algebra", summary: "Design logic circuits online, simplify them with Boolean algebra, and build an adder.",
+      skills: ["Boolean algebra", "Truth tables", "Karnaugh maps", "Half and full adders"], parts: ["CircuitVerse (online)"],
+      online: { mode: "online", parts: [], note: `All in ${F.circuitverse}, a free online logic simulator.` },
+      steps: [
+        S("Gates online", "<p>In CircuitVerse, build AND, OR, NOT, NAND and XOR with switches and LEDs. Write each truth table.</p>", "Five tables matching the simulator.", "You built these from switches in the Logic gates side quest. Same logic.", { lookup: ["logic gates truth tables"] }),
+        S("Boolean algebra", "<p>Learn De Morgan's laws. Prove that NAND alone can make NOT, AND and OR.</p>", "Three circuits made only of NAND gates.", "NOT A = A NAND A.", { why: "NAND is 'universal': whole computers can be made from it.", lookup: ["De Morgan's laws", "NAND universal gate"] }),
+        S("Prototype: a 4-bit adder", "<p>Build a half adder, then a full adder, then chain four into a 4-bit adder in CircuitVerse.</p>", "5 + 6 shows 11 in binary (1011).", "A full adder has three inputs: A, B and carry-in.", { quiz: Q("1 + 1 in a half adder gives…", ["Sum 1, carry 0", "Sum 0, carry 1", "Sum 1, carry 1"], 1, "Binary 1 + 1 = 10.") })
+      ],
+      quiz: [Q("NOT (A AND B) equals…", ["(NOT A) AND (NOT B)", "(NOT A) OR (NOT B)", "A OR B"], 1, "That's De Morgan's law.")],
+      challenge: "Build a 7-segment decoder that shows 0–9 from a 4-bit input." },
+    { id: "deg-d2", after: 8, title: "Flip-flops, counters and memory", summary: "Circuits that remember: latches, flip-flops and counters, the basis of all digital memory.",
+      skills: ["SR latches", "D flip-flops", "Counters", "Clocks"], parts: ["CircuitVerse", "Optional: 74HC74 and 74HC393 chips, LEDs"],
+      online: { mode: "mixed", parts: [4], note: `Design in ${F.circuitverse}. Step 4 optionally builds a real counter on a breadboard.` },
+      steps: [
+        S("A circuit that remembers", "<p>Build an SR latch from two NOR (or NAND) gates. Set it, reset it, and notice it remembers in between.</p>", "The output stays put after you release Set.", "The feedback loop is what holds the value.", { lookup: ["SR latch NOR gates"], why: "This is how every bit of memory works, from registers to RAM." }),
+        S("D flip-flop", "<p>Use a D flip-flop with a clock. Show that the output only changes on the clock edge.</p>", "Output follows D only at each clock tick.", "Clock edges keep all parts of a digital system in step."),
+        S("Counter", "<p>Chain flip-flops into a 4-bit binary counter. Watch it count from 0 to 15.</p>", "It counts up in binary.", "Each flip-flop toggles at half the rate of the one before.", { quiz: Q("A 4-bit counter counts up to…", ["4", "15", "16"], 1, "0 to 15: 16 states.") }),
+        S("Prototype: real counter", "<p>Optional: build a counter with a 74HC393 and LEDs, clocked by your 555 from Step 3.</p>", "LEDs count in binary.", "Add 100 nF decoupling to each chip.")
+      ],
+      quiz: [Q("What does a clock do in a digital circuit?", ["Tells the time", "Keeps all changes happening in step", "Provides power"], 1, "Everything updates on the clock edge.")],
+      challenge: "Make a counter that counts 0–9 then resets (a decade counter)." },
+    { id: "deg-d3", after: 12, title: "State machines in hardware", summary: "Design a traffic-light controller as a hardware state machine, and compare it with the software state machines you've written.",
+      skills: ["State diagrams", "State tables", "Hardware FSMs"], parts: ["CircuitVerse"],
+      online: { mode: "online", parts: [], note: `Build it in ${F.circuitverse}.` },
+      steps: [
+        S("Draw the state diagram", "<p>Draw a traffic light: RED → RED+AMBER → GREEN → AMBER → RED, with a pedestrian button.</p>", "A complete diagram with every transition labelled.", "You've done this for the repulsor (Step 16). Same thinking.", { why: "Hardware state machines are inside every chip: USB controllers, CPUs, displays." }),
+        S("State table and encoding", "<p>Give each state a binary code, then write a table: current state + inputs → next state + outputs.</p>", "A full table.", "Four states need 2 bits.", { lookup: ["finite state machine state table design"] }),
+        S("Prototype: build it", "<p>Build it with flip-flops and gates in CircuitVerse, clocked slowly.</p>", "Lights cycle correctly, and the button works.", "Build the next-state logic from your table, one bit at a time.")
+      ],
+      quiz: [Q("How many flip-flops do 5 states need?", ["2", "3", "5"], 1, "2 bits give 4 states, 3 give 8.")],
+      challenge: "Add a night mode where it just flashes amber." },
+    { id: "deg-d4", after: 17, title: "FPGAs and Verilog", summary: "Describe hardware in code (Verilog), simulate it online, then run it on a real FPGA board for about £15.",
+      skills: ["Verilog basics", "Testbenches", "FPGA toolchains"], parts: ["EDA Playground (online)", "Optional: Tang Nano 9K FPGA board (~£15)"],
+      cost: "£0 online, ~£15 real",
+      online: { mode: "mixed", parts: [4], note: `Write and simulate Verilog in ${F.edaplay}. Step 4 runs it on a real FPGA.` },
+      steps: [
+        S("What is an FPGA?", "<p>Look up how an FPGA differs from a microcontroller.</p>", "One sentence explaining the difference.", "A microcontroller runs instructions one after another. An FPGA becomes the circuit you describe, with everything happening at once.", { lookup: ["FPGA vs microcontroller", "what is Verilog"] }),
+        S("First Verilog module", "<p>In EDA Playground, write a module that divides a fast clock down to toggle an LED.</p>", "It compiles.", "A counter register that increments every clock, and an LED that follows its top bit.", { code: "module blink(input clk, output led);\n  reg [23:0] count = 0;\n  always @(posedge clk) begin\n    // TODO: add 1 to count\n  end\n  // TODO: connect led to the top bit of count\nendmodule" }),
+        S("Testbench", "<p>Write a testbench that generates a clock and view the waveform (tick 'Open EPWave').</p>", "The LED signal toggles in the waveform.", "Use a small counter in simulation, or you'll wait a long time for it to toggle."),
+        S("Prototype: real FPGA", "<p>Install the Gowin tools (for the Tang Nano), map clk and led to the board's pins, and program it.</p>", "Your LED blinks, made from hardware you described.", "The board's documentation lists the pin names for the clock and LEDs.")
+      ],
+      quiz: [Q("In an FPGA, two always blocks run…", ["One after the other", "At the same time, in parallel", "Only when called"], 1, "They're separate pieces of hardware.")],
+      challenge: "Recreate your traffic-light state machine in Verilog and run it on the FPGA." }
+  ]);
+})();

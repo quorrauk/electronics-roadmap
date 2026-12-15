@@ -17,8 +17,8 @@
   const isSide = stepNo === 0;
   const g = GUIDES[id];
   const t = TRACKS[p.track];
-  document.title = `${isSide ? "Side quest" : "Step " + stepNo}: ${p.title} · Electronics Roadmap`;
-  $("g-meta").innerHTML = `<span class="tag">${isSide ? `Side quest · after Step ${p.after}` : `Step ${stepNo} of ${order.length}`} · ${t.icon} ${esc(t.name)}</span><span class="level l${p.level}">${LEVELS[p.level]}</span>`;
+  document.title = `${isSide ? (p.degree ? "Degree path" : "Side quest") : "Step " + stepNo}: ${p.title} · Electronics Roadmap`;
+  $("g-meta").innerHTML = `<span class="tag">${isSide ? `${p.degree ? "Degree path" : "Side quest"} · after Step ${p.after}` : `Step ${stepNo} of ${order.length}`} · ${t.icon} ${esc(t.name)}</span><span class="level l${p.level}">${LEVELS[p.level]}</span>`;
   $("g-title").textContent = p.title;
   $("g-summary").textContent = p.summary;
 
@@ -154,6 +154,13 @@
 
   ModeSwitch.mount(document.getElementById("mode-switch"));
 
+  if (p.degree) {
+    const grp = DEGREE.find((d) => d.ids.includes(p.id)), k = grp.ids.indexOf(p.id);
+    const pv = grp.ids[k - 1], nx = grp.ids[k + 1];
+    $("g-nav").innerHTML = (pv ? `<a class="btn ghost" href="guide.html?p=${pv}">← ${esc(byId[pv].title)}</a>` : `<a class="btn ghost" href="index.html#degree">← Degree path</a>`) +
+      (nx ? `<a class="btn" href="guide.html?p=${nx}">${esc(byId[nx].title)} →</a>` : `<a class="btn" href="index.html#degree">Next track →</a>`);
+    return;
+  }
   if (isSide) {
     const base = order[p.after - 1];
     $("g-nav").innerHTML = `<a class="btn ghost" href="guide.html?p=${base}">← Step ${p.after}: ${esc(byId[base].title)}</a><a class="btn" href="index.html#side-quests">More side quests →</a>`;
