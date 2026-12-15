@@ -211,3 +211,18 @@ footer { text-align: center; color: var(--muted); padding: 3rem 1rem; font-size:
 .g-code { max-width: 100%; overflow: hidden; }
 .g-code pre { max-width: 100%; }
 .g-do code, .g-why code { word-break: break-word; }
+.rank-chip { display: inline-block; text-decoration: none; color: var(--text); background: var(--panel); border: 1px solid var(--accent-2); border-radius: 99px; padding: .3rem .8rem; font-size: .9rem; margin: 0 0 .8rem; }
+.rank-card { display: grid; grid-template-columns: auto 1fr; gap: 1rem; align-items: center; margin-bottom: 1rem; }
+.rank-card h3 { margin: 0; font-size: 1.4rem; }
+.rank-big { font-size: 3rem; }
+.rank-ladder { display: flex; gap: .4rem; margin: .4rem 0; }
+.rank-ladder span { font-size: 1.3rem; opacity: .25; filter: grayscale(1); }
+.rank-ladder span.on { opacity: 1; filter: none; }
+.badge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: .6rem; }
+.badge { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: .7rem; text-align: center; opacity: .55; }
+.badge.got { opacity: 1; border-color: var(--accent-2); box-shadow: 0 0 12px rgba(255, 181, 71, .2); }
+.b-icon { font-size: 1.8rem; }
+.b-name { font-weight: 700; font-size: .9rem; margin: .2rem 0; }
+.b-how { color: var(--muted); font-size: .75rem; }
+.toast { position: fixed; left: 50%; bottom: 1.2rem; transform: translate(-50%, 150%); background: var(--panel-2); border: 1px solid var(--accent-2); color: var(--text); padding: .7rem 1.1rem; border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,.5); transition: transform .35s; z-index: 50; font-size: 1rem; }
+.toast.show { transform: translate(-50%, 0); }

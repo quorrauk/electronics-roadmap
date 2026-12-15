@@ -126,10 +126,14 @@
     if (!id) return;
     e.target.checked ? done.add(id) : done.delete(id);
     localStorage.setItem(STORE, JSON.stringify([...done]));
+    Ranks.celebrate(); Ranks.renderChip(document.getElementById("rank-chip")); Ranks.renderBadges(document.getElementById("badge-area"));
     e.target.closest(".project").classList.toggle("done", e.target.checked);
     updateProgress();
   });
 
   ModeSwitch.mount(document.getElementById("mode-switch"), () => { renderPath(); renderSide(); });
   render();
+  Ranks.renderChip(document.getElementById("rank-chip"));
+  Ranks.renderBadges(document.getElementById("badge-area"));
+  Ranks.celebrate();
 })();

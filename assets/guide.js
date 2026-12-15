@@ -96,6 +96,7 @@
       localStorage.setItem(KEY, JSON.stringify([...doneSteps]));
       e.target.closest(".g-step").classList.toggle("done", e.target.checked);
       progress();
+      rankUpdate();
     });
     progress();
   }
@@ -109,6 +110,13 @@
       b.classList.add(right ? "right" : "wrong");
       const why = box.querySelector(".quiz-why");
       why.hidden = !right;
+      if (right) {
+        const QK = "electronics-roadmap-quiz";
+        const qs = new Set(JSON.parse(localStorage.getItem(QK) || "[]"));
+        qs.add(id + ":" + box.dataset.q);
+        localStorage.setItem(QK, JSON.stringify([...qs]));
+        rankUpdate();
+      }
       if (!right) { box.querySelector(".quiz-q").dataset.tries = "1"; }
       return;
     }
@@ -119,6 +127,10 @@
       setTimeout(() => (c.textContent = "Copy"), 1500);
     }
   });
+
+  function rankUpdate() { Ranks.celebrate(); Ranks.renderChip($("rank-chip")); }
+  Ranks.renderChip($("rank-chip"));
+  Ranks.celebrate();
 
   function progress() {
     if (!g) return;
@@ -136,6 +148,7 @@
     pd.addEventListener("change", () => {
       pd.checked ? built.add(id) : built.delete(id);
       localStorage.setItem(STORE, JSON.stringify([...built]));
+      rankUpdate();
     });
   }
 
