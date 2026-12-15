@@ -14,10 +14,11 @@
   }
 
   const stepNo = order.indexOf(id) + 1;
+  const isSide = stepNo === 0;
   const g = GUIDES[id];
   const t = TRACKS[p.track];
-  document.title = `Step ${stepNo}: ${p.title} · Electronics Roadmap`;
-  $("g-meta").innerHTML = `<span class="tag">Step ${stepNo} of ${order.length} · ${t.icon} ${esc(t.name)}</span><span class="level l${p.level}">${LEVELS[p.level]}</span>`;
+  document.title = `${isSide ? "Side quest" : "Step " + stepNo}: ${p.title} · Electronics Roadmap`;
+  $("g-meta").innerHTML = `<span class="tag">${isSide ? `Side quest · after Step ${p.after}` : `Step ${stepNo} of ${order.length}`} · ${t.icon} ${esc(t.name)}</span><span class="level l${p.level}">${LEVELS[p.level]}</span>`;
   $("g-title").textContent = p.title;
   $("g-summary").textContent = p.summary;
 
@@ -96,6 +97,11 @@
 
   ModeSwitch.mount(document.getElementById("mode-switch"));
 
+  if (isSide) {
+    const base = order[p.after - 1];
+    $("g-nav").innerHTML = `<a class="btn ghost" href="guide.html?p=${base}">← Step ${p.after}: ${esc(byId[base].title)}</a><a class="btn" href="index.html#side-quests">More side quests →</a>`;
+    return;
+  }
   const prev = order[stepNo - 2], next = order[stepNo];
   $("g-nav").innerHTML =
     (prev ? `<a class="btn ghost" href="guide.html?p=${prev}">← Step ${stepNo - 1}: ${esc(byId[prev].title)}</a>` : "<span></span>") +

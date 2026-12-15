@@ -180,3 +180,13 @@ footer { text-align: center; color: var(--muted); padding: 3rem 1rem; font-size:
 .mode-online .path li.needs-parts { opacity: .5; }
 .mode-online .later-pill { display: inline; font-size: .75rem; color: var(--accent-2); border: 1px solid var(--accent-2); border-radius: 99px; padding: 0 .4rem; margin-left: .3rem; }
 .mode-online .online-box { border-width: 2px; }
+.side-group { margin-bottom: 1rem; }
+.side-group h3 { margin: 0 0 .2rem; }
+.muted { color: var(--muted); margin: 0 0 .6rem; }
+.side { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; }
+.side a { font-weight: 600; text-decoration: none; }
+.side .step-meta { display: block; color: var(--muted); font-size: .82rem; }
+.side li.done a::after { content: " ✓"; color: var(--ok); }
+.mode-online .side li.needs-parts { opacity: .5; }
+.ideas { padding-left: 1.1rem; margin: 0; }
+.ideas li { margin: .5rem 0; color: #cdd6e4; }

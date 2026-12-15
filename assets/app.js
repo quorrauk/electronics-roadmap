@@ -31,7 +31,7 @@
         <span class="tag">${t.icon} ${esc(t.name)}</span>
         <span class="level l${p.level}">${LEVELS[p.level]}</span>
       </div>
-      <h3>${STEP[p.id] ? `<span class="step-no">Step ${STEP[p.id]}</span> ` : ""}${esc(p.title)}</h3>
+      <h3>${STEP[p.id] ? `<span class="step-no">Step ${STEP[p.id]}</span> ` : p.side ? `<span class="step-no">Side quest</span> ` : ""}${esc(p.title)}</h3>
       <p>${esc(p.summary)}</p>
       <div class="facts"><span>💷 ${esc(p.cost)}</span><span>⏱️ ${esc(p.time)}</span></div>
       <a class="btn guide-btn" href="guide.html?p=${p.id}">${GUIDES[p.id] ? "Open step-by-step guide →" : "Open project page →"}</a>
@@ -76,8 +76,22 @@
     });
   }
 
+  function renderSide() {
+    const el = document.getElementById("side-list");
+    if (!el || !window.SIDE) return;
+    const online = ModeSwitch.get() === "online";
+    el.innerHTML = SIDE.map((g) => `<div class="card side-group"><h3>${esc(g.title)}</h3><p class="muted">${esc(g.blurb)}</p><ul class="side">${
+      g.ids.map((id) => {
+        const p = byId[id], o = ONLINE[id];
+        const later = online && o && o.mode === "parts";
+        return `<li class="${done.has(id) ? "done" : ""}${later ? " needs-parts" : ""}"><a href="guide.html?p=${id}">${esc(p.title)}</a>${later ? ' <span class="later-pill">later, with parts</span>' : ""}
+          <span class="step-meta">After Step ${p.after} · ${o ? ({ online: "💻 Online", mixed: "💻🔧 Part online", parts: "🔧 Real parts" })[o.mode] + " · " : ""}${LEVELS[p.level]} · ${esc(p.cost)}</span></li>`;
+      }).join("")}</ul></div>`).join("");
+  }
+
   function updateProgress() {
     renderPath();
+    renderSide();
     const n = PROJECTS.filter((p) => done.has(p.id)).length;
     document.getElementById("progress-fill").style.width = (100 * n / PROJECTS.length) + "%";
     document.getElementById("progress-text").textContent = `${n} of ${PROJECTS.length} projects built`;
@@ -116,6 +130,6 @@
     updateProgress();
   });
 
-  ModeSwitch.mount(document.getElementById("mode-switch"), renderPath);
+  ModeSwitch.mount(document.getElementById("mode-switch"), () => { renderPath(); renderSide(); });
   render();
 })();

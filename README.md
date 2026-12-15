@@ -59,7 +59,8 @@ Build these in order. Full details (parts, costs, links) are on the site.
 
 - **Roadmap**: five stages, from foundations to microcontrollers, PCB design in KiCad, wearables & armour, then glasses/AI/integration.
 - **Step-by-step guides** (`guide.html?p=<id>`, content in `data/guides.js`): numbered instructions, checkpoints and hidden hints for each project.
-- **Project catalogue**: 30+ projects across 8 tracks, each with level, skills, parts, rough GBP cost, time and starter links. Filter by track, level or keyword, and tick projects off as you build them (saved in your browser).
+- **Side quests**: 50 optional guided builds (Step 1 spin-offs, showcase builds, goth, furry, adult lifestyle and more), plus an idea bank. Guides in `data/side-guides.js` and `data/more-guides.js`.
+- **Project catalogue**: 82 projects across 11 tracks, each with level, skills, parts, rough GBP cost, time and starter links. Filter by track, level or keyword, and tick projects off as you build them (saved in your browser).
 - **Learning resources**, including Paul McWhorter's lessons (toptechboy.com) linked from the matching steps.
 - **Starter toolkit**, software (KiCad for boards, Fusion for enclosures and armour), UK suppliers, the best learning resources, and safety notes.
 
