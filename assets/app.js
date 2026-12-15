@@ -54,7 +54,7 @@
       (state.track === "all" || p.track === state.track) &&
       (!state.level || p.level === state.level) &&
       (!state.hideDone || !done.has(p.id)) &&
-      (!q || [p.title, p.summary, ...p.skills, ...p.parts].join(" ").toLowerCase().includes(q))
+      (!q || [p.title, p.summary, ...p.skills, ...p.parts, ...(p.tags || [])].join(" ").toLowerCase().includes(q))
     ).sort((a, b) => (STEP[a.id] || 999) - (STEP[b.id] || 999));
     grid.innerHTML = list.map(card).join("");
     empty.hidden = list.length > 0;

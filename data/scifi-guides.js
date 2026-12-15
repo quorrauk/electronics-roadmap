@@ -76,3 +76,98 @@
     "sonic-tool": { mode: "mixed", parts: [2, 3, 4], note: `Light and sound (step 1) work in ${WK}. IR, Home Assistant and NFC need real parts.` }
   });
 })();
+
+(function () {
+  const WK = '<a href="https://wokwi.com/" target="_blank" rel="noopener">Wokwi</a>';
+  const TK = '<a href="https://www.tinkercad.com/circuits" target="_blank" rel="noopener">Tinkercad Circuits</a>';
+  const S = (t, d, c, h, w) => ({ t, do: `<p>${d}</p>`, check: c, hint: h, warn: w });
+
+  GUIDES["hologram-projector"] = {
+    intro: "It isn't a true hologram: it's the 'Pepper's ghost' illusion. A clear sheet at 45° reflects a screen, and because the sheet is see-through, the reflection appears to float in the air behind it. A four-sided pyramid lets you see it from all sides.",
+    steps: [
+      S("Cut the pyramid", "Cut four identical trapezoids from clear PET or thin acrylic and tape them into an upside-down pyramid (small end down). Sides at 45° work best.", "A neat pyramid that sits flat on a screen.", "For a phone: a top width of about 6 cm, a bottom of about 1 cm and a height of about 3.5 cm is a good start. Score and snap acrylic; scissors work for PET.", "Cut acrylic away from your body, and file sharp edges."),
+      S("Try a ready-made video", "Put the pyramid on your phone, small end down in the centre, and play a 'hologram pyramid' video (search for one). Watch in a dim room.", "An object seems to float inside the pyramid.", "The video shows the same object four times, one facing each side. The darker the room and the blacker the background, the better it works."),
+      S("Make your own 4-view layout", "Take any image or video with a black background and arrange four copies, each rotated to face one side (0°, 90°, 180°, 270°). Use a free video editor or a short Python script.", "Your own object floats in the pyramid.", "Each copy must be the same distance from the centre. If it looks upside down, flip each copy."),
+      S("Live plant hologram: one camera", "Stream the XIAO ESP32-S3 Sense camera to a computer or Pi, place your plant against a black backdrop, and have a script arrange the live feed into the four views on a screen under the pyramid.", "Your live plant appears floating in the pyramid, moving as it moves.", "This shows the same side of the plant from every direction, which still looks great. A Python script with OpenCV can read the camera stream, rotate copies and place them in the four positions."),
+      S("Live plant hologram: true sides", "For the real effect, show the actual front, back and sides: either use four cameras (one per side), or put the plant on a slow turntable and record one full turn, then play the four views from four points in the rotation.", "Walking round the pyramid shows different sides of the plant.", "With a turntable, the four views are just the same video started a quarter-turn apart. Lighting the plant well against black is the most important part."),
+      S("Make it bigger", "Build a larger pyramid for a tablet or monitor, in a black box with the top open, for a display piece.", "A display people want to walk around.", "Block stray light from the room hitting the pyramid, which washes out the image.")
+    ],
+    doneWhen: "A floating 'hologram' of a live object, seen from all sides of a pyramid."
+  };
+
+  GUIDES["phaser-prop"] = { intro: "Make it obviously a prop (bright colours), and never carry it where it could be mistaken for a real weapon.", steps: [
+    S("Read the setting dial", "Read a rotary switch or potentiometer and turn it into 3–5 settings, from 'stun' to 'full'. Show the setting on LEDs.", "Turning the dial changes the setting cleanly.", "With a potentiometer, split the reading into bands. Add a little dead zone between bands so it doesn't jump around."),
+    S("Charge and fire", "On trigger: a short charge-up sound, then a beam flash and firing sound, with stronger light and sound at higher settings.", "Each setting looks and sounds different.", "Reuse the state machine from Step 16."),
+    S("Overload effect", "If you hold the trigger at the top setting, play a rising 'overload' whine with flashing lights.", "A dramatic overload warning.", "Track how long the trigger has been held."),
+    S("Build the shell", "Design a compact shell in Fusion with the dial, trigger and emitter at the front.", "Fits your hand, and the battery is easy to change.", "Design it in two halves held with screws.")
+  ], doneWhen: "A hand blaster prop with settings, charge-up and an overload effect." };
+
+  GUIDES["web-shooters"] = { steps: [
+    S("Palm trigger", "Use an FSR in the palm as the trigger, with a firm double tap to 'fire', so it can't go off when you make a fist.", "Fires only on the trigger press.", "Look for two presses within about 400 ms."),
+    S("Effects", "Play a 'thwip' sound and a quick flash on each shot, and count the shots.", "Every shot sounds and looks good.", "Make your own 'thwip' by recording a quick rubbing or whooshing sound and speeding it up."),
+    S("Wrist gadget", "Design a slim wrist housing with a cartridge-style battery that slots in and out.", "Comfortable to wear, and the battery swaps quickly.", "Put the weight on the back of the wrist, not underneath."),
+    S("Make a pair", "Build the second one. Link them so a shot counter shows the total from both wrists.", "Both wrists work, and the total adds up.", "ESP-NOW between the two wrists works well.")
+  ], doneWhen: "A pair of wrist gadgets with palm triggers, sound and light." };
+
+  GUIDES["light-blade"] = { intro: "For display and gentle light duelling. Use a thick polycarbonate tube, and never swing it at anyone's head.", steps: [
+    S("Ignition animation", "Light the blade from the hilt to the tip with a rising sound, and retract it from tip to hilt.", "A smooth ignition and retraction.", "The speed of the light should match the length of the sound."),
+    S("Swing sounds", "Use the IMU's gyroscope to detect swings, and play swoosh sounds that get louder with faster swings.", "Swooshes follow your swings naturally.", "Rotation speed from the gyroscope is better for swings than acceleration."),
+    S("Clash detection", "Detect a sudden hit with the accelerometer, and play a clash sound with a white flash.", "Clashes trigger reliably, but swings don't.", "A clash is a very short, very large spike in acceleration."),
+    S("Power and hilt", "Power the strips from protected cells with enough current for full brightness. Design a hilt with a switch and charging port.", "A full blade at full brightness without dimming.", "Two strips back to back in the tube make the blade look solid from every angle.")
+  ], doneWhen: "A light-blade that ignites, hums, swooshes and clashes." };
+
+  GUIDES["ghost-meter"] = { steps: [
+    S("Detect 'activity'", "Read a magnetometer and turn changes in the magnetic field into an 'activity' level. Add the LD2410 for presence as well, if you like.", "Moving near a magnet or a running appliance raises the level.", "Measure the normal background first, then react to changes from it."),
+    S("Rising wings", "Mount two servos as wings that rise as the level increases.", "Wings rise and fall smoothly with the level.", "Smooth the readings so the wings don't twitch."),
+    S("Lights and sound", "Add an LED bar graph that climbs and a buzzer that clicks faster as the level rises.", "A satisfying build-up as you approach 'activity'.", "Faster clicks feel more urgent than louder ones."),
+    S("Handheld shell", "Design the shell with the wings at the front and a handle below.", "Comfortable to hold, and the wings don't hit anything.", "Paint and weathering make it look like a real piece of equipment.")
+  ], doneWhen: "A ghost meter that really responds to magnetic fields, with rising wings." };
+
+  GUIDES["proton-pack"] = { steps: [
+    S("Cyclotron lights", "Animate four light groups in a circle, spinning faster when powering up and when firing.", "A convincing spinning cyclotron.", "Fade each light as the next one comes on, for a smooth spin."),
+    S("Power cell bar graph", "Add a bar-graph that rises and falls in a loop, and speeds up when firing.", "Bar graph and cyclotron work together.", "Use millis() so both animations run at the same time."),
+    S("Sound and wand", "Add power-up, idle hum and firing sounds. Run a cable to a wand with a trigger and tip light.", "Pressing the wand trigger fires with light and sound.", "A multi-core cable with a connector at the pack lets you take the wand off."),
+    S("Frame and weight", "Build the pack on a backpack frame and spread the weight well. Wear it for 30 minutes.", "Comfortable for 30 minutes.", "Keep heavy parts (battery) low and close to your back.")
+  ], doneWhen: "A backpack prop with spinning lights, sound and a working wand." };
+
+  GUIDES["motion-tracker"] = { steps: [
+    S("Find the nearest target", "Read the LD2450 and find the nearest moving target's distance and angle.", "The distance number goes down as you walk towards it.", "Distance from x and y: √(x² + y²)."),
+    S("Pings", "Play a ping that repeats faster and higher as the target gets closer.", "You can 'hear' someone approaching.", "Map distance to the time between pings, e.g. 1.5 s far away down to 0.1 s up close."),
+    S("Screen", "Show blips on a display, with range arcs and the distance in metres.", "Blips move as people move.", "Reuse the radar-screen drawing code."),
+    S("Handheld build", "Design a handheld shell with the radar facing forward.", "Works when held and pointed.", "Radar passes through plastic, but not your hand, so keep fingers off the front.")
+  ], doneWhen: "A motion tracker that pings faster as things approach." };
+
+  GUIDES["utility-belt"] = { steps: [
+    S("Central power", "Put the battery in one pouch and run power to the others through small connectors.", "All pouches powered from one battery.", "Fuse each branch (Step 32 ideas) and use connectors that can't go in the wrong way."),
+    S("Torch pouch", "Build a bright torch pouch with a button and two brightness levels.", "A useful torch on your belt.", "Bright LEDs get hot. Add a small heatsink and limit the current."),
+    S("Grapple sound prop", "Build a launcher prop that plays a 'fire and whirr' sound with a light.", "A fun effect on demand.", "Keep it a sound and light prop, with nothing launched."),
+    S("NFC and comms", "Add an NFC scanner pouch and a pouch for your communicator (team badge build).", "Several working gadgets on one belt.", "Label pouches clearly so you can find each gadget quickly.")
+  ], doneWhen: "A belt of working gadgets from one battery." };
+
+  GUIDES["brainwave-helmet"] = { intro: "Consumer EEG headbands give rough 'focus' and 'calm' estimates. Treat it as a fun light show, not a medical or mind-reading device.", steps: [
+    S("Get the data", "Connect to your headband (Bluetooth) and read its focus and calm values, following its developer documentation or a library for it.", "Values change when you concentrate (e.g. mental arithmetic) and when you relax.", "Look for an Arduino or Python library for your exact headband model before buying, so you know it shares its data."),
+    S("Map it to light", "Map focus to one colour and calm to another, blending across the helmet's LEDs.", "Concentrating visibly changes the lights.", "Smooth the values heavily, because EEG readings are noisy."),
+    S("Build the helmet", "Fit LED strips in channels around a helmet, with the board and power bank at the back.", "Comfortable, with the headband sensor touching your forehead.", "Make sure the helmet doesn't press on the headband's sensor."),
+    S("Make it a game", "Add a game: hold focus to fill the helmet with light, or relax to make it pulse slowly.", "A game other people want to try.", "A short challenge (30 seconds) works best.")
+  ], doneWhen: "A helmet whose lights react to your focus and calm." };
+
+  GUIDES["radar-sense-band"] = { intro: "A fun sensory experiment. Don't rely on it to avoid hazards.", steps: [
+    S("Measure distance", "Read a VL53L1X time-of-flight sensor and print the distance in millimetres.", "Accurate distances up to about 2–3 m.", "The sensor uses an invisible infrared light beam, so very dark or shiny surfaces can read oddly."),
+    S("Distance to vibration", "Drive a vibration motor (via transistor and diode) stronger as things get closer.", "You can feel a wall getting closer as you approach.", "Use PWM to set the strength. Closer = stronger, beyond 2 m = off."),
+    S("Several directions", "Add 2–4 sensors and motors pointing in different directions (front, left, right, back).", "You can tell which side something is on.", "Sensors share the same I²C address by default. Use their shutdown pins to give each one a new address at start-up."),
+    S("Make the band", "Fit it to a headband or wristband, with each motor on the same side as its sensor.", "Comfortable, and the directions feel natural.", "Try it in a familiar room with someone else present first.")
+  ], doneWhen: "A band that lets you feel how close things are around you." };
+
+  Object.assign(ONLINE, {
+    "hologram-projector": { mode: "mixed", parts: [1, 4, 5, 6], note: "Steps 2–3 only need a phone (or tablet), clear plastic and a free video editor, so you can start today. The live camera steps need the XIAO." },
+    "phaser-prop": { mode: "mixed", parts: [4], note: `Steps 1–3 work in ${WK} with a potentiometer, a button, LEDs and a buzzer.` },
+    "web-shooters": { mode: "mixed", parts: [3, 4], note: `Steps 1–2 work in ${WK} with a potentiometer as the palm pad.` },
+    "light-blade": { mode: "mixed", parts: [4], note: `${WK} has the MPU6050 and NeoPixels, so ignition, swing and clash logic (steps 1–3) work online, with a buzzer for sound.` },
+    "ghost-meter": { mode: "mixed", parts: [4], note: `Steps 1–3 work in ${WK}, using a potentiometer in place of the magnetometer.` },
+    "proton-pack": { mode: "mixed", parts: [3, 4], note: `The cyclotron and bar graph animations (steps 1–2) work in ${WK} with NeoPixels.` },
+    "motion-tracker": { mode: "mixed", parts: [1, 4], note: `Pings and screen (steps 2–3) work in ${WK} with made-up target positions.` },
+    "utility-belt": { mode: "mixed", parts: [1, 2, 4], note: `The grapple sound and light logic (step 3) works in ${WK}.` },
+    "brainwave-helmet": { mode: "mixed", parts: [1, 3], note: `The light mapping and game (steps 2 and 4) work in ${WK}, with potentiometers in place of focus and calm.` },
+    "radar-sense-band": { mode: "mixed", parts: [4], note: `${WK} has distance sensors (e.g. the HC-SR04), so you can practise steps 1–3 there, using LEDs in place of motors. ${TK} works for the transistor and motor circuit.` }
+  });
+})();
