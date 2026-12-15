@@ -25,7 +25,23 @@
   const need = (g && g.need) || p.parts;
   $("g-need").innerHTML = `<h2>What you need</h2><ul>${need.map((x) => `<li>${x}</li>`).join("")}</ul>
     <p class="facts"><span>💷 ${esc(p.cost)}</span><span>⏱️ ${esc(p.time)}</span></p>
-    ${g && g.intro ? `<p>${g.intro}</p>` : ""}`;
+    ${g && g.intro ? `<p>${g.intro}</p>` : ""}
+    ${g && g.learn ? `<h2>By the end you'll be able to…</h2><ul>${g.learn.map((x) => `<li>${x}</li>`).join("")}</ul>` : ""}`;
+
+  const search = (q) => `<a href="https://www.google.com/search?q=${encodeURIComponent(q)}" target="_blank" rel="noopener">${esc(q)}</a>`;
+  let quizN = 0;
+  function quizHTML(q) {
+    const n = quizN++;
+    return `<div class="quiz" data-q="${n}"><p class="quiz-q"><strong>❓ Quick quiz:</strong> ${q.q}</p>
+      <div class="quiz-opts">${q.options.map((o, i) => `<button type="button" data-i="${i}" data-a="${q.answer}">${o}</button>`).join("")}</div>
+      <p class="quiz-why" hidden>${q.why || ""}</p></div>`;
+  }
+  function extras(s) {
+    return (s.why ? `<p class="g-why"><strong>🧠 Why:</strong> ${s.why}</p>` : "") +
+      (s.lookup ? `<p class="g-look"><strong>🔎 Look up:</strong> ${s.lookup.map(search).join(" · ")}</p>` : "") +
+      (s.code ? `<details class="g-code"><summary>⌨️ Starter code: fill in the TODOs</summary><button type="button" class="copy">Copy</button><pre><code>${esc(s.code)}</code></pre></details>` : "") +
+      (s.quiz ? quizHTML(s.quiz) : "");
+  }
 
   const ON = window.ONLINE && ONLINE[id];
   if (ON) {
@@ -58,12 +74,16 @@
           <h3>${s.t}</h3>
           ${s.warn ? `<p class="g-warn">⚠️ ${s.warn}</p>` : ""}
           <div class="g-do">${s.do}</div>
+          ${extras(s)}
           ${s.check ? `<p class="g-check"><strong>✅ Checkpoint:</strong> ${s.check}</p>` : ""}
           ${s.hint ? `<details class="g-hint"><summary>💡 Stuck? Open a hint</summary><div>${s.hint}</div></details>` : ""}
           <label class="done-toggle"><input type="checkbox" data-i="${i}"${doneSteps.has(i) ? " checked" : ""}> Done this step</label>
         </div>
       </li>`).join("");
-    $("g-done").innerHTML = `<h2>🎉 You've finished when…</h2><p>${g.doneWhen}</p>
+    $("g-done").innerHTML = (g.bridge ? `<div class="bridge"><h2>🔁 Moving it from online to real parts</h2>${g.bridge}</div>` : "") +
+      (g.quiz ? `<div class="final-quiz"><h2>🏁 End-of-project quiz</h2>${g.quiz.map(quizHTML).join("")}</div>` : "") +
+      (g.challenge ? `<div class="challenge"><h2>🏆 Challenge (no hints)</h2><p>${g.challenge}</p></div>` : "") +
+      `<h2>🎉 You've finished when…</h2><p>${g.doneWhen}</p>
       <label class="done-toggle big"><input type="checkbox" id="proj-done"> I've built this project</label>`;
     $("g-steps").addEventListener("change", (e) => {
       const i = e.target.dataset.i;
@@ -75,6 +95,26 @@
     });
     progress();
   }
+
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest(".quiz-opts button");
+    if (b) {
+      const box = b.closest(".quiz");
+      const right = b.dataset.i === b.dataset.a;
+      box.querySelectorAll("button").forEach((x) => { x.classList.remove("right", "wrong"); if (x.dataset.i === x.dataset.a && right) x.classList.add("right"); });
+      b.classList.add(right ? "right" : "wrong");
+      const why = box.querySelector(".quiz-why");
+      why.hidden = !right;
+      if (!right) { box.querySelector(".quiz-q").dataset.tries = "1"; }
+      return;
+    }
+    const c = e.target.closest(".copy");
+    if (c) {
+      navigator.clipboard && navigator.clipboard.writeText(c.nextElementSibling.textContent);
+      c.textContent = "Copied";
+      setTimeout(() => (c.textContent = "Copy"), 1500);
+    }
+  });
 
   function progress() {
     if (!g) return;

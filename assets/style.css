@@ -190,3 +190,24 @@ footer { text-align: center; color: var(--muted); padding: 3rem 1rem; font-size:
 .mode-online .side li.needs-parts { opacity: .5; }
 .ideas { padding-left: 1.1rem; margin: 0; }
 .ideas li { margin: .5rem 0; color: #cdd6e4; }
+.g-why { background: #13223a; border-left: 3px solid var(--accent); padding: .55rem .75rem; border-radius: 6px; margin: .6rem 0; }
+.g-look { font-size: .92rem; margin: .5rem 0; }
+.g-look a { white-space: nowrap; }
+.g-code { background: #0d1320; border: 1px solid var(--line); border-radius: 8px; padding: .5rem .75rem; margin: .6rem 0; position: relative; }
+.g-code pre { overflow-x: auto; margin: .5rem 0 0; font-size: .82rem; line-height: 1.45; }
+.g-code .copy { position: absolute; right: .6rem; top: .45rem; background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; font: inherit; font-size: .8rem; padding: .1rem .5rem; cursor: pointer; }
+.quiz { background: #1d1630; border-left: 3px solid #a78bfa; border-radius: 6px; padding: .6rem .75rem; margin: .7rem 0; }
+.quiz-q { margin: 0 0 .5rem; }
+.quiz-opts { display: grid; gap: .4rem; }
+.quiz-opts button { text-align: left; background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: .45rem .65rem; font: inherit; font-size: .92rem; cursor: pointer; }
+.quiz-opts button.right { border-color: var(--ok); background: #10261b; }
+.quiz-opts button.wrong { border-color: #f87171; background: #2a1414; }
+.quiz-opts button.wrong::after { content: "  ✗ not quite, try again"; color: #f87171; font-size: .8rem; }
+.quiz-opts button.right::after { content: "  ✓"; color: var(--ok); }
+.quiz-why { margin: .5rem 0 0; color: #cdd6e4; }
+.bridge, .final-quiz, .challenge { margin-bottom: 1.2rem; }
+.challenge { background: #2d220c; border-radius: 8px; padding: .6rem .8rem; }
+.g-body { min-width: 0; }
+.g-code { max-width: 100%; overflow: hidden; }
+.g-code pre { max-width: 100%; }
+.g-do code, .g-why code { word-break: break-word; }
