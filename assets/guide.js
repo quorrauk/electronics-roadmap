@@ -27,7 +27,8 @@
     <p class="facts"><span>💷 ${esc(p.cost)}</span><span>⏱️ ${esc(p.time)}</span></p>
     ${g && g.intro ? `<p>${g.intro}</p>` : ""}
     ${p.skills ? `<p class="g-look"><strong>🔎 Topics to look up for this project:</strong> ${p.skills.map((k) => `<a href="https://www.google.com/search?q=${encodeURIComponent(k + " electronics tutorial")}" target="_blank" rel="noopener">${esc(k)}</a>`).join(" · ")}</p>` : ""}
-    ${g && g.learn ? `<h2>By the end you'll be able to…</h2><ul>${g.learn.map((x) => `<li>${x}</li>`).join("")}</ul>` : ""}`;
+    ${g && g.learn ? `<h2>By the end you'll be able to…</h2><ul>${g.learn.map((x) => `<li>${x}</li>`).join("")}</ul>` : ""}
+    ${g && p.degree && p.links.length ? `<h2>📺 Watch and read</h2><ul>${p.links.map((l) => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a></li>`).join("")}</ul>` : ""}`;
 
   const search = (q) => `<a href="https://www.google.com/search?q=${encodeURIComponent(q)}" target="_blank" rel="noopener">${esc(q)}</a>`;
   let quizN = 0;

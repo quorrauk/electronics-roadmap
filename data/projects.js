@@ -500,7 +500,7 @@ window.PROJECTS.push(
   { id: "signal-band", track: "alt", level: 2, after: 11, side: true, title: "Signal-colour wristbands",
     summary: "A wristband whose colour you set to signal your status or preferences at events, like the coloured wristbands some clubs and lifestyle events use. Change it discreetly with a button or your phone.",
     skills: ["BLE phone control", "Low-power design", "Clear, readable signals", "Privacy by design"], parts: ["ESP32-C6 Super Mini or XIAO nRF52840", "2–6 small RGB LEDs + diffuser", "Small LiPo, silicone band"],
-    cost: "£10–20", time: "1–2 weekends", links: [{ label: "nRF Connect app", url: "https://www.nordicsemi.com/Products/Development-tools/nRF-Connect-for-mobile" }] },
+    cost: "£10–20", time: "1–2 weekends", links: [{ label: "Exact build: scene colour bracelet and pendant", url: "scene-colour.html" }, { label: "nRF Connect app", url: "https://www.nordicsemi.com/Products/Development-tools/nRF-Connect-for-mobile" }], tags: ["scene colour", "bracelet", "pendant"] },
   { id: "fursuit-tech", track: "furry", level: 3, after: 8, side: true, title: "Fursuit tech: cooling, eyes & ears",
     summary: "Make a fursuit head cooler and more expressive: a quiet cooling fan, animated LED or screen eyes, and ears that move with servos.",
     skills: ["Quiet airflow and cooling", "Animated eyes on displays", "Lightweight servo mechanisms", "Head-mounted power"], parts: ["Small 5 V blower fans", "2× round GC9A01 displays or LED eyes", "2× micro servos (SG90) for ears", "ESP32, power bank"],

@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scene colour bracelet and pendant · Electronics Roadmap</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=signal-band">← Signal-colour wristbands guide</a>
+    <div class="meta"><span class="tag">Exact build · 🖤 Adult lifestyle</span></div>
+    <h1>Scene colour bracelet and pendant</h1>
+    <p class="lede-left">A bracelet or pendant that glows in the colour you choose, to show your status or preferences at a scene or event. One button changes the colour. Prototype it online first, then build it for real. Every step is spelled out: wire this, paste that, check this.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto">
+      <h2>How it works</h2>
+      <ul>
+        <li><strong>Short press</strong> on the button: next colour. <strong>Long press</strong> (over half a second): dimmer or brighter.</li>
+        <li>Each colour has its own pattern (steady, pulsing, double blink), so it's readable by everyone.</li>
+        <li>It remembers your last colour when switched off.</li>
+        <li>Optional: change it from your phone over Bluetooth, protected by a PIN.</li>
+      </ul>
+      <p class="muted">Time: one evening online, then a weekend for the real build. Cost: about £15–25.</p>
+    </section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2>
+    <ol class="sc-steps"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Open a new ESP32-C6 project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/esp32-c6" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-c6</a>. You'll see <code>sketch.ino</code> and <code>diagram.json</code> tabs. Sign in (free) so you can save.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Add the LED library</strong></label><div class="sc-body"><p>Click the <strong>Library Manager</strong> tab (the books icon, or the <code>+</code> next to the file tabs), search for <strong>Adafruit NeoPixel</strong> and add it.</p><p class="check">✅ A <code>libraries.txt</code> file appears containing <code>Adafruit NeoPixel</code>.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it, and paste one of these. Use the bracelet (3 LEDs in a row) or the pendant (a 7-LED round "jewel").</p><details class="g-code" open><summary>📿 Bracelet diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-esp32-c6-devkitc-1&quot;, &quot;id&quot;: &quot;esp&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r1&quot;, &quot;top&quot;: 120, &quot;left&quot;: 170, &quot;attrs&quot;: { &quot;value&quot;: &quot;330&quot; } },
+    { &quot;type&quot;: &quot;wokwi-neopixel&quot;, &quot;id&quot;: &quot;px1&quot;, &quot;top&quot;: 110, &quot;left&quot;: 260, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-neopixel&quot;, &quot;id&quot;: &quot;px2&quot;, &quot;top&quot;: 110, &quot;left&quot;: 310, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-neopixel&quot;, &quot;id&quot;: &quot;px3&quot;, &quot;top&quot;: 110, &quot;left&quot;: 360, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;btn1&quot;, &quot;top&quot;: 220, &quot;left&quot;: 180, &quot;attrs&quot;: { &quot;color&quot;: &quot;black&quot; } }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;esp:TX&quot;, &quot;$serialMonitor:RX&quot;, &quot;&quot;, [] ],
+    [ &quot;esp:RX&quot;, &quot;$serialMonitor:TX&quot;, &quot;&quot;, [] ],
+    [ &quot;esp:2&quot;, &quot;r1:1&quot;, &quot;green&quot;, [] ],
+    [ &quot;r1:2&quot;, &quot;px1:DIN&quot;, &quot;green&quot;, [] ],
+    [ &quot;px1:DOUT&quot;, &quot;px2:DIN&quot;, &quot;green&quot;, [] ],
+    [ &quot;px2:DOUT&quot;, &quot;px3:DIN&quot;, &quot;green&quot;, [] ],
+    [ &quot;px1:VDD&quot;, &quot;esp:5V&quot;, &quot;red&quot;, [] ],
+    [ &quot;px2:VDD&quot;, &quot;esp:5V&quot;, &quot;red&quot;, [] ],
+    [ &quot;px3:VDD&quot;, &quot;esp:5V&quot;, &quot;red&quot;, [] ],
+    [ &quot;px1:VSS&quot;, &quot;esp:GND.1&quot;, &quot;black&quot;, [] ],
+    [ &quot;px2:VSS&quot;, &quot;esp:GND.1&quot;, &quot;black&quot;, [] ],
+    [ &quot;px3:VSS&quot;, &quot;esp:GND.1&quot;, &quot;black&quot;, [] ],
+    [ &quot;btn1:1.l&quot;, &quot;esp:1&quot;, &quot;blue&quot;, [] ],
+    [ &quot;btn1:2.l&quot;, &quot;esp:GND.1&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><details class="g-code" open><summary>🔮 Pendant diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-esp32-c6-devkitc-1&quot;, &quot;id&quot;: &quot;esp&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r1&quot;, &quot;top&quot;: 120, &quot;left&quot;: 170, &quot;attrs&quot;: { &quot;value&quot;: &quot;330&quot; } },
+    { &quot;type&quot;: &quot;wokwi-led-ring&quot;, &quot;id&quot;: &quot;ring1&quot;, &quot;top&quot;: 60, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;pixels&quot;: &quot;7&quot; } },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;btn1&quot;, &quot;top&quot;: 220, &quot;left&quot;: 180, &quot;attrs&quot;: { &quot;color&quot;: &quot;black&quot; } }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;esp:TX&quot;, &quot;$serialMonitor:RX&quot;, &quot;&quot;, [] ],
+    [ &quot;esp:RX&quot;, &quot;$serialMonitor:TX&quot;, &quot;&quot;, [] ],
+    [ &quot;esp:2&quot;, &quot;r1:1&quot;, &quot;green&quot;, [] ],
+    [ &quot;r1:2&quot;, &quot;ring1:DIN&quot;, &quot;green&quot;, [] ],
+    [ &quot;ring1:VCC&quot;, &quot;esp:5V&quot;, &quot;red&quot;, [] ],
+    [ &quot;ring1:GND&quot;, &quot;esp:GND.1&quot;, &quot;black&quot;, [] ],
+    [ &quot;btn1:1.l&quot;, &quot;esp:1&quot;, &quot;blue&quot;, [] ],
+    [ &quot;btn1:2.l&quot;, &quot;esp:GND.1&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check">✅ You see the board, a 330 Ω resistor, the LEDs and a black button. Drag parts around if they overlap; the wires follow.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete everything and paste this. <strong>For the pendant, change <code>NUM_LEDS</code> to 7.</strong></p><details class="g-code" open><summary>⌨️ sketch.ino (full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Scene colour signal: bracelet or pendant
+// Board: ESP32-C6 Super Mini (Arduino board name: &quot;ESP32C6 Dev Module&quot;)
+// Library: Adafruit NeoPixel
+#include &lt;Adafruit_NeoPixel.h&gt;
+#include &lt;Preferences.h&gt;
+
+// ---------- Settings you can change ----------
+const int LED_PIN    = 2;    // data wire to the LEDs (use 8 for the board&#x27;s own LED)
+const int BUTTON_PIN = 1;    // button between this pin and GND (use 9 for the BOOT button)
+const int NUM_LEDS   = 3;    // bracelet: 3, pendant jewel: 7, board&#x27;s own LED: 1
+const uint8_t BRIGHTNESS[] = { 8, 25, 60 };  // dim, normal, bright (255 is max)
+
+enum Pattern { SOLID, PULSE, DOUBLE_BLINK };
+struct Signal { const char *name; uint8_t r, g, b; Pattern pattern; };
+
+// Your signals. Change names, colours and patterns to match your event&#x27;s code.
+// Give each colour its own pattern, so people who can&#x27;t tell red from green can still read it.
+Signal SIGNALS[] = {
+  { &quot;Off&quot;,            0,   0,   0, SOLID },
+  { &quot;Come say hi&quot;,    0, 255,   0, SOLID },
+  { &quot;Ask first&quot;,    255, 120,   0, PULSE },
+  { &quot;Not tonight&quot;,  255,   0,   0, DOUBLE_BLINK },
+  { &quot;Custom purple&quot;,160,   0, 255, SOLID },
+  { &quot;Custom blue&quot;,    0,  80, 255, PULSE },
+};
+const int NUM_SIGNALS = sizeof(SIGNALS) / sizeof(SIGNALS[0]);
+const int NUM_LEVELS  = sizeof(BRIGHTNESS) / sizeof(BRIGHTNESS[0]);
+// ---------------------------------------------
+
+Adafruit_NeoPixel leds(NUM_LEDS, LED_PIN, NEO_GRB + NEO_KHZ800);
+Preferences prefs;
+int current = 0;       // which signal is showing
+int level = 1;         // which brightness level
+bool wasDown = false;
+unsigned long pressStart = 0;
+
+void save() {
+  prefs.putInt(&quot;signal&quot;, current);
+  prefs.putInt(&quot;level&quot;, level);
+  Serial.printf(&quot;Signal: %s, brightness %d\n&quot;, SIGNALS[current].name, level + 1);
+}
+
+void nextSignal()     { current = (current + 1) % NUM_SIGNALS; save(); }
+void nextBrightness() { level = (level + 1) % NUM_LEVELS; save(); }
+
+// Short press (under 0.6 s) = next signal. Long press = next brightness.
+void handleButton() {
+  bool down = digitalRead(BUTTON_PIN) == LOW;
+  unsigned long now = millis();
+  if (down &amp;&amp; !wasDown) pressStart = now;
+  if (!down &amp;&amp; wasDown) {
+    unsigned long held = now - pressStart;
+    if (held &gt; 30 &amp;&amp; held &lt; 600) nextSignal();   // under 30 ms is switch bounce
+    else if (held &gt;= 600) nextBrightness();
+  }
+  wasDown = down;
+}
+
+// How bright the pattern is right now, from 0.0 to 1.0
+float patternLevel(Pattern p, unsigned long t) {
+  if (p == PULSE) {
+    return 0.3 + 0.7 * (0.5 + 0.5 * sin(t * 2 * PI / 2000.0));  // one breath every 2 s
+  }
+  if (p == DOUBLE_BLINK) {
+    unsigned long phase = t % 1500;                              // repeats every 1.5 s
+    bool on = phase &lt; 150 || (phase &gt; 300 &amp;&amp; phase &lt; 450);
+    return on ? 1.0 : 0.15;                                      // never fully off, so the colour stays readable
+  }
+  return 1.0;
+}
+
+void showSignal() {
+  Signal &amp;s = SIGNALS[current];
+  float k = patternLevel(s.pattern, millis()) * BRIGHTNESS[level] / 255.0;
+  leds.fill(leds.Color(s.r * k, s.g * k, s.b * k));
+  leds.show();
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(BUTTON_PIN, INPUT_PULLUP);
+  leds.begin();
+  prefs.begin(&quot;scene&quot;, false);
+  current = prefs.getInt(&quot;signal&quot;, 0) % NUM_SIGNALS;   // remember the last signal after power off
+  level   = prefs.getInt(&quot;level&quot;, 1) % NUM_LEVELS;
+  Serial.printf(&quot;Ready. Signal: %s\n&quot;, SIGNALS[current].name);
+}
+
+void loop() {
+  handleButton();
+  showSignal();
+  delay(10);
+}</code></pre></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Run it</strong></label><div class="sc-body"><p>Press the green ▶ button.</p><p class="check">✅ The LEDs are off (signal 0 is "Off"), and the Serial Monitor says <code>Ready. Signal: Off</code>.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Test the button</strong></label><div class="sc-body"><p>Click the button quickly: the colour changes each click (green, pulsing amber, double-blinking red, purple, pulsing blue, off). Hold it for over a second, then let go: the brightness changes.</p><p class="check">✅ The Serial Monitor prints each change, like <code>Signal: Ask first, brightness 2</code>.</p><p class="hint">💡 Nothing happens? Check the button's wires go to pin 1 and GND, and that <code>BUTTON_PIN</code> is 1.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Make it yours</strong></label><div class="sc-body"><p>In the <code>SIGNALS</code> list, change the names and colours to your event's or community's colour code. Each line is <code>{ "name", red, green, blue, pattern }</code> with colours from 0 to 255. Patterns are <code>SOLID</code>, <code>PULSE</code> or <code>DOUBLE_BLINK</code>. Add or remove lines as you like.</p><p class="check">✅ Your own colours cycle in the right order. Save the project (Ctrl+S or the Save button).</p><p class="why">🤔 <strong>Why patterns as well as colours?</strong> About 1 in 12 men can't easily tell red from green. A pattern makes your signal readable by everyone, and in dim, coloured club lighting too.</p></div></li></ol>
+    <h2>🔧 Part B: Build it for real</h2>
+    <ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>Bracelet</th><th>Pendant</th><th>About</th></tr>
+<tr><td>ESP32-C6 Super Mini</td><td>1</td><td>1</td><td>You have one</td></tr>
+<tr><td>WS2812B LEDs</td><td>3 cut from a 5 V WS2812B strip, 60 or 144 per metre</td><td>1 × 7-LED WS2812 "jewel" round board (~23 mm)</td><td>£3–6</td></tr>
+<tr><td>6 mm tactile button</td><td>1</td><td>1</td><td>pennies</td></tr>
+<tr><td>330 Ω resistor</td><td>1</td><td>1</td><td>pennies</td></tr>
+<tr><td>3.7 V LiPo with protection circuit and JST lead</td><td>402030 (~200 mAh)</td><td>402030 (~200 mAh)</td><td>£4</td></tr>
+<tr><td>TP4056 USB-C charger module, the type <em>with</em> protection (6 pads: IN+, IN−, B+, B−, OUT+, OUT−)</td><td>1</td><td>1</td><td>£1–2</td></tr>
+<tr><td>Mini slide switch (SS12D00)</td><td>1</td><td>1</td><td>pennies</td></tr>
+<tr><td>Thin silicone wire (30 AWG), heat-shrink</td><td colspan="2">A little of each</td><td>£5</td></tr>
+<tr><td>Wear it</td><td>20–25 mm leather or silicone cuff, or a printed TPU band, plus frosted heat-shrink or diffuser film over the LEDs</td><td>3D-printed locket (step 13), white or translucent PETG, and a chain or cord</td><td>£3–8</td></tr></table>
+<p class="hint">💡 Want it smaller? A <strong>Seeed XIAO ESP32-C6</strong> (~£5) has a battery charger built in, so you can skip the TP4056. Use its pin labels instead (D-numbers); the code is the same apart from the pin numbers.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Upload the code from your computer</strong></label><div class="sc-body"><ol>
+<li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li>
+<li><strong>File → Preferences → Additional boards manager URLs</strong>, paste <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code>.</li>
+<li><strong>Tools → Board → Boards Manager</strong>, search <strong>esp32</strong> (by Espressif Systems) and install version 3.x.</li>
+<li><strong>Tools → Manage Libraries</strong>, install <strong>Adafruit NeoPixel</strong>.</li>
+<li>Paste the same code from Part A into a new sketch.</li>
+<li>For a first test with <em>nothing wired</em>, set <code>LED_PIN = 8</code>, <code>BUTTON_PIN = 9</code> and <code>NUM_LEDS = 1</code>. That uses the board's own RGB LED and its BOOT button.</li>
+<li>Plug the C6 in by USB-C. Choose <strong>Tools → Board → ESP32C6 Dev Module</strong>, pick its port, and set <strong>Tools → USB CDC On Boot → Enabled</strong> (so the Serial Monitor works).</li>
+<li>Click Upload (→). If it won't connect: hold BOOT, tap RESET, let go of BOOT, then upload again.</li></ol>
+<p class="check">✅ Tapping BOOT changes the colour of the little LED on the board. Set the pins back to <code>LED_PIN = 2</code>, <code>BUTTON_PIN = 1</code> and your <code>NUM_LEDS</code>, then upload again.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Wire it on a breadboard first</strong></label><div class="sc-body"><p>Make these connections. They match the Wokwi circuit exactly.</p>
+<table class="sc-table"><tr><th>From</th><th>To</th></tr>
+<tr><td>C6 pin <strong>2</strong></td><td>330 Ω resistor → LED <strong>DIN</strong> (the arrow on a strip points away from DIN)</td></tr>
+<tr><td>C6 <strong>5V</strong></td><td>LED <strong>5V / VCC</strong></td></tr>
+<tr><td>C6 <strong>GND</strong></td><td>LED <strong>GND</strong></td></tr>
+<tr><td>C6 pin <strong>1</strong></td><td>One leg of the button</td></tr>
+<tr><td>C6 <strong>GND</strong></td><td>The opposite leg of the button</td></tr></table>
+<p class="check">✅ Powered by USB, it behaves exactly like the simulation.</p>
+<p class="why">🤔 <strong>Why the 330 Ω resistor?</strong> It protects the first LED's data input from spikes on the wire. It's a habit from every LED strip guide, and it costs nothing.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Add the battery</strong></label><div class="sc-body"><ol>
+<li>Solder the LiPo's red wire to TP4056 <strong>B+</strong> and black to <strong>B−</strong>.</li>
+<li>TP4056 <strong>OUT+</strong> → slide switch middle pin. Switch side pin → C6 <strong>5V</strong> (and the LED's 5V).</li>
+<li>TP4056 <strong>OUT−</strong> → C6 <strong>GND</strong> (and the LED's GND).</li>
+<li>Charge through the <strong>TP4056's</strong> USB-C socket. Its red light means charging, blue or green means full.</li></ol>
+<p class="warn">⚠️ <strong>Always slide the switch OFF before plugging USB into the C6 itself</strong> (for reprogramming). Otherwise USB 5 V and the battery are joined, which can damage the battery or the board.</p>
+<p class="check">✅ Switch on: it lights up with no USB attached.</p>
+<p class="why">🤔 <strong>How long will it last?</strong> The C6 uses about 25 mA and three LEDs at "normal" brightness about 10 mA on average, so 35 mA in total. A 200 mAh battery ÷ 35 mA ≈ 5–6 hours. Use "dim" or a 500 mAh cell for a longer night. A pendant with 7 LEDs uses a bit more.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Build the bracelet</strong></label><div class="sc-body"><ol>
+<li>Cut 3 LEDs from the strip on the copper pads marked with scissors.</li>
+<li>Stick them to the cuff about 15 mm apart (the strip has adhesive) with the arrows all pointing the same way.</li>
+<li>Join them with three short wires each: 5V to 5V, GND to GND, DOUT to the next DIN.</li>
+<li>Put the C6, TP4056, switch and battery in a small pod on the cuff: about 40 × 28 × 14 mm inside. Design it in Tinkercad or Fusion, or use a small project box. Leave holes for the button, the switch and the TP4056's USB-C port.</li>
+<li>Cover the LEDs with frosted heat-shrink or diffuser film, so they glow softly rather than show three dots.</li></ol>
+<p class="check">✅ It flexes on your wrist without wires pulling. Wiggle-test it while it runs.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Build the pendant</strong></label><div class="sc-body"><ol>
+<li>Solder three wires to the jewel: <strong>DIN</strong> (through the 330 Ω resistor to pin 2), <strong>5V</strong> and <strong>GND</strong>.</li>
+<li>Design a locket in Tinkercad: a cylinder 42 mm across and 17 mm deep, hollowed to 38 mm across and 15 mm deep. Add a ring (torus) on top for the chain.</li>
+<li>Make a 42 mm × 1.2 mm lid in white or translucent PETG. That thickness diffuses the LEDs nicely. Glue or hot-glue the jewel face-down behind it.</li>
+<li>Stack inside: jewel, then the C6, then the battery, then the TP4056 against the back wall, with a slot for its USB-C port. Put the button and switch through small holes in the side.</li>
+<li>Insulate everything with Kapton tape, so no bare metal touches the battery.</li></ol>
+<p class="check">✅ The lid glows evenly, with no bright hot spots. If you can see 7 dots, make the lid a little thicker or add a layer of paper inside.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Safety and privacy check</strong></label><div class="sc-body"><ul>
+<li>Use a battery <strong>with protection</strong>. Never puncture, bend or crush it, and pad it with foam.</li>
+<li>Don't charge it while you're wearing it, and don't leave it charging unattended.</li>
+<li>No bare metal or solder should touch skin. Line the back with fabric or felt.</li>
+<li>Keep brightness low: it's a signal, not a torch. "Dim" is plenty in a dark room.</li>
+<li>Your signal is your choice, and you can change it at any time. Always ask in person as well. A colour is an invitation to talk, never consent.</li></ul></div></li></ol>
+    <h2>📱 Part C (optional): Change it from your phone</h2>
+    <ol class="sc-steps" start="15"><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Add the Bluetooth code</strong></label><div class="sc-body"><p>This lets you change the signal from your phone, discreetly. It works on the real board only (Wokwi can't simulate Bluetooth on the C6). Add the pieces below to your sketch where the comments say, change <code>PIN_CODE</code>, and upload.</p><details class="g-code" open><summary>⌨️ Bluetooth add-on</summary><button type="button" class="copy">Copy</button><pre><code>// 1) Add these lines at the very top, under the other #include lines:
+#include &lt;BLEDevice.h&gt;
+#include &lt;BLEServer.h&gt;
+
+const char *BLE_NAME = &quot;Band&quot;;      // keep it generic: don&#x27;t use your name
+const char *PIN_CODE = &quot;2580&quot;;      // change this! Stops strangers changing your signal
+#define SERVICE_UUID &quot;8f1d0001-6b7c-4d2a-9e3f-5a1c2b3d4e5f&quot;
+#define SIGNAL_UUID  &quot;8f1d0002-6b7c-4d2a-9e3f-5a1c2b3d4e5f&quot;
+
+// 2) Add these two classes just above setup():
+// The phone writes text like &quot;2580:2&quot; (PIN, colon, signal number starting from 0)
+class SignalWrite : public BLECharacteristicCallbacks {
+  void onWrite(BLECharacteristic *c) override {
+    String v = c-&gt;getValue();
+    int colon = v.indexOf(&#x27;:&#x27;);
+    if (colon &lt; 0 || v.substring(0, colon) != PIN_CODE) {
+      Serial.println(&quot;Wrong PIN, ignored&quot;);
+      return;
+    }
+    int n = v.substring(colon + 1).toInt();
+    if (n &gt;= 0 &amp;&amp; n &lt; NUM_SIGNALS) { current = n; save(); }
+  }
+};
+
+class Reconnect : public BLEServerCallbacks {
+  void onDisconnect(BLEServer *s) override { BLEDevice::startAdvertising(); }  // let the phone connect again
+};
+
+// 3) Add this function above setup():
+void startBluetooth() {
+  BLEDevice::init(BLE_NAME);
+  BLEServer *server = BLEDevice::createServer();
+  server-&gt;setCallbacks(new Reconnect());
+  BLEService *service = server-&gt;createService(SERVICE_UUID);
+  BLECharacteristic *ch = service-&gt;createCharacteristic(SIGNAL_UUID, BLECharacteristic::PROPERTY_WRITE);
+  ch-&gt;setCallbacks(new SignalWrite());
+  service-&gt;start();
+  BLEDevice::getAdvertising()-&gt;addServiceUUID(SERVICE_UUID);
+  BLEDevice::startAdvertising();
+  Serial.println(&quot;Bluetooth ready&quot;);
+}
+
+// 4) Add this line at the end of setup():
+//    startBluetooth();</code></pre></details><p class="why">🤔 <strong>Why a PIN?</strong> Without it, anyone nearby with a Bluetooth app could change your signal. The generic name "Band" also means it doesn't reveal who you are.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Control it from your phone</strong></label><div class="sc-body"><ol><li>Install <a href="https://www.nordicsemi.com/Products/Development-tools/nRF-Connect-for-mobile" target="_blank" rel="noopener">nRF Connect</a> (free, iPhone and Android).</li><li>Scan, find <strong>Band</strong> and tap <strong>Connect</strong>.</li><li>Open the service starting <code>8f1d0001</code>, tap the up-arrow (write) on the characteristic starting <code>8f1d0002</code>.</li><li>Choose <strong>Text (UTF-8)</strong>, type your PIN, a colon and the signal number, like <code>2580:1</code>, and send.</li></ol><p class="check">✅ The colour changes. A wrong PIN prints "Wrong PIN, ignored" in the Serial Monitor.</p></div></li></ol>
+    <section class="challenge"><h2>🏆 Next challenges (no hints)</h2><ul>
+<li><strong>Party mode:</strong> add a signal that slowly cycles the rainbow. Hint: look up <code>leds.ColorHSV</code>.</li>
+<li><strong>Matching pair:</strong> make two bands that show the same signal, using ESP-NOW (no phone or Wi-Fi needed).</li>
+<li><strong>Battery warning:</strong> read the battery voltage through a 100 kΩ + 100 kΩ divider into an analogue pin, and flash white briefly when it's low.</li>
+<li><strong>Your own app:</strong> make a phone web page with Web Bluetooth that shows big colour buttons instead of typing numbers.</li>
+<li><strong>Custom PCB:</strong> put the C6 module, charger and LEDs on one round 35 mm board in KiCad (Step 13 onwards).</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=signal-band">← Signal-colour wristbands</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-scene-colour";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+</body>
+</html>

@@ -308,7 +308,7 @@
   };
 
   GUIDES["signal-band"] = {
-    intro: "Design it around consent and privacy: the wearer chooses exactly what it shows, it's easy to switch off, and it stores nothing about anyone.",
+    intro: "Design it around consent and privacy: the wearer chooses exactly what it shows, it's easy to switch off, and it stores nothing about anyone. <strong>Want exact steps instead?</strong> The <a href=\"scene-colour.html\">scene colour bracelet and pendant build</a> gives the full circuit, complete code and a Wokwi simulation to start from.",
     steps: [
       { t: "Define the signals", do: "<p>Decide what each colour means (following an event's own colour scheme if it has one), and choose a clear 'off' state.</p>", check: "A short colour key that's easy to read in low light.", hint: "Pick colours that look different under club lighting, and that colour-blind people can tell apart (avoid relying only on red versus green)." },
       { t: "Build the band", do: "<p>Wire 2–6 small RGB LEDs behind a diffuser along a band, with the board and a small LiPo.</p>", check: "An even glow in each colour.", hint: "A strip of white silicone or frosted printed TPU works well as a diffuser." },
