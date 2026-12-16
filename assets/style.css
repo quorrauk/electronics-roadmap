@@ -241,3 +241,6 @@ footer { text-align: center; color: var(--muted); padding: 3rem 1rem; font-size:
 .sc-table { width: 100%; border-collapse: collapse; font-size: .88rem; display: block; overflow-x: auto; }
 .sc-table th, .sc-table td { border: 1px solid var(--line); padding: .35rem .5rem; text-align: left; vertical-align: top; }
 .sc-body :not(pre) > code { overflow-wrap: anywhere; }
+.sc-why { background: #141a28; border: 1px solid var(--line); border-radius: 8px; padding: .45rem .7rem; margin: .5rem 0; }
+.sc-why summary { cursor: pointer; font-weight: 600; }
+.sc-why pre.snip { background: #0d1320; border-radius: 6px; padding: .5rem .6rem; overflow-x: auto; font-size: .8rem; margin: .5rem 0; }
