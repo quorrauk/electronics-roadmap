@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Team emblem communicator · Electronics Roadmap</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=team-badge">← Team emblem communicator guide</a>
+    <div class="meta"><span class="tag">Exact build · 📡 Sci-fi props</span></div>
+    <h1>Team emblem communicator</h1>
+    <p class="lede-left">A badge with your team's emblem. Press the emblem to talk to your whole group, like a walkie-talkie you wear. Prototype the buttons, groups and lights online first, then build the real thing with voice. Every step is spelled out, with the why behind the code.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>How it works</h2>
+<ul>
+<li><strong>Hold the emblem to talk</strong>: everyone in your group hears you through their badge. Let go to listen.</li>
+<li><strong>Groups</strong>: the small button changes group, and the emblem glows your group's colour. "Everyone" (white) reaches every badge.</li>
+<li>The emblem pulses when a teammate is talking. Press while they're talking and you get a "busy" flash.</li>
+<li>No phone, Wi-Fi network or internet needed: the badges talk straight to each other with ESP-NOW, typically 30–80 m.</li>
+</ul>
+<p class="muted">Time: an evening online, then two or three weekends to build. Cost: about £30–40 per badge. Use your own emblem design.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Open the XIAO ESP32-S3 in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a> and sign in (free) so you can save. The circuit you paste next swaps the board for the XIAO ESP32-S3, the same board you'll build with.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Add the LED library</strong></label><div class="sc-body"><p>Library Manager (the books icon) → search <strong>Adafruit NeoPixel</strong> → add it.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, delete everything, paste this:</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;talk&quot;, &quot;top&quot;: 160, &quot;left&quot;: -160, &quot;attrs&quot;: { &quot;color&quot;: &quot;blue&quot;, &quot;label&quot;: &quot;TALK&quot; } },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;grp&quot;, &quot;top&quot;: 240, &quot;left&quot;: -160, &quot;attrs&quot;: { &quot;color&quot;: &quot;black&quot;, &quot;label&quot;: &quot;GROUP&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r1&quot;, &quot;top&quot;: 40, &quot;left&quot;: 160, &quot;attrs&quot;: { &quot;value&quot;: &quot;330&quot; } },
+    { &quot;type&quot;: &quot;wokwi-led-ring&quot;, &quot;id&quot;: &quot;ring&quot;, &quot;top&quot;: -40, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;pixels&quot;: &quot;7&quot; } },
+    { &quot;type&quot;: &quot;wokwi-buzzer&quot;, &quot;id&quot;: &quot;bz&quot;, &quot;top&quot;: 160, &quot;left&quot;: 200, &quot;attrs&quot;: {} }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;talk:1.r&quot;, &quot;xiao:D0&quot;, &quot;blue&quot;, [] ],
+    [ &quot;talk:2.r&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;grp:1.r&quot;, &quot;xiao:D1&quot;, &quot;gray&quot;, [] ],
+    [ &quot;grp:2.r&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;xiao:D2&quot;, &quot;r1:1&quot;, &quot;green&quot;, [] ],
+    [ &quot;r1:2&quot;, &quot;ring:DIN&quot;, &quot;green&quot;, [] ],
+    [ &quot;ring:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;ring:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;bz:2&quot;, &quot;xiao:D3&quot;, &quot;orange&quot;, [] ],
+    [ &quot;bz:1&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check">✅ You see the XIAO, a blue TALK button, a black GROUP button, a 330 Ω resistor, a 7-LED ring (your emblem) and a buzzer (your speaker).</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the online code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete everything, paste this, then press ▶.</p><details class="g-code" open><summary>⌨️ sketch.ino (online prototype)</summary><button type="button" class="copy">Copy</button><pre><code>// Team emblem communicator: ONLINE PROTOTYPE for Wokwi
+// Same logic as the real badge. The radio and the voice are faked, so you can
+// test the buttons, groups, lights and beeps before buying anything.
+// Type 0-4 in the Serial Monitor and press Enter to make a pretend teammate
+// in that group talk for 2 seconds.
+#include &lt;Adafruit_NeoPixel.h&gt;
+
+// ---------- Pins ----------
+const int TALK_PIN   = D0;   // the emblem button: hold to talk
+const int GROUP_PIN  = D1;   // small button: change group
+const int LED_PIN    = D2;   // the LEDs behind the emblem
+const int BUZZER_PIN = D3;   // stands in for the speaker online
+
+// ---------- Groups ----------
+struct Group { const char *name; uint8_t r, g, b; };
+Group GROUPS[] = {
+  { &quot;Everyone&quot;,   255, 255, 255 },   // group 0 reaches every badge
+  { &quot;Red team&quot;,   255,   0,   0 },
+  { &quot;Blue team&quot;,    0,  60, 255 },
+  { &quot;Gold team&quot;,  255, 150,   0 },
+  { &quot;Green team&quot;,   0, 255,  60 },
+};
+const int NUM_GROUPS = sizeof(GROUPS) / sizeof(GROUPS[0]);
+const int NUM_LEDS = 7;
+
+// ---------- State ----------
+enum State { IDLE, TALKING, LISTENING };
+State state = IDLE;
+int myGroup = 1;
+uint8_t seq = 0;
+unsigned long lastTalkDown = 0, lastRx = 0, nextSend = 0, lastGroupPress = 0;
+bool talkWasHeld = false, groupWasDown = false;
+int fakeGroup = -1;                       // the pretend teammate&#x27;s group (-1 = nobody)
+unsigned long fakeEnd = 0, nextFake = 0;
+
+Adafruit_NeoPixel leds(NUM_LEDS, LED_PIN, NEO_GRB + NEO_KHZ800);
+
+// ---------- Fake radio (the real badge uses ESP-NOW here) ----------
+void radioSend() {
+  seq++;
+  if (seq % 20 == 0) Serial.printf(&quot;TX: voice packet %u to %s\n&quot;, seq, GROUPS[myGroup].name);
+}
+
+// Called for every packet that arrives, from any badge in range
+void onPacket(int group) {
+  if (group != myGroup &amp;&amp; group != 0) return;   // not for my group
+  if (state == TALKING) return;                 // can&#x27;t listen while talking
+  if (state == IDLE) {
+    state = LISTENING;
+    Serial.printf(&quot;Incoming: %s\n&quot;, GROUPS[group].name);
+  }
+  lastRx = millis();
+}
+
+// ---------- Actions ----------
+void startTalking() { state = TALKING; tone(BUZZER_PIN, 1200, 60); Serial.println(&quot;Talking... (let go to stop)&quot;); }
+void stopTalking()  { state = IDLE;    tone(BUZZER_PIN, 800, 60);  Serial.println(&quot;Over.&quot;); }
+void stopListening(){ state = IDLE;    tone(BUZZER_PIN, 800, 60);  Serial.println(&quot;Teammate finished.&quot;); }
+
+void busy() {
+  Serial.println(&quot;Busy: someone else is talking&quot;);
+  leds.fill(leds.Color(255, 0, 0)); leds.show();
+  tone(BUZZER_PIN, 300, 150);
+  delay(150);
+}
+
+void nextGroup() {
+  myGroup = (myGroup + 1) % NUM_GROUPS;
+  Serial.printf(&quot;Group: %s\n&quot;, GROUPS[myGroup].name);
+  for (int i = 0; i &lt;= myGroup; i++) { tone(BUZZER_PIN, 1500, 40); delay(120); }  // beeps = group number + 1
+}
+
+void showLeds() {
+  Group &amp;g = GROUPS[myGroup];
+  float k = 0.08;                                                       // idle: dim glow
+  if (state == TALKING)   k = 1.0;                                      // talking: full brightness
+  if (state == LISTENING) k = 0.55 + 0.45 * sin(millis() * 2 * PI / 400.0);   // listening: fast pulse
+  leds.fill(leds.Color(g.r * k, g.g * k, g.b * k));
+  leds.show();
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(TALK_PIN, INPUT_PULLUP);
+  pinMode(GROUP_PIN, INPUT_PULLUP);
+  leds.begin();
+  Serial.println(&quot;Badge ready. Hold the TALK button to talk. Type 0-4 to fake a teammate.&quot;);
+}
+
+void loop() {
+  unsigned long now = millis();
+
+  // 1. Talk button. Bounces shorter than 60 ms count as still held.
+  if (digitalRead(TALK_PIN) == LOW) lastTalkDown = now;
+  bool talkHeld = now - lastTalkDown &lt; 60;
+  if (talkHeld &amp;&amp; !talkWasHeld) {
+    if (state == IDLE) startTalking();
+    else if (state == LISTENING) busy();
+  }
+  if (!talkHeld &amp;&amp; state == TALKING) stopTalking();
+  talkWasHeld = talkHeld;
+
+  // 2. Group button, only when idle
+  bool groupDown = digitalRead(GROUP_PIN) == LOW;
+  if (groupDown &amp;&amp; !groupWasDown &amp;&amp; now - lastGroupPress &gt; 200 &amp;&amp; state == IDLE) {
+    lastGroupPress = now;
+    nextGroup();
+  }
+  groupWasDown = groupDown;
+
+  // 3. While talking, send a packet every 25 ms
+  if (state == TALKING &amp;&amp; now &gt;= nextSend) { nextSend = now + 25; radioSend(); }
+
+  // 4. Pretend teammate
+  if (Serial.available()) {
+    char c = Serial.read();
+    if (c &gt;= &#x27;0&#x27; &amp;&amp; c &lt; &#x27;0&#x27; + NUM_GROUPS) {
+      fakeGroup = c - &#x27;0&#x27;; fakeEnd = now + 2000;
+      Serial.printf(&quot;(A teammate in %s presses talk)\n&quot;, GROUPS[fakeGroup].name);
+    }
+  }
+  if (fakeGroup &gt;= 0 &amp;&amp; now &gt;= nextFake) {
+    nextFake = now + 25;
+    if (now &gt; fakeEnd) fakeGroup = -1; else onPacket(fakeGroup);
+  }
+
+  // 5. No packets for 300 ms means the teammate has let go
+  if (state == LISTENING &amp;&amp; now - lastRx &gt; 300) stopListening();
+
+  showLeds();
+  delay(5);
+}</code></pre></details><p class="check">✅ The ring glows dim red (you start in Red team) and the Serial Monitor says <code>Badge ready</code>.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Talk</strong></label><div class="sc-body"><p>Press and hold the TALK button for a few seconds, then let go.</p><p class="check">✅ High beep, ring goes bright, the monitor prints <code>TX: voice packet 20 to Red team</code>, <code>40</code>… Let go: a lower beep and <code>Over.</code></p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Change group</strong></label><div class="sc-body"><p>Click GROUP a few times.</p><p class="check">✅ The colour changes (blue, gold, green, white, red), and it beeps once more for each group number. White is "Everyone".</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Hear a teammate</strong></label><div class="sc-body"><p>Set your group to Red team. Click in the Serial Monitor input box, type <code>1</code> and press Enter. Then try <code>2</code>, then <code>0</code>.</p><p class="check">✅ <code>1</code> (Red) and <code>0</code> (Everyone): the ring pulses for 2 seconds, then the "over" beep. <code>2</code> (Blue): nothing happens, because it isn't for your group.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Test busy</strong></label><div class="sc-body"><p>Type <code>1</code>, and while the ring is pulsing, press TALK.</p><p class="check">✅ A red flash and a low buzz: you can't talk over a teammate.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Understand the online code (the why)</strong></label><div class="sc-body"><p>Tap each part to see what it does and why it's written that way.</p><details class="sc-why"><summary>Why fake the radio and the voice?</summary><pre class="snip"><code>void radioSend() { ... }
+void onPacket(int group) { ... }</code></pre><p>Wokwi can only run one board at a time, and it can't simulate the microphone, speaker or ESP-NOW radio. So the online version keeps the real badge's <em>logic</em> (states, groups, buttons, lights, beeps) and swaps the radio for two stand-in functions. <code>radioSend()</code> just prints, and typing a group number pretends a teammate is talking. The real code keeps the same function names and fills them in. That's a professional habit: build and test the logic first, then plug in the hardware.</p></details><details class="sc-why"><summary>The three states</summary><pre class="snip"><code>enum State { IDLE, TALKING, LISTENING };</code></pre><p>At any moment the badge is doing exactly one thing: waiting, talking or listening. This is a <strong>state machine</strong>, like the repulsor in Step 16. Every button press and every incoming packet asks 'what state am I in?' first. That one rule prevents a whole class of bugs, like playing a teammate's voice while you're talking.</p></details><details class="sc-why"><summary>Groups</summary><pre class="snip"><code>Group GROUPS[] = {
+  { &quot;Everyone&quot;, 255, 255, 255 },
+  { &quot;Red team&quot;, 255, 0, 0 },
+  ...</code></pre><p>Each group has a name and a colour, so the emblem's glow shows which group you're in at a glance. Group 0, 'Everyone', is special: every badge hears it, whatever group it's set to. It's your all-call for 'meet at the entrance'. Add or remove groups by adding or removing lines; <code>NUM_GROUPS</code> counts them for you.</p></details><details class="sc-why"><summary>Who hears what</summary><pre class="snip"><code>if (group != myGroup &amp;&amp; group != 0) return;</code></pre><p>Every badge in range receives every packet. This one line is the filter: ignore it unless it's for my group or for everyone. Filtering at the receiver means a talking badge never needs to know who's listening, so teammates can join or leave without setting anything up.</p></details><details class="sc-why"><summary>Hold to talk, with no false releases</summary><pre class="snip"><code>if (digitalRead(TALK_PIN) == LOW) lastTalkDown = now;
+bool talkHeld = now - lastTalkDown &lt; 60;</code></pre><p>The button counts as held until it has been released for a full 60 ms. Contacts bounce, and a thumb wobbles, so without this a single press could stutter between talking and not talking, sending beeps and cut-off words. The code remembers the last moment it saw the button down instead of trusting one reading.</p></details><details class="sc-why"><summary>Busy: one person at a time</summary><pre class="snip"><code>else if (state == LISTENING) busy();</code></pre><p>Like a real walkie-talkie, the channel is <strong>half duplex</strong>: one person talks, everyone else listens. If you press while a teammate is speaking you get a red flash and a low buzz instead. Two people talking at once would both send, and neither would hear the other. You have to press again after they finish, on purpose, so you don't accidentally cut in the instant they stop.</p></details><details class="sc-why"><summary>How the badge knows the teammate let go</summary><pre class="snip"><code>if (state == LISTENING &amp;&amp; now - lastRx &gt; 300) stopListening();</code></pre><p>There's no 'I've finished' message. Packets arrive every 25 ms while someone talks, so 300 ms with none means they've let go (or walked out of range). A timeout like this works even if a final message gets lost, which a 'finished' message wouldn't.</p></details><details class="sc-why"><summary>Beeps</summary><pre class="snip"><code>tone(BUZZER_PIN, 1200, 60);  // start
+tone(BUZZER_PIN, 800, 60);   // over</code></pre><p>A high beep when you start and a lower one at the end (the 'roger beep') tell everyone when a message starts and stops, which matters in a noisy room. The group button beeps once per group number so you can change group without looking.</p></details><p class="check">✅ Test yourself: what would happen if you deleted <code>&amp;&amp; group != 0</code>? Predict, try it, then put it back.</p></div></li></ol><h2>🔧 Part B: Make it talk (real parts)</h2><ol class="sc-steps" start="10"><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Know your parts</strong></label><div class="sc-body"><p>What each part is, what it does in the badge and what to look for.</p><details class="sc-why"><summary>🧠 Seeed XIAO ESP32-S3 Sense (the brain, mic and radio)</summary><p><strong>What it is:</strong> A thumbnail-sized ESP32-S3 board. The 'Sense' version adds a small expansion board with a digital (PDM) microphone, a camera socket and a microSD slot. It has a battery charger built in and a connector for an external antenna.</p><p><strong>Why it's here:</strong> One board gives you the processor, the radio for ESP-NOW and the microphone. The built-in charger means no separate charger module. You have one; you need one per badge, so at least two.</p></details><details class="sc-why"><summary>📶 The antenna (supplied with the XIAO)</summary><p><strong>What it is:</strong> A small flexible stick-on antenna with a tiny u.FL plug.</p><p><strong>Why it's here:</strong> The S3 Sense has <strong>no</strong> antenna on the board itself, so it must be plugged in or the range is a few metres at best. Press the plug straight down onto the socket until it clicks.</p></details><details class="sc-why"><summary>🔊 MAX98357A I²S amplifier</summary><p><strong>What it is:</strong> A tiny board that receives sound as a digital stream (I²S: bit clock, word clock and data) and drives a speaker directly, up to about 3 W.</p><p><strong>Why it's here:</strong> Digital in, speaker out: no noisy analogue wiring. Its SD pin lets the code switch it fully off. It runs straight from the battery (2.5–5.5 V).</p></details><details class="sc-why"><summary>🔈 Small speaker, 8 Ω, 0.5–1 W, 20–28 mm</summary><p><strong>What it is:</strong> A flat micro speaker, like the ones in tablets.</p><p><strong>Why it's here:</strong> Small enough to fit in a badge. Smaller means quieter and less bass, but voices are mostly mid frequencies, so it's clear enough near your ear.</p></details><details class="sc-why"><summary>💡 WS2812 7-LED jewel or 5–7 LEDs cut from a strip</summary><p><strong>What it is:</strong> Addressable RGB LEDs, the same type as the scene colour band.</p><p><strong>Why it's here:</strong> They light the emblem in your group's colour, and pulse when someone's talking. The jewel suits a round emblem; strip pieces suit a long or shaped one.</p></details><details class="sc-why"><summary>🔘 12 mm tactile button (talk)</summary><p><strong>What it is:</strong> A bigger push switch with a firm click.</p><p><strong>Why it's here:</strong> Sits right behind the emblem, so pressing the emblem itself presses the button. The click lets you feel that you've pressed it, even through gloves or a costume.</p></details><details class="sc-why"><summary>🔘 6 mm tactile button (group)</summary><p><strong>What it is:</strong> A small push switch.</p><p><strong>Why it's here:</strong> Changes group. Mounted on the side so you don't press it by accident.</p></details><details class="sc-why"><summary>〰️ 330 Ω resistor</summary><p><strong>What it is:</strong> Orange-orange-brown.</p><p><strong>Why it's here:</strong> Protects the first LED's data input, as in the scene colour build.</p></details><details class="sc-why"><summary>🔋 3.7 V LiPo, 500–1000 mAh, with protection</summary><p><strong>What it is:</strong> A flat rechargeable lithium cell, around 503035 or 603040 size.</p><p><strong>Why it's here:</strong> Listening keeps the radio on all the time: the badge draws about 80–120 mA, more when talking. 500 mAh gives roughly 4–5 hours; 1000 mAh a full day at an event.</p></details><details class="sc-why"><summary>🎚️ Slide switch</summary><p><strong>What it is:</strong> Fully disconnects the battery.</p><p><strong>Why it's here:</strong> So the badge doesn't drain in a bag. Note: the switch must be on for the battery to charge, because it sits between the battery and the board.</p></details><details class="sc-why"><summary>🧲 Badge mount</summary><p><strong>What it is:</strong> Neodymium badge magnets (two-part, 'magnetic name badge' style), a brooch pin, or a clip.</p><p><strong>Why it's here:</strong> Magnets don't make holes in costumes. Keep strong magnets away from bank cards and pacemakers.</p></details></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Get the parts (per badge)</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>Qty</th><th>About</th></tr><tr><td>Seeed XIAO ESP32-S3 Sense (with antenna)</td><td>1</td><td>£13–16</td></tr><tr><td>MAX98357A I²S amplifier breakout</td><td>1</td><td>£3–5</td></tr><tr><td>8 Ω micro speaker, 20–28 mm</td><td>1</td><td>£2</td></tr><tr><td>WS2812 7-LED jewel (or 5–7 LEDs from a strip)</td><td>1</td><td>£3</td></tr><tr><td>12 mm tactile button + 6 mm tactile button</td><td>1 each</td><td>pennies</td></tr><tr><td>330 Ω resistor</td><td>1</td><td>pennies</td></tr><tr><td>3.7 V LiPo with protection, 500–1000 mAh, JST lead</td><td>1</td><td>£5–7</td></tr><tr><td>Mini slide switch</td><td>1</td><td>pennies</td></tr><tr><td>30 AWG silicone wire, heat-shrink, Kapton tape</td><td>some</td><td>£5 (shared)</td></tr><tr><td>Badge magnets or a brooch pin</td><td>1 set</td><td>£2</td></tr><tr><td>Translucent and opaque PETG or PLA filament</td><td>a little</td><td>—</td></tr></table><p class="muted">About £30–40 per badge. You need at least two badges to talk.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Install the software</strong></label><div class="sc-body"><ol>
+<li>Arduino IDE 2 with the ESP32 boards (version 3.x) and the Adafruit NeoPixel library, as in the scene colour build.</li>
+<li><strong>Tools → Board → esp32 → XIAO_ESP32S3</strong>. Set <strong>USB CDC On Boot → Enabled</strong>.</li>
+<li>Plug in the antenna now, before you ever power the board.</li></ol></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Paste the real code</strong></label><div class="sc-body"><details class="g-code" open><summary>⌨️ Real badge code</summary><button type="button" class="copy">Copy</button><pre><code>// Team emblem communicator: REAL BADGE
+// Board: Seeed XIAO ESP32-S3 Sense (Arduino board: &quot;XIAO_ESP32S3&quot;), ESP32 core 3.x
+// Libraries: Adafruit NeoPixel (everything else comes with the ESP32 core)
+// Make at least two badges. Every badge runs exactly this code.
+#include &lt;WiFi.h&gt;
+#include &lt;esp_now.h&gt;
+#include &lt;esp_wifi.h&gt;
+#include &lt;ESP_I2S.h&gt;
+#include &lt;Adafruit_NeoPixel.h&gt;
+#include &lt;Preferences.h&gt;
+
+// ---------- Pins ----------
+const int TALK_PIN   = D0;   // emblem button: hold to talk
+const int GROUP_PIN  = D1;   // small button: change group
+const int LED_PIN    = D2;   // LEDs behind the emblem
+const int AMP_SD_PIN = D7;   // amplifier on/off (mute)
+const int I2S_LRC    = D4;   // to MAX98357A LRC
+const int I2S_BCLK   = D5;   // to MAX98357A BCLK
+const int I2S_DOUT   = D6;   // to MAX98357A DIN
+const int MIC_CLK    = 42;   // built-in microphone on the Sense board
+const int MIC_DATA   = 41;
+
+// ---------- Settings ----------
+const int NUM_LEDS = 7;
+const uint8_t RADIO_CHANNEL = 1;   // every badge must use the same channel (1-13)
+const int MIC_GAIN = 4;            // raise if teammates hear you quietly
+const int VOLUME   = 64;           // speaker volume, 1-256
+
+struct Group { const char *name; uint8_t r, g, b; };
+Group GROUPS[] = {
+  { &quot;Everyone&quot;,   255, 255, 255 },
+  { &quot;Red team&quot;,   255,   0,   0 },
+  { &quot;Blue team&quot;,    0,  60, 255 },
+  { &quot;Gold team&quot;,  255, 150,   0 },
+  { &quot;Green team&quot;,   0, 255,  60 },
+};
+const int NUM_GROUPS = sizeof(GROUPS) / sizeof(GROUPS[0]);
+
+// ---------- The voice packet ----------
+const uint8_t MAGIC = 0xB7;        // marks packets from our badges
+const int SAMPLE_RATE = 8000;      // 8,000 sound samples a second: phone quality
+const int SAMPLES = 200;           // per packet = 25 ms of voice
+struct __attribute__((packed)) VoicePacket {
+  uint8_t magic, group, sender, seq;
+  int8_t audio[SAMPLES];
+};
+
+// ---------- Objects and state ----------
+Adafruit_NeoPixel leds(NUM_LEDS, LED_PIN, NEO_GRB + NEO_KHZ800);
+Preferences prefs;
+I2SClass mic, speaker;
+QueueHandle_t rxQueue;
+const uint8_t BROADCAST[6] = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };
+uint8_t myId, seq = 0;
+
+enum State { IDLE, TALKING, LISTENING };
+volatile State state = IDLE;
+volatile int myGroup = 1;
+unsigned long lastTalkDown = 0, lastRx = 0, lastGroupPress = 0;
+bool talkWasHeld = false, groupWasDown = false;
+
+// ---------- Radio ----------
+// Runs in the Wi-Fi task whenever any ESP-NOW packet arrives
+void onReceive(const esp_now_recv_info_t *info, const uint8_t *data, int len) {
+  if (len != sizeof(VoicePacket)) return;
+  const VoicePacket *p = (const VoicePacket *)data;
+  if (p-&gt;magic != MAGIC || p-&gt;sender == myId) return;
+  if (p-&gt;group != myGroup &amp;&amp; p-&gt;group != 0) return;
+  if (state == TALKING) return;
+  xQueueSend(rxQueue, p, 0);        // 0 = never wait; drop it if the queue is full
+}
+
+// ---------- Sound ----------
+void speakerOn(bool on) { digitalWrite(AMP_SD_PIN, on ? HIGH : LOW); }
+
+void beep(int freq, int ms) {
+  int16_t buf[80];
+  int total = SAMPLE_RATE * ms / 1000, half = SAMPLE_RATE / freq / 2;
+  speakerOn(true);
+  for (int i = 0; i &lt; total; ) {
+    int n = min(80, total - i);
+    for (int j = 0; j &lt; n; j++, i++) buf[j] = ((i / half) % 2) ? 3000 : -3000;
+    speaker.write((uint8_t *)buf, n * 2);
+  }
+  delay(ms + 20);                   // let the sound finish before muting
+  if (state != LISTENING) speakerOn(false);
+}
+
+void sendVoice() {
+  static int16_t raw[SAMPLES * 2];  // mic runs at 16 kHz: two raw samples per sent sample
+  static int32_t dc = 0;
+  if (mic.readBytes((char *)raw, sizeof(raw)) != sizeof(raw)) return;   // waits ~25 ms
+  VoicePacket p;
+  p.magic = MAGIC; p.group = myGroup; p.sender = myId; p.seq = seq++;
+  for (int i = 0; i &lt; SAMPLES; i++) {
+    int32_t s = (raw[2 * i] + raw[2 * i + 1]) / 2;   // average pairs: 16 kHz -&gt; 8 kHz
+    dc += (s - dc) / 64;                              // track the slow offset...
+    s = (s - dc) * MIC_GAIN;                          // ...remove it, then amplify
+    p.audio[i] = constrain(s &gt;&gt; 8, -128, 127);        // squeeze 16 bits into 8
+  }
+  esp_now_send(BROADCAST, (uint8_t *)&amp;p, sizeof(p));
+}
+
+void playVoice(const VoicePacket &amp;p) {
+  static int16_t out[SAMPLES];
+  for (int i = 0; i &lt; SAMPLES; i++) out[i] = p.audio[i] * VOLUME;
+  speaker.write((uint8_t *)out, sizeof(out));        // waits while the speaker catches up
+}
+
+// ---------- Actions ----------
+void startTalking() {
+  state = TALKING;
+  beep(1200, 60);
+  int16_t junk[256];
+  mic.readBytes((char *)junk, sizeof(junk));         // throw away old sound in the mic buffer
+}
+void stopTalking()    { state = IDLE; xQueueReset(rxQueue); beep(800, 60); }
+void startListening() { state = LISTENING; speakerOn(true); }
+void stopListening() {
+  int16_t quiet[SAMPLES] = { 0 };
+  speaker.write((uint8_t *)quiet, sizeof(quiet));    // end on silence, not a click
+  state = IDLE;
+  beep(800, 60);                                     // &quot;over&quot; beep
+}
+void busy() {
+  leds.fill(leds.Color(255, 0, 0)); leds.show();
+  delay(150);
+}
+void nextGroup() {
+  myGroup = (myGroup + 1) % NUM_GROUPS;
+  prefs.putInt(&quot;group&quot;, myGroup);
+  Serial.printf(&quot;Group: %s\n&quot;, GROUPS[myGroup].name);
+  for (int i = 0; i &lt;= myGroup; i++) { beep(1500, 40); delay(80); }
+}
+
+void showLeds() {
+  Group &amp;g = GROUPS[myGroup];
+  float k = 0.08;
+  if (state == TALKING)   k = 1.0;
+  if (state == LISTENING) k = 0.55 + 0.45 * sin(millis() * 2 * PI / 400.0);
+  leds.fill(leds.Color(g.r * k, g.g * k, g.b * k));
+  leds.show();
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(TALK_PIN, INPUT_PULLUP);
+  pinMode(GROUP_PIN, INPUT_PULLUP);
+  pinMode(AMP_SD_PIN, OUTPUT);
+  speakerOn(false);
+  leds.begin();
+  prefs.begin(&quot;badge&quot;, false);
+  myGroup = prefs.getInt(&quot;group&quot;, 1) % NUM_GROUPS;
+
+  mic.setPinsPdmRx(MIC_CLK, MIC_DATA);
+  if (!mic.begin(I2S_MODE_PDM_RX, SAMPLE_RATE * 2, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO)) Serial.println(&quot;Mic failed&quot;);
+  speaker.setPins(I2S_BCLK, I2S_LRC, I2S_DOUT);
+  if (!speaker.begin(I2S_MODE_STD, SAMPLE_RATE, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO)) Serial.println(&quot;Speaker failed&quot;);
+
+  rxQueue = xQueueCreate(12, sizeof(VoicePacket));   // up to 300 ms of incoming voice
+  WiFi.mode(WIFI_STA);
+  WiFi.disconnect();
+  esp_wifi_set_channel(RADIO_CHANNEL, WIFI_SECOND_CHAN_NONE);
+  uint8_t mac[6];
+  WiFi.macAddress(mac);
+  myId = mac[5];                                     // last byte of the badge&#x27;s unique address
+  if (esp_now_init() != ESP_OK) Serial.println(&quot;ESP-NOW failed&quot;);
+  esp_now_peer_info_t peer = {};
+  memcpy(peer.peer_addr, BROADCAST, 6);
+  peer.channel = RADIO_CHANNEL;
+  peer.encrypt = false;
+  esp_now_add_peer(&amp;peer);
+  esp_now_register_recv_cb(onReceive);
+
+  Serial.printf(&quot;Badge %u ready, group: %s\n&quot;, myId, GROUPS[myGroup].name);
+  beep(1000, 80);
+}
+
+void loop() {
+  unsigned long now = millis();
+
+  if (digitalRead(TALK_PIN) == LOW) lastTalkDown = now;
+  bool talkHeld = now - lastTalkDown &lt; 60;
+  if (talkHeld &amp;&amp; !talkWasHeld) {
+    if (state == IDLE) startTalking();
+    else if (state == LISTENING) busy();
+  }
+  if (!talkHeld &amp;&amp; state == TALKING) stopTalking();
+  talkWasHeld = talkHeld;
+
+  bool groupDown = digitalRead(GROUP_PIN) == LOW;
+  if (groupDown &amp;&amp; !groupWasDown &amp;&amp; now - lastGroupPress &gt; 200 &amp;&amp; state == IDLE) {
+    lastGroupPress = now;
+    nextGroup();
+  }
+  groupWasDown = groupDown;
+
+  VoicePacket p;
+  if (state == TALKING) {
+    sendVoice();                                     // takes 25 ms, which paces the loop
+  } else if (state == IDLE &amp;&amp; uxQueueMessagesWaiting(rxQueue) &gt;= 3) {
+    startListening();                                // wait for 75 ms of voice before playing
+  } else if (state == LISTENING &amp;&amp; xQueueReceive(rxQueue, &amp;p, 0) == pdTRUE) {
+    playVoice(p);
+    lastRx = now;
+  } else if (state == LISTENING &amp;&amp; now - lastRx &gt; 300) {
+    stopListening();
+  } else if (state == IDLE) {
+    delay(5);
+  }
+  showLeds();
+}</code></pre></details><p>Upload it to <strong>every</strong> badge. Open the Serial Monitor at 115200.</p><p class="check">✅ It prints <code>Badge 123 ready, group: Red team</code> (with its own number). If it says <code>Mic failed</code> or <code>Speaker failed</code>, check the board setting and that the camera/mic expansion board is pressed firmly on.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Wire it on a breadboard</strong></label><div class="sc-body"><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>XIAO <strong>D0</strong></td><td>12 mm TALK button → GND</td></tr><tr><td>XIAO <strong>D1</strong></td><td>6 mm GROUP button → GND</td></tr><tr><td>XIAO <strong>D2</strong></td><td>330 Ω → LED <strong>DIN</strong></td></tr><tr><td>XIAO <strong>D4</strong></td><td>amp <strong>LRC</strong></td></tr><tr><td>XIAO <strong>D5</strong></td><td>amp <strong>BCLK</strong></td></tr><tr><td>XIAO <strong>D6</strong></td><td>amp <strong>DIN</strong></td></tr><tr><td>XIAO <strong>D7</strong></td><td>amp <strong>SD</strong></td></tr><tr><td>XIAO <strong>5V</strong> (for now, on USB)</td><td>amp <strong>VIN</strong> and LED <strong>5V</strong></td></tr><tr><td>XIAO <strong>GND</strong></td><td>amp <strong>GND</strong>, LED <strong>GND</strong></td></tr><tr><td>amp <strong>+</strong> and <strong>−</strong></td><td>speaker (either way round)</td></tr></table><p class="why">🤔 <strong>Why these pins?</strong> D8, D9 and D10 are shared with the Sense board's microSD slot, so they're avoided. The microphone is already wired inside the Sense board (pins 41 and 42), so it needs no wires at all.</p><p class="check">✅ It powers up with a beep from the speaker, and the LEDs glow dim red.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>First call between two badges</strong></label><div class="sc-body"><ol><li>Build the second badge the same way (or wire it on a second breadboard).</li><li>Put them in different rooms, so the speaker of one doesn't feed back into the other's mic.</li><li>Hold TALK on one and speak; listen on the other. Then swap.</li><li>Put them in different groups and check they don't hear each other; set one to Everyone and check the other hears it.</li></ol><p class="check">✅ Clear voice with less than a quarter-second delay.</p><p class="hint">💡 Too quiet: raise <code>MIC_GAIN</code> (try 8) or <code>VOLUME</code>. Crackly or distorted: lower <code>MIC_GAIN</code>. Choppy: move the badges closer and check both antennas are plugged in. Nothing at all: are both on the same <code>RADIO_CHANNEL</code>?</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Understand the real code (the why)</strong></label><div class="sc-body"><p>Everything new compared with the online version, and why it's done this way.</p><details class="sc-why"><summary>Same skeleton, real parts</summary><p>Compare it with the online code: the buttons, states, groups, beeps and lights are the same. What's new is the radio (ESP-NOW), the microphone and the speaker. That's why you prototyped online first: if something goes wrong now, it's almost certainly in the new parts.</p></details><details class="sc-why"><summary>ESP-NOW and broadcast</summary><pre class="snip"><code>const uint8_t BROADCAST[6] = { 0xFF, ... };
+esp_now_send(BROADCAST, (uint8_t *)&amp;p, sizeof(p));</code></pre><p>ESP-NOW lets ESP32 boards send short messages straight to each other, with no router, no Wi-Fi network and no internet. Sending to the address FF:FF:FF:FF:FF:FF is a <strong>broadcast</strong>: every ESP-NOW device on the same channel in range receives it. Range is about 30–80 m indoors and more outside with the antenna fitted. The catch: broadcast can't be encrypted, so anyone running this code nearby could listen in. Fine for fun and events; don't use it for anything private.</p></details><details class="sc-why"><summary>The voice packet</summary><pre class="snip"><code>struct __attribute__((packed)) VoicePacket {
+  uint8_t magic, group, sender, seq;
+  int8_t audio[SAMPLES];
+};</code></pre><p>Each packet is a 4-byte label followed by 200 bytes of sound: 204 bytes, just under ESP-NOW's 250-byte limit. <strong>magic</strong> marks it as one of ours (other ESP-NOW gadgets nearby are ignored). <strong>group</strong> says who it's for. <strong>sender</strong> stops your badge playing your own voice back. <strong>seq</strong> counts up, so you could spot lost packets. <code>packed</code> stops the compiler adding hidden padding bytes, so every badge agrees on exactly where each field is.</p></details><details class="sc-why"><summary>Sound as numbers</summary><pre class="snip"><code>const int SAMPLE_RATE = 8000;
+const int SAMPLES = 200;</code></pre><p>Sound is air pressure going up and down. The microphone measures it thousands of times a second; each measurement is a <strong>sample</strong>. Voice only needs frequencies up to about 3.4 kHz (that's what phone calls use), and Nyquist says you must sample at more than twice that, so 8,000 samples a second is enough (Signals and control 1 in the Degree path). 200 samples = 25 ms, so a badge sends 40 packets a second while you talk.</p></details><details class="sc-why"><summary>Microphone: from 16 bits to 8</summary><pre class="snip"><code>int32_t s = (raw[2*i] + raw[2*i+1]) / 2;
+dc += (s - dc) / 64;
+s = (s - dc) * MIC_GAIN;
+p.audio[i] = constrain(s &gt;&gt; 8, -128, 127);</code></pre><p>Four jobs in four lines. <strong>1.</strong> The mic runs at 16 kHz, so averaging each pair halves it to 8 kHz (and the averaging gently filters out the highest frequencies, helping prevent aliasing). <strong>2–3.</strong> Microphones often add a small steady offset. <code>dc</code> slowly tracks it, and subtracting it leaves just the sound. This is the exponential filter from Signals and control 3, used as a high-pass. Then <code>MIC_GAIN</code> makes quiet voices louder. <strong>4.</strong> Each sample is 16 bits, but only 8 bits fit in the packet. Shifting right by 8 keeps the top 8 bits, and <code>constrain</code> clips anything too loud instead of letting it wrap round into a horrible crackle. Half the data, still clear speech.</p></details><details class="sc-why"><summary>The microphone sets the pace</summary><pre class="snip"><code>mic.readBytes((char *)raw, sizeof(raw));   // waits ~25 ms</code></pre><p><code>readBytes</code> waits until 25 ms of sound has been recorded. So the loop naturally sends exactly one packet per 25 ms while you talk, with no timers needed. The microphone's own clock keeps the timing perfect.</p></details><details class="sc-why"><summary>Receiving in the background</summary><pre class="snip"><code>void onReceive(...) {
+  ...
+  xQueueSend(rxQueue, p, 0);
+}</code></pre><p><code>onReceive</code> is a <strong>callback</strong>: the Wi-Fi system calls it, from its own task, the moment a packet arrives. Callbacks must be quick, so it only checks the packet and drops it in a <strong>queue</strong> (a FreeRTOS waiting line, from Embedded systems pro 3). <code>loop()</code> picks packets up from the queue when it's ready. The <code>0</code> means never wait: if the queue is full, the packet is dropped rather than freezing the radio.</p></details><details class="sc-why"><summary>The jitter buffer</summary><pre class="snip"><code>else if (state == IDLE &amp;&amp; uxQueueMessagesWaiting(rxQueue) &gt;= 3) startListening();</code></pre><p>Radio packets don't arrive perfectly every 25 ms; some come early, some late (that variation is called <strong>jitter</strong>). If the badge played each packet the instant it arrived, a late one would leave a gap and the voice would stutter. Waiting until 3 packets (75 ms) are queued gives a small cushion, so late packets have time to catch up. Phones and video calls do the same thing, just with bigger buffers.</p></details><details class="sc-why"><summary>Speaker: the amplifier and its mute pin</summary><pre class="snip"><code>void speakerOn(bool on) { digitalWrite(AMP_SD_PIN, on ? HIGH : LOW); }</code></pre><p>The MAX98357A amplifier turns the digital sound stream (I²S) into power for the speaker. Its SD pin switches it off completely. The badge keeps it off unless it's playing something, which stops hiss and pops when idle, saves battery, and, most importantly, keeps your speaker silent while you talk. A speaker next to a live microphone causes that howling feedback you hear at gigs.</p></details><details class="sc-why"><summary>Volume and the speaker</summary><pre class="snip"><code>out[i] = p.audio[i] * VOLUME;</code></pre><p>The 8-bit sample (−128 to 127) is scaled back up to 16 bits for the amplifier. VOLUME 256 would be full scale; 64 is a quarter, which is plenty for a badge near your ear and keeps the battery happy.</p></details><details class="sc-why"><summary>Channels and badge IDs</summary><pre class="snip"><code>esp_wifi_set_channel(RADIO_CHANNEL, WIFI_SECOND_CHAN_NONE);
+myId = mac[5];</code></pre><p>ESP-NOW talks on one Wi-Fi channel, so every badge must be on the same one or they'll never hear each other. If a venue's Wi-Fi is crowded, try 6 or 11 on all badges. Every ESP32 has a unique 6-byte MAC address; its last byte is a handy badge number. With fewer than about 20 badges, two matching is very unlikely, and the Serial Monitor shows each badge's number so you can check.</p></details><details class="sc-why"><summary>Remembering the group</summary><pre class="snip"><code>prefs.putInt(&quot;group&quot;, myGroup);</code></pre><p>Like the scene colour band, the group is saved in flash, so the badge wakes up in the same group after a battery change.</p></details></div></li><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>Add the battery</strong></label><div class="sc-body"><ol>
+<li>On the back of the XIAO are two pads marked <strong>BAT+</strong> and <strong>BAT−</strong>.</li>
+<li>Battery red → slide switch middle pin. Switch side pin → <strong>BAT+</strong>.</li>
+<li>Battery black → <strong>BAT−</strong>.</li>
+<li>Move the amp VIN and LED power wires from the 5V pin to the <strong>switched battery line</strong> (the BAT+ side of the switch), and their grounds to BAT−.</li>
+<li>Charge by plugging USB-C into the XIAO with the switch <strong>on</strong>. The small charge light goes off when it's full.</li></ol>
+<p class="why">🤔 <strong>Why move the amp and LEDs to the battery?</strong> The XIAO's 5V pin only has power when USB is plugged in. The amp and LEDs are happy on the battery's 3.7–4.2 V.</p>
+<p class="warn">⚠️ Check polarity three times before connecting a battery: reversed, it can destroy the board instantly. Never let BAT+ and BAT− touch.</p>
+<p class="check">✅ It works with USB unplugged, and talks to the other badge.</p></div></li></ol><h2>🛡️ Part C: Build the badge</h2><ol class="sc-steps" start="18"><li class="g-step" data-n="18"><label class="tick"><input type="checkbox" data-step="18"> <strong>Design your own emblem</strong></label><div class="sc-body"><p>Use <strong>your own design</strong>: your team's initial, a symbol, a shape that means something to your group. (Copying an official logo onto something you sell or post online can get you into trouble.)</p>
+<ol><li>Draw it in black and white, simple and bold, about 40–50 mm across. Thin lines won't light evenly.</li>
+<li>In Tinkercad: <strong>Import</strong> an SVG of your drawing (draw it in Inkscape or any app that exports SVG), or build it from shapes.</li>
+<li>Make the emblem 2 mm thick for printing in <strong>translucent</strong> PETG, so it glows.</li></ol></div></li><li class="g-step" data-n="19"><label class="tick"><input type="checkbox" data-step="19"> <strong>Design the badge case</strong></label><div class="sc-body"><p>A two-part case, about 55 mm across and 16 mm deep inside:</p>
+<ol>
+<li><strong>Back shell:</strong> a cylinder (or your emblem's outline) 58 mm wide, 18 mm tall, hollowed 2 mm walls, 1.5 mm back. Add: a slot for USB-C, a hole for the slide switch, a 6 mm hole for the GROUP button, and a pocket for the magnets or pin.</li>
+<li><strong>Speaker grille:</strong> a grid of 1.5 mm holes in the back or the lower front where the speaker will sit.</li>
+<li><strong>Mic hole:</strong> a 2 mm hole lined up with the microphone on the Sense board (the tiny metal can marked MIC). Without it, your voice is muffled.</li>
+<li><strong>Front plate:</strong> opaque, with a cut-out in the shape of your emblem. The translucent emblem sits in the cut-out.</li>
+<li><strong>Floating emblem:</strong> give the emblem a 1 mm lip so it can't fall out, and a little post on the back that presses the 12 mm TALK button.</li></ol>
+<p class="why">🤔 <strong>Why a floating emblem?</strong> Pressing anywhere on the emblem pushes the post onto the button. It's the most natural way to "press the badge to talk", and the click tells you it worked.</p></div></li><li class="g-step" data-n="20"><label class="tick"><input type="checkbox" data-step="20"> <strong>Pack it</strong></label><div class="sc-body"><p>Stack from back to front:</p>
+<ol><li>Magnets or pin glued into their pocket. Battery flat on the back, on double-sided foam tape. Kapton tape over it.</li>
+<li>Speaker facing its grille, ringed with a little hot glue (a seal makes it louder).</li>
+<li>XIAO with its mic over the mic hole and USB-C in its slot. Amp next to it. Antenna stuck flat to the inside wall, as far from the battery as possible.</li>
+<li>TALK button glued to a small platform so its top sits just under the emblem's post. LEDs facing forward behind the emblem.</li>
+<li>Fold the wires in, snap or glue on the front plate.</li></ol>
+<p class="check">✅ Press the emblem: click and beep. The glow is even. Shake it: nothing rattles.</p></div></li><li class="g-step" data-n="21"><label class="tick"><input type="checkbox" data-step="21"> <strong>Wear it</strong></label><div class="sc-body"><ul><li><strong>Chest or shoulder:</strong> magnets through fabric. Mic about 15–25 cm from your mouth works well.</li>
+<li><strong>On a strap or harness:</strong> add a clip or belt loop to the back shell.</li>
+<li><strong>Talking:</strong> press, wait for the beep, then speak. Let go when finished. Everyone hears the "over" beep.</li></ul>
+<p class="check">✅ Walk to the far end of the house or garden while a friend talks. Note where it starts to break up: that's your range.</p></div></li></ol>
+    <h2>💡 What else you can do with it</h2>
+<p class="muted">Each of these builds on the same badge. Most are just code changes.</p>
+<ul>
+<li><strong>Location ping:</strong> each badge quietly sends 'I'm here' every few seconds, so a short press on GROUP shows how many teammates are nearby (one LED each) and which are closest.</li>
+<li><strong>Silent buzz codes:</strong> add a tiny vibration motor and send short codes without speaking: one buzz "on my way", two "come here", three "need help". Each badge buzzes the pattern it receives.</li>
+<li><strong>Doorbell and smart-home alerts:</strong> the home <a href="guide.html?p=comm-hub">comm hub</a> relays your doorbell, washing machine or Home Assistant alerts to every badge as a chime and a colour.</li>
+<li><strong>Caller colour:</strong> each badge has its own colour, sent in the packet, and your emblem glows in the colour of whoever is talking, so you know who it is before they speak.</li>
+<li><strong>Outdoor walkie mode:</strong> where Wi-Fi is crowded or you need more range, add a LoRa module. Voice is too much data for LoRa, but pings, buzz codes and SOS travel a kilometre or more (Power and RF 4).</li>
+<li><strong>Call one person:</strong> long-press GROUP to scroll through badges you've heard from (their sender numbers), and talk to just that one. Uses ESP-NOW's direct addressing, which also allows encryption.</li>
+<li><strong>Silent buzz:</strong> add a tiny vibration motor and a "page" button that makes your group's badges buzz, without any sound. Good for "meet back at the car".</li>
+<li><strong>SOS button / emergency all-call:</strong> hold both buttons for 3 seconds to send an SOS that makes <em>every</em> badge flash red and beep, whatever group it's in. Great for safety at busy events.</li>
+<li><strong>Find a teammate:</strong> using the location pings, the emblem glows brighter as you get closer to a chosen teammate (signal strength, from Power and RF 3).</li>
+<li><strong>Visor team overlay:</strong> the <a href="smart-visor.html">smart sensor visor</a> listens for the location pings and shows your communicator group on its HUD.</li>
+<li><strong>Synchronised lights:</strong> one badge sends a colour and every team badge changes at once. Brilliant for group photos or a stage entrance.</li>
+<li><strong>Home intercom:</strong> a desk base station (an ESP32 with a bigger speaker) joins the "Everyone" group, so the badges become a house intercom. It pairs with the <a href="guide.html?p=comm-hub">comm hub</a> side quest.</li>
+<li><strong>Voice messages:</strong> if nobody's listening, record your message to the Sense board's microSD card and play it later.</li>
+<li><strong>Talk to your smart home:</strong> the base station passes "lights off" style phrases to Home Assistant's voice assistant.</li>
+<li><strong>Better sound:</strong> encode with μ-law instead of plain 8-bit, for clearer voice in the same packet size. Look up 'mu-law encoding'.</li>
+<li><strong>Games:</strong> team badges for laser tag, hide and seek or escape rooms, with the game master on "Everyone".</li>
+<li><strong>Use the camera:</strong> the Sense board has a camera socket. Press GROUP twice to snap a photo to the SD card, like a body cam for cosplay events (ask before photographing people).</li>
+</ul>
+<section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul>
+<li>Show how many teammates are in range by lighting one LED per badge heard in the last 10 seconds.</li>
+<li>Add a low-battery warning: measure the battery through a 100 kΩ + 100 kΩ divider and flash amber.</li>
+<li>Design a custom round PCB in KiCad with the ESP32-S3 module, amp, mic, LEDs and charger on one board.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=team-badge">← Team emblem communicator guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-team-communicator";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+</body>
+</html>

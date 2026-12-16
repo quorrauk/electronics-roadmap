@@ -1,0 +1,21 @@
+#pragma once
+#define ESP_OK 0
+#include <cstdint>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <algorithm>
+#include "WString.h"
+using std::max;
+#define SERIAL_8N1 0
+using std::min;
+#define PI 3.14159265
+#define LOW 0
+#define HIGH 1
+#define INPUT_PULLUP 2
+#define OUTPUT 3
+enum {D0,D1,D2,D3,D4,D5,D6,D7,D8,D9,D10};
+inline unsigned long millis(){return 0;} inline int digitalRead(int){return 1;} inline void pinMode(int,int){} inline void delay(int){} inline void digitalWrite(int,int){}
+inline void tone(int,int,int){}
+template<class T,class A,class B> T constrain(T x,A a,B b){return x<a?a:x>b?b:x;}
+struct S{void begin(int,int=0,int=0,int=0){} template<class...A> void printf(const char*,A...){} template<class T> void println(T){} int available(){return 0;} int read(){return 0;}}; static S Serial; [[maybe_unused]] static S Serial1;

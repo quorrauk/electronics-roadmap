@@ -1,0 +1,11 @@
+#pragma once
+#include <cstdint>
+
+struct esp_now_recv_info_t{};
+struct esp_now_peer_info_t{uint8_t peer_addr[6];uint8_t channel;bool encrypt;};
+inline int esp_now_init(){return 0;} inline int esp_now_add_peer(esp_now_peer_info_t*){return 0;}
+inline int esp_now_send(const uint8_t*,const uint8_t*,size_t){return 0;}
+inline int esp_now_register_recv_cb(void(*)(const esp_now_recv_info_t*,const uint8_t*,int)){return 0;}
+typedef void* QueueHandle_t;
+#define pdTRUE 1
+inline QueueHandle_t xQueueCreate(int,int){return 0;} inline int xQueueSend(QueueHandle_t,const void*,int){return 0;} inline int xQueueReceive(QueueHandle_t,void*,int){return 0;} inline void xQueueReset(QueueHandle_t){} inline int uxQueueMessagesWaiting(QueueHandle_t){return 0;}

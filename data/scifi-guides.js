@@ -30,7 +30,7 @@
     S("Magnetic mount", "Mount it with magnets through the fabric, so it doesn't damage clothes.", "Stays on while you walk.", "Keep the magnets away from the speaker's own magnet, or they'll pull on each other.")
   ], doneWhen: "A badge you tap to talk to the rest of your network." };
 
-  GUIDES["team-badge"] = { steps: [
+  GUIDES["team-badge"] = { intro: "<strong>Want exact steps?</strong> The <a href=\"team-communicator.html\">team emblem communicator build</a> has the full circuit, complete code with the why, a Wokwi prototype, and how to build the badge.", steps: [
     S("Design your emblem", "Design your own team emblem. Plan where the press button and LEDs go.", "An emblem you're proud to wear.", "An original design is yours to share and make anywhere. Make it bold and simple so it lights well."),
     S("Broadcast to the team", "Press the centre to talk to everyone on the 'team' channel of your hub.", "Pressing the emblem reaches every teammate's badge.", "Each badge just joins the 'team' channel from the hub build."),
     S("Light when someone talks", "Light the emblem in each teammate's colour when they're speaking.", "You can see who's talking at a glance.", "Send the speaker's name with each message, and look up their colour."),
@@ -44,7 +44,7 @@
     S("Sliding lens", "Add a micro servo that slides or flips the lens up when you're not 'firing'.", "The lens moves smoothly on command.", "Make sure the moving lens can't pinch you, and that it stays still while you're walking.")
   ], doneWhen: "A visor that charges up and fires a red beam effect, with a moving lens." };
 
-  GUIDES["engineer-visor"] = { steps: [
+  GUIDES["engineer-visor"] = { intro: "<strong>Want exact steps?</strong> The <a href=\"smart-visor.html\">smart sensor visor build</a> adds a people radar and an AI that tells you what it sees, with full code, the why, and a Wokwi prototype.", steps: [
     S("A slatted visor you can see through", "Design a slatted visor that you can see through well. Test a cardboard version first.", "You can see well enough to walk around safely.", "Thin slats with wide gaps give the look while keeping your vision clear."),
     S("Scanning LED bar", "Add a thin LED bar along the front that sweeps side to side when scanning.", "A smooth scanning effect.", "A bright dot with a fading tail looks best."),
     S("Camera and thermal", "Add the XIAO S3 Sense camera and an MLX90640 (thermal vision build) looking forward.", "Both work while mounted on the visor.", "Mount them close together so their views line up."),
