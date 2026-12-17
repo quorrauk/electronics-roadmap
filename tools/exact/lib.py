@@ -95,3 +95,12 @@ def page(out, title, back_href, back_label, meta, lede, howto, sections, extra, 
 </html>
 '''
     open(os.path.join(ROOT, out), 'w').write(doc)
+
+def snip(label, text, open_=True):
+    o = ' open' if open_ else ''
+    return f'<details class="g-code"{o}><summary>{label}</summary><button type="button" class="copy">Copy</button><pre><code>{html.escape(text.strip())}</code></pre></details>'
+
+def explain(rows):
+    """rows: list of (piece, meaning). Renders a 'what each bit means' table."""
+    r = ''.join(f'<tr><td><code>{html.escape(a)}</code></td><td>{b}</td></tr>' for a, b in rows)
+    return f'<table class="sc-table"><tr><th>This bit</th><th>Means</th></tr>{r}</table>'
