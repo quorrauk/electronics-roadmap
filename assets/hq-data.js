@@ -166,14 +166,17 @@ window.DAILY_GEN = [
   (r) => { const v = r.pick([3.7, 5, 12]), ma = r.pick([100, 250, 500, 1000]);
     return { q: `A ${v} V device draws ${ma} mA. How much power is that?`, num: v * ma / 1000, unit: "W", hint: "P = V × I, with I in amps.", why: `${v} × ${ma / 1000} = ${(v * ma / 1000).toFixed(2)} W.` }; },
   (r) => { const R = r.pick([10000, 47000, 100000]), C = r.pick([10, 47, 100]), t = R * C / 1e6;
-    return { q: `A ${R / 1000} kΩ resistor charges a ${C} µF capacitor. What's the time constant (RC)?`, num: t, unit: "s", hint: "τ = R × C, with C in farads (µF ÷ 1,000,000).", why: `${R} × ${C}e-6 = ${t.toFixed(2)} s. After about 5τ it's fully charged.` }; },
+    return { q: `A ${R / 1000} kΩ resistor charges a ${C} µF capacitor. What's the time constant, τ = R × C (roughly how long it takes to get two-thirds full)?`, num: t, unit: "s", hint: "τ = R × C, with C in farads (µF ÷ 1,000,000).", why: `${R} × ${C}e-6 = ${t.toFixed(2)} s. After about 5τ it's fully charged.` }; },
   (r) => { const d = r.pick([25, 50, 75, 10, 90]), v = r.pick([3.3, 5]);
-    return { q: `PWM at ${d}% duty cycle from a ${v} V pin. What average voltage does an LED 'see'?`, num: v * d / 100, unit: "V", hint: "Average = supply × duty cycle.", why: `${v} × ${d / 100} = ${(v * d / 100).toFixed(2)} V. That's why analogWrite dims an LED.` }; },
+    return { q: `PWM switches a pin on and off very fast. If it's on ${d}% of the time (the duty cycle) from a ${v} V pin, What average voltage does an LED 'see'?`, num: v * d / 100, unit: "V", hint: "Average = supply × duty cycle.", why: `${v} × ${d / 100} = ${(v * d / 100).toFixed(2)} V. That's why analogWrite dims an LED.` }; },
   (r) => { const n = r.int(5, 250);
     return { q: `What is ${n} in binary? (answer as the decimal number of 1s in it)`, num: n.toString(2).split("").filter((c) => c === "1").length, unit: "ones", hint: `Write ${n} in binary by halving and noting remainders, then count the 1s.`, why: `${n} = 0b${n.toString(2)}, which has ${n.toString(2).split("").filter((c) => c === "1").length} ones.` }; },
   (r) => { const bits = r.pick([8, 10, 12]), v = 3.3, raw = r.int(10, (1 << bits) - 10);
-    return { q: `A ${bits}-bit ADC on a ${v} V board reads ${raw}. What voltage is that?`, num: v * raw / ((1 << bits) - 1), unit: "V", hint: `Voltage = reading ÷ max reading (${(1 << bits) - 1}) × ${v}.`, why: `${raw} ÷ ${(1 << bits) - 1} × ${v} = ${(v * raw / ((1 << bits) - 1)).toFixed(2)} V.` }; }
+    return { q: `A microcontroller's ADC (analogue-to-digital converter: it turns a voltage into a number) is ${bits}-bit, so it counts from 0 to ${(1 << bits) - 1} on a ${v} V board. It reads ${raw}. What voltage is that?`, num: v * raw / ((1 << bits) - 1), unit: "V", hint: `Voltage = reading ÷ max reading (${(1 << bits) - 1}) × ${v}.`, why: `${raw} ÷ ${(1 << bits) - 1} × ${v} = ${(v * raw / ((1 << bits) - 1)).toFixed(2)} V.` }; }
 ];
+// Which player levels see each question: 1 = from Level 1 (no jargon),
+// 2 = from Level 4, 3 = from Level 8. Order matches the arrays.
+window.DAILY_GEN_TIER = [1, 2, 2, 2, 1, 2, 1, 3, 3, 3, 3];
 // Hard mode (Level 10+): two steps.
 window.DAILY_HARD = [
   (r) => { const n = r.pick([10, 20, 30]), vs = 5, R = r.pick([220, 330]), vf = 2;
@@ -196,10 +199,11 @@ window.DAILY_MCQ = [
   { q: "Which ESP32 band does Wi-Fi use?", options: ["2.4 GHz only", "5 GHz only", "Both"], answer: 0, why: "ESP32s have a 2.4 GHz radio. Phones that are on 5 GHz networks can confuse this." },
   { q: "What does 'debouncing' a button fix?", options: ["One press counting as many", "A button that's too stiff", "Static shocks"], answer: 0, why: "Metal contacts bounce for a few milliseconds, which looks like several presses." },
   { q: "A 1S LiPo's safe range is about…", options: ["3.0–4.2 V", "1.2–1.5 V", "5–9 V"], answer: 0, why: "Below about 3.0 V it's damaged; above 4.2 V it's dangerous. That's what protection boards are for." },
-  { q: "What does a decoupling capacitor next to a chip do?", options: ["Smooths quick dips in its supply", "Stores code", "Blocks all DC"], answer: 0, why: "Chips draw current in short bursts. A nearby 100 nF cap supplies them instantly." },
+  { q: "Chips have a small capacitor (a \"decoupling\" cap) right next to their power pin. What does it do?", options: ["Smooths quick dips in its supply", "Stores code", "Blocks all DC"], answer: 0, why: "Chips draw current in short bursts. A nearby 100 nF cap supplies them instantly." },
   { q: "Why use a MOSFET instead of a GPIO pin to drive a motor?", options: ["A pin can only give about 20 mA", "MOSFETs are cheaper than wire", "Pins are AC only"], answer: 0, why: "The pin only controls the MOSFET's gate. The MOSFET carries the big current." },
   { q: "On a schematic, what does a dot where two wires cross mean?", options: ["They're connected", "They're not connected", "A test point"], answer: 0, why: "No dot means they just pass over each other." },
   { q: "What does persistence of vision let a spinning strip of LEDs do?", options: ["Draw a whole image", "Use less power", "Change colour"], answer: 0, why: "Your eye blends quick flashes in different places into one picture." },
   { q: "A sketch uses millis() instead of delay(). Why?", options: ["So the code can do other things while it waits", "It's more accurate", "delay() is broken"], answer: 0, why: "delay() freezes everything. millis() lets you check the time and carry on." },
   { q: "What's the first step of good fault-finding?", options: ["Check the power", "Rewrite the code", "Buy a new board"], answer: 0, why: "Most faults are power or ground. Measure them first." }
 ];
+window.DAILY_MCQ_TIER = [1, 1, 3, 2, 1, 3, 3, 2, 2, 2, 3, 1, 3, 2, 1];

@@ -40,7 +40,9 @@
   }
   function todaysSet(seed, practice) {
     const r = rng(seed), L = G.state().level;
-    const set = [Object.assign({ key: "calc", xp: 20 }, r.pick(DAILY_GEN)(r)), Object.assign({ key: "idea", xp: 10 }, r.pick(DAILY_MCQ))];
+    const tier = L >= 8 ? 3 : L >= 4 ? 2 : 1;
+    const fits = (arr, tiers) => arr.filter((_, i) => (tiers ? tiers[i] || 3 : 1) <= tier);
+    const set = [Object.assign({ key: "calc", xp: 20 }, r.pick(fits(DAILY_GEN, window.DAILY_GEN_TIER))(r)), Object.assign({ key: "idea", xp: 10 }, r.pick(fits(DAILY_MCQ, window.DAILY_MCQ_TIER)))];
     if (L >= 10 || practice) set.push(Object.assign({ key: "hard", xp: 15, hard: true }, r.pick(DAILY_HARD)(r)));
     return set;
   }

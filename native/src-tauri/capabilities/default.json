@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Least privilege: the app may only open https links to the roadmap website and the Anthropic console in the system browser.",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        { "url": "https://quorrauk.github.io/electronics-roadmap/*" },
+        { "url": "https://console.anthropic.com/*" }
+      ]
+    }
+  ]
+}

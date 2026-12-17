@@ -1,0 +1,31 @@
+name: PC app (Windows installer)
+# Builds Sparkbench for Windows and attaches the installer to a draft release.
+# Run it by hand from the Actions tab, or push a tag like v1.0.0.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install the Tauri CLI
+        working-directory: native
+        run: npm install
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: native
+          tagName: ${{ github.ref_type == 'tag' && github.ref_name || 'sparkbench-v__VERSION__' }}
+          releaseName: "Sparkbench v__VERSION__"
+          releaseBody: "Windows installer for the Sparkbench learning app. Download the .exe (or .msi) below."
+          releaseDraft: true
+          prerelease: false

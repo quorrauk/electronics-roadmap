@@ -1,0 +1,151 @@
+// Unit tests for the app's maths, colour decoding, circuit solver and question bank.
+// Run: node --test tests/
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+
+// Load the browser scripts into a sandbox with just enough of a browser.
+const store = new Map();
+const ctx = {
+  console, Math, JSON, Date,
+  localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k), key: (i) => [...store.keys()][i], get length() { return store.size; } },
+  navigator: { userAgent: "node" }, location: { hash: "", protocol: "file:" },
+  document: { querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, documentElement: { dataset: {} } },
+  addEventListener() {}
+};
+ctx.window = ctx;
+vm.createContext(ctx);
+for (const f of ["core.js", "colours.js", "sim.js", "learn-core.js", "learn-data.js"]) {
+  vm.runInContext(fs.readFileSync(new URL(`../app/js/${f}`, import.meta.url), "utf8"), ctx, { filename: f });
+}
+const { EB } = ctx;
+
+test("answer parser understands prefixes and 4k7 notation", () => {
+  const cases = { "4k7": 4700, "2.2mA": 0.0022, "100n": 1e-7, "1e-3": 0.001, "4.7 kΩ": 4700, "330": 330, "1M": 1e6, "10µF": 1e-5 };
+  for (const [s, v] of Object.entries(cases)) assert.ok(Math.abs(EB.M.parse(s) - v) < v * 1e-9, s);
+  assert.ok(isNaN(EB.M.parse("abc")));
+});
+
+test("calculator evaluates safely without eval", () => {
+  assert.ok(Math.abs(EB.M.calc("1/(2pi*4.7k*10n)") - 3386.275) < 0.01);
+  assert.equal(EB.M.calc("sqrt(3^2+4^2)"), 5);
+  assert.ok(Math.abs(EB.M.calc("sin(30)") - 0.5) < 1e-9);
+  assert.throws(() => EB.M.calc("alert(1)"));
+  assert.throws(() => EB.M.calc("constructor"));
+});
+
+test("resistor colour codes decode", () => {
+  assert.equal(EB.Colour.decode(["brown", "black", "red", "gold"]).ohms, 1000);
+  assert.equal(EB.Colour.decode(["yellow", "violet", "orange", "gold"]).ohms, 47000);
+  assert.equal(EB.Colour.decode(["brown", "black", "black", "brown", "brown"]).ohms, 1000);
+  assert.equal(EB.Colour.decode(["gold", "red", "red"]), null);
+});
+
+test("circuit solver: LED, reversed LED and divider", () => {
+  const W = (a, b) => ({ t: "wire", a, b });
+  const c = [{ t: "bat", a: [1, 2], b: [1, 3], v: 5 }, W([1, 2], [1, 1]), W([1, 1], [2, 1]), { t: "res", a: [2, 1], b: [3, 1], v: 220 }, W([3, 1], [4, 1]), W([4, 1], [4, 2]), { t: "led", a: [4, 2], b: [4, 3], col: "red" }, W([4, 3], [4, 4]), W([4, 4], [1, 4]), W([1, 4], [1, 3])];
+  const I = EB.Sim.solve(c).cur[6];
+  assert.ok(I > 0.0125 && I < 0.0145, "LED current " + I);
+  c[6] = { ...c[6], a: [4, 3], b: [4, 2] };
+  assert.equal(EB.Sim.solve(c).cur[6], 0);
+  const d = [{ t: "bat", a: [0, 0], b: [0, 2], v: 9 }, { t: "res", a: [0, 0], b: [0, 1], v: 10000 }, { t: "res", a: [0, 1], b: [0, 2], v: 10000 }];
+  assert.ok(Math.abs(EB.Sim.solve(d).v([0, 1]) - 4.5) < 0.01);
+});
+
+test("every lesson generator makes valid, self-consistent questions", () => {
+  let n = 0;
+  for (const t of EB.COURSE) for (const l of t.lessons) for (const g of l.gens) for (let k = 0; k < 60; k++) {
+    const q = g(); n++;
+    assert.ok(q.q && !/undefined|NaN/.test(q.q + (q.work || "")), `${l.id}: bad text`);
+    if (q.choices) { assert.ok(q.a >= 0 && q.a < q.choices.length, `${l.id}: bad answer index`); assert.equal(new Set(q.choices).size, q.choices.length, `${l.id}: duplicate choices`); }
+    else assert.ok(Number.isFinite(q.a), `${l.id}: answer not a number`);
+  }
+  assert.ok(n > 5000);
+});
+
+test("course covers zero to degree level", () => {
+  const ids = EB.COURSE.map((t) => t.id);
+  assert.equal(ids.slice(0, 2).join(), "zero,basics");
+  assert.ok(ids.includes("deg1") && ids.includes("deg3") && ids.includes("pro"));
+});
+
+test("backup never includes the API key, and import rejects junk", () => {
+  EB.set("xp", 123); EB.set("key", "sk-ant-secret");
+  const b = EB.exportData();
+  assert.ok(!JSON.stringify(b).includes("sk-ant-secret"));
+  assert.equal(b.data.xp, "123");
+  assert.throws(() => EB.importData({ hello: 1 }));
+  EB.importData({ app: "sparkbench", schema: 2, data: { xp: "999", "evil.key": "1", key: "\"stolen\"", "__proto__": "{}" } });
+  assert.equal(EB.get("xp"), 999);
+  assert.equal(EB.get("key"), "sk-ant-secret");
+  assert.ok(![...store.keys()].some((k) => k.includes("evil")));
+});
+
+test("profiles keep progress separate", () => {
+  const main = EB.profile().id;
+  EB.set("xp", 50);
+  const id = EB.addProfile("Sam", "🦊");
+  assert.equal(EB.profiles().length, 2);
+  assert.equal(EB.xpOf(id), 0);
+  assert.equal(EB.xpOf(main), 50);
+  assert.equal(EB.removeProfile(main), false, "can't delete the active profile");
+  store.set(`ebench.p.${id}.xp`, "7");
+  assert.equal(EB.removeProfile(id), true);
+  assert.ok(![...store.keys()].some((k) => k.includes(id)));
+});
+
+test("version 1 data migrates into the first profile", () => {
+  store.clear();
+  store.set("ebench.xp", "321"); store.set("ebench.schema", "1"); store.set("ebench.key", "\"k\"");
+  EB.migrate();
+  assert.equal(store.get("ebench.p.main.xp"), "321");
+  assert.equal(store.get("ebench.xp"), undefined);
+  assert.equal(store.get("ebench.key"), "\"k\"");
+});
+
+test("sandbox: parts fail when pushed too far", () => {
+  const W = (a, b) => ({ t: "wire", a, b });
+  // 9 V across 100 Ω = 0.81 W in a 0.25 W resistor: it burns out.
+  const c = [{ t: "bat", a: [0, 0], b: [0, 1], v: 9 }, W([0, 0], [1, 0]), { t: "res", a: [1, 0], b: [1, 1], v: 100, w: 0.25 }, W([1, 1], [0, 1])];
+  const d = EB.Sim.damage(c, EB.Sim.solve(c));
+  assert.equal(d.failed.length, 1); assert.ok(c[2].blown);
+  // A 16 V capacitor on 24 V explodes; reversed electrolytic bursts.
+  const cap = [{ t: "bat", a: [0, 0], b: [0, 1], v: 24 }, W([0, 0], [1, 0]), { t: "cap", a: [1, 0], b: [1, 1], rv: 16, pol: true }, W([1, 1], [0, 1])];
+  assert.equal(EB.Sim.damage(cap, EB.Sim.solve(cap)).failed.length, 1);
+  const rev = [{ t: "bat", a: [0, 0], b: [0, 1], v: 5 }, W([0, 0], [1, 0]), { t: "cap", a: [1, 1], b: [1, 0], rv: 16, pol: true }, W([1, 1], [0, 1])];
+  assert.equal(EB.Sim.damage(rev, EB.Sim.solve(rev)).failed.length, 1);
+  // A 100 mA fuse blows on a short.
+  const fz = [{ t: "bat", a: [0, 0], b: [0, 1], v: 9 }, { t: "fuse", a: [0, 0], b: [1, 0], v: 0.1 }, W([1, 0], [1, 1]), W([1, 1], [0, 1])];
+  assert.equal(EB.Sim.damage(fz, EB.Sim.solve(fz)).failed.length, 1);
+  // A 6 V lamp on 12 V snaps; on 3 V it's dim but fine.
+  const lamp = (v) => [{ t: "bat", a: [0, 0], b: [0, 1], v }, W([0, 0], [1, 0]), { t: "lamp", a: [1, 0], b: [1, 1], v: 6, p: 0.5 }, W([1, 1], [0, 1])];
+  const l12 = lamp(12), l3 = lamp(3);
+  assert.equal(EB.Sim.damage(l12, EB.Sim.solve(l12)).failed.length, 1);
+  assert.equal(EB.Sim.damage(l3, EB.Sim.solve(l3)).failed.length, 0);
+});
+
+test("app data contains no adult lifestyle content", () => {
+  const src = fs.readFileSync(new URL("../app/data/roadmap.js", import.meta.url), "utf8");
+  assert.ok(!/\b(bdsm|swinger|safeword|kink|fetish|adult lifestyle)\b/i.test(src));
+  assert.ok(!/"track":"alt"/.test(src));
+});
+
+test("guide data: tool courses are there, safe, and every guide build exists", () => {
+  const src = fs.readFileSync(new URL("../app/data/roadmap.js", import.meta.url), "utf8");
+  const c = {}; c.window = c; vm.createContext(c); vm.runInContext(src, c);
+  const R = c.ROADMAP, ids = new Set(R.projects.map((p) => p.id));
+  const courses = Object.fromEntries(R.courses.map((x) => [x.id, x]));
+  assert.equal(courses.tinkercad.parts.flatMap((p) => p.steps).length, 15);
+  assert.equal(courses.wokwi.parts.flatMap((p) => p.steps).length, 12);
+  for (const x of R.courses) for (const p of x.parts) for (const s of p.steps) {
+    assert.ok(s.t && s.html.length > 50, `${x.id} ${s.n}`);
+    assert.ok(!/<script|\son\w+=|javascript:|target="_blank"/i.test(s.html), `${x.id} ${s.n} unsafe`);
+  }
+  const learn = fs.readFileSync(new URL("../app/js/learn.js", import.meta.url), "utf8");
+  const used = [...learn.matchAll(/builds\(([^)]*)\)/g)].flatMap((m) => [...m[1].matchAll(/"([\w-]+)"/g)].map((x) => x[1]));
+  assert.ok(used.length >= 30);
+  for (const id of used) assert.ok(ids.has(id), `guide build ${id} missing`);
+  assert.equal(new Set(used).size, used.length, "a build appears twice in the guide");
+  for (const id of ["flight-goggles", "scout-drone", "robot-skull"]) assert.ok(ids.has(id), id);
+});

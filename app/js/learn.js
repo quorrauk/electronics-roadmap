@@ -1,9 +1,10 @@
-// Learn: the zero-to-hero course. Lessons, fresh questions every time, worked answers,
-// mastery, mixed practice and a rank from Zero to Hero.
+// The step-by-step guide: zero to hero in one ordered list of lessons (fresh questions
+// every time, worked answers), simulator practice and real builds. Learners pick their
+// starting point or take a quick check. Also mixed practice and a rank from Zero to Hero.
 EB.screen("learn", function (root) {
   const { $, $$, esc } = EB;
   const M = EB.M, T = EB.COURSE;
-  const NEED = 5; // right answers to master a lesson
+  const NEED = 3; // right answers to finish a lesson step
   const all = T.flatMap((t) => t.lessons.map((l) => Object.assign(l, { tier: t })));
   const byId = Object.fromEntries(all.map((l) => [l.id, l]));
   const prog = () => EB.get("learn", {});
@@ -20,23 +21,204 @@ EB.screen("learn", function (root) {
   }
   function rank(n) { return RANKS[Math.min(RANKS.length - 1, Math.floor(n / all.length * (RANKS.length - 1)))]; }
 
+  // ---------- The step-by-step guide ----------
+  // One ordered list: for each tier, its lessons, then simulator practice (Tinkercad, Wokwi),
+  // then real builds from the roadmap. Learners say where to start, or take a quick check.
+  const RD = window.ROADMAP || { projects: [], courses: [] };
+  const projById = Object.fromEntries((RD.projects || []).map((p) => [p.id, p]));
+  const courseById = Object.fromEntries((RD.courses || []).map((c) => [c.id, c]));
+  const courseSteps = (id, from, to) => {
+    const c = courseById[id];
+    if (!c) return [];
+    return c.parts.flatMap((p) => p.steps.map((st) => ({ st, part: p }))).filter(({ st }) => st.n >= from && st.n <= to)
+      .map(({ st, part }) => ({ key: `c:${id}:${st.n}`, kind: "course", course: c, part, st, title: `${c.name}: ${st.t}` }));
+  };
+  const builds = (...ids) => ids.filter((id) => projById[id]).map((id) => ({ key: "p:" + id, kind: "build", p: projById[id], title: projById[id].title }));
+  // How each tier runs: "first" steps are hands-on before any theory (open the simulator and
+  // build something), "mixed" steps are spread between the lessons, then the builds. The last
+  // build of each tier is a "put it all together" project that uses everything from it.
+  const PLAN = {
+    zero: () => ({ first: courseSteps("tinkercad", 1, 2), mixed: [], builds: builds("breadboard-basics") }),
+    basics: () => ({ first: courseSteps("tinkercad", 3, 3), mixed: courseSteps("tinkercad", 4, 9), builds: builds("soldering-kit", "arduino-starter") }),
+    parts: () => ({ first: [], mixed: courseSteps("tinkercad", 10, 15), builds: builds("555-timer", "bench-psu", "pico-servo", "arc-reactor") }),
+    mcu: () => ({ first: courseSteps("wokwi", 1, 2), mixed: courseSteps("wokwi", 3, 8), builds: builds("esp32-web", "ha-setup", "esphome-sensors", "ble-remote", "zigbee", "led-cuffs", "repulsor", "robot-skull") }),
+    deg1: () => ({ first: [], mixed: courseSteps("wokwi", 9, 12), builds: builds("kicad-led-badge", "smd-breakout", "energy-monitor", "gesture-ml", "fitness-band") }),
+    deg2: () => ({ first: [], mixed: [], builds: builds("esp32-devboard", "servo-helmet", "wake-word", "notify-glasses", "vision-pi") }),
+    deg3: () => ({ first: [], mixed: [], builds: builds("flex-pcb", "custom-ha-pcb", "smartwatch", "hud-glasses", "local-assistant") }),
+    pro: () => ({ first: [], mixed: [], builds: builds("hud-helmet", "ai-glasses", "suit-network") })
+  };
+  function tierSteps(t) {
+    const plan = PLAN[t.id] ? PLAN[t.id]() : { first: [], mixed: [], builds: [] };
+    const lessons = t.lessons.map((l) => ({ key: "l:" + l.id, kind: "lesson", l, title: l.title }));
+    // Spread the mixed steps evenly through the lessons.
+    const out = [...plan.first], m = plan.mixed;
+    lessons.forEach((l, i) => {
+      out.push(l);
+      const from = Math.round(i * m.length / lessons.length), to = Math.round((i + 1) * m.length / lessons.length);
+      out.push(...m.slice(from, to));
+    });
+    if (plan.builds.length) plan.builds[plan.builds.length - 1].capstone = true;
+    return out.concat(plan.builds);
+  }
+  const KIND = {
+    lesson: { icon: "📖", name: "Lesson and quiz" },
+    course: { icon: "🖥️", name: "Simulator practice" },
+    build: { icon: "🔧", name: "Build it" },
+    capstone: { icon: "🏆", name: "Put it all together" }
+  };
+  const STEPS = T.flatMap((t) => tierSteps(t).map((st) => Object.assign(st, { tier: t })));
+  STEPS.forEach((st, i) => {
+    st.i = i;
+    st.route = st.kind === "lesson" ? st.l.id : st.kind === "course" ? `c/${st.course.id}/${st.st.n}` : `p/${st.p.id}`;
+    if (st.kind === "course") st.icon = st.course.icon;
+    if (st.capstone) st.icon = "🏆";
+  });
+  const stepByKey = Object.fromEntries(STEPS.map((st) => [st.key, st]));
+  const ticks = () => EB.get("guide", {});
+  function isDone(st) {
+    if (st.kind === "lesson") return (prog()[st.l.id] || 0) >= NEED;
+    if (st.kind === "course") return !!ticks()[st.key];
+    return EB.built ? EB.built().has(st.p.id) : false;
+  }
+  const START = [
+    ["zero", "🌱", "Complete beginner", "I've never done electronics."],
+    ["basics", "⚡", "I know the basics", "Volts, amps and ohms make sense to me."],
+    ["parts", "🧩", "I've built simple circuits", "LEDs, resistors, a breadboard."],
+    ["mcu", "🧠", "I've coded an Arduino or ESP32", "I can make things blink and read buttons."],
+    ["deg1", "📐", "I'm studying electronics", "College or university level."]
+  ];
+  const startTier = () => EB.get("start", null);
+  const startIndex = () => { const s = startTier(); const i = STEPS.findIndex((st) => st.tier.id === s); return i < 0 ? 0 : i; };
+  function nextStep() {
+    const from = startIndex();
+    return STEPS.slice(from).find((st) => !isDone(st)) || STEPS.find((st) => !isDone(st)) || null;
+  }
+  // Used by the home screen.
+  EB.guideNext = function () {
+    const st = nextStep();
+    if (!st) return null;
+    return { route: st.route, n: st.i + 1, total: STEPS.length, title: st.title, icon: stepIcon(st), kindName: kindName(st) };
+  };
+  // How far the learner has reached: used to hold back ideas that would come too early.
+  EB.guideTierIndex = function () {
+    const nx = nextStep(), si = T.findIndex((t) => t.id === startTier());
+    return Math.max(si, nx ? T.indexOf(nx.tier) : T.length - 1, 0);
+  };
+  const stepIcon = (st) => st.icon || KIND[st.kind].icon;
+  const kindName = (st) => (st.capstone ? KIND.capstone.name : KIND[st.kind].name);
+  function nextLink(st) {
+    const n = STEPS[st.i + 1];
+    return n ? `<a class="btn" href="#learn/${n.route}">Next step: ${stepIcon(n)} ${esc(n.title)} →</a>` : `<p class="ok">🏆 That's the last step. You went from zero to hero!</p>`;
+  }
+  function crumbs(st) {
+    return `<div class="row crumbs"><a class="btn small ghost" href="#learn">← Guide</a><span class="hint">Step ${st.i + 1} of ${STEPS.length} · ${st.tier.icon} ${esc(st.tier.name)}</span></div>`;
+  }
+
   function home() {
-    const p = prog(), n = syncStats();
-    root.innerHTML = `<h1>🎓 Learn: zero to hero</h1>
-      <p class="lead">${all.length} lessons from "what is electricity?" to degree-level design. Every question is new each time, with a worked answer. Get ${NEED} right to master a lesson.</p>
-      <div class="card"><p>Rank: <b class="accent">${rank(n)}</b> · ${n}/${all.length} mastered</p>
-        <div class="xpbig"><i style="width:${Math.round(100 * n / all.length)}%"></i></div>
-        <div class="row"><button class="btn" id="ln-mix">🎲 Mixed practice</button><button class="btn ghost" id="ln-wb">✏️ Whiteboard</button></div></div>
-      ${T.map((t, ti) => {
-        const done = t.lessons.filter((l) => (p[l.id] || 0) >= NEED).length;
-        return `<details class="card tier"${ti === 0 || (done && done < t.lessons.length) ? " open" : ""}><summary>${t.icon} ${esc(t.name)} <small>${done}/${t.lessons.length}</small></summary>
-          <p class="hint">${esc(t.blurb)}</p>
-          <div class="lessons">${t.lessons.map((l) => { const k = Math.min(NEED, p[l.id] || 0); return `<button class="lesson${k >= NEED ? " done" : ""}" data-id="${l.id}"><span>${k >= NEED ? "✅" : k ? "◐" : "○"}</span>${esc(l.title)}<small>${k}/${NEED}</small></button>`; }).join("")}</div></details>`;
+    if (!startTier()) return chooseStart();
+    const n = syncStats();
+    const nx = nextStep(), si = startIndex();
+    const doneCount = STEPS.filter(isDone).length;
+    const curTier = nx ? nx.tier.id : null;
+    const startName = (START.find((x) => x[0] === startTier()) || START[0])[2];
+    root.innerHTML = `<h1>🧭 Step-by-step guide</h1>
+      <p class="lead">From zero to hero, one step at a time: learn it, try it in a simulator, then build it for real.</p>
+      ${nx ? `<a class="card nextstep" href="#learn/${nx.route}"><small>Your next step · ${nx.i + 1} of ${STEPS.length}</small><b>${stepIcon(nx)} ${esc(nx.title)}</b><span class="hint">${kindName(nx)} · ${nx.tier.icon} ${esc(nx.tier.name)}</span><span class="btn">Start →</span></a>`
+        : `<div class="card"><h3>🏆 Every step done!</h3><p>You're a hero. Keep sharp with mixed practice.</p></div>`}
+      <div class="card"><p>Rank: <b class="accent">${rank(n)}</b> · ${doneCount}/${STEPS.length} steps done · ${n} lessons mastered</p>
+        <div class="xpbig"><i style="width:${Math.round(100 * doneCount / STEPS.length)}%"></i></div>
+        <div class="row"><button class="btn small ghost" id="ln-mix">🎲 Mixed practice</button><button class="btn small ghost" id="ln-wb">✏️ Whiteboard</button><button class="btn small ghost" id="ln-start">🎯 Starting point: ${esc(startName)}</button></div></div>
+      ${T.map((t) => {
+        const steps = STEPS.filter((st) => st.tier === t);
+        const done = steps.filter(isDone).length;
+        const before = steps[steps.length - 1].i < si;
+        return `<details class="card tier"${t.id === curTier ? " open" : ""}><summary>${t.icon} ${esc(t.name)} <small>${done}/${steps.length}</small></summary>
+          <p class="hint">${before ? "You said you already know this part. Dip in any time to check." : esc(t.blurb)}</p>
+          <ol class="gsteps">${steps.map((st) => {
+            const d = isDone(st), cur = nx && st === nx;
+            const extra = st.kind === "lesson" ? `<small>${Math.min(NEED, prog()[st.l.id] || 0)}/${NEED}</small>` : `<small>${kindName(st)}</small>`;
+            return `<li><a class="gstep${d ? " done" : ""}${cur ? " cur" : ""}" href="#learn/${st.route}"><span class="st">${d ? "✅" : cur ? "👉" : "○"}</span><span class="k">${stepIcon(st)}</span><span class="t">${esc(st.title)}</span>${extra}</a></li>`;
+          }).join("")}</ol></details>`;
       }).join("")}
-      <p class="hint">The degree tiers match the Degree path on the website. Each lesson links to its full guide with a hands-on prototype.</p>`;
-    $$(".lesson", root).forEach((b) => b.onclick = () => { location.hash = "learn/" + b.dataset.id; });
+      <p class="hint">Lessons need ${NEED} right answers. Simulator steps and builds are ticked when you've done them. The full guides open on the roadmap website.</p>`;
     $("#ln-mix").onclick = () => { location.hash = "learn/mix"; };
     $("#ln-wb").onclick = () => EB.Board.open();
+    $("#ln-start").onclick = () => chooseStart(true);
+    const cur = $(".gstep.cur", root);
+    if (cur && location.hash === "#learn") cur.scrollIntoView({ block: "nearest" });
+  }
+
+  function chooseStart(changing) {
+    root.innerHTML = `${changing ? `<a class="btn small ghost" href="#learn">← Guide</a>` : ""}<h1>🎯 Where are you starting?</h1>
+      <p class="lead">Tell the app what you already know, and the guide starts there. You can change it any time, and earlier steps stay open if you want to check.</p>
+      <div class="startpick">${START.map(([id, icon, name, sub]) => `<button class="tile" data-s="${id}"><span>${icon}</span><b>${esc(name)}</b><small>${esc(sub)}</small></button>`).join("")}
+        <button class="tile" id="st-check"><span>🤔</span><b>Not sure? Take a quick check</b><small>A few questions that get harder. Stop when you don't know.</small></button></div>`;
+    $$("[data-s]", root).forEach((b) => b.onclick = () => { EB.set("start", b.dataset.s); location.hash = "learn"; home(); });
+    $("#st-check").onclick = placement;
+  }
+
+  // A short check: one question per tier, getting harder. The first miss sets the start.
+  function placement() {
+    const tiers = T.filter((t) => t.id !== "pro");
+    let ti = 0, done = false;
+    root.innerHTML = `<a class="btn small ghost" href="#learn">← Guide</a><h1>🤔 Quick check</h1>
+      <p class="lead">Answer what you can. If you don't know, tap <b>Skip</b>: that's useful too. Use the ✏️ whiteboard if you need to work something out.</p>
+      <p class="hint" id="pl-n"></p><div class="card qcard" id="pl-q"></div><div id="pl-out"></div>`;
+    const label = () => { $("#pl-n").textContent = `Question ${ti + 1} of up to ${tiers.length} · ${tiers[ti].icon} ${tiers[ti].name}`; };
+    function finish(i) {
+      done = true;
+      const t = tiers[Math.min(i, tiers.length - 1)];
+      const nxt = $("#q-next"); if (nxt) nxt.hidden = true;
+      $("#pl-out").innerHTML = `<div class="card done-card"><h3>${i === 0 ? "Start at the very beginning" : `Start at: ${t.icon} ${esc(t.name)}`}</h3>
+        <p>${i === 0 ? "Perfect: everything is explained from scratch." : "You know the earlier parts. They stay open if you ever want to check."}</p>
+        <button class="btn" id="pl-go">Start the guide →</button></div>`;
+      $("#pl-go").onclick = () => { EB.set("start", t.id); location.hash = "learn"; home(); };
+      $("#pl-out").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+    label();
+    card($("#pl-q"), () => { const l = M.pick(tiers[ti].lessons); return M.pick(l.gens)(); }, (ok) => {
+      if (done) return;
+      if (!ok) return finish(ti);
+      ti++;
+      if (ti >= tiers.length) return finish(ti);
+      label();
+    });
+  }
+
+  function courseView(id, n) {
+    const st = stepByKey[`c:${id}:${n}`];
+    if (!st) return home();
+    const d = isDone(st);
+    root.innerHTML = `${crumbs(st)}
+      <p class="hint">${st.course.icon} ${esc(st.course.name)} · ${esc(st.part.name)}</p><h1>${esc(st.st.t)}</h1>
+      <div class="card course-body">${st.st.html}</div>
+      <div class="row"><a class="btn ghost" href="${st.course.url}" data-ext>Open ${esc(st.course.name)} ↗</a><button class="btn small ghost" id="cs-wb">✏️ Whiteboard</button></div>
+      <div class="card">${d ? `<p class="ok">✅ Done. Nice work.</p>${nextLink(st)}` : `<p>Done it? The ✅ check above tells you what should happen.</p><button class="btn" id="cs-done">✅ I've done this step</button>`}</div>
+      <p class="hint">${esc(st.course.name)} runs in your browser and needs a computer or tablet. It's free.</p>`;
+    $("#cs-wb").onclick = () => EB.Board.open();
+    const b = $("#cs-done");
+    if (b) b.onclick = () => {
+      const g = ticks(); g[st.key] = new Date().toISOString().slice(0, 10); EB.set("guide", g);
+      EB.addXP(15, "Simulator step"); EB.bump("simSteps"); EB.renderBar();
+      courseView(id, n);
+    };
+  }
+
+  function buildView(id) {
+    const st = stepByKey["p:" + id];
+    if (!st) return home();
+    const p = st.p, d = isDone(st);
+    root.innerHTML = `${crumbs(st)}
+      <p class="hint">${st.capstone ? "🏆 Put it all together: this build uses everything from this stage" : "🔧 Build it"}</p><h1>${esc(p.title)}</h1>
+      <div class="card"><p>${esc(p.summary)}</p>
+        ${p.skills ? `<p><b>You'll learn:</b> ${p.skills.map(esc).join(", ")}</p>` : ""}
+        ${p.parts ? `<p><b>Parts:</b> ${p.parts.map(esc).join(", ")}</p>` : ""}
+        <p class="hint">${"●".repeat(p.level)}${"○".repeat(Math.max(0, 5 - p.level))} · ${esc(p.cost || "")} · ${esc(p.time || "")}</p>
+        <div class="row"><a class="btn" href="${EB.guideUrl(p.id)}" data-ext>Open the step-by-step build guide ↗</a></div>
+        <p class="hint">Most builds can be prototyped online first; the guide shows which steps.</p></div>
+      <div class="card">${d ? `<p class="ok">✅ Built. +100 XP earned.</p>${nextLink(st)}<button class="btn small ghost" id="bd-undo">Untick</button>` : `<button class="btn" id="bd-done">✅ I built it</button> <a class="btn small ghost" href="#learn/${STEPS[st.i + 1] ? STEPS[st.i + 1].route : ""}">Skip for now →</a>`}</div>`;
+    const b = $("#bd-done"); if (b) b.onclick = () => { EB.setBuilt(p.id, true); EB.renderBar(); buildView(id); };
+    const u = $("#bd-undo"); if (u) u.onclick = () => { EB.setBuilt(p.id, false); buildView(id); };
   }
 
   // ---------- Question card ----------
@@ -85,19 +267,24 @@ EB.screen("learn", function (root) {
     next();
   }
 
+  // "How do I…?" recipes that go with this lesson.
+  function helpFor(id) {
+    const hs = (EB.HOWTO || []).filter((h) => h.links.some(([, href]) => href === "#learn/" + id));
+    return hs.length ? `<div class="row help">${hs.map((h) => `<a class="btn small ghost" href="#howto/${h.id}">🛟 How to: ${esc(h.title.toLowerCase())}</a>`).join("")}</div>` : "";
+  }
   function lesson(id) {
     const l = byId[id];
     if (!l) return home();
     const p = prog();
-    const idx = all.indexOf(l), nextL = all[idx + 1];
-    root.innerHTML = `<button class="btn small ghost" id="ls-back">← All lessons</button>
-      <p class="hint">${l.tier.icon} ${esc(l.tier.name)}</p><h1>${esc(l.title)}</h1>
+    const st = stepByKey["l:" + id];
+    root.innerHTML = `${crumbs(st)}<h1>${esc(l.title)}</h1>
       <div class="card intro">${l.intro}
-        <div class="row">${l.ref ? `<button class="btn small ghost" id="ls-ref">📖 Formula reference</button>` : ""}${l.link ? `<a class="btn small ghost" href="../guide.html?p=${l.link}">🔧 Build it: full guide</a>` : ""}</div></div>
+        <div class="row">${l.ref ? `<button class="btn small ghost" id="ls-ref">📖 Formula reference</button>` : ""}${l.link ? `<a class="btn small ghost" href="${EB.guideUrl(l.link)}" data-ext>🔧 Build it: full guide</a>` : ""}</div></div>
+      ${helpFor(id)}
       <div class="mastery"><span id="ls-dots"></span> <small id="ls-n"></small></div>
       <div class="card qcard" id="ls-q"></div>
-      ${nextL ? `<p class="hint center">Next: <a href="#learn/${nextL.id}">${esc(nextL.title)}</a></p>` : ""}`;
-    $("#ls-back").onclick = () => { location.hash = "learn"; };
+      <div class="center" id="ls-next"${(p[id] || 0) >= NEED ? "" : " hidden"}>${nextLink(st)}</div>
+      <p class="hint center">${(p[id] || 0) >= NEED ? "" : `Get ${NEED} right to tick this step. `}<a href="#learn/${STEPS[st.i + 1] ? STEPS[st.i + 1].route : ""}">Skip to the next step</a></p>`;
     if (l.ref) $("#ls-ref").onclick = () => EB.Board.open("ref", l.ref);
     const dots = () => { const k = prog()[id] || 0; $("#ls-dots").innerHTML = Array.from({ length: NEED }, (_, i) => `<i class="${i < k ? "on" : ""}"></i>`).join(""); $("#ls-n").textContent = k >= NEED ? "Mastered ✔ (keep practising for XP)" : `${k}/${NEED} to master`; };
     dots();
@@ -106,7 +293,7 @@ EB.screen("learn", function (root) {
       if (!ok || skipped) return;
       const pr = prog(); const before = pr[id] || 0; pr[id] = before + 1; EB.set("learn", pr);
       EB.addXP(isDeg ? 10 : 5, null, true); EB.renderBar();
-      if (before + 1 === NEED) { EB.toast(`🎓 Lesson mastered: <b>${esc(l.title)}</b>`, "badge"); EB.addXP(50, "Lesson mastered"); syncStats(); }
+      if (before + 1 === NEED) { EB.toast(`🎓 Step done: <b>${esc(l.title)}</b>`, "badge"); EB.addXP(50, "Lesson mastered"); syncStats(); $("#ls-next").hidden = false; }
       dots();
     });
     void p;
@@ -117,11 +304,10 @@ EB.screen("learn", function (root) {
     const started = all.filter((l) => (p[l.id] || 0) > 0);
     let pool = started.length >= 3 ? started : all.slice(0, 13);
     let n = 0, right = 0;
-    root.innerHTML = `<button class="btn small ghost" id="mx-back">← All lessons</button><h1>🎲 Mixed practice</h1>
+    root.innerHTML = `<a class="btn small ghost" href="#learn">← Guide</a><h1>🎲 Mixed practice</h1>
       <p class="lead">10 questions from ${started.length >= 3 ? "lessons you've started" : "the first tiers"}. Different every time.</p>
       <div class="row seg"><button class="on" data-m="mine">${started.length >= 3 ? "My lessons" : "Starter"}</button><button data-m="all">Everything</button><button data-m="deg">Degree only</button></div>
       <p id="mx-n" class="hint"></p><div class="card qcard" id="mx-q"></div>`;
-    $("#mx-back").onclick = () => { location.hash = "learn"; };
     const label = () => { $("#mx-n").textContent = `Question ${Math.min(n + 1, 10)} of 10 · ${right} right`; };
     $$(".seg button", root).forEach((b) => b.onclick = () => {
       $$(".seg button", root).forEach((x) => x.classList.toggle("on", x === b));
@@ -147,7 +333,14 @@ EB.screen("learn", function (root) {
 
   function render() {
     const sub = location.hash.split("/")[1];
-    if (!sub) home(); else if (sub === "mix") mix(); else lesson(sub);
+    const parts = location.hash.slice(1).split("/");
+    if (!sub) home();
+    else if (sub === "mix") mix();
+    else if (sub === "start") chooseStart(true);
+    else if (sub === "c") courseView(parts[2], +parts[3]);
+    else if (sub === "p") buildView(parts[2]);
+    else lesson(sub);
+    window.scrollTo(0, 0);
   }
   EB.onShow("learn", render);
   EB.learnTotal = all.length;

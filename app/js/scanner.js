@@ -68,8 +68,8 @@ EB.screen("scanner", function (root) {
     <section data-p="ai" hidden>
       <div class="card"><h3>🤖 Ask the AI what this is</h3>
         <p>For parts the scanner can't read: modules, sensors, mystery boards. Claude looks at the photo and explains how it worked it out, so you learn the clues.</p>
-        <p class="hint">Uses your own Anthropic API key (from console.anthropic.com). It's stored only on this phone and sent only to Anthropic. Each photo costs about 1 to 3p.</p>
-        <input id="ai-key" type="password" placeholder="sk-ant-… (saved on this phone)" autocomplete="off">
+        <div id="ai-keybox"><p class="hint">Uses your own Anthropic API key (from console.anthropic.com). It's stored only on this device, never exported, and sent only to Anthropic. Each photo costs about 1 to 3p.</p>
+        <div class="row"><input id="ai-key" type="password" placeholder="sk-ant-… (saved on this device)" autocomplete="off"><button class="btn small ghost" id="ai-forget">Forget key</button></div></div>
         <div class="row"><label class="btn">📷 Take or choose photo<input type="file" accept="image/*" capture="environment" id="ai-file" hidden></label></div>
         <input id="ai-q" placeholder="Optional question, e.g. which pin is ground?">
         <img id="ai-prev" hidden alt="Your photo">
@@ -389,11 +389,15 @@ EB.screen("scanner", function (root) {
   };
 
   // ---------- AI identify ----------
+  // Two modes: a proxy server holds the key (for public releases), or the learner pastes their own.
+  const PROXY = EB.CONFIG.AI_PROXY_URL;
   const keyIn = $("#ai-key");
+  if (PROXY) $("#ai-keybox").hidden = true;
   keyIn.value = EB.get("key", "");
-  keyIn.onchange = () => { EB.set("key", keyIn.value.trim()); check(); };
+  keyIn.onchange = () => { const k = keyIn.value.trim(); if (k && !/^sk-ant-[\w-]{20,}$/.test(k)) { EB.toast("That doesn't look like an Anthropic API key."); return; } EB.set("key", k); check(); };
+  $("#ai-forget").onclick = () => { localStorage.removeItem("ebench.key"); keyIn.value = ""; check(); EB.toast("API key removed from this device."); };
   let photo = null;
-  function check() { $("#ai-go").disabled = !(photo && keyIn.value.trim()); }
+  function check() { $("#ai-go").disabled = !(photo && (PROXY || keyIn.value.trim())); }
   $("#ai-file").onchange = (e) => {
     const f = e.target.files[0]; if (!f) return;
     const img = new Image();
@@ -422,7 +426,17 @@ If you are not sure, say so, give your best guesses, and explain how to confirm.
     const out = $("#ai-out"), go = $("#ai-go");
     go.disabled = true; out.innerHTML = `<p class="hint">Looking closely…</p>`;
     try {
-      const { default: Anthropic } = await import("https://esm.sh/@anthropic-ai/sdk");
+      const question = $("#ai-q").value.trim().slice(0, 300) || "What is this part? Teach me how to recognise it.";
+      let text;
+      if (PROXY) {
+        // The proxy keeps the key on the server, rate-limits, and applies the same tutor prompt.
+        const r = await fetch(PROXY, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ image: photo, question }) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.error || "AI service error " + r.status);
+        text = String(j.text || "");
+      } else {
+      // The SDK is bundled with the app (vendor/), so no code is ever loaded from the internet.
+      const { default: Anthropic } = await import("../vendor/anthropic-sdk.mjs");
       const client = new Anthropic({ apiKey: keyIn.value.trim(), dangerouslyAllowBrowser: true });
       const msg = await client.beta.messages.create({
         model: "claude-opus-5-5",
@@ -433,16 +447,17 @@ If you are not sure, say so, give your best guesses, and explain how to confirm.
         system: SYSTEM,
         messages: [{ role: "user", content: [
           { type: "image", source: { type: "base64", media_type: "image/jpeg", data: photo } },
-          { type: "text", text: $("#ai-q").value.trim() || "What is this part? Teach me how to recognise it." }
+          { type: "text", text: question }
         ] }]
       });
       if (msg.stop_reason === "refusal") { out.innerHTML = `<p class="warn">The AI declined to answer that one. Try a clearer photo of just the part.</p>`; return; }
-      const text = msg.content.filter((b) => b.type === "text").map((b) => b.text).join("\n");
+      text = msg.content.filter((b) => b.type === "text").map((b) => b.text).join("\n");
+      }
       out.innerHTML = `<div class="ai">${md(text)}</div>`;
       EB.bump("ai"); EB.addXP(10, "AI second opinion");
     } catch (e) {
       const m = String(e && e.message || e);
-      out.innerHTML = `<p class="warn">${/401|auth/i.test(m) ? "That API key didn't work. Check it at console.anthropic.com." : /fetch|network|import/i.test(m) ? "Couldn't reach the AI. AI identify needs an internet connection." : "Something went wrong: " + esc(m)}</p>`;
+      out.innerHTML = `<p class="warn">${/401|auth/i.test(m) ? "That API key didn't work. Check it at console.anthropic.com." : /429|rate/i.test(m) ? "Too many requests. Wait a minute and try again." : /fetch|network|import/i.test(m) ? "Couldn't reach the AI. AI identify needs an internet connection." : "Something went wrong: " + esc(m)}</p>`;
     } finally { go.disabled = false; check(); }
   };
 

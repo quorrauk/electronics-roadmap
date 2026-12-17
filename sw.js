@@ -2,7 +2,7 @@
 // Pages: network first, so you see updates when online, with the saved copy when offline.
 // Everything else: the saved copy first, refreshed in the background.
 // Anything under /app/ belongs to the separate app and is left alone.
-const CACHE = "roadmap-7363b9dce7";
+const CACHE = "roadmap-35d436368e";
 const FILES = [
   "./",
   "assets/app.js",

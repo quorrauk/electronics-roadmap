@@ -90,13 +90,12 @@ Settings → Pages → Source: *Deploy from a branch* → Branch: `main`, folder
 
 ## Sparkbench app (`app/`)
 
-An installable learning app (PWA) that lives at `/app/` on the same site. Open it on an Android phone in Chrome and choose **Install app** (or the Install button on its home screen). It works offline after the first visit.
+A step-by-step learning app built from this site. **PC first** (a Windows installer built by GitHub Actions: Actions → "PC app (Windows installer)"), then Android and Google Play from the same code (`native/`, Tauri 2). It also runs in the browser at `/app/` and works offline.
 
-- **Parts scanner**: photograph a resistor and drag across it (or tap each band); it decodes the bands and teaches what each colour means. Also SMD and capacitor code readers, a part field guide, a chip lookup, optional AI identification (with your own Anthropic API key) and a scanner-glasses build brief.
-- **Circuit sandbox**: build circuits on a grid with a live DC solver and moving current dots; LEDs burn out without a resistor.
-- **Fault clinic**: broken circuits to diagnose with a virtual multimeter.
-- **Learn: zero to hero**: 58 lessons in 8 tiers, from "what is electricity?" through components and microcontrollers to the degree path's maths, circuit theory, analogue, digital, signals, power, RF, embedded and PCB topics. Every question is generated with random values and a worked answer (`app/js/learn-data.js`); 5 right answers master a lesson; mixed practice draws from everything.
-- **Whiteboard** (✏️ button on every screen): draw your working, a calculator that understands prefixes (`1/(2pi*4.7k*10n)`), and a searchable formula reference.
-- **Scope trainer**, **colour trainer**, **pathways** (including the degree path) (the roadmap without the adult lifestyle track), XP, levels and badges.
+- **Step-by-step guide**: tell it where you're starting (or take a quick check), then follow one list from zero to degree level: hands-on Tinkercad and Wokwi steps, short lessons with fresh questions and worked answers, and real builds, each stage ending with a "put it all together" project.
+- **How do I…?**: recipes for everyday jobs (read resistor bands, pick an LED resistor, choose a battery), with the formula, an example and links. Only shows what fits your level.
+- **Parts scanner** that teaches what each colour band means; **circuit sandbox** where LEDs burn out, resistors overheat, capacitors burst and fuses blow; **fault clinic**; **scope** and **colour trainers**; **whiteboard** with a calculator and level-appropriate formulas.
+- **Profiles** for several learners on one device; XP, levels and badges.
+- No adult lifestyle content (it stays on the website).
 
-Plain JavaScript, no build. Progress is stored in `localStorage` under `ebench.*`; "built" projects share the website's `electronics-roadmap-done` key. See `app/docs/architecture.md`.
+Tests: `npm test` (unit) and `node tests/e2e.mjs` (phone, laptop and desktop sizes). App data: `npm run app:data`. Architecture, security and release steps: `app/docs/architecture.md`.

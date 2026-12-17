@@ -10,7 +10,6 @@ EB.COURSE = (function () {
   // Pick one concept question from a pool, so the same lesson asks different things each time.
   const pool = (items) => () => { const [q, r, w, why] = pick(items); return mc(q, r, w, why); };
   const f = (x, u) => eng(x, u);
-  const deg = (id) => `../guide.html?p=${id}`;
 
   const T = []; // tiers
   const tier = (id, name, icon, blurb, lessons) => T.push({ id, name, icon, blurb, lessons });

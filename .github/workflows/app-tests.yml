@@ -1,0 +1,23 @@
+name: App tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci || npm install
+      - name: App data is up to date and has no adult content
+        run: |
+          node tools/app/build-data.mjs
+          git diff --exit-code -I '"generated"' app/data/roadmap.js || (echo "Run: node tools/app/build-data.mjs" && exit 1)
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/e2e.mjs
