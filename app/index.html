@@ -15,6 +15,7 @@
   <header class="top"><a href="#home" class="logo">⚡ Sparkbench</a><a href="#badges" id="xpbar" aria-label="Level and XP"></a></header>
   <main>
     <section class="screen" id="s-home"></section>
+    <section class="screen" id="s-learn" hidden></section>
     <section class="screen" id="s-scanner" hidden></section>
     <section class="screen" id="s-sandbox" hidden></section>
     <section class="screen" id="s-clinic" hidden></section>
@@ -25,13 +26,16 @@
   </main>
   <nav class="tabs">
     <a href="#home"><span>🏠</span>Home</a>
+    <a href="#learn"><span>🎓</span>Learn</a>
     <a href="#scanner"><span>🔍</span>Scan</a>
     <a href="#sandbox"><span>🧪</span>Build</a>
     <a href="#clinic"><span>🩺</span>Fix</a>
-    <a href="#scope"><span>📈</span>Scope</a>
     <a href="#paths"><span>🗺️</span>Paths</a>
   </nav>
   <script src="../data/projects.js"></script>
+  <script>window.GUIDES = window.GUIDES || {}; window.ONLINE = window.ONLINE || {};</script>
+  <script src="../data/degree-a.js"></script>
+  <script src="../data/degree-b.js"></script>
   <script src="js/core.js"></script>
   <script src="js/colours.js"></script>
   <script src="js/sim.js"></script>
@@ -39,6 +43,10 @@
   <script src="js/sandbox.js"></script>
   <script src="js/clinic.js"></script>
   <script src="js/scope.js"></script>
+  <script src="js/learn-core.js"></script>
+  <script src="js/learn-data.js"></script>
+  <script src="js/learn.js"></script>
+  <script src="js/board.js"></script>
   <script src="js/more.js"></script>
   <script>EB.start();</script>
 </body>

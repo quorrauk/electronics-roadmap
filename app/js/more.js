@@ -35,17 +35,21 @@
           <p class="hint">${xp} XP · ${L.to - xp} to level ${L.n + 1} · 🔥 ${streak}-day streak</p>
           <button class="btn" id="hm-install" hidden>⬇️ Install the app</button></div>
         <div class="tiles">
+          <a href="#learn" class="tile wide"><span>🎓</span><b>Learn: zero to hero</b><small>From "what is electricity?" to degree level. New questions every time.</small></a>
           <a href="#scanner" class="tile"><span>🔍</span><b>Parts scanner</b><small>Snap a resistor, learn the colours</small></a>
           <a href="#sandbox" class="tile"><span>🧪</span><b>Circuit sandbox</b><small>Build it, watch current flow</small></a>
           <a href="#clinic" class="tile"><span>🩺</span><b>Fault clinic</b><small>Diagnose broken circuits</small></a>
           <a href="#scope" class="tile"><span>📈</span><b>Scope trainer</b><small>Learn the oscilloscope</small></a>
           <a href="#trainer" class="tile"><span>🌈</span><b>Colour trainer</b><small>Quick-fire resistor quiz</small></a>
           <a href="#paths" class="tile"><span>🗺️</span><b>Pathways</b><small>Your build roadmap</small></a>
+          <a href="#badges" class="tile"><span>🏅</span><b>Badges</b><small>Everything you've earned</small></a>
+          <button class="tile" id="hm-wb"><span>✏️</span><b>Whiteboard</b><small>Work it out, with formulas</small></button>
         </div>
         ${next ? `<div class="card"><h3>Next build</h3><p><b>${esc(next.title)}</b></p><p>${esc(next.summary)}</p><a class="btn small" href="#paths">Open pathways</a></div>` : ""}
         <div class="card"><h3>Badges <a href="#badges" class="small">see all</a></h3>
           ${recent.length ? `<div class="badgerow">${recent.map((x) => `<span title="${esc(x.name)}">${x.icon}</span>`).join("")}</div>` : `<p class="hint">No badges yet. Scan your first resistor to earn one.</p>`}</div>
         <p class="hint center">Your progress is saved on this phone. <a href="../">Open the full roadmap website</a></p>`;
+      $("#hm-wb").onclick = () => EB.Board.open();
       const ib = $("#hm-install");
       if (deferred) ib.hidden = false;
       ib.onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; ib.hidden = true; };
@@ -124,6 +128,13 @@
         const n = ps.filter((p) => b.has(p.id)).length;
         h += `<h2>Stage ${i + 1}: ${STAGES[i] || ""} <small>${n}/${ps.length}</small></h2>${ps.map((p) => card(p, b)).join("")}`;
       });
+      if (window.DEGREE && DEGREE.length) {
+        h += `<h2>🎓 Degree path</h2><p class="hint">University-level tracks, each level with a hands-on prototype. Pair them with the degree tiers in <a href="#learn">Learn</a>.</p>`;
+        DEGREE.forEach((g) => {
+          const ps = g.ids.map((id) => byId[id]).filter(Boolean);
+          h += `<details class="group"><summary>${esc(g.title)} <small>${ps.filter((p) => b.has(p.id)).length}/${ps.length}</small></summary><p class="hint">${esc(g.blurb)}</p>${ps.map((p) => card(p, b)).join("")}</details>`;
+        });
+      }
       h += `<h2>Side quests</h2>`;
       sideGroups().forEach((g) => {
         const ps = g.ids.map((id) => byId[id]).filter(Boolean);

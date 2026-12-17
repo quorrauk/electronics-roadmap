@@ -23,6 +23,8 @@ steps (stack, data, API, risks, build order) without a recon of another app.
 | `ebench.days` | dates the app was used (for the streak badge) |
 | `ebench.clinic` | fault id → best probe count |
 | `ebench.circuit` | the last sandbox circuit |
+| `ebench.learn` | lesson id → right answers |
+| `ebench.board` | whiteboard strokes |
 | `ebench.key` | the learner's optional Anthropic API key |
 | `electronics-roadmap-done` | shared with the website: projects marked built |
 
@@ -36,6 +38,8 @@ steps (stack, data, API, risks, build order) without a recon of another app.
 6. **Colour trainer**: resistor colour code quiz.
 7. **Pathways**: the roadmap's main path and side quests, without the adult lifestyle track.
 8. **Badges**.
+9. **Learn**: zero-to-hero course (`learn-data.js` holds tiers → lessons → question generators; `learn-core.js` has the maths helpers, answer parser and safe calculator).
+10. **Whiteboard** overlay (`board.js`): drawing, calculator, formula reference.
 
 ## Risky parts
 - **Colour accuracy from phone cameras**: lighting shifts colours, so every detected

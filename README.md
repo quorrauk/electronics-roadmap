@@ -95,6 +95,8 @@ An installable learning app (PWA) that lives at `/app/` on the same site. Open i
 - **Parts scanner**: photograph a resistor and drag across it (or tap each band); it decodes the bands and teaches what each colour means. Also SMD and capacitor code readers, a part field guide, a chip lookup, optional AI identification (with your own Anthropic API key) and a scanner-glasses build brief.
 - **Circuit sandbox**: build circuits on a grid with a live DC solver and moving current dots; LEDs burn out without a resistor.
 - **Fault clinic**: broken circuits to diagnose with a virtual multimeter.
-- **Scope trainer**, **colour trainer**, **pathways** (the roadmap without the adult lifestyle track), XP, levels and badges.
+- **Learn: zero to hero**: 58 lessons in 8 tiers, from "what is electricity?" through components and microcontrollers to the degree path's maths, circuit theory, analogue, digital, signals, power, RF, embedded and PCB topics. Every question is generated with random values and a worked answer (`app/js/learn-data.js`); 5 right answers master a lesson; mixed practice draws from everything.
+- **Whiteboard** (✏️ button on every screen): draw your working, a calculator that understands prefixes (`1/(2pi*4.7k*10n)`), and a searchable formula reference.
+- **Scope trainer**, **colour trainer**, **pathways** (including the degree path) (the roadmap without the adult lifestyle track), XP, levels and badges.
 
 Plain JavaScript, no build. Progress is stored in `localStorage` under `ebench.*`; "built" projects share the website's `electronics-roadmap-done` key. See `app/docs/architecture.md`.

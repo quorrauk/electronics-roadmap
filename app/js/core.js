@@ -41,6 +41,15 @@ window.EB = (function () {
     { id: "stage-1", icon: "⚡", name: "Foundations done", how: "Build every Step 1 project", test: (s) => s.stage1 },
     { id: "streak-3", icon: "🔥", name: "Three-day spark", how: "Use the app on 3 days in a row", test: (s) => s.dayStreak >= 3 },
     { id: "streak-7", icon: "🌟", name: "Week of sparks", how: "Use the app on 7 days in a row", test: (s) => s.dayStreak >= 7 },
+    { id: "learn-1", icon: "📘", name: "First lesson", how: "Master your first lesson in Learn", test: (s) => s.learnMastered >= 1 },
+    { id: "learn-zero", icon: "🌱", name: "Out of zero", how: "Master every lesson in the Zero tier", test: (s) => (s.tiersDone || []).includes("zero") },
+    { id: "learn-basics", icon: "⚡", name: "Ohm's apprentice", how: "Master every Basics lesson", test: (s) => (s.tiersDone || []).includes("basics") },
+    { id: "learn-10", icon: "📚", name: "Ten down", how: "Master 10 lessons", test: (s) => s.learnMastered >= 10 },
+    { id: "learn-deg", icon: "🎓", name: "Degree level", how: "Master a degree-level lesson", test: (s) => s.degMastered >= 1 },
+    { id: "learn-deg10", icon: "🧑‍🔬", name: "Undergraduate", how: "Master 10 degree-level lessons", test: (s) => s.degMastered >= 10 },
+    { id: "learn-hero", icon: "🦸", name: "Zero to hero", how: "Master every lesson in the course", test: (s) => s.hero },
+    { id: "mix-10", icon: "🎲", name: "Perfect ten", how: "Get 10/10 in mixed practice", test: (s) => s.perfectMix >= 1 },
+    { id: "board", icon: "✏️", name: "Show your working", how: "Open the whiteboard", test: (s) => s.boardUses >= 1 },
     { id: "level-5", icon: "🚀", name: "Level 5", how: "Reach level 5", test: (s) => levelOf(get("xp", 0)).n >= 5 }
   ];
 
