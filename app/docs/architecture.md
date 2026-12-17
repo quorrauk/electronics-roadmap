@@ -24,6 +24,8 @@ then Android and Google Play from the same code.
 | Course content: 8 tiers, question generators with worked answers | `js/learn-data.js` |
 | Step-by-step guide, placement check, lessons, practice | `js/learn.js` |
 | "How do I…?" recipes, gated by the learner's level | `js/howto.js` |
+| Glossary (tap a word), "Stuck?" tips per step, parts box, photo check | `js/helpers.js` |
+| Shared AI access (proxy or own key; fixed "identify" and "check" prompts) | `js/ai.js` |
 | DC circuit solver and failure model (what burns, bursts or blows) | `js/sim.js` |
 | Screens | `js/scanner.js`, `sandbox.js`, `clinic.js`, `scope.js`, `colours.js`, `more.js`, `settings.js`, `profiles.js`, `board.js` |
 | Data from the website (projects, Tinkercad and Wokwi steps), generated | `data/roadmap.js` from `tools/app/build-data.mjs` |
@@ -34,6 +36,11 @@ tier, stopping at the first miss). The guide is one ordered list per tier:
 1. hands-on first (for a beginner: open Tinkercad, place a battery and an LED, press play),
 2. lessons with fresh questions (3 right to tick a step), with simulator steps spread between them,
 3. builds from the roadmap, ending with a 🏆 "put it all together" project.
+
+Every step has a "Stuck?" panel with the likely problems for that step, jargon words can be
+tapped for a plain meaning, simulator steps ask you to explain the idea back before the
+explanation is shown, builds check their parts list against your parts box, and you can
+compare a photo of your build with what the step should do (optionally with an AI check).
 
 Formulas in the whiteboard and the "How do I…?" recipes only show what fits the
 learner's current tier, so ideas aren't introduced too early.
@@ -48,6 +55,8 @@ Each profile's data is under `ebench.p.<id>.<key>`:
 | `start` | the tier the learner chose to start at |
 | `learn` | lesson id → right answers |
 | `guide` | Tinkercad/Wokwi steps done |
+| `explained` | your "explain it back" answers |
+| `parts` | parts box: the part categories you own |
 | `built` | projects built (the first profile on the web also shares `electronics-roadmap-done` with the site) |
 | `circuit`, `clinic`, `board` | sandbox circuit, fault clinic scores, whiteboard |
 

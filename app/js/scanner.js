@@ -398,66 +398,21 @@ EB.screen("scanner", function (root) {
   $("#ai-forget").onclick = () => { localStorage.removeItem("ebench.key"); keyIn.value = ""; check(); EB.toast("API key removed from this device."); };
   let photo = null;
   function check() { $("#ai-go").disabled = !(photo && (PROXY || keyIn.value.trim())); }
-  $("#ai-file").onchange = (e) => {
+  $("#ai-file").onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return;
-    const img = new Image();
-    img.onload = () => {
-      const k = Math.min(1, 1024 / Math.max(img.width, img.height));
-      const c = document.createElement("canvas");
-      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      const url = c.toDataURL("image/jpeg", 0.85);
-      photo = url.split(",")[1];
-      $("#ai-prev").src = url; $("#ai-prev").hidden = false;
-      URL.revokeObjectURL(img.src); check();
-    };
-    img.src = URL.createObjectURL(f);
+    const p = await EB.AI.shrink(f);
+    photo = p.b64; $("#ai-prev").src = p.url; $("#ai-prev").hidden = false; check();
   };
-  const md = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/^#+\s*(.+)$/gm, "<h4>$1</h4>").replace(/^[-*] (.+)$/gm, "<li>$1</li>").replace(/\n{2,}/g, "<br><br>").replace(/\n/g, "<br>");
-  const SYSTEM = `You are a friendly electronics tutor inside a learning app for a UK hobbyist who is learning electronics from scratch towards designing their own PCBs and wearables.
-The user sends a photo of a component, module or board. Identify it, then teach:
-1. What it is (name and likely part number). If there are several parts, focus on the most prominent one.
-2. How you identified it: point out the clues in the photo (shape, markings, colour bands, pin count, logos). If it is a resistor, decode each colour band step by step.
-3. What it does and a typical beginner use.
-4. Which way round it goes, and how to test it with a multimeter.
-5. One short question for the learner to check they understood.
-If you are not sure, say so, give your best guesses, and explain how to confirm. Use UK English. Keep it under 250 words. Use short headings and bullet points.`;
   $("#ai-go").onclick = async () => {
     const out = $("#ai-out"), go = $("#ai-go");
     go.disabled = true; out.innerHTML = `<p class="hint">Looking closely…</p>`;
     try {
       const question = $("#ai-q").value.trim().slice(0, 300) || "What is this part? Teach me how to recognise it.";
-      let text;
-      if (PROXY) {
-        // The proxy keeps the key on the server, rate-limits, and applies the same tutor prompt.
-        const r = await fetch(PROXY, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ image: photo, question }) });
-        const j = await r.json().catch(() => ({}));
-        if (!r.ok) throw new Error(j.error || "AI service error " + r.status);
-        text = String(j.text || "");
-      } else {
-      // The SDK is bundled with the app (vendor/), so no code is ever loaded from the internet.
-      const { default: Anthropic } = await import("../vendor/anthropic-sdk.mjs");
-      const client = new Anthropic({ apiKey: keyIn.value.trim(), dangerouslyAllowBrowser: true });
-      const msg = await client.beta.messages.create({
-        model: "claude-opus-5-5",
-        max_tokens: 4000,
-        output_config: { effort: "low" },
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default",
-        system: SYSTEM,
-        messages: [{ role: "user", content: [
-          { type: "image", source: { type: "base64", media_type: "image/jpeg", data: photo } },
-          { type: "text", text: question }
-        ] }]
-      });
-      if (msg.stop_reason === "refusal") { out.innerHTML = `<p class="warn">The AI declined to answer that one. Try a clearer photo of just the part.</p>`; return; }
-      text = msg.content.filter((b) => b.type === "text").map((b) => b.text).join("\n");
-      }
-      out.innerHTML = `<div class="ai">${md(text)}</div>`;
+      const text = await EB.AI.ask(photo, question, "identify");
+      out.innerHTML = `<div class="ai">${EB.AI.md(text)}</div>`;
       EB.bump("ai"); EB.addXP(10, "AI second opinion");
     } catch (e) {
-      const m = String(e && e.message || e);
-      out.innerHTML = `<p class="warn">${/401|auth/i.test(m) ? "That API key didn't work. Check it at console.anthropic.com." : /429|rate/i.test(m) ? "Too many requests. Wait a minute and try again." : /fetch|network|import/i.test(m) ? "Couldn't reach the AI. AI identify needs an internet connection." : "Something went wrong: " + esc(m)}</p>`;
+      out.innerHTML = `<p class="warn">${EB.AI.errorText(e)}</p>`;
     } finally { go.disabled = false; check(); }
   };
 

@@ -13,6 +13,15 @@ The user sends a photo of a component, module or board. Identify it, then teach:
 5. One short question for the learner to check they understood.
 If you are not sure, say so, give your best guesses, and explain how to confirm. If the photo is not of electronics, say politely that you can only help with electronic parts. Use UK English. Keep it under 250 words. Use short headings and bullet points.`;
 
+// "check" mode: compare a photo of the learner's build with the step they're on.
+const CHECK_SYSTEM = `You are a patient electronics tutor inside a learning app for UK beginners.
+The learner sends a photo of their build (a real breadboard or a screenshot of a simulator such as Tinkercad or Wokwi) and describes the step they are on and what should happen.
+Compare what you can see with what the step needs:
+1. What looks right.
+2. Anything that looks wrong or that you can't see clearly (polarity, which breadboard rows connect, missing resistor, missing ground, wrong pin), most likely first.
+3. One thing to measure or try next.
+Never just give them finished code. If the photo is not of electronics, say politely that you can only help with electronics builds. Use UK English, under 200 words, short bullet points.`;
+
 const MAX_IMAGE_BYTES = 1_500_000; // base64 length of a ~1 MB JPEG
 
 function cors(origin, env) {
@@ -48,7 +57,8 @@ export default {
     let body;
     try { body = await request.json(); } catch { return json({ error: "Bad request" }, 400, h); }
     const image = typeof body.image === "string" ? body.image : "";
-    const question = typeof body.question === "string" ? body.question.slice(0, 300) : "";
+    const mode = body.mode === "check" ? "check" : "identify";
+    const question = typeof body.question === "string" ? body.question.slice(0, mode === "check" ? 1500 : 300) : "";
     if (!image || image.length > MAX_IMAGE_BYTES || !/^[A-Za-z0-9+/=]+$/.test(image) || !image.startsWith("/9j/")) {
       return json({ error: "Send a JPEG photo" }, 400, h); // "/9j/" is the base64 start of every JPEG
     }
@@ -61,7 +71,7 @@ export default {
         output_config: { effort: "low" },
         betas: ["server-side-fallback-2026-07-01"],
         fallbacks: "default",
-        system: SYSTEM,
+        system: mode === "check" ? CHECK_SYSTEM : SYSTEM,
         messages: [{ role: "user", content: [
           { type: "image", source: { type: "base64", media_type: "image/jpeg", data: image } },
           { type: "text", text: question || "What is this part? Teach me how to recognise it." }

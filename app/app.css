@@ -248,3 +248,25 @@ html[data-platform="desktop"] main { max-width: 760px; }
 .howto li { margin: 4px 0; }
 .formula-line { background: var(--panel-2, #1a2232); padding: 6px 10px; border-radius: 8px; font-family: ui-monospace, monospace; }
 .row.help { margin: .4rem 0; }
+
+/* ---------- Learning helpers ---------- */
+.gl { border-bottom: 1px dotted var(--accent); cursor: help; }
+.gl:hover, .gl:focus { color: var(--accent); outline: none; }
+#gl-pop { position: fixed; z-index: 40; width: 290px; max-width: calc(100vw - 16px); box-shadow: 0 10px 30px #000a; margin: 0; }
+#gl-pop p { margin: .3rem 0 .5rem; }
+.stuck dl { margin: .5rem 0; }
+.stuck dt { font-weight: 600; margin-top: .5rem; }
+.stuck dd { margin: .15rem 0 0 0; color: var(--muted); }
+.lock-why .why { display: none; }
+.why.reveal { animation: pop .6s ease; }
+@keyframes pop { from { transform: scale(.97); opacity: .3; } to { transform: none; opacity: 1; } }
+#cs-end textarea, .photocheck input[type=file] { width: 100%; box-sizing: border-box; margin: .4rem 0; }
+#cs-end textarea { background: var(--panel-2, #1a2232); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: .5rem; font: inherit; }
+.partsbox ul { list-style: none; padding: 0; margin: .4rem 0; display: grid; gap: .4rem; }
+.partsbox li.have { color: var(--muted); }
+.pcats { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .25rem; }
+.pcats .pchip { display: inline-flex; align-items: center; gap: .3rem; font-size: .82rem; padding: .2rem .55rem; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
+.pcats .pchip small { color: var(--muted); }
+.pc-grid { display: grid; gap: .8rem; margin: .5rem 0; }
+.pc-img { max-width: 100%; border-radius: 8px; }
+@media (min-width: 900px) { .pc-grid { grid-template-columns: 1fr 1fr; } }

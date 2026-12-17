@@ -20,6 +20,8 @@ const server = http.createServer((req, res) => {
   fs.createReadStream(f).pipe(res);
 }).listen(0);
 const base = `http://localhost:${server.address().port}/`;
+// A tiny valid PNG to stand in for a photo of a build.
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGNgYGD4z8DAwMDAwMDAAAANBAEAPu9g9QAAAABJRU5ErkJggg==", "base64");
 
 const browser = await chromium.launch();
 const errors = [];
@@ -59,13 +61,34 @@ for (const size of SIZES) {
   // A Tinkercad step, ticked off.
   await page.goto(base + "#learn/c/tinkercad/2"); await page.waitForTimeout(150);
   expect((await page.locator("#s-learn h1").innerText()).includes("Hello world"), `${tag}: Tinkercad step missing`);
+  expect(await page.locator("#s-learn .stuck").count() === 1, `${tag}: no Stuck? help on a Tinkercad step`);
+  // The explanation stays hidden until you've explained it back in your own words.
+  expect(!(await page.locator("#s-learn .course-body .why").isVisible()), `${tag}: explanation shown before explaining it back`);
+  await page.fill("#cs-exp", "The coin cell can't push much current, so the LED is safe without a resistor.");
+  await page.click("#cs-cmp");
+  expect(await page.locator("#s-learn .course-body .why").isVisible(), `${tag}: explanation not revealed`);
+  // Tap a glossary word.
+  await page.locator("#s-learn .course-body .gl").first().click();
+  expect(await page.locator("#gl-pop").isVisible(), `${tag}: glossary popup didn't open`);
   await shot("tinkercad-step");
+  await page.click("#gl-x");
+  // Photo check shows your photo next to what it should do.
+  await page.locator("#s-learn .photocheck summary").click();
+  await page.setInputFiles("#s-learn .pc-file", { name: "build.png", mimeType: "image/png", buffer: PNG });
+  await page.waitForTimeout(300);
+  expect(await page.locator("#s-learn .pc-img").isVisible(), `${tag}: photo check didn't show the photo`);
   await page.click("#cs-done"); await page.waitForTimeout(100);
   expect(await page.locator("text=Done. Nice work").isVisible(), `${tag}: Tinkercad step not ticked`);
   await page.goto(base + "#learn/c/wokwi/6"); await page.waitForTimeout(150);
   expect((await page.locator("#s-learn h1").innerText()).includes("delay"), `${tag}: Wokwi step missing`);
   // A build step.
   await page.goto(base + "#learn/p/breadboard-basics"); await page.waitForTimeout(150);
+  // Parts box: ticking a part you own updates the count.
+  const before = await page.locator("#s-learn .partsbox h3 small").innerText();
+  await page.locator("#s-learn .partsbox input[data-cat]").first().check(); await page.waitForTimeout(100);
+  const after = await page.locator("#s-learn .partsbox h3 small").innerText();
+  expect(before !== after, `${tag}: parts box count didn't change (${before} → ${after})`);
+  await shot("build-step");
   await page.click("#bd-done"); await page.waitForTimeout(100);
   expect(await page.locator("text=Built. +100 XP").isVisible(), `${tag}: build not ticked`);
   // Projects list has the new sci-fi builds.

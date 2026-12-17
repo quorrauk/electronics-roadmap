@@ -57,6 +57,12 @@ function clean(h) {
     .replace(/href="(https:\/\/[^"]+)"/g, 'href="$1" data-ext')
     .replace(/href="(?!https:|#)([^"]+)"/g, (_, rel) => `href="${SITE}${rel}" data-ext`);
 }
+// Parts categories from Player HQ, so the app's parts box matches the website's.
+{
+  const hq = { console }; hq.window = hq; vm.createContext(hq);
+  vm.runInContext(fs.readFileSync(path.join(root, "assets/hq-data.js"), "utf8"), hq, { filename: "assets/hq-data.js" });
+  data.partCats = hq.PART_CATS.map(([id, icon, name, hint, re]) => [id, icon, name, hint, re.source, re.flags]);
+}
 data.courses = [
   course("tinkercad.html", "tinkercad", "Tinkercad", "🖥️", "https://www.tinkercad.com/"),
   course("wokwi.html", "wokwi", "Wokwi", "🔌", "https://wokwi.com/")

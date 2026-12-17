@@ -138,14 +138,16 @@
       return `<details class="card proj${b.has(p.id) ? " built" : ""}"><summary><b>${esc(p.title)}</b>${b.has(p.id) ? " ✔" : ""}<small>${"●".repeat(p.level)}${"○".repeat(Math.max(0, 5 - p.level))} · ${esc(p.cost || "")} · ${esc(p.time || "")}</small></summary>
         <p>${esc(p.summary)}</p>
         ${p.skills ? `<p><b>You'll learn:</b> ${p.skills.map(esc).join(", ")}</p>` : ""}
-        ${p.parts ? `<p><b>Parts:</b> ${p.parts.map(esc).join(", ")}</p>` : ""}
+        ${p.parts ? `<p><b>Parts:</b> ${p.parts.map(esc).join(", ")} <small class="hint">(${EB.partsCheck(p.parts).have}/${p.parts.length} in your parts box)</small></p>` : ""}
         <div class="row"><a class="btn small" href="${EB.guideUrl(p.id)}" data-ext>Open the step-by-step guide</a>
         <label class="btn small ghost"><input type="checkbox" data-id="${p.id}"${b.has(p.id) ? " checked" : ""}> Built it</label></div></details>`;
     }
     function render() {
       if (!RD.projects.length) { root.innerHTML = `<h1>🔧 Projects</h1><p class="warn">Couldn't load the project list. Open the app online once so it can save a copy.</p>`; return; }
       const all = projects(), byId = Object.fromEntries(all.map((p) => [p.id, p])), b = built();
-      let h = `<h1>🔧 Projects</h1><p class="lead">Every build in one place, to pick and choose. The main ones also appear in order in your <a href="#learn">step-by-step guide</a>.</p>`;
+      let h = `<h1>🔧 Projects</h1><p class="lead">Every build in one place, to pick and choose. The main ones also appear in order in your <a href="#learn">step-by-step guide</a>.</p>` + EB.partsBoxHtml();
+      const ready = all.filter((p) => !b.has(p.id) && EB.canBuild(p));
+      if (ready.length) h += `<details class="card"><summary>✅ You have the parts for ${ready.length} build${ready.length > 1 ? "s" : ""}</summary>${ready.map((p) => card(p, b)).join("")}</details>`;
       PATH.forEach((ids, i) => {
         const ps = ids.map((id) => byId[id]).filter(Boolean);
         const n = ps.filter((p) => b.has(p.id)).length;
@@ -165,6 +167,7 @@
         h += `<details class="group"><summary>${esc(g.title)} <small>${ps.filter((p) => b.has(p.id)).length}/${ps.length}</small></summary><p class="hint">${esc(g.blurb)}</p>${ps.map((p) => card(p, b)).join("")}</details>`;
       });
       root.innerHTML = h;
+      $$("input[data-cat]", root).forEach((cb) => cb.onchange = () => { EB.setPart(cb.dataset.cat, cb.checked); render(); const d = root.querySelector("details.partsbox"); if (d) d.open = true; });
       $$("input[data-id]", root).forEach((cb) => cb.onchange = () => {
         EB.setBuilt(cb.dataset.id, cb.checked); render();
       });
