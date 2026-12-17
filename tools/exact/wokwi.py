@@ -210,6 +210,7 @@ HOWTO = '''<h2>How this course works</h2>
 <p class="muted">New to circuits? Do the <a href="tinkercad.html">Tinkercad course</a> first: it's gentler and shows the electronics more visually.</p>'''
 
 MORE = '''<section class="challenge"><h2>🏆 Where next</h2><ul>
+<li>Climb the <a href="hero.html">Zero to mega hero</a> ladder: motors, light, sensors, repair and big builds.</li>
 <li>Open the <a href="team-communicator.html">team communicator</a> online prototype and read its diagram.json and code before reading the explanations.</li>
 <li>Try Wokwi's ESP32-S3 and Raspberry Pi Pico templates and port your Level 11 project to them (only the pin numbers should change).</li>
 <li>Install the <strong>Wokwi for VS Code</strong> extension and simulate projects from your own computer, using the same diagram.json files.</li></ul></section>'''

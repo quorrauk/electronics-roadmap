@@ -7,6 +7,7 @@
 #include <algorithm>
 #include "WString.h"
 using std::max;
+using std::min;
 #define SERIAL_8N1 0
 using std::min;
 #define PI 3.14159265
@@ -16,6 +17,8 @@ using std::min;
 #define OUTPUT 3
 enum {D0,D1,D2,D3,D4,D5,D6,D7,D8,D9,D10};
 inline unsigned long millis(){return 0;} inline int digitalRead(int){return 1;} inline void pinMode(int,int){} inline void delay(int){} inline void digitalWrite(int,int){}
-inline void tone(int,int,int){}
+inline void tone(int,int,int=0){} inline void noTone(int){} inline long random(long a,long b){return a;} inline unsigned long micros(){return 0;} inline int digitalPinToInterrupt(int p){return p;} inline void attachInterrupt(int,void(*)(),int){}
+#define FALLING 2
+#define IRAM_ATTR
 template<class T,class A,class B> T constrain(T x,A a,B b){return x<a?a:x>b?b:x;}
 struct S{void begin(int,int=0,int=0,int=0){} template<class...A> void printf(const char*,A...){} template<class T> void println(T){} int available(){return 0;} int read(){return 0;}}; static S Serial; [[maybe_unused]] static S Serial1;

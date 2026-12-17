@@ -256,3 +256,5 @@ footer { text-align: center; color: var(--muted); padding: 3rem 1rem; font-size:
 .exact-pill { font-size: .75rem; border: 1px solid var(--accent); border-radius: 999px; padding: 0 .45rem; text-decoration: none; white-space: nowrap; }
 .cta a.cta-2 { margin: .4rem 0 0 .4rem; background: transparent; color: var(--accent); border: 1px solid var(--accent); }
 .sc-table td:first-child { width: 45%; }
+.hero-item { border-left: 3px solid var(--accent); padding: .3rem .7rem; margin: .6rem 0; background: #141a28; border-radius: 6px; }
+.hero-item p { margin: .25rem 0; }

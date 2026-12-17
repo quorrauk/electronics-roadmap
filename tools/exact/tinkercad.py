@@ -180,6 +180,7 @@ HOWTO = '''<h2>How this course works</h2>
 <p class="muted">Time: about 1 evening per 2 levels. When you finish, do the <a href="wokwi.html">Wokwi course</a>: Wokwi simulates the ESP32 boards you own.</p>'''
 
 MORE = '''<section class="challenge"><h2>🏆 Where next</h2><ul>
+<li>Climb the <a href="hero.html">Zero to mega hero</a> ladder: motors, light, sensors, repair and big builds.</li>
 <li>Rebuild Steps 1–5 of the main path in Tinkercad Circuits.</li>
 <li>Open someone else's project from Tinkercad's Gallery, and before running it, predict what it does from the wiring and code.</li>
 <li>Move on to the <a href="wokwi.html">Wokwi course</a>, then try an <a href="index.html#exact-builds">exact build</a> and see how much of the code you can now read without the explanations.</li></ul></section>'''
