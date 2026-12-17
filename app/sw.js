@@ -1,0 +1,18 @@
+// Sparkbench service worker: offline copy of the app. Scope is app/ only.
+const CACHE = "sparkbench-v2";
+const FILES = ["./", "index.html", "app.css", "manifest.webmanifest", "js/core.js", "js/colours.js", "js/sim.js",
+  "js/scanner.js", "js/sandbox.js", "js/clinic.js", "js/scope.js", "js/more.js", "js/learn-core.js", "js/learn-data.js", "js/learn.js", "js/board.js",
+  "icons/icon-192.png", "icons/icon-512.png", "../data/projects.js", "../data/degree-a.js", "../data/degree-b.js"];
+self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
+self.addEventListener("activate", (e) => {
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith("sparkbench-") && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+// Network first for same-site files (so updates arrive), falling back to the cache when offline.
+self.addEventListener("fetch", (e) => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== "GET" || url.origin !== location.origin) return;
+  e.respondWith(fetch(e.request).then((r) => {
+    if (r.ok) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); }
+    return r;
+  }).catch(() => caches.match(e.request, { ignoreSearch: true })));
+});

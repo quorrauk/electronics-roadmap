@@ -87,3 +87,16 @@ Settings → Pages → Source: *Deploy from a branch* → Branch: `main`, folder
 - `assets/game.js` (loaded on every page) works out XP from what this browser has saved: 100 per finished build, 10 per ticked step, 5 per right quiz answer, 25 per build log entry, 20 per fault fixed, and 10–30 per daily challenge. Levels, titles, colour themes and unlocks come from XP. Anything marked `data-unlock="N"` is covered until Level N, with a "Peek anyway" button.
 - `hq.html` with `assets/hq.js` and `assets/hq-data.js`: level and XP breakdown, daily challenge (seeded by date, with streaks), parts inventory (matches each project's parts list against `PART_CATS`), fault finder (`FAULTS` tree), build log with photos, unlocks and themes, badges, and backup/restore of all progress as a JSON file.
 - `manifest.webmanifest` and `sw.js` make the site installable and usable offline. After adding pages or assets, run `python3 tools/make-sw.py` to update the offline file list. The service worker leaves anything under `/app/` alone.
+
+## Sparkbench app (`app/`)
+
+An installable learning app (PWA) that lives at `/app/` on the same site. Open it on an Android phone in Chrome and choose **Install app** (or the Install button on its home screen). It works offline after the first visit.
+
+- **Parts scanner**: photograph a resistor and drag across it (or tap each band); it decodes the bands and teaches what each colour means. Also SMD and capacitor code readers, a part field guide, a chip lookup, optional AI identification (with your own Anthropic API key) and a scanner-glasses build brief.
+- **Circuit sandbox**: build circuits on a grid with a live DC solver and moving current dots; LEDs burn out without a resistor.
+- **Fault clinic**: broken circuits to diagnose with a virtual multimeter.
+- **Learn: zero to hero**: 58 lessons in 8 tiers, from "what is electricity?" through components and microcontrollers to the degree path's maths, circuit theory, analogue, digital, signals, power, RF, embedded and PCB topics. Every question is generated with random values and a worked answer (`app/js/learn-data.js`); 5 right answers master a lesson; mixed practice draws from everything.
+- **Whiteboard** (✏️ button on every screen): draw your working, a calculator that understands prefixes (`1/(2pi*4.7k*10n)`), and a searchable formula reference.
+- **Scope trainer**, **colour trainer**, **pathways** (including the degree path) (the roadmap without the adult lifestyle track), XP, levels and badges.
+
+Plain JavaScript, no build. Progress is stored in `localStorage` under `ebench.*`; "built" projects share the website's `electronics-roadmap-done` key. See `app/docs/architecture.md`.
