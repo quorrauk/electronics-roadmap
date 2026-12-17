@@ -82,6 +82,12 @@ Open `index.html` in a browser. No server needed.
 
 Settings → Pages → Source: *Deploy from a branch* → Branch: `main`, folder `/ (root)`.
 
+## Player HQ, XP and the offline app
+
+- `assets/game.js` (loaded on every page) works out XP from what this browser has saved: 100 per finished build, 10 per ticked step, 5 per right quiz answer, 25 per build log entry, 20 per fault fixed, and 10–30 per daily challenge. Levels, titles, colour themes and unlocks come from XP. Anything marked `data-unlock="N"` is covered until Level N, with a "Peek anyway" button.
+- `hq.html` with `assets/hq.js` and `assets/hq-data.js`: level and XP breakdown, daily challenge (seeded by date, with streaks), parts inventory (matches each project's parts list against `PART_CATS`), fault finder (`FAULTS` tree), build log with photos, unlocks and themes, badges, and backup/restore of all progress as a JSON file.
+- `manifest.webmanifest` and `sw.js` make the site installable and usable offline. After adding pages or assets, run `python3 tools/make-sw.py` to update the offline file list. The service worker leaves anything under `/app/` alone.
+
 ## Sparkbench app (`app/`)
 
 An installable learning app (PWA) that lives at `/app/` on the same site. Open it on an Android phone in Chrome and choose **Install app** (or the Install button on its home screen). It works offline after the first visit.

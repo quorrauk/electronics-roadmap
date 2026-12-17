@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Player HQ · Electronics Roadmap</title>
+  <meta name="description" content="Your level, XP, unlocks, daily circuit challenge, parts inventory, fault finder and build log.">
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="index.html">← Home</a>
+    <div class="meta"><span class="tag">🎮 Player HQ</span></div>
+    <div id="rank-chip"></div>
+    <h1>Player HQ</h1>
+    <p class="lede-left">Every step you tick, build you finish and quiz you get right earns XP. Level up to unlock colour themes and the mega hero builds. Come back daily for a circuit challenge, and use the tools here when you're building for real.</p>
+  </header>
+  <main class="guide-main">
+    <nav class="hq-nav">
+      <a href="#level">⭐ Level</a><a href="#daily">📅 Daily</a><a href="#parts">📦 Parts</a><a href="#fault">🩺 Fault finder</a><a href="#log">📓 Build log</a><a href="#unlocks">🔓 Unlocks</a><a href="#badges">🏅 Badges</a><a href="#backup">💾 Backup</a>
+    </nav>
+
+    <section id="level" class="hq-section"><h2>⭐ Your level</h2><div id="hq-level"></div></section>
+
+    <section id="daily" class="hq-section"><h2>📅 Daily challenge</h2>
+      <p class="muted">A fresh set every day: one bit of circuit maths and one idea question. Get it first time for full XP, or with a hint for half. Doing it on consecutive days builds a streak.</p>
+      <div id="hq-daily"></div></section>
+
+    <section id="parts" class="hq-section"><h2>📦 Parts inventory</h2>
+      <p class="muted">Tick what you own. It reads every project's parts list and shows what you can build today, what's one part away, and the single best thing to buy next.</p>
+      <div id="hq-parts"></div></section>
+
+    <section id="fault" class="hq-section"><h2>🩺 Fault finder</h2>
+      <p class="muted">Something you built isn't working? Answer a few questions and it tells you where to measure with your multimeter, what's most likely wrong, how to fix it, and why it happened.</p>
+      <div id="hq-fault"></div></section>
+
+    <section id="log" class="hq-section"><h2>📓 Build log</h2>
+      <p class="muted">A photo and a note for each build. Over time it becomes your portfolio and your memory of what went wrong and how you fixed it. Photos are shrunk and kept in this browser.</p>
+      <div id="hq-log"></div></section>
+
+    <section id="unlocks" class="hq-section"><h2>🔓 Unlocks</h2><div id="hq-unlocks"></div></section>
+
+    <section id="badges" class="hq-section"><h2>🏅 Rank and badges</h2><div id="badge-area"></div></section>
+
+    <section id="backup" class="hq-section"><h2>💾 Backup and other devices</h2><div id="hq-backup"></div>
+      <p class="muted">📲 <strong>Install it as an app:</strong> on Android Chrome, open the ⋮ menu and choose <em>Add to home screen</em> or <em>Install app</em>. On iPhone Safari, tap Share, then <em>Add to Home Screen</em>. It then opens full screen and works offline.</p></section>
+
+    <nav class="g-nav"><a class="btn ghost" href="index.html">← Home</a><a class="btn" href="index.html#roadmap">Step-by-step path →</a></nav>
+  </main>
+
+  <script src="data/projects.js"></script>
+  <script src="data/guides.js"></script>
+  <script src="data/side-guides.js"></script>
+  <script src="data/more-guides.js"></script>
+  <script src="data/scifi-guides.js"></script>
+  <script src="data/degree-a.js"></script>
+  <script src="data/degree-b.js"></script>
+  <script src="assets/game.js"></script>
+  <script src="assets/ranks.js"></script>
+  <script src="assets/hq-data.js"></script>
+  <script src="assets/hq.js"></script>
+  <script>Ranks.renderChip(document.getElementById("rank-chip")); Ranks.renderBadges(document.getElementById("badge-area")); Ranks.celebrate();</script>
+</body>
+</html>

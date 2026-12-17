@@ -46,6 +46,10 @@ def page(out, title, back_href, back_label, meta, lede, howto, sections, extra, 
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{title} · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
   <link rel="stylesheet" href="assets/style.css">
 </head>
 <body class="guide-page">
@@ -91,6 +95,7 @@ def page(out, title, back_href, back_label, meta, lede, howto, sections, extra, 
     }});
   }})();
   </script>
+  <script src="assets/game.js"></script>
 </body>
 </html>
 '''

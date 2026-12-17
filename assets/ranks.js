@@ -49,6 +49,18 @@ window.Ranks = (function () {
       list.push({ icon, name, how: `Answer ${n} quiz questions correctly`, got: s.quiz >= n }));
     [[25, "👣", "Getting going"], [100, "🔥", "Dedicated"], [300, "💪", "Unstoppable"]].forEach(([n, icon, name]) =>
       list.push({ icon, name, how: `Tick off ${n} guide steps`, got: s.steps >= n }));
+    if (window.Game) {
+      const g = Game.state();
+      [[3, "🔥", "On a roll"], [7, "📆", "Week streak"], [30, "🌋", "Month streak"]].forEach(([n, icon, name]) =>
+        list.push({ icon, name, how: `Do the daily challenge ${n} days in a row`, got: g.streak >= n }));
+      [[1, "📓", "Logbook"], [5, "📸", "Portfolio"], [20, "🗂️", "Archivist"]].forEach(([n, icon, name]) =>
+        list.push({ icon, name, how: `Add ${n} build log entr${n > 1 ? "ies" : "y"}`, got: g.log >= n }));
+      [[1, "🩺", "Detective"], [5, "🔎", "Fixer"], [15, "🧰", "Repair wizard"]].forEach(([n, icon, name]) =>
+        list.push({ icon, name, how: `Fix ${n} fault${n > 1 ? "s" : ""} with the fault finder`, got: g.faults >= n }));
+      list.push({ icon: "📦", name: "Stocktake", how: "Log 5 kinds of part in your inventory", got: g.parts >= 5 });
+      [[5, "⭐", "Level 5"], [10, "🌟", "Level 10"], [20, "🦸", "Mega hero"]].forEach(([n, icon, name]) =>
+        list.push({ icon, name, how: `Reach Level ${n}`, got: g.level >= n }));
+    }
     return list;
   }
 
@@ -68,6 +80,7 @@ window.Ranks = (function () {
     if (!first) fresh.forEach((x, i) => setTimeout(() => toast(x.msg), i * 2600));
   }
   function toast(html) {
+    if (window.Game) return Game.toast(html);
     const t = document.createElement("div");
     t.className = "toast";
     t.innerHTML = html;

@@ -248,7 +248,7 @@ def hero_table():
 HERO = [
 st("Mega hero projects: pick one and design it yourself", '''<p>These have no step-by-step guide on purpose. You now have every skill they need. For the one you choose:</p>
 <ol><li>Write down what it must do (3–5 sentences).</li><li>Draw a block diagram: power → brain → sensors → outputs.</li><li>List the tiers it uses, and prototype each block online first.</li><li>Then build it one block at a time on a breadboard, and finally make it wearable or displayable.</li></ol>
-<p class="muted">Ask for any of these and it can become an exact build.</p>''' + hero_table()),
+<p class="muted">Ask for any of these and it can become an exact build.</p>''' + '<div class="unlockable" data-unlock="6" data-unlock-name="Mega hero builds">' + hero_table() + '</div>'),
 ]
 
 HOWTO = '''<h2>How the ladder works</h2>

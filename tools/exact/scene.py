@@ -207,6 +207,10 @@ page = f'''<!DOCTYPE html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Scene colour bracelet and pendant · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
   <link rel="stylesheet" href="assets/style.css">
 </head>
 <body class="guide-page">
@@ -271,6 +275,7 @@ page = f'''<!DOCTYPE html>
     }});
   }})();
   </script>
+  <script src="assets/game.js"></script>
 </body>
 </html>
 '''
