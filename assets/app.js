@@ -34,7 +34,7 @@
       <h3>${STEP[p.id] ? `<span class="step-no">Step ${STEP[p.id]}</span> ` : p.degree ? `<span class="step-no">Degree</span> ` : p.side ? `<span class="step-no">Side quest</span> ` : ""}${esc(p.title)}</h3>
       <p>${esc(p.summary)}</p>
       <div class="facts"><span>💷 ${esc(p.cost)}</span><span>⏱️ ${esc(p.time)}</span></div>
-      <a class="btn guide-btn" href="guide.html?p=${p.id}">${GUIDES[p.id] ? "Open step-by-step guide →" : "Open project page →"}</a>
+      <a class="btn guide-btn" href="guide.html?p=${p.id}">${GUIDES[p.id] ? "Open step-by-step guide →" : "Open project page →"}</a>${p.exact ? `<a class="btn exact-btn" href="${p.exact}">🛠️ Exact build: wiring, code, the why →</a>` : ""}
       <details>
         <summary>Skills, parts & links</summary>
         <h4>You'll learn</h4>
@@ -70,7 +70,7 @@
       ol.innerHTML = ids.map((id) => {
         const p = byId[id], t = TRACKS[p.track];
         const later = ModeSwitch.get() === "online" && ONLINE[id] && ONLINE[id].mode === "parts";
-        return `<li class="${done.has(id) ? "done" : ""}${later ? " needs-parts" : ""}"><a href="guide.html?p=${id}">${esc(p.title)}</a>${later ? ' <span class="later-pill">later, with parts</span>' : ""}
+        return `<li class="${done.has(id) ? "done" : ""}${later ? " needs-parts" : ""}"><a href="guide.html?p=${id}">${esc(p.title)}</a>${p.exact ? ` <a class="exact-pill" href="${p.exact}">🛠️ Exact build</a>` : ""}${later ? ' <span class="later-pill">later, with parts</span>' : ""}
           <span class="step-meta">${ONLINE[id] ? ({ online: "💻 Online", mixed: "💻🔧 Part online", parts: "🔧 Real parts" })[ONLINE[id].mode] + " · " : ""}${LEVELS[p.level]} · ${esc(p.cost)}</span></li>`;
       }).join("");
     });
@@ -89,7 +89,7 @@
       g.ids.map((id) => {
         const p = byId[id], o = ONLINE[id];
         const later = online && o && o.mode === "parts";
-        return `<li class="${done.has(id) ? "done" : ""}${later ? " needs-parts" : ""}"><a href="guide.html?p=${id}">${esc(p.title)}</a>${later ? ' <span class="later-pill">later, with parts</span>' : ""}
+        return `<li class="${done.has(id) ? "done" : ""}${later ? " needs-parts" : ""}"><a href="guide.html?p=${id}">${esc(p.title)}</a>${p.exact ? ` <a class="exact-pill" href="${p.exact}">🛠️ Exact build</a>` : ""}${later ? ' <span class="later-pill">later, with parts</span>' : ""}
           <span class="step-meta">After Step ${p.after} · ${o ? ({ online: "💻 Online", mixed: "💻🔧 Part online", parts: "🔧 Real parts" })[o.mode] + " · " : ""}${LEVELS[p.level]} · ${esc(p.cost)}</span></li>`;
       }).join("")}</ul></div>`).join("");
   }

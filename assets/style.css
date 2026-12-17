@@ -244,3 +244,14 @@ footer { text-align: center; color: var(--muted); padding: 3rem 1rem; font-size:
 .sc-why { background: #141a28; border: 1px solid var(--line); border-radius: 8px; padding: .45rem .7rem; margin: .5rem 0; }
 .sc-why summary { cursor: pointer; font-weight: 600; }
 .sc-why pre.snip { background: #0d1320; border-radius: 6px; padding: .5rem .6rem; overflow-x: auto; font-size: .8rem; margin: .5rem 0; }
+
+/* Exact builds on the home page */
+.exact-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1rem; }
+.exact-card { display: block; text-decoration: none; color: inherit; border-left: 4px solid var(--accent); }
+.exact-card:hover { border-color: var(--accent); }
+.exact-card h3 { margin: .3rem 0; color: var(--accent); }
+.exact-icon { font-size: 1.8rem; }
+.exact-go { font-weight: 700; color: var(--accent); }
+.exact-btn { margin-top: .4rem; background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+.exact-pill { font-size: .75rem; border: 1px solid var(--accent); border-radius: 999px; padding: 0 .45rem; text-decoration: none; white-space: nowrap; }
+.cta a.cta-2 { margin: .4rem 0 0 .4rem; background: transparent; color: var(--accent); border: 1px solid var(--accent); }
