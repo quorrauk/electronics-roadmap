@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Electronics Roadmap: from breadboard to wearable tech</title>
   <meta name="description" content="A learning roadmap and project catalogue: electronics basics, PCB design, wearables, armour builds, smart glasses, AI and home automation.">
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
   <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
@@ -13,6 +17,7 @@
       <a href="#roadmap">Step-by-step path</a>
       <a href="#exact-builds">Exact builds</a>
       <a href="#learn-tools">Learn the tools</a>
+      <a href="hq.html">🎮 Player HQ</a>
       <a href="#badges">Badges</a>
       <a href="#side-quests">Side quests</a>
       <a href="#degree">Degree path</a>
@@ -25,6 +30,7 @@
     <p class="lede">A personal roadmap for learning electronics: drafting my own boards, then building wearables, armour, smart glasses, AI gadgets and home automation.</p>
     <p class="cta"><a href="guide.html?p=breadboard-basics">Start at step 1 →</a> <a class="cta-2" href="#exact-builds">🛠️ Exact builds</a></p>
     <div id="rank-chip" class="center"></div>
+    <div id="xp-chip" class="center"></div>
     <div id="mode-switch" class="center"></div>
     <div class="progress-wrap" aria-live="polite">
       <div class="progress-bar"><div id="progress-fill"></div></div>
@@ -121,6 +127,7 @@
     <section id="badges">
       <h2>Your rank & badges</h2>
       <p class="section-lede">Finish each stage of the path to rank up, from Newcomer to Chief Engineer, then Graduate Engineer once you finish the Degree path. Earn badges for side quests, degree levels, quizzes and steps. Progress is saved in this browser.</p>
+      <a class="card hq-promo" href="hq.html"><span class="exact-icon">🎮</span><span><strong>Player HQ</strong><br><span class="muted">Your level and XP, unlocks and colour themes, a daily circuit challenge, a parts inventory that shows what you can build today, a fault finder and your build log.</span></span><span class="exact-go">Open →</span></a>
       <div id="badge-area"></div>
     </section>
 
@@ -316,6 +323,7 @@
   <script src="data/deep-stage3-5.js"></script>
   <script src="data/deep-side.js"></script>
   <script src="assets/mode.js"></script>
+  <script src="assets/game.js"></script>
   <script src="assets/ranks.js"></script>
   <script src="assets/app.js"></script>
 </body>
