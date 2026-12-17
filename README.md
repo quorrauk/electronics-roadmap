@@ -93,6 +93,7 @@ Settings → Pages → Source: *Deploy from a branch* → Branch: `main`, folder
 A step-by-step learning app built from this site. **PC first** (a Windows installer built by GitHub Actions: Actions → "PC app (Windows installer)"), then Android and Google Play from the same code (`native/`, Tauri 2). It also runs in the browser at `/app/` and works offline.
 
 - **Step-by-step guide**: tell it where you're starting (or take a quick check), then follow one list from zero to degree level: hands-on Tinkercad and Wokwi steps, short lessons with fresh questions and worked answers, and real builds, each stage ending with a "put it all together" project.
+- **Help on every step**: a "Stuck?" panel with likely problems for that step, tap-to-explain jargon, "explain it back" before the answer is shown, a parts box that checks each build's parts list, and a photo check of your build.
 - **How do I…?**: recipes for everyday jobs (read resistor bands, pick an LED resistor, choose a battery), with the formula, an example and links. Only shows what fits your level.
 - **Parts scanner** that teaches what each colour band means; **circuit sandbox** where LEDs burn out, resistors overheat, capacitors burst and fuses blow; **fault clinic**; **scope** and **colour trainers**; **whiteboard** with a calculator and level-appropriate formulas.
 - **Profiles** for several learners on one device; XP, levels and badges.

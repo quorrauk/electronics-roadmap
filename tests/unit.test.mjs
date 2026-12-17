@@ -147,5 +147,7 @@ test("guide data: tool courses are there, safe, and every guide build exists", (
   assert.ok(used.length >= 30);
   for (const id of used) assert.ok(ids.has(id), `guide build ${id} missing`);
   assert.equal(new Set(used).size, used.length, "a build appears twice in the guide");
+  assert.ok(R.partCats.length >= 20, "parts box categories missing");
+  for (const c of R.partCats) new RegExp(c[4], c[5]);
   for (const id of ["flight-goggles", "scout-drone", "robot-skull"]) assert.ok(ids.has(id), id);
 });

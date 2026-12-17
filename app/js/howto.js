@@ -90,6 +90,7 @@ EB.screen("howto", function (root) {
       <p class="lead">Quick recipes for everyday jobs: what to do, the formula, a worked example, and where to practise.</p>
       ${EB.COURSE.filter((t) => show.some((h) => h.tier === t.id)).map((t) => `<h2>${t.icon} ${esc(t.name)}</h2>${show.filter((h) => h.tier === t.id).map((h) => cardHtml(h, h.id === want)).join("")}`).join("")}
       ${hidden ? `<p class="hint">🔒 ${hidden} more appear as you move through the guide, so new ideas arrive when you're ready for them.</p>` : ""}`;
+    $$(".howto", root).forEach((el) => EB.gloss(el));
     $$("[data-ref]", root).forEach((b) => b.onclick = () => EB.Board.open("ref", b.dataset.ref));
     if (want) { const el = document.getElementById("ht-" + want); if (el) el.scrollIntoView({ block: "start" }); }
   }

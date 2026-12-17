@@ -185,23 +185,51 @@ EB.screen("learn", function (root) {
     });
   }
 
+  // Words of the ✅ check paragraph, used as "what it should do" for the photo check.
+  const plain = (h) => h.replace(/<[^>]+>/g, " ").replace(/&[a-z#0-9]+;/gi, " ").replace(/\s+/g, " ").trim();
   function courseView(id, n) {
     const st = stepByKey[`c:${id}:${n}`];
     if (!st) return home();
     const d = isDone(st);
+    const explained = !!(EB.get("explained", {})[st.key]);
+    const hasWhy = /class="why"/.test(st.st.html);
+    const checks = (st.st.html.match(/<p class="check">([\s\S]*?)<\/p>/g) || []).map((x) => plain(x).replace(/^✅\s*/, ""));
     root.innerHTML = `${crumbs(st)}
       <p class="hint">${st.course.icon} ${esc(st.course.name)} · ${esc(st.part.name)}</p><h1>${esc(st.st.t)}</h1>
-      <div class="card course-body">${st.st.html}</div>
+      <div class="card course-body${hasWhy && !d && !explained ? " lock-why" : ""}">${st.st.html}</div>
       <div class="row"><a class="btn ghost" href="${st.course.url}" data-ext>Open ${esc(st.course.name)} ↗</a><button class="btn small ghost" id="cs-wb">✏️ Whiteboard</button></div>
-      <div class="card">${d ? `<p class="ok">✅ Done. Nice work.</p>${nextLink(st)}` : `<p>Done it? The ✅ check above tells you what should happen.</p><button class="btn" id="cs-done">✅ I've done this step</button>`}</div>
+      ${EB.stuckHtml(st)}
+      ${EB.photoCheckHtml(checks.length ? checks : [st.st.t])}
+      <div class="card" id="cs-end"></div>
       <p class="hint">${esc(st.course.name)} runs in your browser and needs a computer or tablet. It's free.</p>`;
+    EB.gloss($(".course-body", root));
+    EB.wirePhotoCheck(root, `Step: ${st.course.name}, ${st.st.t}. It should: ${checks.join(" ") || "work as described"}`);
     $("#cs-wb").onclick = () => EB.Board.open();
-    const b = $("#cs-done");
-    if (b) b.onclick = () => {
-      const g = ticks(); g[st.key] = new Date().toISOString().slice(0, 10); EB.set("guide", g);
-      EB.addXP(15, "Simulator step"); EB.bump("simSteps"); EB.renderBar();
-      courseView(id, n);
-    };
+    const end = $("#cs-end");
+    function finish(note) {
+      end.innerHTML = (note || "") + `<p>Done it? The ✅ check above tells you what should happen.</p><button class="btn" id="cs-done">✅ I've done this step</button>`;
+      $("#cs-done").onclick = () => {
+        const g = ticks(); g[st.key] = new Date().toISOString().slice(0, 10); EB.set("guide", g);
+        EB.addXP(15, "Simulator step"); EB.bump("simSteps"); EB.renderBar();
+        courseView(id, n);
+      };
+    }
+    if (d) end.innerHTML = `<p class="ok">✅ Done. Nice work.</p>${nextLink(st)}`;
+    else if (hasWhy && !explained) {
+      // Explain it back: say why it works in your own words, then compare with the explanation.
+      end.innerHTML = `<h3>🧠 Explain it back</h3><p>Before you tick this step: in a sentence, <b>why</b> does it work (or why is it done this way)? Writing it down is what makes it stick.</p>
+        <textarea id="cs-exp" rows="3" maxlength="600" placeholder="In my own words…"></textarea>
+        <button class="btn" id="cs-cmp" disabled>Compare with the explanation</button>`;
+      const ta = $("#cs-exp"), cmp = $("#cs-cmp");
+      ta.oninput = () => { cmp.disabled = ta.value.trim().length < 15; };
+      cmp.onclick = () => {
+        $(".course-body", root).classList.remove("lock-why");
+        const e = EB.get("explained", {}); e[st.key] = ta.value.trim().slice(0, 600); EB.set("explained", e);
+        EB.bump("explained"); EB.addXP(5, "Explained it back");
+        const why = $(".course-body .why", root); if (why) { why.classList.add("reveal"); why.scrollIntoView({ behavior: "smooth", block: "center" }); }
+        finish(`<p class="hint">Your answer: “${esc(ta.value.trim())}”. Does the 🤔 explanation above match? If not, read it again: that's the bit to remember.</p>`);
+      };
+    } else finish();
   }
 
   function buildView(id) {
@@ -212,11 +240,16 @@ EB.screen("learn", function (root) {
       <p class="hint">${st.capstone ? "🏆 Put it all together: this build uses everything from this stage" : "🔧 Build it"}</p><h1>${esc(p.title)}</h1>
       <div class="card"><p>${esc(p.summary)}</p>
         ${p.skills ? `<p><b>You'll learn:</b> ${p.skills.map(esc).join(", ")}</p>` : ""}
-        ${p.parts ? `<p><b>Parts:</b> ${p.parts.map(esc).join(", ")}</p>` : ""}
         <p class="hint">${"●".repeat(p.level)}${"○".repeat(Math.max(0, 5 - p.level))} · ${esc(p.cost || "")} · ${esc(p.time || "")}</p>
         <div class="row"><a class="btn" href="${EB.guideUrl(p.id)}" data-ext>Open the step-by-step build guide ↗</a></div>
         <p class="hint">Most builds can be prototyped online first; the guide shows which steps.</p></div>
+      ${EB.partsHtml(p.parts)}
+      ${EB.stuckHtml(st)}
+      ${EB.photoCheckHtml(["Match the build guide's wiring for the step you're on", "Have every + and − the right way round", "Share one ground between every board and power supply"])}
       <div class="card">${d ? `<p class="ok">✅ Built. +100 XP earned.</p>${nextLink(st)}<button class="btn small ghost" id="bd-undo">Untick</button>` : `<button class="btn" id="bd-done">✅ I built it</button> <a class="btn small ghost" href="#learn/${STEPS[st.i + 1] ? STEPS[st.i + 1].route : ""}">Skip for now →</a>`}</div>`;
+    EB.gloss($(".card", root));
+    EB.wirePhotoCheck(root, `Build: ${p.title}. ${p.summary} Parts: ${(p.parts || []).join("; ")}`);
+    $$("[data-cat]", root).forEach((cb) => cb.onchange = () => { EB.setPart(cb.dataset.cat, cb.checked); buildView(id); });
     const b = $("#bd-done"); if (b) b.onclick = () => { EB.setBuilt(p.id, true); EB.renderBar(); buildView(id); };
     const u = $("#bd-undo"); if (u) u.onclick = () => { EB.setBuilt(p.id, false); buildView(id); };
   }
@@ -283,11 +316,13 @@ EB.screen("learn", function (root) {
       ${helpFor(id)}
       <div class="mastery"><span id="ls-dots"></span> <small id="ls-n"></small></div>
       <div class="card qcard" id="ls-q"></div>
+      ${EB.stuckHtml(st, (EB.HOWTO || []).filter((h) => h.links.some(([, href]) => href === "#learn/" + id)))}
       <div class="center" id="ls-next"${(p[id] || 0) >= NEED ? "" : " hidden"}>${nextLink(st)}</div>
       <p class="hint center">${(p[id] || 0) >= NEED ? "" : `Get ${NEED} right to tick this step. `}<a href="#learn/${STEPS[st.i + 1] ? STEPS[st.i + 1].route : ""}">Skip to the next step</a></p>`;
     if (l.ref) $("#ls-ref").onclick = () => EB.Board.open("ref", l.ref);
     const dots = () => { const k = prog()[id] || 0; $("#ls-dots").innerHTML = Array.from({ length: NEED }, (_, i) => `<i class="${i < k ? "on" : ""}"></i>`).join(""); $("#ls-n").textContent = k >= NEED ? "Mastered ✔ (keep practising for XP)" : `${k}/${NEED} to master`; };
     dots();
+    EB.gloss($(".intro", root));
     const isDeg = l.tier.id.startsWith("deg") || l.tier.id === "pro";
     card($("#ls-q"), () => M.pick(l.gens)(), (ok, skipped) => {
       if (!ok || skipped) return;
