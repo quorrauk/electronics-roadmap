@@ -81,3 +81,14 @@ Open `index.html` in a browser. No server needed.
 ## Publish with GitHub Pages
 
 Settings → Pages → Source: *Deploy from a branch* → Branch: `main`, folder `/ (root)`.
+
+## Sparkbench app (`app/`)
+
+An installable learning app (PWA) that lives at `/app/` on the same site. Open it on an Android phone in Chrome and choose **Install app** (or the Install button on its home screen). It works offline after the first visit.
+
+- **Parts scanner**: photograph a resistor and drag across it (or tap each band); it decodes the bands and teaches what each colour means. Also SMD and capacitor code readers, a part field guide, a chip lookup, optional AI identification (with your own Anthropic API key) and a scanner-glasses build brief.
+- **Circuit sandbox**: build circuits on a grid with a live DC solver and moving current dots; LEDs burn out without a resistor.
+- **Fault clinic**: broken circuits to diagnose with a virtual multimeter.
+- **Scope trainer**, **colour trainer**, **pathways** (the roadmap without the adult lifestyle track), XP, levels and badges.
+
+Plain JavaScript, no build. Progress is stored in `localStorage` under `ebench.*`; "built" projects share the website's `electronics-roadmap-done` key. See `app/docs/architecture.md`.

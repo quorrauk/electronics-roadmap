@@ -1,0 +1,22 @@
+{
+  "name": "Sparkbench: learn electronics",
+  "short_name": "Sparkbench",
+  "description": "Learn electronics hands-on: parts scanner, circuit sandbox, fault clinic, scope trainer, XP and badges.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0f17",
+  "theme_color": "#0b0f17",
+  "categories": ["education"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Scan a part", "url": "./#scanner", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Circuit sandbox", "url": "./#sandbox", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

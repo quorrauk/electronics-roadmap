@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sparkbench: learn electronics</title>
+  <meta name="description" content="Learn electronics hands-on: a parts scanner that teaches, a circuit sandbox, a fault clinic, a scope trainer, XP and badges.">
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="top"><a href="#home" class="logo">⚡ Sparkbench</a><a href="#badges" id="xpbar" aria-label="Level and XP"></a></header>
+  <main>
+    <section class="screen" id="s-home"></section>
+    <section class="screen" id="s-scanner" hidden></section>
+    <section class="screen" id="s-sandbox" hidden></section>
+    <section class="screen" id="s-clinic" hidden></section>
+    <section class="screen" id="s-scope" hidden></section>
+    <section class="screen" id="s-trainer" hidden></section>
+    <section class="screen" id="s-paths" hidden></section>
+    <section class="screen" id="s-badges" hidden></section>
+  </main>
+  <nav class="tabs">
+    <a href="#home"><span>🏠</span>Home</a>
+    <a href="#scanner"><span>🔍</span>Scan</a>
+    <a href="#sandbox"><span>🧪</span>Build</a>
+    <a href="#clinic"><span>🩺</span>Fix</a>
+    <a href="#scope"><span>📈</span>Scope</a>
+    <a href="#paths"><span>🗺️</span>Paths</a>
+  </nav>
+  <script src="../data/projects.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/colours.js"></script>
+  <script src="js/sim.js"></script>
+  <script src="js/scanner.js"></script>
+  <script src="js/sandbox.js"></script>
+  <script src="js/clinic.js"></script>
+  <script src="js/scope.js"></script>
+  <script src="js/more.js"></script>
+  <script>EB.start();</script>
+</body>
+</html>
