@@ -5,6 +5,7 @@ EB.screen("sandbox", function (root) {
   root.innerHTML = `
     <h1>🧪 Circuit sandbox</h1>
     <p class="lead">Tap a part, then tap two dots next to each other to place it. Yellow dots show current flowing. Push parts too far (or not far enough) and see what happens.</p>
+    <div id="sb-mission" class="card mission" hidden></div>
     <div class="tools" id="sb-tools">
       <button data-t="wire" class="on">➖ Wire</button><button data-t="res">〰️ Resistor</button>
       <button data-t="led">💡 LED</button><button data-t="bat">🔋 Battery</button>
@@ -24,6 +25,7 @@ EB.screen("sandbox", function (root) {
         <option value="hotres">🔥 Resistor too small for 9 V</option><option value="capback">💥 Capacitor in backwards</option>
         <option value="capvolt">💥 Capacitor rated too low</option><option value="fuse">⚡ Close the switch to short it: the fuse saves the day</option></optgroup></select>
       <button class="btn small ghost" id="sb-clear">Clear board</button>
+      <button class="btn small ghost" id="sb-kicad">⬇️ Export to KiCad</button>
     </div>
     <div id="sb-meter" class="meter" hidden></div>
     <div id="sb-edit" class="card" hidden></div>
@@ -162,7 +164,7 @@ EB.screen("sandbox", function (root) {
     msgs = broke.concat(msgs.filter((m) => m[0] !== "bad"));
     if (failedAny) EB.toast("💨 Something burnt out! See what happened below.");
     status(msgs);
-    EB.set("circuit", board.comps);
+    if (mission) checkMission(res); else EB.set("circuit", board.comps);
     if (board.sel != null) edit();
     if (tool === "meter") meter();
   }
@@ -199,10 +201,59 @@ EB.screen("sandbox", function (root) {
   $("#sb-preset").onchange = (e) => { if (!e.target.value) return; board.comps = preset(e.target.value); board.sel = null; $("#sb-edit").hidden = true; changed(); e.target.value = ""; };
   $("#sb-clear").onclick = () => { board.comps = []; board.sel = null; board.probes = []; $("#sb-edit").hidden = true; changed(); };
 
+  // ---------- Missions: boss fights and challenges ----------
+  // A mission loads its own circuit and goal; your own circuit is kept safe until you leave.
+  let mission = null;
+  function startMission(m) {
+    mission = Object.assign({ won: false }, m);
+    board.comps = JSON.parse(JSON.stringify(m.comps || []));
+    board.sel = null; board.probes = []; $("#sb-edit").hidden = true;
+    const el = $("#sb-mission");
+    el.innerHTML = `<p class="hint">${esc(m.kind || "Mission")}</p><h3>${esc(m.title)}</h3><p>${esc(m.goal)}</p>${m.rules ? `<p class="hint">Rules: ${esc(m.rules)}</p>` : ""}
+      <div class="row"><button class="btn small ghost" id="ms-reset">↺ Start again</button><button class="btn small ghost" id="ms-hint">💡 Hint</button><button class="btn small ghost" id="ms-exit">✕ Leave</button></div><div id="ms-out"></div>`;
+    el.hidden = false;
+    $("#ms-reset").onclick = () => startMission(m);
+    $("#ms-hint").onclick = () => { $("#ms-out").innerHTML = `<p class="hint">💡 ${m.hint}</p>`; };
+    $("#ms-exit").onclick = () => { endMission(); };
+    changed();
+  }
+  function endMission() {
+    const back = mission && mission.back;
+    mission = null; $("#sb-mission").hidden = true;
+    board.comps = EB.get("circuit", null) || preset("led"); changed();
+    if (back) location.hash = back;
+  }
+  function checkMission(res) {
+    if (!mission || mission.won) return;
+    let ok = false;
+    try { ok = mission.check(board.comps, res); } catch (e) { ok = false; }
+    if (!ok) return;
+    mission.won = true;
+    $("#ms-out").innerHTML = `<div class="ok">🏆 <b>Done!</b> ${mission.win || ""}</div>${mission.back ? `<button class="btn small" id="ms-back">Carry on →</button>` : ""}`;
+    const b = $("#ms-back"); if (b) b.onclick = endMission;
+    if (mission.onWin) mission.onWin();
+    EB.toast("🏆 " + esc(mission.title) + " complete!", "badge");
+  }
+  EB.startMission = function (m) { EB.pendingMission = m; if (location.hash !== "#sandbox") location.hash = "sandbox"; else { EB.pendingMission = null; startMission(m); } };
+
+  // ---------- Export to KiCad ----------
+  // Joins every dot connected by wires or closed switches into nets, then writes a KiCad
+  // netlist that the PCB editor can import (File → Import → Netlist).
+  $("#sb-kicad").onclick = () => {
+    if (!board.comps.some((c) => c.t !== "wire")) { EB.toast("Build a circuit first"); return; }
+    const text = EB.kicadNetlist(board.comps);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+    a.download = "sparkbench-circuit.net";
+    document.body.appendChild(a); a.click(); a.remove();
+    EB.toast("Saved sparkbench-circuit.net. In KiCad's PCB editor: File → Import → Netlist.");
+    EB.bump("kicad");
+  };
+
   changed();
   let last = 0, running = false;
   function loop(t) { if (!running) return; board.draw(Math.min(50, t - (last || t))); last = t; requestAnimationFrame(loop); }
-  EB.onShow("sandbox", () => { board.resize(); if (!running) { running = true; last = 0; requestAnimationFrame(loop); } });
+  EB.onShow("sandbox", () => { if (EB.pendingMission) { const m = EB.pendingMission; EB.pendingMission = null; startMission(m); } board.resize(); if (!running) { running = true; last = 0; requestAnimationFrame(loop); } });
   window.addEventListener("hashchange", () => { if (!location.hash.startsWith("#sandbox")) running = false; });
   void esc;
 });

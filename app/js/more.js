@@ -59,6 +59,9 @@
         ${next ? `<a class="card nextstep" href="#learn/${next.route}"><small>Your next step · ${next.n} of ${next.total}</small><b>${next.icon} ${esc(next.title)}</b><span class="hint">${esc(next.kindName)}</span></a>` : ""}
         <div class="tiles">
           <a href="#learn" class="tile wide"><span>🧭</span><b>Step-by-step guide</b><small>Zero to hero, one step at a time: learn it, try it in a simulator, then build it.</small></a>
+          <a href="#workshop" class="tile"><span>🧰</span><b>Workshop</b><small>Parts, datasheets, soldering, briefs and more</small></a>
+          <a href="#challenges" class="tile"><span>⚡</span><b>Challenges</b><small>Familiar circuits with a twist</small></a>
+          <a href="#tutor" class="tile"><span>🧑‍🏫</span><b>Ask the bench</b><small>Hints when you're stuck, never the answer</small></a>
           <a href="#scanner" class="tile"><span>🔍</span><b>Parts scanner</b><small>Snap a resistor, learn the colours</small></a>
           <a href="#sandbox" class="tile"><span>🧪</span><b>Circuit sandbox</b><small>Build it, watch current flow</small></a>
           <a href="#clinic" class="tile"><span>🩺</span><b>Fault clinic</b><small>Diagnose broken circuits</small></a>

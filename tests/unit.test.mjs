@@ -16,7 +16,7 @@ const ctx = {
 };
 ctx.window = ctx;
 vm.createContext(ctx);
-for (const f of ["core.js", "colours.js", "sim.js", "learn-core.js", "learn-data.js"]) {
+for (const f of ["core.js", "colours.js", "sim.js", "learn-core.js", "learn-data.js", "missions.js"]) {
   vm.runInContext(fs.readFileSync(new URL(`../app/js/${f}`, import.meta.url), "utf8"), ctx, { filename: f });
 }
 const { EB } = ctx;
@@ -150,4 +150,57 @@ test("guide data: tool courses are there, safe, and every guide build exists", (
   assert.ok(R.partCats.length >= 20, "parts box categories missing");
   for (const c of R.partCats) new RegExp(c[4], c[5]);
   for (const id of ["flight-goggles", "scout-drone", "robot-skull"]) assert.ok(ids.has(id), id);
+});
+
+// Run the damage model to a steady state, like the sandbox does.
+function settle(comps) {
+  for (let k = 0; k < 6; k++) { const r = EB.Sim.solve(comps); if (!EB.Sim.damage(comps, r).failed.length) return r; }
+  return EB.Sim.solve(comps);
+}
+const clone = (x) => JSON.parse(JSON.stringify(x));
+
+test("sandbox bosses start broken and can be fixed", () => {
+  const B = EB.BOSSES;
+  for (const id of ["zero", "basics", "parts"]) {
+    const c = clone(B[id].comps);
+    assert.equal(B[id].check(c, settle(c)), false, `${id} should start broken`);
+  }
+  // zero: close the gap between the resistor wire and the LED.
+  let c = clone(B.zero.comps); c.push({ t: "wire", a: [4, 1], b: [4, 2] });
+  assert.ok(B.zero.check(c, settle(c)), "zero fixed");
+  // basics: a 470 Ω resistor keeps the LED alive at about 15 mA.
+  c = clone(B.basics.comps); c.find((x) => x.t === "res").v = 470;
+  assert.ok(B.basics.check(c, settle(c)), "basics fixed");
+  // parts: turn the capacitor round and use a 25 V one.
+  c = clone(B.parts.comps); const cap = c.find((x) => x.t === "cap"); [cap.a, cap.b] = [cap.b, cap.a]; cap.rv = 25;
+  assert.ok(B.parts.check(c, settle(c)), "parts fixed");
+  for (const id of ["mcu", "deg1", "deg2", "deg3", "pro"]) {
+    const b = B[id]; assert.equal(b.kind, "diagnose"); assert.ok(b.options[b.answer] && b.why && b.readings.length >= 2, id);
+  }
+});
+
+test("a challenge solution passes its check", () => {
+  const ch = EB.CHALLENGES.find((x) => x.id === "two-one");
+  const c = clone(ch.comps).concat([
+    { t: "wire", a: [1, 2], b: [2, 2] }, { t: "res", a: [2, 2], b: [3, 2], v: 330 },
+    { t: "led", a: [3, 2], b: [4, 2], col: "red" }, { t: "led", a: [4, 2], b: [5, 2], col: "red" },
+    { t: "wire", a: [5, 2], b: [5, 3] }, { t: "wire", a: [5, 3], b: [1, 3] }]);
+  assert.ok(ch.check(c, settle(c)));
+  assert.deepEqual([...EB.costRange("£15–25")], [15, 25]);
+  assert.ok(EB.safetyFor("Charge the LiPo").some((s) => s.id === "lipo"));
+  assert.equal(EB.safetyFor("Blink an LED").length, 0);
+});
+
+test("KiCad netlist export joins wired points into nets", () => {
+  const c = [{ t: "bat", a: [1, 2], b: [1, 3], v: 5 }, { t: "wire", a: [1, 2], b: [2, 2] }, { t: "res", a: [2, 2], b: [3, 2], v: 220 },
+    { t: "led", a: [3, 2], b: [4, 2], col: "red" }, { t: "wire", a: [4, 2], b: [1, 3] }];
+  const net = EB.kicadNetlist(c);
+  assert.match(net, /^\(export \(version "E"\)/);
+  assert.equal((net.match(/\(comp /g) || []).length, 3);
+  assert.equal((net.match(/\(net /g) || []).length, 3);
+  // The LED's cathode (pin 1) is on GND, with the battery's −.
+  const gnd = net.split("(net ").find((n) => n.includes('"GND"'));
+  assert.ok(gnd.includes('(ref "D1") (pin "1")') && gnd.includes('(ref "J1") (pin "2")'));
+  let open = 0; for (const ch of net) open += ch === "(" ? 1 : ch === ")" ? -1 : 0;
+  assert.equal(open, 0, "brackets balance");
 });
