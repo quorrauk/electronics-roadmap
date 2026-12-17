@@ -1,0 +1,17 @@
+name = "sparkbench-ai-proxy"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# Origins the app runs from: the Tauri desktop/Android app and the website.
+ALLOWED_ORIGINS = "http://tauri.localhost,tauri://localhost,https://quorrauk.github.io"
+
+# 10 requests per minute per IP.
+[[unsafe.bindings]]
+name = "RATE_LIMITER"
+type = "ratelimit"
+namespace_id = "1001"
+simple = { limit = 10, period = 60 }
+
+# The API key is a secret, never in this file:  npx wrangler secret put ANTHROPIC_API_KEY

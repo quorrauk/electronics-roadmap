@@ -1,3 +1,6 @@
+/* The hidden attribute always wins, even over classes that set display. */
+[hidden] { display: none !important; }
+
 :root {
   --bg: #0b0f17; --panel: #131a26; --panel-2: #1a2333; --line: #263248;
   --text: #e6ecf5; --muted: #9aa8bd; --accent: #4fd1ff; --accent-2: #ffb547;
@@ -165,3 +168,83 @@ body.wb-open #wb-fab { display: none; }
 .formula b { display: block; color: var(--accent-2); font-family: ui-monospace, "Cascadia Code", monospace; }
 .formula small { color: var(--muted); }
 #wb-ref h4 { margin: .9rem 0 .2rem; color: var(--accent); }
+.fgroup { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: .45rem .7rem; margin: .35rem 0; }
+.fgroup .formula { background: var(--panel-2); }
+#wb-ref h4.sub { color: var(--muted); font-weight: 500; }
+.gear { text-decoration: none; font-size: 1.1rem; margin-left: auto; margin-right: .2rem; }
+.btn.danger { border-color: var(--bad); color: var(--bad); }
+html[data-platform="desktop"] main { max-width: 760px; }
+/* PC layout: the tab bar becomes a sidebar on wide screens. */
+@media (min-width: 900px) {
+  body { padding-bottom: 0; padding-left: 190px; }
+  .tabs { top: 0; bottom: 0; right: auto; width: 190px; flex-direction: column; border-top: 0; border-right: 1px solid var(--line); padding-top: 64px; }
+  .tabs a { flex: 0 0 auto; display: flex; align-items: center; gap: .7rem; padding: .7rem 1.1rem; font-size: .95rem; text-align: left; }
+  .tabs a span { display: inline; font-size: 1.2rem; }
+  .tabs a.on { background: var(--panel-2); }
+  .top { padding-left: 1.2rem; }
+  main { max-width: 820px; padding: 1rem 2rem 3rem; }
+  .tiles { grid-template-columns: repeat(3, 1fr); }
+  .tile.wide { grid-column: span 3; }
+  .badges { grid-template-columns: repeat(3, 1fr); }
+  #wb-fab { bottom: 24px; right: 24px; }
+  #toasts { bottom: 24px; }
+  .logo { white-space: nowrap; }
+  .lessons { grid-template-columns: 1fr 1fr; }
+}
+.bad { color: #fca5a5; background: #3b121288; border-left: 3px solid var(--bad); padding: .4rem .6rem; border-radius: 6px; }
+
+.who { text-decoration: none; font-size: 1.25rem; margin-left: auto; }
+.who + .gear { margin-left: .2rem; }
+.profiles { display: grid; gap: .5rem; }
+.prof { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; margin: 0; }
+.prof.cur { border-color: var(--accent); }
+.prof .av { font-size: 2rem; }
+.prof .pinfo { flex: 1; min-width: 140px; }
+.prof .pinfo small { display: block; color: var(--muted); }
+.pbtns { display: flex; gap: .35rem; flex-wrap: wrap; }
+.avpick { display: grid; grid-template-columns: repeat(6, 1fr); gap: .35rem; margin: .5rem 0; }
+.avpick button { font-size: 1.5rem; background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: .3rem; }
+.avpick button.on { outline: 2px solid var(--accent-2); }
+@media (min-width: 900px) { .profiles { grid-template-columns: 1fr 1fr; } }
+
+/* ---------- Step-by-step guide ---------- */
+.card.nextstep { display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: inherit; border: 2px solid var(--accent, #4fd1ff); }
+.card.nextstep small { color: var(--muted, #9aa4b2); }
+.card.nextstep b { font-size: 1.15em; }
+.card.nextstep .btn { align-self: flex-start; margin-top: 6px; }
+.gsteps { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.gstep { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; text-decoration: none; color: inherit; background: rgba(255,255,255,.03); }
+.gstep:hover { background: rgba(255,255,255,.07); }
+.gstep .t { flex: 1; }
+.gstep small { color: var(--muted, #9aa4b2); white-space: nowrap; }
+.gstep.done .t { color: var(--muted, #9aa4b2); }
+.gstep.cur { outline: 2px solid var(--accent, #4fd1ff); }
+.startpick { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.startpick .tile { text-align: left; }
+.crumbs { align-items: center; }
+.course-body ol, .course-body ul { padding-left: 1.3em; }
+.course-body li { margin: 4px 0; }
+.course-body pre { overflow-x: auto; background: #0b0f17; padding: 10px; border-radius: 8px; font-size: .9em; }
+.course-body details { margin: 8px 0; border: 1px solid rgba(255,255,255,.1); border-radius: 8px; padding: 6px 10px; }
+.course-body .copy { float: right; font-size: .8em; padding: 2px 8px; border-radius: 6px; border: 1px solid rgba(255,255,255,.2); background: transparent; color: inherit; cursor: pointer; }
+.course-body table { border-collapse: collapse; width: 100%; font-size: .92em; display: block; overflow-x: auto; }
+.course-body td, .course-body th { border: 1px solid rgba(255,255,255,.12); padding: 4px 6px; vertical-align: top; text-align: left; }
+.course-body .check { background: rgba(80,200,120,.1); border-left: 3px solid #50c878; padding: 6px 10px; border-radius: 6px; }
+.course-body .why { background: rgba(255,190,80,.08); border-left: 3px solid #ffbe50; padding: 6px 10px; border-radius: 6px; }
+.course-body .hint { opacity: .9; }
+
+/* ---------- Laptop and desktop: the sandbox gets the room it needs ---------- */
+@media (min-width: 1100px) {
+  main:has(#s-sandbox:not([hidden])) { max-width: 1280px; }
+  .sb-split { display: grid; grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr); gap: 1.2rem; align-items: start; }
+  .sb-right { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+  .sb-right > .row:first-child { margin-top: 0; }
+  #toasts { top: 62px; bottom: auto; left: auto; right: 16px; align-items: flex-end; }
+  main { max-width: 960px; }
+}
+
+@media (max-width: 440px) { .top { gap: .5rem; } .logo { white-space: nowrap; font-size: .95rem; } }
+.howto ol { padding-left: 1.3em; }
+.howto li { margin: 4px 0; }
+.formula-line { background: var(--panel-2, #1a2232); padding: 6px 10px; border-radius: 8px; font-family: ui-monospace, monospace; }
+.row.help { margin: .4rem 0; }

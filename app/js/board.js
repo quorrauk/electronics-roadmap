@@ -3,62 +3,62 @@
 EB.Board = (function () {
   const { $, $$, esc } = EB;
   const REF = [
-    ["Ohm's law", "V = I × R", "Voltage = current × resistance. I = V/R, R = V/I."],
-    ["Power", "P = V × I", "Also P = I²R and P = V²/R. Watts."],
-    ["Power", "E = P × t", "Energy (joules) = power × time (seconds). 1 Wh = 3,600 J."],
-    ["Series and parallel", "R = R1 + R2 + …", "Series resistors add."],
-    ["Series and parallel", "1/R = 1/R1 + 1/R2 + …", "Parallel. Two resistors: R = R1·R2/(R1 + R2)."],
-    ["Voltage divider", "Vout = Vin × R2/(R1 + R2)", "R2 is the bottom resistor (to ground)."],
-    ["LED resistor", "R = (Vs − Vf)/I", "Vf ≈ 2 V red/yellow/green, 3 V blue/white. I = 5–20 mA."],
-    ["Kirchhoff", "ΣI in = ΣI out", "KCL: current into a node equals current out."],
-    ["Kirchhoff", "ΣV around a loop = 0", "KVL: rises equal drops around any loop."],
-    ["Batteries", "hours ≈ mAh ÷ mA", "Expect ~80% of the rating. Wh = V × Ah."],
-    ["Capacitors", "Q = C × V", "Charge (coulombs) = capacitance × voltage."],
-    ["Capacitors", "E = ½CV²", "Energy stored in a capacitor."],
-    ["Capacitors", "C = C1 + C2 (parallel)", "In series: 1/C = 1/C1 + 1/C2."],
-    ["RC circuits", "τ = R × C", "63% after τ, ~99% after 5τ."],
-    ["RC circuits", "V = Vs(1 − e^(−t/RC))", "Charging. Discharging: V = V0·e^(−t/RC)."],
-    ["Inductors", "V = L × dI/dt", "Inductors oppose changes in current."],
-    ["Inductors", "E = ½LI²", "Energy in the magnetic field."],
-    ["Diodes", "Vdrop ≈ 0.7 V (Si), 0.3 V (Schottky)", "Vpeak = Vrms × √2. Bridge: −1.4 V."],
-    ["Diodes", "Vripple ≈ I/(f × C)", "f = 100 Hz full-wave, 50 Hz half-wave on UK mains."],
-    ["Transistors", "Ic = β × Ib", "Ib = (Vin − 0.7)/Rb. Overdrive ×5–10 to saturate."],
-    ["Transistors", "P = I² × Rds(on)", "MOSFET heat when fully on."],
-    ["Transistors", "|Av| ≈ Rc/Re", "Common-emitter gain (inverting). Ve = Vb − 0.7."],
-    ["Regulators", "P = (Vin − Vout) × I", "Heat in a linear regulator."],
-    ["Regulators", "R = (Vin − Vz)/I", "Zener series resistor."],
-    ["555 timer", "f = 1.44/((R1 + 2R2)C)", "Astable. t_high = 0.693(R1+R2)C, t_low = 0.693·R2·C."],
-    ["ADC and PWM", "V = reading/(2ⁿ − 1) × Vref", "n-bit ADC. Step = Vref/(2ⁿ − 1)."],
-    ["ADC and PWM", "Vavg = duty × V", "analogWrite: duty = value/255."],
-    ["Protocols", "bytes/s ≈ baud/10", "UART: start + 8 data + stop bits."],
-    ["Number systems", "bit n = 2ⁿ", "Hex digit = 4 bits. −x in n bits = 2ⁿ − x (two's complement)."],
-    ["Number systems", "set: x | (1<<n)", "clear: x & ~(1<<n); toggle: x ^ (1<<n); read: (x>>n) & 1."],
-    ["AC and waves", "ω = 2πf, T = 1/f", "v(t) = Vp·sin(ωt)."],
-    ["AC and waves", "Vrms = Vp/√2", "Vpp = 2Vp. UK mains: 230 V rms, 325 V peak, 50 Hz."],
-    ["Decibels", "dB = 20 log(V2/V1)", "Power: 10 log(P2/P1). +6 dB ≈ 2× volts, −3 dB = ½ power."],
-    ["Decibels", "dBm = 10 log(P/1 mW)", "0 dBm = 1 mW, 20 dBm = 100 mW."],
-    ["Impedance", "Xc = 1/(2πfC)", "Capacitor reactance falls with frequency."],
-    ["Impedance", "XL = 2πfL", "Inductor reactance rises with frequency."],
-    ["Impedance", "|Z| = √(R² + X²)", "Phase θ = atan(X/R). Z = R + jX."],
-    ["Thevenin", "Vth = open-circuit V, Rth = R with sources off", "VL = Vth·RL/(Rth + RL). Pmax = Vth²/4Rth."],
-    ["Filters", "fc = 1/(2πRC)", "RC cut-off (−3 dB). |H| = 1/√(1 + (f/fc)²)."],
-    ["Filters", "20 dB/decade per order", "2nd order (Sallen–Key) = 40 dB/decade."],
-    ["Resonance", "f₀ = 1/(2π√(LC))", "LC resonance. RL: τ = L/R."],
-    ["Op-amps", "G = −Rf/Rin (inverting)", "Non-inverting: G = 1 + Rf/Rg. Output clips at the rails."],
-    ["Logic", "¬(A·B) = ¬A + ¬B", "De Morgan. ¬(A+B) = ¬A·¬B. n inputs → 2ⁿ rows."],
-    ["Logic", "flip-flops = ⌈log₂ N⌉", "For N states. Each ÷2 stage halves the frequency."],
-    ["Signals", "fs > 2 × fmax", "Nyquist. Alias = |f − k·fs|."],
-    ["Signals", "Δf = fs/N", "FFT bin width. Bin k = f·N/fs."],
-    ["Signals", "y = αx + (1 − α)y₋₁", "Exponential (IIR) smoothing filter."],
-    ["Control", "u = Kp·e + Ki∫e dt + Kd·de/dt", "PID. e = target − measured."],
-    ["Power", "Buck: Vout = D·Vin", "Boost: Vout = Vin/(1 − D). η = Pout/Pin."],
-    ["RF", "λ = c/f", "c = 3×10⁸ m/s. Quarter-wave antenna = λ/4."],
-    ["RF", "FSPL = 20log(d km) + 20log(f MHz) + 32.44", "Received = Ptx + Gtx + Grx − FSPL."],
-    ["Embedded", "f = fclk/(P × (N + 1))", "Timer interrupt rate with prescaler P, compare N."],
-    ["PCB", "R = ρL/A", "Copper ρ = 1.72×10⁻⁸ Ω·m. 1 oz = 35 µm thick."],
-    ["PCB", "FR-4: ~15 cm/ns", "Transmission line if length > (rise time × 15 cm/ns)/6."],
-    ["Measurement", "% error = (meas − true)/true × 100", "Tolerance: R × (1 ± t/100)."],
-    ["Prefixes", "p 10⁻¹² · n 10⁻⁹ · µ 10⁻⁶ · m 10⁻³", "k 10³ · M 10⁶ · G 10⁹"]
+    ["Ohm's law", "V = I × R", "Voltage = current × resistance. I = V/R, R = V/I.", "basics"],
+    ["Power", "P = V × I", "Also P = I²R and P = V²/R. Watts.", "basics"],
+    ["Power", "E = P × t", "Energy (joules) = power × time (seconds). 1 Wh = 3,600 J.", "basics"],
+    ["Series and parallel", "R = R1 + R2 + …", "Series resistors add.", "basics"],
+    ["Series and parallel", "1/R = 1/R1 + 1/R2 + …", "Parallel. Two resistors: R = R1·R2/(R1 + R2).", "basics"],
+    ["Voltage divider", "Vout = Vin × R2/(R1 + R2)", "R2 is the bottom resistor (to ground).", "basics"],
+    ["LED resistor", "R = (Vs − Vf)/I", "Vf ≈ 2 V red/yellow/green, 3 V blue/white. I = 5–20 mA.", "basics"],
+    ["Kirchhoff", "ΣI in = ΣI out", "KCL: current into a node equals current out.", "basics"],
+    ["Kirchhoff", "ΣV around a loop = 0", "KVL: rises equal drops around any loop.", "basics"],
+    ["Batteries", "hours ≈ mAh ÷ mA", "Expect ~80% of the rating. Wh = V × Ah.", "basics"],
+    ["Capacitors", "Q = C × V", "Charge (coulombs) = capacitance × voltage.", "parts"],
+    ["Capacitors", "E = ½CV²", "Energy stored in a capacitor.", "parts"],
+    ["Capacitors", "C = C1 + C2 (parallel)", "In series: 1/C = 1/C1 + 1/C2.", "parts"],
+    ["RC circuits", "τ = R × C", "63% after τ, ~99% after 5τ.", "parts"],
+    ["RC circuits", "V = Vs(1 − e^(−t/RC))", "Charging. Discharging: V = V0·e^(−t/RC).", "parts"],
+    ["Inductors", "V = L × dI/dt", "Inductors oppose changes in current.", "parts"],
+    ["Inductors", "E = ½LI²", "Energy in the magnetic field.", "parts"],
+    ["Diodes", "Vdrop ≈ 0.7 V (Si), 0.3 V (Schottky)", "Vpeak = Vrms × √2. Bridge: −1.4 V.", "parts"],
+    ["Diodes", "Vripple ≈ I/(f × C)", "f = 100 Hz full-wave, 50 Hz half-wave on UK mains.", "deg2"],
+    ["Transistors", "Ic = β × Ib", "Ib = (Vin − 0.7)/Rb. Overdrive ×5–10 to saturate.", "parts"],
+    ["Transistors", "P = I² × Rds(on)", "MOSFET heat when fully on.", "parts"],
+    ["Transistors", "|Av| ≈ Rc/Re", "Common-emitter gain (inverting). Ve = Vb − 0.7.", "deg2"],
+    ["Regulators", "P = (Vin − Vout) × I", "Heat in a linear regulator.", "parts"],
+    ["Regulators", "R = (Vin − Vz)/I", "Zener series resistor.", "parts"],
+    ["555 timer", "f = 1.44/((R1 + 2R2)C)", "Astable. t_high = 0.693(R1+R2)C, t_low = 0.693·R2·C.", "mcu"],
+    ["ADC and PWM", "V = reading/(2ⁿ − 1) × Vref", "n-bit ADC. Step = Vref/(2ⁿ − 1).", "mcu"],
+    ["ADC and PWM", "Vavg = duty × V", "analogWrite: duty = value/255.", "mcu"],
+    ["Protocols", "bytes/s ≈ baud/10", "UART: start + 8 data + stop bits.", "mcu"],
+    ["Number systems", "bit n = 2ⁿ", "Hex digit = 4 bits. −x in n bits = 2ⁿ − x (two's complement).", "mcu"],
+    ["Number systems", "set: x | (1<<n)", "clear: x & ~(1<<n); toggle: x ^ (1<<n); read: (x>>n) & 1.", "mcu"],
+    ["AC and waves", "ω = 2πf, T = 1/f", "v(t) = Vp·sin(ωt).", "deg1"],
+    ["AC and waves", "Vrms = Vp/√2", "Vpp = 2Vp. UK mains: 230 V rms, 325 V peak, 50 Hz.", "deg1"],
+    ["Decibels", "dB = 20 log(V2/V1)", "Power: 10 log(P2/P1). +6 dB ≈ 2× volts, −3 dB = ½ power.", "deg1"],
+    ["Decibels", "dBm = 10 log(P/1 mW)", "0 dBm = 1 mW, 20 dBm = 100 mW.", "deg3"],
+    ["Impedance", "Xc = 1/(2πfC)", "Capacitor reactance falls with frequency.", "deg1"],
+    ["Impedance", "XL = 2πfL", "Inductor reactance rises with frequency.", "deg1"],
+    ["Impedance", "|Z| = √(R² + X²)", "Phase θ = atan(X/R). Z = R + jX.", "deg1"],
+    ["Thevenin", "Vth = open-circuit V, Rth = R with sources off", "VL = Vth·RL/(Rth + RL). Pmax = Vth²/4Rth.", "deg1"],
+    ["Filters", "fc = 1/(2πRC)", "RC cut-off (−3 dB). |H| = 1/√(1 + (f/fc)²).", "deg1"],
+    ["Filters", "20 dB/decade per order", "2nd order (Sallen–Key) = 40 dB/decade.", "deg2"],
+    ["Resonance", "f₀ = 1/(2π√(LC))", "LC resonance. RL: τ = L/R.", "deg1"],
+    ["Op-amps", "G = −Rf/Rin (inverting)", "Non-inverting: G = 1 + Rf/Rg. Output clips at the rails.", "deg2"],
+    ["Logic", "¬(A·B) = ¬A + ¬B", "De Morgan. ¬(A+B) = ¬A·¬B. n inputs → 2ⁿ rows.", "deg2"],
+    ["Logic", "flip-flops = ⌈log₂ N⌉", "For N states. Each ÷2 stage halves the frequency.", "deg2"],
+    ["Signals", "fs > 2 × fmax", "Nyquist. Alias = |f − k·fs|.", "deg3"],
+    ["Signals", "Δf = fs/N", "FFT bin width. Bin k = f·N/fs.", "deg3"],
+    ["Signals", "y = αx + (1 − α)y₋₁", "Exponential (IIR) smoothing filter.", "deg3"],
+    ["Control", "u = Kp·e + Ki∫e dt + Kd·de/dt", "PID. e = target − measured.", "deg3"],
+    ["Power", "Buck: Vout = D·Vin", "Boost: Vout = Vin/(1 − D). η = Pout/Pin.", "deg3"],
+    ["RF", "λ = c/f", "c = 3×10⁸ m/s. Quarter-wave antenna = λ/4.", "deg3"],
+    ["RF", "FSPL = 20log(d km) + 20log(f MHz) + 32.44", "Received = Ptx + Gtx + Grx − FSPL.", "deg3"],
+    ["Embedded", "f = fclk/(P × (N + 1))", "Timer interrupt rate with prescaler P, compare N.", "deg3"],
+    ["PCB", "R = ρL/A", "Copper ρ = 1.72×10⁻⁸ Ω·m. 1 oz = 35 µm thick.", "pro"],
+    ["PCB", "FR-4: ~15 cm/ns", "Transmission line if length > (rise time × 15 cm/ns)/6.", "pro"],
+    ["Measurement", "% error = (meas − true)/true × 100", "Tolerance: R × (1 ± t/100).", "pro"],
+    ["Prefixes", "p 10⁻¹² · n 10⁻⁹ · µ 10⁻⁶ · m 10⁻³", "k 10³ · M 10⁶ · G 10⁹", "zero"]
   ];
 
   let el = null, cv, g, strokes = [], cur = null, color = "#e6ecf5", size = 3, erase = false, ans = 0;
@@ -127,11 +127,36 @@ EB.Board = (function () {
       g.stroke();
     }
   }
+  // Only show formulas for the levels you've reached, so the list never overwhelms.
+  // focus = the reference group of the lesson you came from (shown first).
+  let focus = null, showUpTo = 1;
+  function levelReached() {
+    const tiers = EB.COURSE ? EB.COURSE.map((t) => t.id) : [];
+    const p = EB.get("learn", {});
+    let top = 1; // Zero and Basics are always shown
+    EB.COURSE && EB.COURSE.forEach((t, i) => { if (t.lessons.some((l) => p[l.id])) top = Math.max(top, i); });
+    return { tiers, top };
+  }
   function refList(q) {
     q = q.trim().toLowerCase();
+    const { tiers, top } = levelReached();
+    const cap = Math.max(top, showUpTo);
+    const ok = (r) => tiers.indexOf(r[3]) <= cap;
+    const match = (r) => !q || r.slice(0, 3).join(" ").toLowerCase().includes(q);
+    const shown = REF.filter((r) => ok(r) && match(r));
+    const hidden = REF.filter((r) => !ok(r)).length;
+    const item = (r) => `<div class="formula"><b>${esc(r[1])}</b><small>${esc(r[2])}</small></div>`;
+    let h = "";
+    if (focus && !q) {
+      const f = shown.filter((r) => r[0] === focus);
+      if (f.length) h += `<h4>📌 This lesson: ${esc(focus)}</h4>${f.map(item).join("")}<h4 class="sub">Earlier formulas</h4>`;
+    }
     const groups = {};
-    REF.filter((r) => !q || r.join(" ").toLowerCase().includes(q)).forEach((r) => (groups[r[0]] = groups[r[0]] || []).push(r));
-    $("#wb-ref", el).innerHTML = Object.entries(groups).map(([gname, rs]) => `<h4>${esc(gname)}</h4>${rs.map((r) => `<div class="formula"><b>${esc(r[1])}</b><small>${esc(r[2])}</small></div>`).join("")}`).join("") || `<p class="hint">No match.</p>`;
+    shown.filter((r) => q || !focus || r[0] !== focus).forEach((r) => (groups[r[0]] = groups[r[0]] || []).push(r));
+    h += Object.entries(groups).map(([gname, rs]) => `<details class="fgroup"${q ? " open" : ""}><summary>${esc(gname)} <small>${rs.length}</small></summary>${rs.map(item).join("")}</details>`).join("");
+    if (!shown.length) h += `<p class="hint">No match at your level yet.</p>`;
+    if (hidden) h += `<p class="hint">🔒 ${hidden} more formulas appear as you reach higher levels in Learn.</p>`;
+    $("#wb-ref", el).innerHTML = h;
   }
   function tab(t) {
     $$(".wb-top .seg button", el).forEach((b) => b.classList.toggle("on", b.dataset.t === t));
@@ -143,7 +168,11 @@ EB.Board = (function () {
     if (!el) build();
     el.hidden = false; document.body.classList.add("wb-open");
     tab(t || "draw");
-    if (q != null) { $("#wb-q", el).value = q; refList(q); }
+    // From a lesson: pin that lesson's formulas and include its tier.
+    focus = q || null;
+    showUpTo = 1;
+    if (q && EB.COURSE) { const r = REF.find((x) => x[0] === q); if (r) showUpTo = EB.COURSE.findIndex((t) => t.id === r[3]); }
+    $("#wb-q", el).value = ""; refList("");
     EB.bump("boardUses");
   }
   function close() { el.hidden = true; document.body.classList.remove("wb-open"); }

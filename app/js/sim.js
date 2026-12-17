@@ -7,6 +7,64 @@ EB.Sim = (function () {
   const WIRE_G = 1000;        // wires and closed switches: 1 mΩ
   const LED_MAX = 0.03;       // above 30 mA a standard 5 mm LED burns out
   const key = (p) => p[0] + "," + p[1];
+  const FUSE_R = 0.05;
+  // A filament lamp rated V volts at P watts has a resistance of V²/P (we ignore it changing as it heats).
+  const lampR = (c) => (c.v * c.v) / (c.p || 0.5);
+  const WIRE_MAX = 3; // jumper wires start to cook above about 3 A
+  const fmtW = (w) => (w >= 1 ? w.toFixed(w >= 10 ? 0 : 1) + " W" : Math.round(w * 1000) + " mW");
+
+  // ---------- Damage: what happens when parts are pushed too far (or not far enough) ----------
+  // Marks failed parts as blown and returns teaching messages: [kind, html] with kind ok/warn/bad/"".
+  function damage(comps, res) {
+    const out = [];
+    let failed = [];
+    comps.forEach((c, i) => {
+      c.heat = 0; c.bright = 0;
+      if (c.blown || c.open) return;
+      const I = Math.abs(res.cur[i]), vd = res.v(c.a) - res.v(c.b);
+      if (c.t === "led") {
+        const vr = -vd;
+        if (res.cur[i] > LED_MAX) failed.push([i, `💥 <b>The ${c.col} LED burnt out</b> at ${fmtI(I)}. LEDs can't limit their own current: past their forward voltage it shoots up. Add a resistor: R = (V − ${LED[c.col].vf}) ÷ 0.015.`]);
+        else if (vr > 5) failed.push([i, `💥 <b>The ${c.col} LED was destroyed by reverse voltage</b> (${vr.toFixed(1)} V backwards). Most LEDs only survive about 5 V the wrong way round.`]);
+        else if (I > 0.02) { c.heat = 0.5 + (I - 0.02) / 0.01; out.push(["warn", `🔥 ${c.col} LED: ${fmtI(I)}. Over its 20 mA rating: dazzling, running hot, and it won't last. Use a bigger resistor.`]); }
+        else if (I > 0.002) out.push(["ok", `✔ ${c.col} LED: ${fmtI(I)}. Safe and lit.`]);
+        else if (I > 1e-5) out.push(["", `🌑 ${c.col} LED: only ${fmtI(I)}, very dim. Too much resistance: try a smaller resistor.`]);
+        else if (vd > 0.3 && vd < LED[c.col].vf) out.push(["", `🌑 ${c.col} LED: dark. It has ${vd.toFixed(2)} V across it, but needs a bit more than ${LED[c.col].vf} V before current flows, with some left over for its resistor. Use a higher supply.`]);
+      } else if (c.t === "res") {
+        const P = I * I * c.v, W = c.w || 0.25;
+        c.heat = P / W;
+        if (P > 2 * W) failed.push([i, `🔥 <b>The ${EB.Colour.fmt(c.v)} resistor burnt out</b>: it had to turn ${fmtW(P)} into heat but is rated ${fmtW(W)}. P = I²R. Use a larger value or a higher-wattage resistor.`]);
+        else if (P > W) out.push(["warn", `🔥 The ${EB.Colour.fmt(c.v)} resistor is overheating: ${fmtW(P)} in a ${fmtW(W)} part. It smells hot and will fail soon.`]);
+        else if (P > W * 0.5) out.push(["", `♨️ The ${EB.Colour.fmt(c.v)} resistor is warm: ${fmtW(P)} of its ${fmtW(W)} rating. Engineers aim for under half.`]);
+      } else if (c.t === "lamp") {
+        const rated = c.p || 0.5, r = (I * I * lampR(c)) / rated;
+        c.bright = Math.min(1.4, r);
+        if (r > 1.8) failed.push([i, `💥 <b>The ${c.v} V lamp's filament snapped</b>: it got ${Math.round(r * 100)}% of its rated power. Double the voltage gives four times the power (P = V²/R).`]);
+        else if (r > 1.15) out.push(["warn", `☀️ The ${c.v} V lamp is overdriven (${Math.round(r * 100)}% power): dazzling, but its life is much shorter.`]);
+        else if (r > 0.6) out.push(["ok", `✔ ${c.v} V lamp: ${Math.round(r * 100)}% power. Nicely lit.`]);
+        else if (r > 0.02) out.push(["", `🌑 ${c.v} V lamp: only ${Math.round(r * 100)}% power, a dull glow. It needs closer to ${c.v} V.`]);
+      } else if (c.t === "fuse") {
+        if (I > c.v) failed.push([i, `⚡ <b>The ${fmtI(c.v)} fuse blew</b> at ${fmtI(I)}, and the rest of the circuit is safe. That's its job: a cheap part fails on purpose.`]);
+        else if (I > 0.8 * c.v) out.push(["warn", `Fuse at ${Math.round(100 * I / c.v)}% of its rating, close to blowing.`]);
+      } else if (c.t === "cap") {
+        if (c.pol && vd < -0.5) failed.push([i, `💥 <b>The electrolytic capacitor burst</b>: it was in backwards (${vd.toFixed(1)} V). The stripe (−) side must go towards the battery's −.`]);
+        else if (Math.abs(vd) > c.rv) failed.push([i, `💥 <b>The ${c.rv} V capacitor exploded</b>: ${Math.abs(vd).toFixed(1)} V across it. Pick a voltage rating above your supply, ideally 1.5×.`]);
+        else if (Math.abs(vd) > 0.05) out.push(["", `Capacitor charged to ${Math.abs(vd).toFixed(2)} V (rated ${c.rv} V). Once charged, no DC current flows through it.`]);
+      } else if (c.t === "wire") {
+        c.heat = I / WIRE_MAX;
+        if (I > 2 * WIRE_MAX) failed.push([i, `🔥 <b>A wire melted</b> carrying ${fmtI(I)}. Thin jumper wires are only good for an amp or two.`]);
+      } else if (c.t === "bat") {
+        c.heat = I / 2;
+        if (I > 2) out.push(["warn", `⚠ <b>Short circuit!</b> ${fmtI(I)} is pouring out of the battery with almost nothing to slow it down. Real batteries get hot fast and LiPos can catch fire.`]);
+      }
+    });
+    // A fuse opens in milliseconds, faster than wires or parts can overheat, so when one
+    // blows it protects everything else in that moment. The next solve shows what's left.
+    const fuses = failed.filter(([i]) => comps[i].t === "fuse");
+    if (fuses.length) { failed = fuses; for (let k = out.length - 1; k >= 0; k--) if (/Short circuit/.test(out[k][1])) out.splice(k, 1); }
+    failed.forEach(([i, msg]) => { comps[i].blown = true; out.push(["bad", msg]); });
+    return { msgs: out, failed: failed.map(([i]) => i) };
+  }
 
   // Solve with Gaussian elimination and partial pivoting.
   function gauss(A, b) {
@@ -53,6 +111,9 @@ EB.Sim = (function () {
         if (c.t === "wire") G(a, b, WIRE_G);
         else if (c.t === "sw") { if (c.on) G(a, b, WIRE_G); }
         else if (c.t === "res") G(a, b, 1 / c.v);
+        else if (c.t === "lamp") G(a, b, 1 / lampR(c));
+        else if (c.t === "fuse") G(a, b, 1 / FUSE_R);
+        // A capacitor in a DC circuit, once charged, passes no current: an open circuit.
         else if (c.t === "bat") { G(a, b, 1 / BAT_R); S(a, b, c.v / BAT_R); }
         else if (c.t === "led" && ledOn.get(ci)) { G(a, b, 1 / LED_RS); S(a, b, LED[c.col].vf / LED_RS); }
       });
@@ -75,6 +136,8 @@ EB.Sim = (function () {
       if (c.t === "wire") return vd * WIRE_G;
       if (c.t === "sw") return c.on ? vd * WIRE_G : 0;
       if (c.t === "res") return vd / c.v;
+      if (c.t === "lamp") return vd / lampR(c);
+      if (c.t === "fuse") return vd / FUSE_R;
       if (c.t === "bat") return (vd - c.v) / BAT_R;
       if (c.t === "led") return ledOn.get(ci) ? Math.max(0, (vd - LED[c.col].vf) / LED_RS) : 0;
       return 0;
@@ -100,7 +163,9 @@ EB.Sim = (function () {
     });
   }
   Board.prototype.resize = function () {
-    const w = Math.min(this.cv.parentElement.clientWidth || 360, 560);
+    // Fit the width, and on wide screens the height too, so the whole board is visible at once.
+    const fitH = window.innerWidth >= 1100 ? Math.max(300, (window.innerHeight - 190) / this.rows * this.cols) : 1e9;
+    const w = Math.min(this.cv.parentElement.clientWidth || 360, 560, fitH);
     this.s = w / this.cols; this.W = w; this.H = this.s * this.rows;
     const dpr = window.devicePixelRatio || 1;
     this.cv.width = w * dpr; this.cv.height = this.H * dpr;
@@ -128,6 +193,13 @@ EB.Sim = (function () {
     return { node: null, comp: best };
   };
   Board.prototype.solve = function () { this.res = solve(this.comps); return this.res; };
+  Board.prototype.puff = function (i) {
+    const c = this.comps[i]; if (!c) return;
+    const [ax, ay] = this.xy(c.a), [bx, by] = this.xy(c.b);
+    this.smoke = this.smoke || [];
+    for (let j = 0; j < 7; j++) this.smoke.push({ x: (ax + bx) / 2 + (Math.random() - 0.5) * 10, y: (ay + by) / 2, t: -j * 0.12, s: Math.random() * 6 });
+    if (navigator.vibrate) navigator.vibrate(60);
+  };
   Board.prototype.draw = function (dt) {
     const g = this.ctx, s = this.s, res = this.res;
     g.clearRect(0, 0, this.W, this.H);
@@ -137,7 +209,15 @@ EB.Sim = (function () {
       g.fillStyle = "#2a3a55"; g.beginPath(); g.arc(px, py, 2.5, 0, 7); g.fill();
     }
     this.phase += (dt || 0) / 1000;
+    // Smoke puffs drift up from parts that just failed.
+    this.smoke = (this.smoke || []).filter((p) => (p.t += (dt || 16) / 1000) < 2.2);
     this.comps.forEach((c, i) => this.part(c, i, res ? res.cur[i] : 0));
+    this.smoke.forEach((p) => {
+      if (p.t < 0) return;
+      const a = 1 - p.t / 2.2;
+      g.fillStyle = `rgba(170,170,170,${0.45 * a})`;
+      g.beginPath(); g.arc(p.x + Math.sin(p.t * 3 + p.s) * 6, p.y - p.t * 38, 5 + p.t * 9, 0, 7); g.fill();
+    });
     if (this.pending) { const [px, py] = this.xy(this.pending); g.strokeStyle = "#ffb547"; g.lineWidth = 3; g.beginPath(); g.arc(px, py, 9, 0, 7); g.stroke(); }
     this.probes.forEach((p, i) => {
       const [px, py] = this.xy(p);
@@ -155,6 +235,14 @@ EB.Sim = (function () {
     g.lineWidth = 3; g.strokeStyle = sel ? "#ffb547" : "#9fb3d1"; g.lineCap = "round";
     const m = L / 2, k = s * 0.22;
     const line = (x0, x1) => { g.beginPath(); g.moveTo(x0, 0); g.lineTo(x1, 0); g.stroke(); };
+    // Heat glow: warm parts glow orange, overheating ones red.
+    if (c.heat > 0.5 && !c.blown) {
+      const hot = Math.min(1, (c.heat - 0.5) / 1.5);
+      const gr = g.createRadialGradient(m, 0, 0, m, 0, k * 3);
+      gr.addColorStop(0, hot > 0.5 ? "rgba(255,60,30,0.75)" : "rgba(255,150,40,0.55)"); gr.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = gr; g.beginPath(); g.arc(m, 0, k * 3, 0, 7); g.fill();
+    }
+    if (c.blown) { g.strokeStyle = "#7a6a5a"; g.setLineDash([4, 4]); }
     if (c.t === "wire") line(0, L);
     else if (c.t === "res") {
       line(0, m - k * 1.3); line(m + k * 1.3, L);
@@ -184,11 +272,37 @@ EB.Sim = (function () {
       g.fillText(`${c.label || c.v} V`, lx, ly);
       const [px, py] = [ax + (bx - ax) * 0.2 + (ay === by ? 0 : -12), ay + (by - ay) * 0.2 + (ay === by ? -10 : 0)];
       g.fillText("+", px, py);
+    } else if (c.t === "lamp") {
+      line(0, m - k); line(m + k, L);
+      const b = c.blown ? 0 : Math.min(1.4, c.bright || 0);
+      if (b > 0.03) {
+        const gr = g.createRadialGradient(m, 0, 0, m, 0, k * (2 + 2 * b));
+        gr.addColorStop(0, b > 1.15 ? "#ffffff" : "#ffe9a0"); gr.addColorStop(1, "rgba(0,0,0,0)");
+        g.globalAlpha = Math.min(1, 0.2 + b); g.fillStyle = gr; g.beginPath(); g.arc(m, 0, k * (2 + 2 * b), 0, 7); g.fill(); g.globalAlpha = 1;
+      }
+      g.fillStyle = c.blown ? "#2a2a2a" : `rgba(255,230,140,${0.15 + 0.6 * Math.min(1, b)})`;
+      g.beginPath(); g.arc(m, 0, k, 0, 7); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(m - k * 0.7, -k * 0.7); g.lineTo(m + k * 0.7, k * 0.7); g.moveTo(m - k * 0.7, k * 0.7); g.lineTo(m + k * 0.7, -k * 0.7); g.stroke();
+    } else if (c.t === "fuse") {
+      line(0, m - k * 1.2); line(m + k * 1.2, L);
+      g.strokeRect(m - k * 1.2, -k * 0.45, k * 2.4, k * 0.9);
+      g.beginPath(); g.moveTo(m - k * 1.2, 0);
+      if (c.blown) { g.lineTo(m - k * 0.2, 0); g.moveTo(m + k * 0.2, 0); }
+      g.lineTo(m + k * 1.2, 0); g.stroke();
+    } else if (c.t === "cap") {
+      line(0, m - k * 0.3); line(m + k * 0.3, L);
+      g.lineWidth = 4; g.beginPath(); g.moveTo(m - k * 0.3, -k); g.lineTo(m - k * 0.3, k); g.stroke();
+      g.beginPath();
+      if (c.pol) g.arc(m + k * 1.3, 0, k * 1.1, Math.PI * 0.78, Math.PI * 1.22); else { g.moveTo(m + k * 0.3, -k); g.lineTo(m + k * 0.3, k); }
+      g.stroke(); g.lineWidth = 3;
+      if (c.pol) { g.fillStyle = "#9fb3d1"; g.font = "bold 12px system-ui"; g.fillText("+", m - k * 1.3, -k * 0.5); }
     } else if (c.t === "sw") {
       line(0, m - k); line(m + k, L);
       g.beginPath(); g.moveTo(m - k, 0); g.lineTo(m + k, c.on ? 0 : -k * 1.1); g.stroke();
       g.fillStyle = "#9fb3d1"; g.beginPath(); g.arc(m - k, 0, 3, 0, 7); g.arc(m + k, 0, 3, 0, 7); g.fill();
     }
+    g.setLineDash([]);
+    if (c.blown && c.t !== "led") { g.font = `${k * 1.3}px system-ui`; g.fillText(c.t === "fuse" ? "⚡" : c.t === "cap" ? "💥" : "🔥", m - k * 0.6, -k * 0.9); }
     g.restore();
     // Current: dots move from a to b when I > 0. Speed grows with the log of the current.
     if (Math.abs(I) > 1e-6) {
@@ -213,5 +327,5 @@ EB.Sim = (function () {
   // Values offered in pickers.
   const RVALUES = [10, 22, 47, 100, 150, 220, 330, 470, 680, 1000, 2200, 4700, 10000, 22000, 47000, 100000, 1000000];
 
-  return { solve, Board, LED, LED_MAX, fmtV, fmtI, RVALUES, key };
+  return { solve, damage, Board, LED, LED_MAX, fmtV, fmtI, fmtW, RVALUES, key, lampR };
 })();

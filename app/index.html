@@ -6,13 +6,17 @@
   <title>Sparkbench: learn electronics</title>
   <meta name="description" content="Learn electronics hands-on: a parts scanner that teaches, a circuit sandbox, a fault clinic, a scope trainer, XP and badges.">
   <meta name="theme-color" content="#0b0f17">
+  <!-- Security: only this app's own files may run. No inline scripts, no remote code.
+       connect-src: the Anthropic API (own-key mode) and Tauri's IPC. Add the AI proxy URL here when you deploy it. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://api.anthropic.com ipc: http://ipc.localhost; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
-  <header class="top"><a href="#home" class="logo">⚡ Sparkbench</a><a href="#badges" id="xpbar" aria-label="Level and XP"></a></header>
+  <header class="top"><a href="#home" class="logo">⚡ Sparkbench</a><a href="#profiles" class="who" id="who" aria-label="Switch profile"></a><a href="#settings" class="gear" aria-label="Settings">⚙️</a><a href="#badges" id="xpbar" aria-label="Level and XP"></a></header>
   <main>
     <section class="screen" id="s-home"></section>
     <section class="screen" id="s-learn" hidden></section>
@@ -23,19 +27,19 @@
     <section class="screen" id="s-trainer" hidden></section>
     <section class="screen" id="s-paths" hidden></section>
     <section class="screen" id="s-badges" hidden></section>
+    <section class="screen" id="s-howto" hidden></section>
+    <section class="screen" id="s-settings" hidden></section>
+    <section class="screen" id="s-profiles" hidden></section>
   </main>
   <nav class="tabs">
     <a href="#home"><span>🏠</span>Home</a>
-    <a href="#learn"><span>🎓</span>Learn</a>
+    <a href="#learn"><span>🧭</span>Guide</a>
     <a href="#scanner"><span>🔍</span>Scan</a>
     <a href="#sandbox"><span>🧪</span>Build</a>
     <a href="#clinic"><span>🩺</span>Fix</a>
-    <a href="#paths"><span>🗺️</span>Paths</a>
+    <a href="#paths"><span>🔧</span>Projects</a>
   </nav>
-  <script src="../data/projects.js"></script>
-  <script>window.GUIDES = window.GUIDES || {}; window.ONLINE = window.ONLINE || {};</script>
-  <script src="../data/degree-a.js"></script>
-  <script src="../data/degree-b.js"></script>
+  <script src="data/roadmap.js"></script>
   <script src="js/core.js"></script>
   <script src="js/colours.js"></script>
   <script src="js/sim.js"></script>
@@ -46,8 +50,11 @@
   <script src="js/learn-core.js"></script>
   <script src="js/learn-data.js"></script>
   <script src="js/learn.js"></script>
+  <script src="js/howto.js"></script>
   <script src="js/board.js"></script>
   <script src="js/more.js"></script>
-  <script>EB.start();</script>
+  <script src="js/settings.js"></script>
+  <script src="js/profiles.js"></script>
+  <script src="js/boot.js"></script>
 </body>
 </html>

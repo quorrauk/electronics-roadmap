@@ -1,8 +1,95 @@
 // Sparkbench core: storage, XP, levels, badges, routing and small helpers.
 window.EB = (function () {
+  // ---------- Config ----------
+  const CONFIG = Object.freeze({
+    VERSION: "1.0.0",
+    SITE_URL: "https://quorrauk.github.io/electronics-roadmap/",
+    // Set this to your deployed AI proxy (see server/ai-proxy) to turn on AI identify
+    // for everyone without shipping an API key. Empty = learners can paste their own key.
+    AI_PROXY_URL: "",
+    STORAGE_SCHEMA: 2
+  });
+  // Where the app is running: "desktop" (Tauri), "android" (Tauri mobile) or "web".
+  const PLATFORM = window.__TAURI_INTERNALS__ ? (/android/i.test(navigator.userAgent) ? "android" : "desktop") : "web";
+
+  // ---------- Storage and profiles ----------
+  // Everything lives in localStorage on this device only. Each learner profile has its
+  // own space ("ebench.p.<id>.<key>"); a few keys belong to the device as a whole.
   const P = "ebench.";
-  const get = (k, d) => { try { const v = JSON.parse(localStorage.getItem(P + k)); return v == null ? d : v; } catch (e) { return d; } };
-  const set = (k, v) => localStorage.setItem(P + k, JSON.stringify(v));
+  const DEVICE_KEYS = new Set(["key", "profiles", "profile", "schema"]);
+  const raw = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+  let PROFILE = raw(P + "profile") || "main";
+  const fullKey = (k) => DEVICE_KEYS.has(k) ? P + k : P + "p." + PROFILE + "." + k;
+  const get = (k, d) => { const v = raw(fullKey(k)); return v == null ? d : v; };
+  const set = (k, v) => { try { localStorage.setItem(fullKey(k), JSON.stringify(v)); } catch (e) { toast("Couldn't save: storage is full."); } };
+  const del = (k) => localStorage.removeItem(fullKey(k));
+  const keysOf = (prefix) => { const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(prefix)) ks.push(k); } return ks; };
+
+  // Upgrade saved data when its shape changes between versions.
+  function migrate() {
+    const v = raw(P + "schema") || 0;
+    if (v < 2) {
+      // v1 kept one learner's data directly under "ebench."; move it into the first profile.
+      for (const k of keysOf(P)) {
+        const rest = k.slice(P.length);
+        if (DEVICE_KEYS.has(rest) || rest.startsWith("p.")) continue;
+        localStorage.setItem(P + "p.main." + rest, localStorage.getItem(k));
+        localStorage.removeItem(k);
+      }
+    }
+    if (!Array.isArray(raw(P + "profiles")) || !raw(P + "profiles").length) {
+      localStorage.setItem(P + "profiles", JSON.stringify([{ id: "main", name: "Me", avatar: "🧑‍🔧" }]));
+    }
+    const ps = raw(P + "profiles");
+    if (!ps.some((p) => p.id === PROFILE)) { PROFILE = ps[0].id; localStorage.setItem(P + "profile", JSON.stringify(PROFILE)); }
+    localStorage.setItem(P + "schema", JSON.stringify(CONFIG.STORAGE_SCHEMA));
+  }
+  const profiles = () => raw(P + "profiles") || [];
+  const profile = () => profiles().find((p) => p.id === PROFILE) || { id: PROFILE, name: "Me", avatar: "🧑‍🔧" };
+  function saveProfiles(list) { localStorage.setItem(P + "profiles", JSON.stringify(list)); }
+  function addProfile(name, avatar) {
+    const id = "u" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    saveProfiles([...profiles(), { id, name: String(name).slice(0, 24) || "Learner", avatar: avatar || "🙂" }]);
+    return id;
+  }
+  function updateProfile(id, patch) { saveProfiles(profiles().map((p) => p.id === id ? { ...p, ...patch, name: String(patch.name ?? p.name).slice(0, 24) } : p)); }
+  function switchProfile(id) { if (!profiles().some((p) => p.id === id)) return; localStorage.setItem(P + "profile", JSON.stringify(id)); location.hash = "#home"; location.reload(); }
+  function removeProfile(id) {
+    if (id === PROFILE || profiles().length < 2) return false;
+    keysOf(P + "p." + id + ".").forEach((k) => localStorage.removeItem(k));
+    saveProfiles(profiles().filter((p) => p.id !== id));
+    return true;
+  }
+  // Peek at another profile's XP without switching (for the profile list).
+  const xpOf = (id) => raw(P + "p." + id + ".xp") || 0;
+
+  migrate(); // run as soon as the app loads, before any screen reads its data
+
+  // Backups hold one profile's progress. The API key is never included.
+  function exportData() {
+    const out = { app: "sparkbench", version: CONFIG.VERSION, schema: CONFIG.STORAGE_SCHEMA, exported: new Date().toISOString(), profile: profile().name, data: {} };
+    const pre = P + "p." + PROFILE + ".";
+    for (const k of keysOf(pre)) out.data[k.slice(pre.length)] = localStorage.getItem(k);
+    return out;
+  }
+  function importData(obj) {
+    if (!obj || obj.app !== "sparkbench" || typeof obj.data !== "object" || !obj.data) throw new Error("That isn't a Sparkbench backup file.");
+    if (obj.schema > CONFIG.STORAGE_SCHEMA) throw new Error("That backup is from a newer version of the app. Update first.");
+    for (let [k, v] of Object.entries(obj.data)) {
+      if (k.startsWith(P)) k = k.slice(P.length);          // version 1 backups used full keys
+      if (!/^[a-zA-Z][\w-]{0,40}$/.test(k) || DEVICE_KEYS.has(k) || typeof v !== "string" || v.length > 2e6) continue;
+      try { JSON.parse(v); localStorage.setItem(P + "p." + PROFILE + "." + k, v); } catch (e) { /* skip anything that isn't valid JSON */ }
+    }
+  }
+  // Deletes the current profile's progress.
+  function deleteAll() { keysOf(P + "p." + PROFILE + ".").forEach((k) => localStorage.removeItem(k)); }
+  // Links out of the app open in the system browser.
+  function openExternal(url) {
+    if (!/^https:\/\//.test(url)) return;
+    const op = window.__TAURI__ && window.__TAURI__.opener;
+    if (op && op.openUrl) op.openUrl(url); else window.open(url, "_blank", "noopener");
+  }
+  const guideUrl = (id) => CONFIG.SITE_URL + "guide.html?p=" + encodeURIComponent(id);
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -41,13 +128,15 @@ window.EB = (function () {
     { id: "stage-1", icon: "⚡", name: "Foundations done", how: "Build every Step 1 project", test: (s) => s.stage1 },
     { id: "streak-3", icon: "🔥", name: "Three-day spark", how: "Use the app on 3 days in a row", test: (s) => s.dayStreak >= 3 },
     { id: "streak-7", icon: "🌟", name: "Week of sparks", how: "Use the app on 7 days in a row", test: (s) => s.dayStreak >= 7 },
-    { id: "learn-1", icon: "📘", name: "First lesson", how: "Master your first lesson in Learn", test: (s) => s.learnMastered >= 1 },
+    { id: "learn-1", icon: "📘", name: "First lesson", how: "Finish your first lesson in the guide", test: (s) => s.learnMastered >= 1 },
     { id: "learn-zero", icon: "🌱", name: "Out of zero", how: "Master every lesson in the Zero tier", test: (s) => (s.tiersDone || []).includes("zero") },
     { id: "learn-basics", icon: "⚡", name: "Ohm's apprentice", how: "Master every Basics lesson", test: (s) => (s.tiersDone || []).includes("basics") },
     { id: "learn-10", icon: "📚", name: "Ten down", how: "Master 10 lessons", test: (s) => s.learnMastered >= 10 },
     { id: "learn-deg", icon: "🎓", name: "Degree level", how: "Master a degree-level lesson", test: (s) => s.degMastered >= 1 },
     { id: "learn-deg10", icon: "🧑‍🔬", name: "Undergraduate", how: "Master 10 degree-level lessons", test: (s) => s.degMastered >= 10 },
-    { id: "learn-hero", icon: "🦸", name: "Zero to hero", how: "Master every lesson in the course", test: (s) => s.hero },
+    { id: "learn-hero", icon: "🦸", name: "Zero to hero", how: "Finish every lesson in the guide", test: (s) => s.hero },
+    { id: "sim-5", icon: "🖥️", name: "Simulator pilot", how: "Finish 5 Tinkercad or Wokwi steps", test: (s) => s.simSteps >= 5 },
+    { id: "sim-all", icon: "🛰️", name: "Tool master", how: "Finish every Tinkercad and Wokwi step", test: (s) => s.simSteps >= 27 },
     { id: "mix-10", icon: "🎲", name: "Perfect ten", how: "Get 10/10 in mixed practice", test: (s) => s.perfectMix >= 1 },
     { id: "board", icon: "✏️", name: "Show your working", how: "Open the whiteboard", test: (s) => s.boardUses >= 1 },
     { id: "level-5", icon: "🚀", name: "Level 5", how: "Reach level 5", test: (s) => levelOf(get("xp", 0)).n >= 5 }
@@ -106,6 +195,9 @@ window.EB = (function () {
   function toast(html, kind) {
     let box = $("#toasts");
     if (!box) { box = document.createElement("div"); box.id = "toasts"; document.body.appendChild(box); }
+    // No repeats, and at most three at once, so toasts never bury what's on screen.
+    if ([...box.children].some((x) => x.innerHTML === html && !x.classList.contains("out"))) return;
+    while (box.children.length >= 3) box.firstElementChild.remove();
     const t = document.createElement("div");
     t.className = "toast " + (kind || "");
     t.innerHTML = html;
@@ -137,15 +229,31 @@ window.EB = (function () {
   function onShow(name, fn) { screens[name].show = fn; }
 
   function start() {
+    migrate();
+    document.documentElement.dataset.platform = PLATFORM;
+    const who = $("#who"); if (who) { const pr = profile(); who.textContent = pr.avatar; who.title = pr.name; }
+    // Never let one broken screen take the whole app down; tell the learner instead.
+    window.addEventListener("error", (e) => toast("Something went wrong: " + esc(e.message || "error")));
+    window.addEventListener("unhandledrejection", (e) => toast("Something went wrong: " + esc((e.reason && e.reason.message) || "error")));
+    document.addEventListener("click", (e) => {
+      const a = e.target.closest && e.target.closest("a[data-ext]");
+      if (a) { e.preventDefault(); openExternal(a.href); return; }
+      // "Copy" buttons on code in the Tinkercad and Wokwi steps.
+      const c = e.target.closest && e.target.closest("button.copy");
+      if (c) {
+        const pre = c.parentElement.querySelector("pre");
+        if (pre && navigator.clipboard) navigator.clipboard.writeText(pre.innerText).then(() => toast("Copied"), () => toast("Couldn't copy: select the code and copy it instead"));
+      }
+    });
     window.addEventListener("hashchange", route);
     markDay();
     renderBar();
     checkBadges();
     route();
-    if ("serviceWorker" in navigator && location.protocol === "https:") {
+    if (PLATFORM === "web" && "serviceWorker" in navigator && location.protocol === "https:") {
       navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(() => {});
     }
   }
 
-  return { get, set, $, $$, esc, levelOf, BADGES, stats, bump, setStat, addXP, toast, screen, onShow, start, dayStreak, renderBar };
+  return { CONFIG, PLATFORM, guideUrl, openExternal, exportData, importData, deleteAll, profiles, profile, addProfile, updateProfile, switchProfile, removeProfile, xpOf, del, migrate, get, set, $, $$, esc, levelOf, BADGES, stats, bump, setStat, addXP, toast, screen, onShow, start, dayStreak, renderBar };
 })();
