@@ -34,7 +34,7 @@ for (const size of SIZES) {
   page.on("pageerror", (e) => errors.push(`${tag} pageerror: ${e.message}`));
   page.on("console", (m) => { if (m.type() === "error") errors.push(`${tag} console: ${m.text()}`); });
   const shot = async (n) => { if (shots) await page.screenshot({ path: `${shots}/${tag}-${n}.png` }); };
-  for (const s of ["home", "howto", "howto/battery", "learn", "learn/b-ohm", "learn/mix", "scanner", "sandbox", "clinic", "scope", "trainer", "paths", "badges", "settings", "profiles"]) {
+  for (const s of ["home", "howto", "howto/battery", "learn", "learn/b-ohm", "learn/mix", "scanner", "sandbox", "clinic", "scope", "trainer", "paths", "badges", "settings", "profiles", "workshop", "encyclopedia", "datasheet", "symbols", "solder", "briefs", "challenges", "tutor", "map", "portfolio"]) {
     await page.goto(base + "#" + s);
     await page.waitForTimeout(200);
   }
@@ -62,6 +62,13 @@ for (const size of SIZES) {
   await page.goto(base + "#learn/c/tinkercad/2"); await page.waitForTimeout(150);
   expect((await page.locator("#s-learn h1").innerText()).includes("Hello world"), `${tag}: Tinkercad step missing`);
   expect(await page.locator("#s-learn .stuck").count() === 1, `${tag}: no Stuck? help on a Tinkercad step`);
+  // Predict first: the expected result stays hidden until you've made a guess and run it.
+  if (await page.locator("#cs-pred").count()) {
+    expect(!(await page.locator("#s-learn .course-body .check").first().isVisible()), `${tag}: result shown before predicting`);
+    await page.fill("#cs-pred", "The LED will light up");
+    await page.click("#cs-ran");
+    expect(await page.locator("#s-learn .course-body .check").first().isVisible(), `${tag}: result not revealed after predicting`);
+  }
   // The explanation stays hidden until you've explained it back in your own words.
   expect(!(await page.locator("#s-learn .course-body .why").isVisible()), `${tag}: explanation shown before explaining it back`);
   await page.fill("#cs-exp", "The coin cell can't push much current, so the LED is safe without a resistor.");
@@ -79,8 +86,81 @@ for (const size of SIZES) {
   expect(await page.locator("#s-learn .pc-img").isVisible(), `${tag}: photo check didn't show the photo`);
   await page.click("#cs-done"); await page.waitForTimeout(100);
   expect(await page.locator("text=Done. Nice work").isVisible(), `${tag}: Tinkercad step not ticked`);
+  // Mastery gates: microcontrollers stay locked until the earlier stage quizzes are passed.
   await page.goto(base + "#learn/c/wokwi/6"); await page.waitForTimeout(150);
-  expect((await page.locator("#s-learn h1").innerText()).includes("delay"), `${tag}: Wokwi step missing`);
+  expect(await page.locator("#s-learn .card.lock").isVisible(), `${tag}: a later stage wasn't locked`);
+  // The stage quiz runs 8 questions.
+  await page.goto(base + "#learn/gate/basics"); await page.waitForTimeout(150);
+  expect((await page.locator("#gt-n").innerText()).includes("of 8"), `${tag}: stage quiz didn't start`);
+  await page.evaluate(() => { EB.set("gates", { basics: "2026-12-17", parts: "2026-12-17" }); });
+  await page.goto(base + "#learn/c/wokwi/6"); await page.waitForTimeout(150);
+  expect((await page.locator("#s-learn h1").innerText()).includes("delay"), `${tag}: Wokwi step missing after unlocking`);
+  // Certificate for a passed stage.
+  await page.goto(base + "#learn/cert/basics"); await page.waitForTimeout(200);
+  expect(await page.locator("#ct-cv").isVisible(), `${tag}: no certificate`);
+  await shot("certificate");
+  // Diagnosis boss: a wrong answer costs a life, the right one wins.
+  await page.goto(base + "#learn/boss/mcu"); await page.waitForTimeout(150);
+  await page.locator("#bs .opt[data-i='1']").click();
+  expect((await page.locator("#bs .lives").innerText()).includes("🖤"), `${tag}: boss didn't take a life`);
+  await page.locator("#bs .opt[data-i='0']").click();
+  expect(await page.locator("#bs-out .ok").isVisible(), `${tag}: boss not defeated`);
+  await shot("boss");
+  // Sandbox boss opens as a mission in the sandbox.
+  await page.goto(base + "#learn/boss/basics"); await page.waitForTimeout(150);
+  await page.click("#bs-go"); await page.waitForTimeout(300);
+  expect(await page.locator("#sb-mission").isVisible(), `${tag}: sandbox boss didn't open`);
+  await shot("boss-sandbox");
+  // KiCad export downloads a netlist.
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#sb-kicad")]);
+  expect(dl.suggestedFilename().endsWith(".net"), `${tag}: KiCad export missing`);
+  await page.click("#ms-exit"); await page.waitForTimeout(150);
+  // Shopping list and spaced review.
+  await page.goto(base + "#learn/shop/parts"); await page.waitForTimeout(150);
+  expect(await page.locator("#s-learn .card.shop").isVisible(), `${tag}: no shopping list`);
+  await shot("shopping-list");
+  await page.goto(base + "#learn/review"); await page.waitForTimeout(150);
+  expect(await page.locator("#s-learn h1").count() === 1, `${tag}: review screen missing`);
+
+  // Workshop tools.
+  await page.goto(base + "#workshop"); await page.waitForTimeout(150);
+  expect(await page.locator("#s-workshop .tile").count() >= 9, `${tag}: workshop tiles missing`);
+  await page.goto(base + "#encyclopedia"); await page.waitForTimeout(150);
+  await page.fill("#en-q", "mosfet");
+  expect(await page.locator("#s-encyclopedia .part:visible").count() === 1, `${tag}: encyclopedia search`);
+  await page.locator("#s-encyclopedia .part:visible summary").click();
+  await shot("encyclopedia");
+  await page.goto(base + "#datasheet"); await page.waitForTimeout(150);
+  await page.locator("#s-datasheet .dsq input").first().fill("25");
+  await page.locator("#s-datasheet .dsq button").first().click();
+  expect(await page.locator("#s-datasheet .dsq .ok").count() === 1, `${tag}: datasheet answer not marked right`);
+  await shot("datasheet");
+  await page.goto(base + "#symbols"); await page.waitForTimeout(150);
+  await page.locator("#s-symbols .bbopt").first().click();
+  expect(await page.locator("#s-symbols #sy-out .ok").isVisible(), `${tag}: symbol to breadboard`);
+  await shot("symbols");
+  await page.goto(base + "#solder"); await page.waitForTimeout(150);
+  await page.click("#sd-heat"); await page.waitForTimeout(1000);
+  await page.click("#sd-feed"); await page.waitForTimeout(150); await page.click("#sd-heat"); await page.waitForTimeout(150);
+  expect(await page.locator("#sd-joint svg").count() === 1, `${tag}: soldering simulator made no joint`);
+  expect(!(await page.locator("#sd-joint").innerText()).includes("No solder"), `${tag}: feeding solder wasn't counted`);
+  await shot("solder");
+  await page.goto(base + "#briefs"); await page.waitForTimeout(150);
+  await page.locator("#s-briefs .brief summary").first().click();
+  await page.locator("#s-briefs [data-hint]").first().click();
+  expect(await page.locator("#s-briefs .hints .hint").count() === 1, `${tag}: brief hint`);
+  await page.goto(base + "#challenges"); await page.waitForTimeout(150);
+  await page.locator("#s-challenges [data-ch]").first().click(); await page.waitForTimeout(300);
+  expect(await page.locator("#sb-mission").isVisible(), `${tag}: challenge didn't open`);
+  await page.click("#ms-exit"); await page.waitForTimeout(150);
+  await page.goto(base + "#tutor"); await page.waitForTimeout(150);
+  expect(await page.locator("#tu-go").isDisabled(), `${tag}: tutor enabled without AI`);
+  await page.goto(base + "#map"); await page.waitForTimeout(150);
+  expect(await page.locator("#s-map .sk.gate.done").count() >= 2, `${tag}: skill map doesn't show passed stages`);
+  await shot("skill-map");
+  await page.goto(base + "#portfolio"); await page.waitForTimeout(150);
+  expect(await page.locator("#s-portfolio .cert-card").count() >= 2, `${tag}: portfolio has no certificates`);
+  await shot("portfolio");
   // A build step.
   await page.goto(base + "#learn/p/breadboard-basics"); await page.waitForTimeout(150);
   // Parts box: ticking a part you own updates the count.

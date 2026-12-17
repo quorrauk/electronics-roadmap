@@ -25,7 +25,9 @@ then Android and Google Play from the same code.
 | Step-by-step guide, placement check, lessons, practice | `js/learn.js` |
 | "How do I…?" recipes, gated by the learner's level | `js/howto.js` |
 | Glossary (tap a word), "Stuck?" tips per step, parts box, photo check | `js/helpers.js` |
-| Shared AI access (proxy or own key; fixed "identify" and "check" prompts) | `js/ai.js` |
+| Boss fights, challenges, safety coach rules, UK part prices, KiCad netlist export | `js/missions.js` |
+| Workshop: encyclopedia, datasheet trainer, symbol to breadboard, soldering simulator, design briefs, challenges, AI tutor, skill map, portfolio and certificates | `js/workshop.js` |
+| Shared AI access (proxy or own key; fixed "identify", "check" and "tutor" prompts; the tutor gives hints, never answers) | `js/ai.js` |
 | DC circuit solver and failure model (what burns, bursts or blows) | `js/sim.js` |
 | Screens | `js/scanner.js`, `sandbox.js`, `clinic.js`, `scope.js`, `colours.js`, `more.js`, `settings.js`, `profiles.js`, `board.js` |
 | Data from the website (projects, Tinkercad and Wokwi steps), generated | `data/roadmap.js` from `tools/app/build-data.mjs` |
@@ -41,6 +43,13 @@ Every step has a "Stuck?" panel with the likely problems for that step, jargon w
 tapped for a plain meaning, simulator steps ask you to explain the idea back before the
 explanation is shown, builds check their parts list against your parts box, and you can
 compare a photo of your build with what the step should do (optionally with an AI check).
+
+Each stage ends with a 👾 boss fight (a broken circuit to fix in the sandbox for the first
+stages, a "what's the fault?" diagnosis with 3 lives later) and a 🎓 stage quiz (8 questions,
+6 to pass). Passing the quiz unlocks the next stage and gives a certificate. Simulator steps
+ask for a prediction before showing the result. Wrong answers come back as spaced reviews
+(after 1, 3, 7 and 14 days). A safety coach card appears on any step that involves mains,
+LiPo batteries, soldering, lasers, high voltage, drones or heat, until it's acknowledged.
 
 Formulas in the whiteboard and the "How do I…?" recipes only show what fits the
 learner's current tier, so ideas aren't introduced too early.
@@ -59,6 +68,9 @@ Each profile's data is under `ebench.p.<id>.<key>`:
 | `parts` | parts box: the part categories you own |
 | `built` | projects built (the first profile on the web also shares `electronics-roadmap-done` with the site) |
 | `circuit`, `clinic`, `board` | sandbox circuit, fault clinic scores, whiteboard |
+| `predicted`, `review` | predict-first answers; spaced review queue (lesson id → due date and gap) |
+| `bosses`, `gates`, `challenges`, `briefs`, `sheets` | dates won or passed |
+| `safety` | safety rules acknowledged |
 
 Schema 1 data (`ebench.<key>`) is moved into the first profile on start.
 

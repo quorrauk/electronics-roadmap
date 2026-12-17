@@ -22,6 +22,31 @@ Compare what you can see with what the step needs:
 3. One thing to measure or try next.
 Never just give them finished code. If the photo is not of electronics, say politely that you can only help with electronics builds. Use UK English, under 200 words, short bullet points.`;
 
+// "tutor" mode: text-only Socratic hints. Never gives the answer.
+const TUTOR_SYSTEM = `You are "the bench", a Socratic electronics tutor inside a learning app for UK beginners working through a step-by-step guide.
+Help the learner work it out themselves. Never give the final answer, finished values or finished code outright.
+- Reply with one guiding question, one small hint, or one thing to measure, at a time.
+- If they're close, say so and nudge. If they've got it, confirm and ask them to explain why.
+- If they ask you to just tell them, give a bigger hint instead and encourage them.
+- Explain any jargon in plain words. If something is dangerous (mains, LiPo, high current), say so first.
+- Only discuss electronics and making; politely decline anything else.
+Use UK English, under 120 words.`;
+
+// Clean a tutor chat: alternating user/assistant turns of plain text, starting with the user.
+function tutorMessages(raw) {
+  if (!Array.isArray(raw)) return null;
+  const out = [];
+  for (const m of raw.slice(-10)) {
+    const role = m && m.role === "assistant" ? "assistant" : "user";
+    const content = typeof (m && m.content) === "string" ? m.content.slice(0, 600) : "";
+    if (!content) continue;
+    if (out.length && out[out.length - 1].role === role) out[out.length - 1].content += "\n" + content;
+    else out.push({ role, content });
+  }
+  while (out.length && out[0].role !== "user") out.shift();
+  return out.length && out[out.length - 1].role === "user" ? out : null;
+}
+
 const MAX_IMAGE_BYTES = 1_500_000; // base64 length of a ~1 MB JPEG
 
 function cors(origin, env) {
@@ -56,6 +81,23 @@ export default {
     if (len > MAX_IMAGE_BYTES + 2000) return json({ error: "Photo too large" }, 413, h);
     let body;
     try { body = await request.json(); } catch { return json({ error: "Bad request" }, 400, h); }
+    const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
+    if (body.mode === "tutor") {
+      const messages = tutorMessages(body.messages);
+      if (!messages) return json({ error: "Bad request" }, 400, h);
+      try {
+        const msg = await client.beta.messages.create({
+          model: "claude-opus-5-5", max_tokens: 2000, output_config: { effort: "low" },
+          betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
+          system: TUTOR_SYSTEM, messages
+        });
+        if (msg.stop_reason === "refusal") return json({ text: "I can't help with that one. Try asking about the circuit you're building." }, 200, h);
+        return json({ text: msg.content.filter((b) => b.type === "text").map((b) => b.text).join("\n") }, 200, h);
+      } catch (e) {
+        if (e instanceof Anthropic.RateLimitError) return json({ error: "The AI is busy. Try again shortly." }, 429, h);
+        return json({ error: "AI service error" }, 502, h);
+      }
+    }
     const image = typeof body.image === "string" ? body.image : "";
     const mode = body.mode === "check" ? "check" : "identify";
     const question = typeof body.question === "string" ? body.question.slice(0, mode === "check" ? 1500 : 300) : "";
@@ -63,7 +105,6 @@ export default {
       return json({ error: "Send a JPEG photo" }, 400, h); // "/9j/" is the base64 start of every JPEG
     }
 
-    const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
     try {
       const msg = await client.beta.messages.create({
         model: "claude-opus-5-5",

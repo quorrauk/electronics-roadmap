@@ -19,7 +19,15 @@ Compare what you can see with what the step needs:
 1. What looks right.
 2. Anything that looks wrong or that you can't see clearly (polarity, which breadboard rows connect, missing resistor, missing ground, wrong pin), most likely first.
 3. One thing to measure or try next.
-Never just give them finished code. If the photo is unclear, say what photo would help. Use UK English, under 200 words, short bullet points.`
+Never just give them finished code. If the photo is unclear, say what photo would help. Use UK English, under 200 words, short bullet points.`,
+    tutor: `You are "the bench", a Socratic electronics tutor inside a learning app for UK beginners working through a step-by-step guide.
+Your job is to help the learner work it out themselves. Never give the final answer, finished values or finished code outright.
+- Reply with one guiding question, or one small hint, or one thing to measure, at a time.
+- If they're close, say so and nudge. If they've got it, confirm and ask them to explain why.
+- If they ask you to just tell them, give a bigger hint instead and encourage them.
+- Only use ideas suitable for the step they're on; explain any jargon in plain words.
+- If something is dangerous (mains, LiPo, high current), say so clearly first.
+Use UK English, under 120 words.`
   };
   const key = () => EB.get("key", "");
   function available() { return !!PROXY || KEY_RE.test(key()); }
@@ -72,5 +80,26 @@ Never just give them finished code. If the photo is unclear, say what photo woul
       img.src = URL.createObjectURL(file);
     });
   }
-  return { available, ask, errorText, md, shrink, PROXY };
+  // Text-only tutor chat. history: [{role, text}], step: what the learner is on.
+  async function tutor(history, step) {
+    const messages = history.slice(-10).map((m) => ({ role: m.role === "user" ? "user" : "assistant", content: String(m.text).slice(0, 600) }));
+    if (step && messages.length) messages[0] = { role: "user", content: `(I'm on: ${String(step).slice(0, 120)})\n` + messages[0].content };
+    if (PROXY) {
+      const r = await fetch(PROXY, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode: "tutor", messages }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "AI service error " + r.status);
+      return String(j.text || "");
+    }
+    if (!KEY_RE.test(key())) throw new Error("auth: no API key");
+    const { default: Anthropic } = await import("../vendor/anthropic-sdk.mjs");
+    const client = new Anthropic({ apiKey: key(), dangerouslyAllowBrowser: true });
+    const msg = await client.beta.messages.create({
+      model: "claude-opus-5-5", max_tokens: 2000, output_config: { effort: "low" },
+      betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
+      system: PROMPTS.tutor, messages
+    });
+    if (msg.stop_reason === "refusal") return "I can't help with that one. Try asking about the circuit you're building.";
+    return msg.content.filter((b) => b.type === "text").map((b) => b.text).join("\n");
+  }
+  return { available, ask, tutor, errorText, md, shrink, PROXY };
 })();
