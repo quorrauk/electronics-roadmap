@@ -312,18 +312,50 @@
     const j = await r.json(), v = String(j.tag_name || "").replace(/^[^\d]*/, "");
     const info = { version: v, url: /^https:\/\/github\.com\/quorrauk\/electronics-roadmap\/releases\//.test(j.html_url) ? j.html_url : "https://github.com/quorrauk/electronics-roadmap/releases", newer: !!v && newer(v, EB.CONFIG.VERSION) };
     EB.set("updateInfo", info);
-    if (info.newer && !manual) EB.toast(`⬆️ Sparkbench ${esc(v)} is out. Get it in Settings.`, "badge");
+    if (info.newer && !manual) EB.toast(`⬆️ Sparkbench ${esc(v)} is out. Press Update in Settings.`, "badge");
     return info;
   };
-  EB.updateCardHtml = () => `<div class="card"><h3>⬆️ Updates</h3><p id="up-out" class="hint">${EB.PLATFORM === "web" ? "The web version updates itself whenever you're online." : `You have version ${esc(EB.CONFIG.VERSION)}. The app checks once a day.`}</p>${EB.PLATFORM === "web" ? "" : `<button class="btn small ghost" id="up-go">Check now</button>`}</div>`;
+  // Desktop builds that include the updater can download and install the update themselves.
+  const updater = () => EB.PLATFORM === "desktop" && window.__TAURI__ && window.__TAURI__.updater;
+  EB.updateCardHtml = () => `<div class="card" id="up-card"><h3>⬆️ Updates</h3><p id="up-out" class="hint">${EB.PLATFORM === "web" ? "The web version updates itself whenever you're online." : `You have version ${esc(EB.CONFIG.VERSION)}. The app checks once a day.`}</p>${EB.PLATFORM === "web" ? "" : `<button class="btn small" id="up-go">${updater() ? "⬆️ Update" : "Check now"}</button><div class="xpbig" id="up-bar" hidden><i style="width:0%"></i></div>`}</div>`;
   EB.wireUpdate = function (root) {
     const b = $("#up-go", root); if (!b) return;
+    const out = (h) => { $("#up-out", root).innerHTML = h; };
     const show = (info) => {
-      const o = $("#up-out", root); if (!info) return;
-      o.innerHTML = info.newer ? `Version ${esc(info.version)} is ready. <a href="${esc(info.url)}" data-ext><b>Download the update</b></a>, run it, and your progress stays as it is.` : info.none ? "No releases published yet." : `You're up to date (${esc(EB.CONFIG.VERSION)}).`;
+      if (!info) return;
+      if (info.newer && updater()) { out(`Version ${esc(info.version)} is ready. Press <b>Update</b> and the app downloads it, installs it and restarts. Your progress stays as it is.`); return; }
+      out(info.newer ? `Version ${esc(info.version)} is ready. <a href="${esc(info.url)}" data-ext><b>Download the update</b></a>, run it, and your progress stays as it is.` : info.none ? "No releases published yet." : `You're up to date (${esc(EB.CONFIG.VERSION)}).`);
     };
     show(EB.get("updateInfo", null));
-    b.onclick = async () => { b.disabled = true; try { show(await EB.checkUpdate(true)); } catch (e) { $("#up-out", root).textContent = e.message; } b.disabled = false; };
+    async function autoUpdate() {
+      out("Checking for updates…");
+      const up = await updater().check();
+      if (!up) { out(`You're up to date (${esc(EB.CONFIG.VERSION)}).`); EB.set("updateInfo", { version: EB.CONFIG.VERSION, newer: false }); return; }
+      const bar = $("#up-bar", root), fill = bar.firstElementChild;
+      let total = 0, got = 0;
+      bar.hidden = false;
+      out(`Downloading version ${esc(up.version)}…`);
+      await up.downloadAndInstall((ev) => {
+        if (ev.event === "Started") total = ev.data.contentLength || 0;
+        else if (ev.event === "Progress") { got += ev.data.chunkLength; if (total) fill.style.width = Math.min(100, Math.round(100 * got / total)) + "%"; }
+        else if (ev.event === "Finished") { fill.style.width = "100%"; out("Installing. The app will restart in a moment…"); }
+      });
+      out("Restarting…");
+      const pr = window.__TAURI__.process;
+      if (pr && pr.relaunch) await pr.relaunch();
+    }
+    b.onclick = async () => {
+      b.disabled = true;
+      try {
+        if (updater()) await autoUpdate();
+        else show(await EB.checkUpdate(true));
+      } catch (e) {
+        // The updater can fail if there's no signed update yet, or no internet. Fall back to the download link.
+        try { const info = await EB.checkUpdate(true); if (info && info.newer) { out(`Couldn't install it automatically (${esc(String(e && e.message || e))}). <a href="${esc(info.url)}" data-ext><b>Download version ${esc(info.version)}</b></a> and run it instead.`); } else show(info); }
+        catch (e2) { out(esc(String(e && e.message || e))); }
+      }
+      b.disabled = false;
+    };
   };
 
   // ---------- Offline ----------
