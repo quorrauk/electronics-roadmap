@@ -3,6 +3,7 @@
   "private": true,
   "description": "Desktop (Windows, macOS, Linux) and Android builds of the Sparkbench app, using Tauri 2.",
   "scripts": {
+    "tauri": "tauri",
     "data": "node ../tools/app/build-data.mjs",
     "dev": "npm run data && tauri dev",
     "build": "npm run data && tauri build",
@@ -11,5 +12,7 @@
     "android:build": "npm run data && tauri android build --aab",
     "icons": "tauri icon ../app/icons/icon-1024.png"
   },
-  "devDependencies": { "@tauri-apps/cli": "^2" }
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
 }
