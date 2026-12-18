@@ -210,3 +210,33 @@ safety=['A fun experiment, not a safety or mobility aid: never rely on it.', 'Th
 more=['Add <strong>more sensors and motors</strong> round the band so you feel direction.', 'Wear it on your wrist and "feel" walls in the dark.', 'Make it a <strong>parking aid</strong> for a bike.'],
 challenges=['Pulse speed for distance instead of strength (like a parking sensor).', 'Turn the motor off after 30 s of the same distance, so a wall doesn\'t buzz forever.'],
 ))
+
+# ---------------------------------------------------------------- charge-card
+BUILDS.append(dict(
+id='charge-card', title='Charge-up energy playing card', meta=M + '15',
+lede='A playing-card prop that crackles into life: pinch the corner and sparks build round the edge and across the face until the whole card blazes and pulses, charged. Flick your wrist as if to throw it (keep hold!) and it bursts white and fades. Get the effect right in Wokwi, then fit it into a card-thin sandwich with a glove or holder for the board.',
+does=['Pinch to charge: sparks that build over 1.5 s.', 'Let go too early: it fizzles out.', 'Charged: a pulsing blaze with a chase round the edge.', 'Wrist flick: a white burst and fade.', 'Dies down by itself after 15 s.'],
+howto_note='Time: an evening online, 2 weekends to make. Cost: £15–25.',
+sim=dict(board='xiao', libs=['Adafruit NeoPixel', 'Adafruit MPU6050'], code='charge-card.ino',
+ parts=[('edge', 'wokwi-led-ring', {'pixels': '12'}, 'Edge LEDs (12)'), ('face', 'wokwi-led', {'color': 'magenta'}, 'Face LED (stands in for the LED filament)'), ('r1', 'wokwi-resistor', {'value': '220'}, '220 Ω resistor'), ('btn', 'wokwi-pushbutton', {'color': 'red', 'label': 'CHARGE'}, 'CHARGE button (the corner pinch)'), ('imu', 'wokwi-mpu6050', {}, 'MPU6050 (on the back of your hand)')],
+ wires=[('edge:DIN', 'xiao:D0', 'green'), ('edge:VCC', 'xiao:5V', 'red'), ('edge:GND', 'xiao:GND', 'black'), ('xiao:D1', 'r1:1', 'purple'), ('r1:2', 'face:A', 'purple'), ('face:C', 'xiao:GND', 'black'), ('btn:1.l', 'xiao:D2', 'blue'), ('btn:2.l', 'xiao:GND', 'black'), ('imu:VCC', 'xiao:3V3', 'red'), ('imu:GND', 'xiao:GND', 'black'), ('imu:SDA', 'xiao:D4', 'blue'), ('imu:SCL', 'xiao:D5', 'yellow')],
+ see='The XIAO, 12 edge LEDs, a face LED, a CHARGE button and an MPU6050.',
+ tests=[('Charge it', '<p>Press ▶. Hold CHARGE for 2 seconds. Then try a quick press.</p><p class="check">✅ Held: "CHARGING", sparks that get thicker and brighter, then "CHARGED" with a pulsing chase and a glowing face LED. A quick press: it fizzles back to idle.</p>'),
+  ('Release it', '<p>While charged, click the MPU6050 and drag <strong>rotation Z</strong> above 400 °/s.</p><p class="check">✅ "THROWN": a white flash, then a fade to dark over half a second.</p>')]),
+why=[('Charging is a probability', 'random(100) < 20 + 80 * k', 'Each LED has a chance of sparking each frame, from 20 % at the start to 100 % when full. Random sparks that get more frequent read as energy building up, much better than a smooth fade.'),
+ ('Colour that heats up', 'edge.Color(255 * k, 40 * k * k * k, 160 * k)', 'Red and blue rise together for magenta; green rises with the cube of the level, so only the brightest moments turn towards white-pink, like something overloading.'),
+ ('A flick is a spin', 'float spin = fabs(g.gyro.z) + fabs(g.gyro.x);', 'A throwing flick turns your hand very fast for a moment. The gyro reads that in radians per second; 6 is about 340° a second, more than any normal hand movement.'),
+ ('Holding to charge', 'if (!pinch) go(IDLE);', 'You must keep pinching for the full 1.5 s. That makes the moment feel deliberate, and stops it charging in a pocket.')],
+predict='make it charge in 3 seconds. (Change <code>CHARGE_MS</code> to 3000.)',
+parts=[('🧠 XIAO ESP32-C6 or S3, in a fingerless glove or card holder', 'Too thick for the card itself.', 'An ATtiny85 can fit in a thicker card, with the same idea.', '1', '£5'),
+ ('🌈 A flexible WS2812 strip offcut (2020 LEDs) or side-lit acrylic edge', 'The edge glow.', '', '1', '£3'),
+ ('✨ 3 V flexible LED filament (pink or red)', 'Draws the shape on the face.', '', '1', '£2'), ('🧭 MPU6050 on the back of your hand', '', '', '1', '£2'),
+ ('🔘 Thin membrane or tactile switch at the corner', '', '', '1', '50p'), ('🔋 150 mAh slim LiPo in the glove', '', '', '1', '£4'),
+ ('🃏 Two printed card faces (your own design) and 1 mm clear acrylic', '', '', '1', '£3')],
+upload_check='Upload and try it with everything on the bench.',
+wire_note='<p class="hint">💡 The face filament: D1 → 1 kΩ → AO3400 MOSFET gate (100 kΩ to GND); filament + to 3V3, − to the drain. A thin, flat ribbon cable runs from the card to the glove.</p>',
+build=[('Make the card', '<ol><li>Sandwich: printed back, 1 mm acrylic with the filament glued in a groove in your design, LEDs along one edge shining into the acrylic, printed face with the design cut out or thin enough to glow through.</li><li>The corner switch under the face at one corner.</li><li>Ribbon cable from the card\'s edge to the glove, where the board, sensor and battery sit.</li></ol><p class="check">✅ Pinch, charge, flick: the card blazes and bursts while you keep hold of it.</p>')],
+safety=['Never throw a card with electronics or a battery in it, and never at anyone: mime the throw and keep hold.'] + LIPO[:2] + WEARABLE[:1],
+more=['Add a crackle sound with a small speaker in the glove.', 'Make a whole fan of cards that charge one after another.', 'Swap the flick for a tilt (hold the card up to the light).'],
+challenges=['Make the charge rate depend on how hard you pinch (an FSR).', 'Give it a slow "ember" glow for 5 s after the burst.'],
+))

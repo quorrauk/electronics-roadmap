@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Charge-up energy playing card · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=charge-card">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 📡 Sci-fi · side quest after Step 15</span></div>
+    <h1>Charge-up energy playing card</h1>
+    <p class="lede-left">A playing-card prop that crackles into life: pinch the corner and sparks build round the edge and across the face until the whole card blazes and pulses, charged. Flick your wrist as if to throw it (keep hold!) and it bursts white and fades. Get the effect right in Wokwi, then fit it into a card-thin sandwich with a glove or holder for the board.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Pinch to charge: sparks that build over 1.5 s.</li><li>Let go too early: it fizzles out.</li><li>Charged: a pulsing blaze with a chase round the edge.</li><li>Wrist flick: a white burst and fade.</li><li>Dies down by itself after 15 s.</li></ul><p class="muted">Time: an evening online, 2 weekends to make. Cost: £15–25.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Open a new XIAO ESP32-S3 project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Add the libraries</strong></label><div class="sc-body"><p>Open the <strong>Library Manager</strong> tab and add <strong>Adafruit NeoPixel</strong>, <strong>Adafruit MPU6050</strong>. A library is ready-made code that knows how to talk to a part, so you don't have to write that yourself.</p><p class="check">✅ A <code>libraries.txt</code> tab lists them.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-led-ring&quot;, &quot;id&quot;: &quot;edge&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;pixels&quot;: &quot;12&quot; } },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;face&quot;, &quot;top&quot;: -120, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;color&quot;: &quot;magenta&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r1&quot;, &quot;top&quot;: -120, &quot;left&quot;: 600, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;btn&quot;, &quot;top&quot;: 50, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;color&quot;: &quot;red&quot;, &quot;label&quot;: &quot;CHARGE&quot; } },
+    { &quot;type&quot;: &quot;wokwi-mpu6050&quot;, &quot;id&quot;: &quot;imu&quot;, &quot;top&quot;: 50, &quot;left&quot;: 430, &quot;attrs&quot;: {} }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;edge:DIN&quot;, &quot;xiao:D0&quot;, &quot;green&quot;, [] ],
+    [ &quot;edge:VCC&quot;, &quot;xiao:5V&quot;, &quot;red&quot;, [] ],
+    [ &quot;edge:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;xiao:D1&quot;, &quot;r1:1&quot;, &quot;purple&quot;, [] ],
+    [ &quot;r1:2&quot;, &quot;face:A&quot;, &quot;purple&quot;, [] ],
+    [ &quot;face:C&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;btn:1.l&quot;, &quot;xiao:D2&quot;, &quot;blue&quot;, [] ],
+    [ &quot;btn:2.l&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;imu:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;imu:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;imu:SDA&quot;, &quot;xiao:D4&quot;, &quot;blue&quot;, [] ],
+    [ &quot;imu:SCL&quot;, &quot;xiao:D5&quot;, &quot;yellow&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check">✅ The XIAO, 12 edge LEDs, a face LED, a CHARGE button and an MPU6050.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Charge-up energy playing card: pinch the corner (or press CHARGE) and a flickering glow builds round the
+// edges and across the face until the whole card blazes, then it pulses, &quot;charged&quot;. Flick your wrist to
+// &quot;throw&quot;: a bright burst, then it fades out.
+// Board: XIAO ESP32-S3 (in a glove or a card-holder) or C6. Libraries: Adafruit NeoPixel, Adafruit MPU6050.
+// Online: 12 LEDs are the card&#x27;s edge, one red LED is the face filament.
+#include &lt;Adafruit_NeoPixel.h&gt;
+#include &lt;Adafruit_MPU6050.h&gt;
+#include &lt;Wire.h&gt;
+
+const int EDGE = D0, FACE = D1, CHARGE = D2;
+Adafruit_NeoPixel edge(12, EDGE, NEO_GRB + NEO_KHZ800);
+Adafruit_MPU6050 imu;
+enum State { IDLE, CHARGING, CHARGED, THROWN };
+State state = IDLE;
+unsigned long since = 0;
+const unsigned long CHARGE_MS = 1500;
+
+void go(State s) { state = s; since = millis(); const char *n[] = { &quot;idle&quot;, &quot;CHARGING&quot;, &quot;CHARGED&quot;, &quot;THROWN&quot; }; Serial.println(n[s]); }
+
+// The energy colour: magenta-pink, brighter = whiter
+uint32_t energy(float k) { k = constrain(k, 0, 1); return edge.Color(255 * k, 40 * k * k * k, 160 * k); }
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(CHARGE, INPUT_PULLUP);
+  ledcAttach(FACE, 5000, 8);
+  edge.begin(); edge.setBrightness(150);
+  Wire.begin(); imu.begin();
+  imu.setAccelerometerRange(MPU6050_RANGE_8_G);
+}
+
+void loop() {
+  sensors_event_t a, g, t; imu.getEvent(&amp;a, &amp;g, &amp;t);
+  float spin = fabs(g.gyro.z) + fabs(g.gyro.x);            // a flick of the wrist is a fast turn
+  bool pinch = digitalRead(CHARGE) == LOW;
+  unsigned long ms = millis() - since;
+  float face = 0;
+
+  switch (state) {
+    case IDLE:
+      edge.clear(); face = 0;
+      if (pinch) go(CHARGING);
+      break;
+    case CHARGING: {                                        // sparks that get more frequent and brighter
+      float k = ms / (float)CHARGE_MS;
+      for (int i = 0; i &lt; 12; i++) edge.setPixelColor(i, random(100) &lt; 20 + 80 * k ? energy(k * (0.5 + random(50) / 100.0)) : 0);
+      face = k * (0.6 + random(40) / 100.0);
+      if (!pinch) go(IDLE);                                 // let go too soon: it fizzles out
+      if (k &gt;= 1) go(CHARGED);
+    } break;
+    case CHARGED: {                                         // blazing, pulsing, with a chase round the edge
+      float p = 0.7 + 0.3 * sin(millis() / 120.0);
+      for (int i = 0; i &lt; 12; i++) edge.setPixelColor(i, energy(p * (((millis() / 60) + i) % 4 == 0 ? 1 : 0.6)));
+      face = p;
+      if (spin &gt; 6) go(THROWN);                             // about 340 degrees a second
+      if (ms &gt; 15000) go(IDLE);                             // not thrown? Let it die down after 15 s
+    } break;
+    case THROWN: {                                          // white flash, then fade
+      float k = 1 - ms / 600.0;
+      edge.fill(ms &lt; 80 ? edge.Color(255, 255, 255) : energy(k));
+      face = max(k, 0.0f);
+      if (k &lt;= 0) go(IDLE);
+    } break;
+  }
+  edge.show();
+  ledcWrite(FACE, face * 255);
+  delay(15);
+}</code></pre></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Charge it</strong></label><div class="sc-body"><p>Press ▶. Hold CHARGE for 2 seconds. Then try a quick press.</p><p class="check">✅ Held: "CHARGING", sparks that get thicker and brighter, then "CHARGED" with a pulsing chase and a glowing face LED. A quick press: it fizzles back to idle.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Release it</strong></label><div class="sc-body"><p>While charged, click the MPU6050 and drag <strong>rotation Z</strong> above 400 °/s.</p><p class="check">✅ "THROWN": a white flash, then a fade to dark over half a second.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Charging is a probability</summary><pre class="snip"><code>random(100) &lt; 20 + 80 * k</code></pre><p>Each LED has a chance of sparking each frame, from 20 % at the start to 100 % when full. Random sparks that get more frequent read as energy building up, much better than a smooth fade.</p></details><details class="sc-why"><summary>Colour that heats up</summary><pre class="snip"><code>edge.Color(255 * k, 40 * k * k * k, 160 * k)</code></pre><p>Red and blue rise together for magenta; green rises with the cube of the level, so only the brightest moments turn towards white-pink, like something overloading.</p></details><details class="sc-why"><summary>A flick is a spin</summary><pre class="snip"><code>float spin = fabs(g.gyro.z) + fabs(g.gyro.x);</code></pre><p>A throwing flick turns your hand very fast for a moment. The gyro reads that in radians per second; 6 is about 340° a second, more than any normal hand movement.</p></details><details class="sc-why"><summary>Holding to charge</summary><pre class="snip"><code>if (!pinch) go(IDLE);</code></pre><p>You must keep pinching for the full 1.5 s. That makes the moment feel deliberate, and stops it charging in a pocket.</p></details><p class="check">✅ Test yourself: make it charge in 3 seconds. (Change <code>CHARGE_MS</code> to 3000.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 XIAO ESP32-C6 or S3, in a fingerless glove or card holder</summary><p><strong>What it is:</strong> Too thick for the card itself.</p><p><strong>Why it's here:</strong> An ATtiny85 can fit in a thicker card, with the same idea.</p></details><details class="sc-why"><summary>🌈 A flexible WS2812 strip offcut (2020 LEDs) or side-lit acrylic edge</summary><p><strong>What it is:</strong> The edge glow.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>✨ 3 V flexible LED filament (pink or red)</summary><p><strong>What it is:</strong> Draws the shape on the face.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🧭 MPU6050 on the back of your hand</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔘 Thin membrane or tactile switch at the corner</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔋 150 mAh slim LiPo in the glove</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🃏 Two printed card faces (your own design) and 1 mm clear acrylic</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>XIAO ESP32-C6 or S3, in a fingerless glove or card holder</td><td>1</td><td>£5</td></tr><tr><td>A flexible WS2812 strip offcut (2020 LEDs) or side-lit acrylic edge</td><td>1</td><td>£3</td></tr><tr><td>3 V flexible LED filament (pink or red)</td><td>1</td><td>£2</td></tr><tr><td>MPU6050 on the back of your hand</td><td>1</td><td>£2</td></tr><tr><td>Thin membrane or tactile switch at the corner</td><td>1</td><td>50p</td></tr><tr><td>150 mAh slim LiPo in the glove</td><td>1</td><td>£4</td></tr><tr><td>Two printed card faces (your own design) and 1 mm clear acrylic</td><td>1</td><td>£3</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Upload the code from your computer</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li><strong>File → Preferences → Additional boards manager URLs</strong>: paste <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code>. Then <strong>Tools → Board → Boards Manager</strong>, search <strong>esp32</strong> (by Espressif Systems) and install version 3.x.</li><li><strong>Tools → Manage Libraries</strong>: install <strong>Adafruit NeoPixel</strong>, <strong>Adafruit MPU6050</strong>. Plug the XIAO in by USB-C. Choose <strong>Tools → Board → esp32 → XIAO_ESP32S3</strong> and pick its port. Set <strong>Tools → USB CDC On Boot → Enabled</strong> so the Serial Monitor works.</li><li>Paste the same code you ran in Wokwi and click Upload (→). If it won't connect: hold the <strong>B</strong> (boot) button, tap <strong>R</strong> (reset), let go of B, then upload again.</li><li>Open <strong>Tools → Serial Monitor</strong> at <strong>115200</strong> baud.</li></ol><p class="check">✅ Upload and try it with everything on the bench.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Wire it on a breadboard</strong></label><div class="sc-body"><p>Unplug USB first. Make these connections; they match the Wokwi circuit exactly.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>XIAO ESP32-S3 <strong>D0</strong></td><td>Edge LEDs (12) <strong>DIN</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>5V</strong></td><td>Edge LEDs (12) <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Edge LEDs (12) <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D1</strong></td><td>220 Ω resistor <strong>1</strong></td></tr><tr><td>220 Ω resistor <strong>2</strong></td><td>Face LED (stands in for the LED filament) <strong>A</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Face LED (stands in for the LED filament) <strong>C</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D2</strong></td><td>CHARGE button (the corner pinch) <strong>1</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>CHARGE button (the corner pinch) <strong>2</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>MPU6050 (on the back of your hand) <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>MPU6050 (on the back of your hand) <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D4</strong></td><td>MPU6050 (on the back of your hand) <strong>SDA</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D5</strong></td><td>MPU6050 (on the back of your hand) <strong>SCL</strong></td></tr></table><p class="hint">💡 The face filament: D1 → 1 kΩ → AO3400 MOSFET gate (100 kΩ to GND); filament + to 3V3, − to the drain. A thin, flat ribbon cable runs from the card to the glove.</p><p class="check">✅ Plugged back in by USB, it behaves exactly like the simulation.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="12"><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Make the card</strong></label><div class="sc-body"><ol><li>Sandwich: printed back, 1 mm acrylic with the filament glued in a groove in your design, LEDs along one edge shining into the acrylic, printed face with the design cut out or thin enough to glow through.</li><li>The corner switch under the face at one corner.</li><li>Ribbon cable from the card's edge to the glove, where the board, sensor and battery sit.</li></ol><p class="check">✅ Pinch, charge, flick: the card blazes and bursts while you keep hold of it.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Never throw a card with electronics or a battery in it, and never at anyone: mime the throw and keep hold.</li><li>Use a lithium battery <strong>with a protection circuit</strong> and charge it with a proper charger board, never directly from USB.</li><li>Never puncture, bend, crush or short a lithium battery. If one swells, gets hot or smells sweet, stop using it and take it to a battery recycling point.</li><li>No bare metal or solder joints against skin: cover the back with felt, fabric or Kapton tape.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Add a crackle sound with a small speaker in the glove.</li><li>Make a whole fan of cards that charge one after another.</li><li>Swap the flick for a tilt (hold the card up to the light).</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Make the charge rate depend on how hard you pinch (an FSR).</li><li>Give it a slow "ember" glow for 5 s after the burst.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=charge-card">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-charge-card";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>
