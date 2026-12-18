@@ -1,5 +1,8 @@
 name: PC app (Windows installer)
-# Builds Sparkbench for Windows and attaches the installer to a draft release.
+# Builds Sparkbench for Windows and publishes it as the latest release, with a
+# signed latest.json so the app's Update button (Settings) can install it.
+# Needs the repo secret TAURI_SIGNING_PRIVATE_KEY (the updater private key).
+# Without it the build still works, but the app can't self-update to it.
 # Run it by hand from the Actions tab, or push a tag like v1.0.0.
 on:
   workflow_dispatch:
@@ -10,6 +13,8 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
+    env:
+      HAS_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -20,13 +25,20 @@ jobs:
         working-directory: native
         run: npm install
       # tauri-action runs "npm run tauri build", so package.json needs a "tauri" script.
+      - name: Skip update signing if the key secret isn't set yet
+        if: env.HAS_KEY != 'true'
+        shell: bash
+        working-directory: native/src-tauri
+        run: node -e "const f='tauri.conf.json',c=require('./'+f);c.bundle.createUpdaterArtifacts=false;require('fs').writeFileSync(f,JSON.stringify(c,null,2))"
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
         with:
           projectPath: native
           tagName: ${{ github.ref_type == 'tag' && github.ref_name || 'sparkbench-v__VERSION__' }}
           releaseName: "Sparkbench v__VERSION__"
-          releaseBody: "Windows installer for the Sparkbench learning app. Download the .exe (or .msi) below."
-          releaseDraft: true
+          releaseBody: "Windows installer for the Sparkbench learning app. New install: download the .exe below. Already installed? Open Settings in the app and press Update."
+          releaseDraft: false
           prerelease: false

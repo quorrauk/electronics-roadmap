@@ -338,6 +338,26 @@ for (const size of SIZES) {
   expect(!(await page.locator("#hm-install").isVisible()), "installed app: install button showed");
   await page.close();
 }
+// PC app: Settings > Update downloads, installs and restarts (updater faked here).
+{
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  page.on("pageerror", (e) => errors.push("update test: " + e.message));
+  await page.addInitScript(() => {
+    window.__TAURI_INTERNALS__ = {};
+    window.__upd = [];
+    window.__TAURI__ = {
+      updater: { check: async () => ({ version: "9.9.9", downloadAndInstall: async (cb) => { cb({ event: "Started", data: { contentLength: 100 } }); cb({ event: "Progress", data: { chunkLength: 60 } }); window.__upd.push("half:" + document.querySelector("#up-bar i").style.width); cb({ event: "Progress", data: { chunkLength: 40 } }); cb({ event: "Finished", data: {} }); window.__upd.push("installed"); } }) },
+      process: { relaunch: async () => { window.__upd.push("relaunch"); } },
+    };
+  });
+  await page.route("https://api.github.com/**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
+  await page.goto(base + "#settings"); await page.waitForTimeout(300);
+  expect((await page.locator("#up-go").innerText()).includes("Update"), "update: no Update button in the PC app");
+  await page.click("#up-go"); await page.waitForTimeout(200);
+  const log = await page.evaluate(() => window.__upd);
+  expect(log.join() === "half:60%,installed,relaunch", "update: didn't download, install and restart: " + log.join());
+  await page.close();
+}
 await browser.close();
 server.close();
 if (errors.length) { console.error(errors.join("\n")); process.exit(1); }
