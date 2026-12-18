@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hidden-object detector · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=wall-detector">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · ⚡ Foundations · side quest after Step 4</span></div>
+    <h1>Hidden-object detector</h1>
+    <p class="lede-left">A three-in-one scanner: METAL finds pipes and nails with a search coil, STUD finds timber behind plasterboard with a capacitive plate, and MAINS warns you about live cables by hearing their 50 Hz hum. Prototype the whole program online with knobs standing in for the sensors.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Three modes, switched with one button: METAL, STUD and MAINS.</li><li>An 8-LED bar shows the strength, and a ticking buzzer speeds up as you get closer.</li><li>A long press re-zeros it against an empty patch of wall.</li></ul><p class="muted">Time: an evening online, 2–3 weekends for the real scanner. Cost: £10–20. It's a learning tool: always double-check with a commercial detector before drilling.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Open a new XIAO ESP32-S3 project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Add the libraries</strong></label><div class="sc-body"><p>Open the <strong>Library Manager</strong> tab and add <strong>Adafruit NeoPixel</strong>. A library is ready-made code that knows how to talk to a part, so you don't have to write that yourself.</p><p class="check">✅ A <code>libraries.txt</code> tab lists it.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-potentiometer&quot;, &quot;id&quot;: &quot;pc&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-potentiometer&quot;, &quot;id&quot;: &quot;pm&quot;, &quot;top&quot;: -120, &quot;left&quot;: 430, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-potentiometer&quot;, &quot;id&quot;: &quot;pp&quot;, &quot;top&quot;: -120, &quot;left&quot;: 600, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;mode&quot;, &quot;top&quot;: 50, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;color&quot;: &quot;black&quot;, &quot;label&quot;: &quot;MODE&quot; } },
+    { &quot;type&quot;: &quot;wokwi-led-ring&quot;, &quot;id&quot;: &quot;bar&quot;, &quot;top&quot;: 50, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;pixels&quot;: &quot;8&quot; } },
+    { &quot;type&quot;: &quot;wokwi-buzzer&quot;, &quot;id&quot;: &quot;bz&quot;, &quot;top&quot;: 50, &quot;left&quot;: 600, &quot;attrs&quot;: {} }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;pc:SIG&quot;, &quot;xiao:D0&quot;, &quot;orange&quot;, [] ],
+    [ &quot;pm:SIG&quot;, &quot;xiao:D1&quot;, &quot;orange&quot;, [] ],
+    [ &quot;pp:SIG&quot;, &quot;xiao:D2&quot;, &quot;orange&quot;, [] ],
+    [ &quot;pc:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;pm:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;pp:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;pc:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;pm:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;pp:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;mode:1.l&quot;, &quot;xiao:D3&quot;, &quot;blue&quot;, [] ],
+    [ &quot;mode:2.l&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;bar:DIN&quot;, &quot;xiao:D6&quot;, &quot;green&quot;, [] ],
+    [ &quot;bar:VCC&quot;, &quot;xiao:5V&quot;, &quot;red&quot;, [] ],
+    [ &quot;bar:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;bz:2&quot;, &quot;xiao:D7&quot;, &quot;orange&quot;, [] ],
+    [ &quot;bz:1&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check">✅ The XIAO, three knobs (one per sensor), a MODE button, an 8-LED ring as the strength bar, and a buzzer.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Hidden-object detector: three scanners in one handheld.
+//   METAL: a search coil in an oscillator. Metal near the coil changes its frequency.
+//   STUD:  a copper plate on a touch pin. Wood or brick behind plasterboard adds capacitance.
+//   MAINS: a wire antenna picks up the 50 Hz hum around live cables.
+// An 8-LED bar shows the strength and the buzzer ticks faster as it gets stronger.
+// Board: XIAO ESP32-S3. Library: Adafruit NeoPixel.
+// Online (Wokwi) three knobs stand in for the three sensors.
+#define ONLINE_PROTOTYPE 1
+#include &lt;Adafruit_NeoPixel.h&gt;
+
+const int COIL_PIN = D0;      // the oscillator&#x27;s output (real) / knob 1 (online)
+const int MAINS_PIN = D1;     // the antenna (real) / knob 2 (online)
+const int PLATE_PIN = D2;     // the copper plate, a touch pin (real) / knob 3 (online)
+const int MODE_BTN = D3;      // short press: next mode. Long press: re-zero (calibrate)
+const int BAR_PIN = D6, BUZZER = D7;
+
+Adafruit_NeoPixel bar(8, BAR_PIN, NEO_GRB + NEO_KHZ800);
+enum Mode { METAL, STUD, MAINS };
+const char *NAMES[] = { &quot;METAL&quot;, &quot;STUD&quot;, &quot;MAINS&quot; };
+Mode mode = METAL;
+float baseline = 0;            // the reading with nothing there
+float sensitivity[] = { 0.004, 0.15, 400 };  // how big a change counts as &quot;full scale&quot; in each mode
+
+#if !ONLINE_PROTOTYPE
+volatile uint32_t pulses = 0;
+void IRAM_ATTR countPulse() { pulses++; }   // runs on every rising edge from the coil oscillator
+#endif
+
+// One raw reading for the current mode.
+float raw() {
+#if ONLINE_PROTOTYPE
+  int pin = mode == METAL ? COIL_PIN : mode == STUD ? PLATE_PIN : MAINS_PIN;
+  float v = analogRead(pin);                 // 0..4095
+  if (mode == METAL) return 90000 + v;       // pretend frequency around 90 kHz
+  if (mode == STUD) return 30000 + v / 50;   // pretend touch reading
+  return v;                                  // pretend hum size
+#else
+  if (mode == METAL) {                       // count pulses for 100 ms, then x10 = hertz
+    pulses = 0; delay(100);
+    return pulses * 10.0;
+  }
+  if (mode == STUD) {
+    long sum = 0;
+    for (int i = 0; i &lt; 8; i++) sum += touchRead(PLATE_PIN);   // average 8 readings: less jitter
+    return sum / 8.0;
+  }
+  // MAINS: sample for 40 ms (two 50 Hz cycles) and return the peak-to-peak size of the wobble.
+  int lo = 4095, hi = 0;
+  unsigned long t0 = millis();
+  while (millis() - t0 &lt; 40) { int v = analogRead(MAINS_PIN); lo = min(lo, v); hi = max(hi, v); }
+  return hi - lo;
+#endif
+}
+
+void calibrate() {
+  float sum = 0;
+  for (int i = 0; i &lt; 5; i++) sum += raw();
+  baseline = sum / 5;
+  Serial.printf(&quot;%s zeroed at %.1f. Hold it against an empty patch of wall when you do this.\n&quot;, NAMES[mode], baseline);
+  tone(BUZZER, 1500, 80);
+}
+
+// 0.0 = nothing there, 1.0 = full scale.
+float strength(float r) {
+  float change;
+  if (mode == METAL) change = fabs(r - baseline) / baseline;     // a fraction of the resting frequency
+  else if (mode == STUD) change = (r - baseline) / baseline;     // only increases count
+  else change = r - baseline;
+  return constrain(change / sensitivity[mode], 0, 1);
+}
+
+void showBar(float s) {
+  int lit = round(s * 8);
+  uint32_t col = mode == METAL ? bar.Color(0, 60, 80) : mode == STUD ? bar.Color(70, 50, 0) : bar.Color(90, 0, 0);
+  for (int i = 0; i &lt; 8; i++) bar.setPixelColor(i, i &lt; lit ? col : 0);
+  bar.show();
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(MODE_BTN, INPUT_PULLUP);
+  bar.begin();
+#if !ONLINE_PROTOTYPE
+  pinMode(COIL_PIN, INPUT);
+  attachInterrupt(digitalPinToInterrupt(COIL_PIN), countPulse, RISING);
+#endif
+  calibrate();
+}
+
+bool wasDown = false;
+unsigned long downAt = 0, lastTick = 0;
+
+void loop() {
+  bool down = digitalRead(MODE_BTN) == LOW;
+  unsigned long now = millis();
+  if (down &amp;&amp; !wasDown) downAt = now;
+  if (!down &amp;&amp; wasDown) {
+    if (now - downAt &gt; 700) calibrate();                       // long press = re-zero
+    else { mode = (Mode)((mode + 1) % 3); Serial.printf(&quot;Mode: %s\n&quot;, NAMES[mode]); calibrate(); }
+  }
+  wasDown = down;
+
+  float s = strength(raw());
+  showBar(s);
+  // Ticks: none below 10%, then from 1 every 600 ms up to 1 every 60 ms at full strength.
+  if (s &gt; 0.1 &amp;&amp; now - lastTick &gt; 600 - s * 540) {
+    tone(BUZZER, mode == MAINS ? 2400 : 900 + s * 900, 15);
+    lastTick = now;
+  }
+  static unsigned long lastPrint = 0;
+  if (now - lastPrint &gt; 500) { Serial.printf(&quot;%s %3.0f%%\n&quot;, NAMES[mode], s * 100); lastPrint = now; }
+  delay(10);
+}</code></pre></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Scan for metal</strong></label><div class="sc-body"><p>Press ▶. It starts in METAL mode and zeros itself. Turn knob 1 away from where it started.</p><p class="check">✅ The ring fills with blue-green LEDs and the buzzer ticks faster as you turn. Turn it back: the bar empties.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Switch modes and re-zero</strong></label><div class="sc-body"><p>Click MODE: STUD (amber, knob 3). Click again: MAINS (red, knob 2). Now hold MODE for a second and let go.</p><p class="check">✅ The Serial Monitor prints each mode, and "zeroed at ..." after the long press, which makes the current knob position the new "nothing here".</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Three sensors, one idea</summary><pre class="snip"><code>float baseline = 0;
+...
+change = fabs(r - baseline) / baseline;</code></pre><p>All three sensors work the same way: measure the "nothing there" value, then show how far the reading has moved from it. That's why calibrating against an empty bit of wall matters: every wall, coil and hand is different, so absolute numbers mean nothing but changes do.</p></details><details class="sc-why"><summary>Counting the coil's frequency</summary><pre class="snip"><code>void IRAM_ATTR countPulse() { pulses++; }
+...
+pulses = 0; delay(100);
+return pulses * 10.0;</code></pre><p>The coil sits in an oscillator that ticks about 90,000 times a second. Metal nearby changes the coil's inductance and so the frequency, by a fraction of a percent. An <strong>interrupt</strong> runs <code>countPulse</code> on every tick, whatever else the program is doing. Count for 0.1 s, × 10 = ticks per second (hertz). <code>volatile</code> tells the compiler the value changes behind its back; <code>IRAM_ATTR</code> keeps the function in fast memory.</p></details><details class="sc-why"><summary>Sensing studs with a touch pin</summary><pre class="snip"><code>sum += touchRead(PLATE_PIN);</code></pre><p>The ESP32-S3 has touch sensing built in: it measures how much capacitance is on a pin. A copper plate pressed to plasterboard forms a capacitor with whatever is behind it. Dense timber or brick adds capacitance compared with the air gap between studs, so the reading rises over a stud. Averaging 8 readings smooths out the jitter.</p></details><details class="sc-why"><summary>Hearing live cables</summary><pre class="snip"><code>while (millis() - t0 &lt; 40) { ... lo = min(lo, v); hi = max(hi, v); }
+return hi - lo;</code></pre><p>A live mains cable is surrounded by a 50 Hz electric field. A wire antenna on a high-resistance input picks it up as a tiny wobbling voltage. Sampling for 40 ms (two whole cycles at 50 Hz) and taking highest minus lowest measures the size of the wobble. No wobble: no live cable nearby (as far as this can tell).</p></details><details class="sc-why"><summary>Short press, long press</summary><pre class="snip"><code>if (now - downAt &gt; 700) calibrate(); else { mode = ...; }</code></pre><p>The code acts when the button is released, because only then does it know how long it was held. Over 0.7 s means re-zero; shorter means next mode. One button, two jobs.</p></details><details class="sc-why"><summary>The geiger-counter ticks</summary><pre class="snip"><code>if (s &gt; 0.1 &amp;&amp; now - lastTick &gt; 600 - s * 540)</code></pre><p>Below 10% strength it stays quiet (no annoying ticking at rest). Above that, the gap between ticks shrinks from 600 ms to 60 ms as strength rises. Your ears are brilliant at hearing "faster", so you can scan without looking at the LEDs.</p></details><details class="sc-why"><summary>One program, two worlds</summary><pre class="snip"><code>#define ONLINE_PROTOTYPE 1
+#if ONLINE_PROTOTYPE ... #else ... #endif</code></pre><p>Wokwi can't simulate a coil, a plate or mains hum, so the online version reads three knobs instead. Everything else (modes, calibration, display, ticks) is the same code, so it all carries over. Set it to 0 for the real sensors.</p></details><p class="check">✅ Test yourself: in METAL mode, what happens to the bar if you change <code>sensitivity[0]</code> from 0.004 to 0.001? (It fills four times faster: more sensitive.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 XIAO ESP32-S3</summary><p><strong>What it is:</strong> Your board. It has touch pins (for the plate) and fast interrupts (for the coil).</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🌀 Search coil: 0.3 mm enamelled copper wire</summary><p><strong>What it is:</strong> About 60 turns wound on a 70 mm former (a plastic pot or tube), giving roughly 300 µH.</p><p><strong>Why it's here:</strong> The metal sensor. Metal near the coil changes its inductance.</p></details><details class="sc-why"><summary>🔁 74HC14 (or 74HC04) chip, 2× 22 nF capacitors, 1 MΩ resistor</summary><p><strong>What it is:</strong> A chip of six logic inverters. One inverter with the coil and two capacitors round it makes a "Pierce" LC oscillator; a second one squares up its output.</p><p><strong>Why it's here:</strong> Turns the coil into a clean 3.3 V square wave (about 90 kHz) that the XIAO can count safely.</p></details><details class="sc-why"><summary>🟧 Copper foil tape, 40 × 60 mm</summary><p><strong>What it is:</strong> The stud-finder plate.</p><p><strong>Why it's here:</strong> Stuck inside the front of the case, it's one half of a capacitor; the wall is the other.</p></details><details class="sc-why"><summary>📡 Antenna wire and a 10 MΩ resistor</summary><p><strong>What it is:</strong> 10 cm of wire, plus 10 MΩ from the input to GND so it doesn't float.</p><p><strong>Why it's here:</strong> Picks up mains hum.</p></details><details class="sc-why"><summary>🌈 8× WS2812 LED stick</summary><p><strong>What it is:</strong> Eight addressable LEDs on one board.</p><p><strong>Why it's here:</strong> The strength bar.</p></details><details class="sc-why"><summary>🔊 Passive buzzer, 🔘 button</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔋 LiPo 500 mAh + TP4056, slide switch</summary><p><strong>What it is:</strong> Power, as in Step 4.</p><p><strong>Why it's here:</strong> </p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>XIAO ESP32-S3</td><td>1</td><td>you have one</td></tr><tr><td>Search coil: 0.3 mm enamelled copper wire</td><td>10 m</td><td>£3</td></tr><tr><td>74HC14 (or 74HC04) chip, 2× 22 nF capacitors, 1 MΩ resistor</td><td>1 set</td><td>£1</td></tr><tr><td>Copper foil tape, 40 × 60 mm</td><td>1</td><td>£2</td></tr><tr><td>Antenna wire and a 10 MΩ resistor</td><td>1</td><td>pennies</td></tr><tr><td>8× WS2812 LED stick</td><td>1</td><td>£2</td></tr><tr><td>Passive buzzer, 🔘 button</td><td>1 each</td><td>£1</td></tr><tr><td>LiPo 500 mAh + TP4056, slide switch</td><td>1</td><td>£6</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Upload the code from your computer</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li><strong>File → Preferences → Additional boards manager URLs</strong>: paste <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code>. Then <strong>Tools → Board → Boards Manager</strong>, search <strong>esp32</strong> (by Espressif Systems) and install version 3.x.</li><li><strong>Tools → Manage Libraries</strong>: install <strong>Adafruit NeoPixel</strong>. Plug the XIAO in by USB-C. Choose <strong>Tools → Board → esp32 → XIAO_ESP32S3</strong> and pick its port. Set <strong>Tools → USB CDC On Boot → Enabled</strong> so the Serial Monitor works.</li><li>Paste the same code you ran in Wokwi and click Upload (→). If it won't connect: hold the <strong>B</strong> (boot) button, tap <strong>R</strong> (reset), let go of B, then upload again.</li><li>Open <strong>Tools → Serial Monitor</strong> at <strong>115200</strong> baud.</li></ol><p class="check">✅ The Serial Monitor shows the same messages as in Wokwi.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Wire it on a breadboard</strong></label><div class="sc-body"><p>Unplug USB first. Make these connections; they match the Wokwi circuit exactly.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>XIAO ESP32-S3 <strong>D0</strong></td><td>Knob 1 (stands in for the coil) <strong>SIG</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D1</strong></td><td>Knob 2 (stands in for the antenna) <strong>SIG</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D2</strong></td><td>Knob 3 (stands in for the plate) <strong>SIG</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>Knob 1 (stands in for the coil) <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>Knob 2 (stands in for the antenna) <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>Knob 3 (stands in for the plate) <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Knob 1 (stands in for the coil) <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Knob 2 (stands in for the antenna) <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Knob 3 (stands in for the plate) <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D3</strong></td><td>MODE button <strong>1</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>MODE button <strong>2</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D6</strong></td><td>8-LED bar (WS2812) <strong>DIN</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>5V</strong></td><td>8-LED bar (WS2812) <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>8-LED bar (WS2812) <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D7</strong></td><td>Buzzer <strong>2</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Buzzer <strong>1</strong></td></tr></table><p class="check">✅ Plugged back in by USB, it behaves exactly like the simulation.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Build the coil oscillator</strong></label><div class="sc-body"><p>Wind 60 turns on the former, tape it, and scrape 5 mm of enamel off each end with a knife until it's shiny copper. Put the 74HC14 across the breadboard gap (pin 1 has the dot or notch). Pin 14 is 3.3 V, pin 7 is GND.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>74HC14 pin 14</td><td>XIAO <strong>3V3</strong> (plus a 100 nF capacitor to GND right by the chip)</td></tr><tr><td>74HC14 pin 7</td><td>GND</td></tr><tr><td>Pin 1 (inverter 1 input)</td><td>1 MΩ → pin 2 (its output): this biases it into amplifying</td></tr><tr><td>Coil</td><td>between pin 1 and pin 2</td></tr><tr><td>Pin 1</td><td>22 nF → GND</td></tr><tr><td>Pin 2</td><td>22 nF → GND</td></tr><tr><td>Pin 2</td><td>pin 3 (inverter 2 input)</td></tr><tr><td>Pin 4 (inverter 2 output)</td><td>XIAO <strong>D0</strong></td></tr><tr><td>Unused inputs (pins 5, 9, 11, 13)</td><td>GND, so they don't pick up noise</td></tr></table><p>f = 1 ÷ (2π√(L × C)), where C is the two 22 nF in series (11 nF): with about 300 µH that's roughly 90 kHz.</p><p class="check">✅ With ONLINE_PROTOTYPE 0 and in METAL mode, the Serial Monitor shows a steady strength near 0. A coin near the coil moves the bar.</p><p class="hint">💡 Nothing at all? Print <code>raw()</code>: if it's 0, the oscillator isn't running. Check the coil ends are scraped clean and every capacitor is in the right row.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Add the plate and antenna</strong></label><div class="sc-body"><p>Solder a wire from the copper plate to <strong>D2</strong>. Solder the antenna wire to <strong>D1</strong> with the 10 MΩ from D1 to GND.</p><p class="check">✅ STUD: put your hand flat near the plate: the bar rises. MAINS: hold it near a plugged-in, switched-on lamp's cable: the bar rises. Switched off at the wall: it drops.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Add the bar, buzzer, button and power</strong></label><div class="sc-body"><p>Same pins as the Wokwi circuit: LEDs on D6 (5V and GND), buzzer on D7, MODE button on D3. Battery through the TP4056 and slide switch to the XIAO's 5V pin, as in the power-pack build.</p><p class="check">✅ Everything works on battery, with the USB unplugged.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="15"><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Make the case</strong></label><div class="sc-body"><p>A 3D-printed or project-box case about 150 × 70 × 30 mm. The coil sits flat at the front end. The copper plate is stuck on the inside of the flat face. The antenna runs along the front edge. LEDs and button on top.</p><p class="check">✅ The coil is at least 3 cm from the battery and any other metal, or it detects itself.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Calibrate and test on a known wall</strong></label><div class="sc-body"><ol><li>Find a stud with a magnet (the screws or nails holding the plasterboard) and mark it.</li><li>Hold the scanner flat on the wall away from the mark, long-press MODE to zero, then slide it slowly across.</li><li>Do the same for METAL and MAINS (near a socket, where cables run straight up or down).</li></ol><p class="check">✅ All three modes react at the marks. Write the settings that worked in your build log.</p></div></li><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>This is a learning project: <strong>never trust it alone</strong> before drilling. Use a commercial detector too, and remember UK cables usually run straight up/down or across from sockets and switches.</li><li>MAINS mode only hears <em>live</em> cables with current flowing. A switched-off or shielded cable can be invisible to it.</li><li>Turn off the power at the consumer unit before drilling near any cable. If in doubt, ask an electrician.</li><li>Use a lithium battery <strong>with a protection circuit</strong> and charge it with a proper charger board, never directly from USB.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Add a small <strong>OLED</strong> and draw a scan as you slide it: a picture of what's behind the wall.</li><li>Use an <strong>LDC1612</strong> inductance-to-digital chip for a far more sensitive metal mode.</li><li>Add an <strong>IMU</strong> to measure how far you've slid, and mark exact positions.</li><li>Turn the coil into a <strong>beach metal detector</strong>: a bigger coil (200 mm) on a stick.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Make METAL mode tell ferrous (iron, steel) from non-ferrous (copper) metal: they move the frequency in opposite directions.</li><li>Auto-zero: re-calibrate slowly whenever the reading has been steady for 5 seconds.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=wall-detector">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-wall-detector";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

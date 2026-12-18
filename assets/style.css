@@ -315,3 +315,8 @@ button.btn { border: 0; font: inherit; font-weight: 700; cursor: pointer; }
 button.btn.ghost { border: 1px solid var(--line); font-weight: 600; color: var(--text); }
 button.btn:disabled { opacity: .55; cursor: default; }
 label.btn { cursor: pointer; }
+.exact-banner { border-left: 4px solid var(--accent); }
+.all-builds { margin-top: 1rem; }
+.all-builds summary { cursor: pointer; }
+.all-builds h3 { margin: .9rem 0 .3rem; }
+.all-builds ul { margin: 0; padding-left: 1.2rem; columns: 2 240px; }

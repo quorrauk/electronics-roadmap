@@ -1,9 +1,10 @@
-# Writes sw.js with the list of files to keep offline. Run after adding pages or assets:
+# Writes sw.js with the list of files to keep offline. The 100+ build-*.html pages aren't pre-cached
+# (too much to download up front); each one is saved the first time it's opened. Run after adding pages or assets:
 #   python3 tools/make-sw.py
 import glob, hashlib, os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(ROOT)
-files = sorted(glob.glob('*.html') + glob.glob('assets/*.js') + glob.glob('assets/*.css') + glob.glob('data/*.js')
+files = sorted([f for f in glob.glob('*.html') if not f.startswith('build-')] + glob.glob('assets/*.js') + glob.glob('assets/*.css') + glob.glob('data/*.js')
                + glob.glob('assets/icons/*.png') + glob.glob('assets/img/*') + ['manifest.webmanifest'])
 version = hashlib.sha1(b''.join(open(f, 'rb').read() for f in files)).hexdigest()[:10]
 listing = ',\n  '.join(f'"{f}"' for f in ['./'] + files)

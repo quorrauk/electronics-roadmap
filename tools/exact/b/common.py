@@ -1,0 +1,36 @@
+# Shared text for the build specs.
+from builds import codebox, src, ul, ol, esc, upload_html
+from lib import table, snip, explain
+
+TC = '<a href="https://www.tinkercad.com/circuits" target="_blank" rel="noopener">Tinkercad Circuits</a>'
+FALSTAD = '<a href="https://www.falstad.com/circuit/" target="_blank" rel="noopener">Falstad</a>'
+
+def tc_new(what='a new circuit'):
+    return (f'<p>Open {TC}, sign in (free) and click <strong>Create → Circuit</strong> for {what}. '
+            'On the right is the <strong>Components</strong> panel: change its drop-down from <em>Basic</em> to <em>All</em> if you can\'t find a part, '
+            'or type its name in the search box. Drag a part onto the workplane, then click it to set its value in the small box that appears.</p>')
+
+def place(rows, intro='<p>Place these parts on the breadboard. Holes are named by column letter and row number, like <strong>e12</strong>.</p>'):
+    """rows: (part, setting, where)"""
+    return intro + table(['Part', 'Set it to', 'Where'], rows)
+
+def wires(rows, intro='<p>Now the wires. Click a hole to start a wire and click the end hole to finish it. Click a wire to change its colour: use red for +, black for −.</p>'):
+    return intro + table(['From', 'To', 'Colour'], rows)
+
+TC_SIM = '<p>Press <strong>Start Simulation</strong> (top right). Press <strong>Stop Simulation</strong> before you change anything.</p>'
+
+MULTI = ('<p>To measure, drag a <strong>Multimeter</strong> onto the workplane, click it and choose <strong>Voltage</strong>, <strong>Current</strong> or <strong>Resistance</strong>. '
+         'Its red lead is +, its black lead is −. Voltage is measured <em>across</em> a part (one lead each side); current is measured <em>in line</em> (you break the circuit and the meter becomes part of the wire).</p>')
+
+LIPO = [
+    'Use a lithium battery <strong>with a protection circuit</strong> and charge it with a proper charger board, never directly from USB.',
+    'Never puncture, bend, crush or short a lithium battery. If one swells, gets hot or smells sweet, stop using it and take it to a battery recycling point.',
+    'Don\'t leave it charging unattended or overnight, and don\'t charge it while you\'re wearing it.',
+]
+
+WEARABLE = [
+    'No bare metal or solder joints against skin: cover the back with felt, fabric or Kapton tape.',
+    'Keep LEDs dim enough not to dazzle people (and to save battery).',
+]
+
+MAINS = 'Nothing in this build touches mains (230 V) electricity. Never open a plug, socket or anything that plugs into the wall to "add" electronics to it.'

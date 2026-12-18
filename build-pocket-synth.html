@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Touch-pad pocket synth · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=pocket-synth">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🧠 Microcontrollers · side quest after Step 7</span></div>
+    <h1>Touch-pad pocket synth</h1>
+    <p class="lede-left">A pocket synthesiser with eight copper touch pads as keys, four sound modes and a tiny speaker. Play it in Wokwi with buttons and a buzzer first, then build the real one with capacitive touch pads and a proper amplifier.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Eight touch pads play a C major scale.</li><li>Four modes: square wave, smooth sine wave, arpeggio and octave up.</li><li>Touch the first and last pads together to change mode.</li></ul><p class="muted">Time: an evening online, 1–2 weekends with parts. Cost: £10–20.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Open a new XIAO ESP32-S3 project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;k1&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;color&quot;: &quot;white&quot;, &quot;label&quot;: &quot;C&quot; } },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;k2&quot;, &quot;top&quot;: -120, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;color&quot;: &quot;white&quot;, &quot;label&quot;: &quot;D&quot; } },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;k3&quot;, &quot;top&quot;: -120, &quot;left&quot;: 600, &quot;attrs&quot;: { &quot;color&quot;: &quot;white&quot;, &quot;label&quot;: &quot;E&quot; } },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;k4&quot;, &quot;top&quot;: 50, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;color&quot;: &quot;white&quot;, &quot;label&quot;: &quot;F&quot; } },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;k5&quot;, &quot;top&quot;: 50, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;color&quot;: &quot;white&quot;, &quot;label&quot;: &quot;G&quot; } },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;k6&quot;, &quot;top&quot;: 50, &quot;left&quot;: 600, &quot;attrs&quot;: { &quot;color&quot;: &quot;white&quot;, &quot;label&quot;: &quot;A&quot; } },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;k7&quot;, &quot;top&quot;: 220, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;color&quot;: &quot;white&quot;, &quot;label&quot;: &quot;B&quot; } },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;k8&quot;, &quot;top&quot;: 220, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;color&quot;: &quot;white&quot;, &quot;label&quot;: &quot;C2&quot; } },
+    { &quot;type&quot;: &quot;wokwi-buzzer&quot;, &quot;id&quot;: &quot;bz&quot;, &quot;top&quot;: 220, &quot;left&quot;: 600, &quot;attrs&quot;: {} }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;k1:1.l&quot;, &quot;xiao:D0&quot;, &quot;blue&quot;, [] ],
+    [ &quot;k2:1.l&quot;, &quot;xiao:D1&quot;, &quot;blue&quot;, [] ],
+    [ &quot;k3:1.l&quot;, &quot;xiao:D2&quot;, &quot;blue&quot;, [] ],
+    [ &quot;k4:1.l&quot;, &quot;xiao:D3&quot;, &quot;blue&quot;, [] ],
+    [ &quot;k5:1.l&quot;, &quot;xiao:D4&quot;, &quot;blue&quot;, [] ],
+    [ &quot;k6:1.l&quot;, &quot;xiao:D5&quot;, &quot;blue&quot;, [] ],
+    [ &quot;k7:1.l&quot;, &quot;xiao:D8&quot;, &quot;blue&quot;, [] ],
+    [ &quot;k8:1.l&quot;, &quot;xiao:D9&quot;, &quot;blue&quot;, [] ],
+    [ &quot;k1:2.l&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;k2:2.l&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;k3:2.l&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;k4:2.l&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;k5:2.l&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;k6:2.l&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;k7:2.l&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;k8:2.l&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;bz:2&quot;, &quot;xiao:D10&quot;, &quot;orange&quot;, [] ],
+    [ &quot;bz:1&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check">✅ The XIAO, eight white key buttons labelled C to C2, and a buzzer.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Pocket synth: 8 touch pads play a scale. Touch the first and last pads together to change the sound.
+// Board: XIAO ESP32-S3. Online (Wokwi): push buttons are the keys and a buzzer is the speaker.
+// Real: copper pads on 8 touch pins and a MAX98357A amplifier with a small speaker (I2S, 3 wires).
+#define ONLINE_PROTOTYPE 1
+
+// The 8 keys. D0-D5, D8 and D9 are all touch-capable pins on the XIAO ESP32-S3.
+const int KEYS[] = { D0, D1, D2, D3, D4, D5, D8, D9 };
+const int NUM_KEYS = 8;
+
+#if ONLINE_PROTOTYPE
+  const int BUZZER = D10;
+#else
+  #include &lt;ESP_I2S.h&gt;
+  I2SClass i2s;
+  const int SAMPLE_RATE = 22050;
+  const int I2S_BCLK = D10, I2S_LRC = D7, I2S_DIN = D6;   // to the amplifier&#x27;s BCLK, LRC and DIN pins
+#endif
+
+// C major scale from middle C, in hertz. Each semitone is 2^(1/12) = 1.0595 times the one below.
+const float NOTES[] = { 261.63, 293.66, 329.63, 349.23, 392.00, 440.00, 493.88, 523.25 };
+const char *MODE_NAMES[] = { &quot;square&quot;, &quot;sine&quot;, &quot;arpeggio&quot;, &quot;octave up&quot; };
+int mode = 0;
+int touchBase[NUM_KEYS];   // each pad&#x27;s reading when nobody is touching it
+
+bool pressed(int k) {
+#if ONLINE_PROTOTYPE
+  return digitalRead(KEYS[k]) == LOW;
+#else
+  // On the S3, touching a pad makes touchRead() go UP (your body adds capacitance). 1.3 x resting = touched.
+  return touchRead(KEYS[k]) &gt; touchBase[k] * 1.3;
+#endif
+}
+
+#if !ONLINE_PROTOTYPE
+// Make 256 samples of a square or sine wave and hand them to the amplifier.
+void playWave(float freq, bool sine) {
+  static float phase = 0;                 // where we are in the wave, 0..1. static = remembered between calls
+  int16_t buf[256];
+  for (int i = 0; i &lt; 256; i++) {
+    float v = 0;
+    if (freq &gt; 0) v = sine ? sin(phase * 2 * PI) : (phase &lt; 0.5 ? 1 : -1);
+    buf[i] = v * 6000;                    // volume: the maximum is 32767, so this is gentle
+    phase += freq / SAMPLE_RATE;
+    if (phase &gt;= 1) phase -= 1;
+  }
+  i2s.write((uint8_t *)buf, sizeof(buf)); // waits until the amplifier has room: that sets our timing
+}
+#endif
+
+void play(float freq) {
+#if ONLINE_PROTOTYPE
+  if (freq &gt; 0) tone(BUZZER, (int)freq); else noTone(BUZZER);
+#else
+  playWave(freq, mode == 1);
+#endif
+}
+
+void setup() {
+  Serial.begin(115200);
+#if ONLINE_PROTOTYPE
+  for (int k = 0; k &lt; NUM_KEYS; k++) pinMode(KEYS[k], INPUT_PULLUP);
+#else
+  delay(500);
+  for (int k = 0; k &lt; NUM_KEYS; k++) touchBase[k] = touchRead(KEYS[k]);   // hands off the pads while it starts
+  i2s.setPins(I2S_BCLK, I2S_LRC, I2S_DIN);
+  i2s.begin(I2S_MODE_STD, SAMPLE_RATE, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO);
+#endif
+  Serial.println(&quot;Pocket synth ready. Mode: square. Touch keys 1 and 8 together to change mode.&quot;);
+}
+
+bool comboWas = false;
+int lastKey = -1;
+
+void loop() {
+  bool combo = pressed(0) &amp;&amp; pressed(NUM_KEYS - 1);
+  if (combo &amp;&amp; !comboWas) { mode = (mode + 1) % 4; Serial.printf(&quot;Mode: %s\n&quot;, MODE_NAMES[mode]); }
+  comboWas = combo;
+
+  int key = -1;
+  if (!combo)
+    for (int k = NUM_KEYS - 1; k &gt;= 0; k--) if (pressed(k)) key = k;   // the lowest pressed key wins
+
+  float f = 0;
+  if (key &gt;= 0) {
+    f = NOTES[key];
+    int beat = millis() / 80 % 3;                     // arpeggio: root, major third, fifth, every 80 ms
+    if (mode == 2) f *= (beat == 0) ? 1.0 : (beat == 1) ? 1.26 : 1.5;
+    if (mode == 3) f *= 2;                            // one octave up = double the frequency
+  }
+  if (key != lastKey) { Serial.println(key &gt;= 0 ? &quot;Note &quot; + String(key + 1) : String(&quot;Silence&quot;)); lastKey = key; }
+  play(f);
+#if ONLINE_PROTOTYPE
+  delay(10);
+#endif
+}</code></pre></details></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Play a scale</strong></label><div class="sc-body"><p>Press ▶ and click the keys from C to C2.</p><p class="check">✅ Eight rising notes, and the Serial Monitor prints <code>Note 1</code> ... <code>Note 8</code>.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Change mode</strong></label><div class="sc-body"><p>Hold Shift and click C and C2 together (Wokwi's way to press two buttons at once).</p><p class="check">✅ <code>Mode: sine</code>. Online the buzzer sounds the same (it can only do square waves), but <code>arpeggio</code> (next mode) trills through three notes, and <code>octave up</code> plays everything an octave higher.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Notes are frequencies</summary><pre class="snip"><code>const float NOTES[] = { 261.63, 293.66, ... 523.25 };</code></pre><p>Middle C vibrates 261.63 times a second. Each semitone up multiplies the frequency by 2<sup>1/12</sup> (1.0595), so 12 semitones up exactly doubles it: high C is 523.25. That's equal temperament, the tuning on every piano.</p></details><details class="sc-why"><summary>Capacitive touch</summary><pre class="snip"><code>return touchRead(KEYS[k]) &gt; touchBase[k] * 1.3;</code></pre><p>Your body is a big capacitor. Touching a copper pad wired to a touch pin adds capacitance, and on the S3 that makes <code>touchRead</code> go up. Each pad is measured at start-up as its "not touched" level, and 30% above that counts as touched. Measuring each pad separately matters because longer wires read higher.</p></details><details class="sc-why"><summary>Lowest key wins</summary><pre class="snip"><code>for (int k = NUM_KEYS - 1; k &gt;= 0; k--) if (pressed(k)) key = k;</code></pre><p>This is a "monophonic" synth: one note at a time. Looping from the top down and overwriting means the lowest pressed key is left at the end. Classic analogue synths did the same.</p></details><details class="sc-why"><summary>Square vs sine</summary><pre class="snip"><code>v = sine ? sin(phase * 2 * PI) : (phase &lt; 0.5 ? 1 : -1);</code></pre><p><code>phase</code> goes 0 → 1 once per cycle of the note. A square wave is +1 for the first half and −1 for the second: buzzy and retro (it's full of harmonics). A sine wave is the pure, smooth shape: a flute-like tone. A buzzer can only do square waves, which is why the real speaker and amplifier are needed for sine.</p></details><details class="sc-why"><summary>Making sound with I²S</summary><pre class="snip"><code>i2s.write((uint8_t *)buf, sizeof(buf));</code></pre><p>I²S is a 3-wire digital audio connection. The program fills a buffer with 256 samples (numbers from −32767 to 32767 describing the wave), and the MAX98357A turns them into sound. <code>write</code> waits when the amplifier is full, which keeps the program exactly in time with the 22,050 samples per second: no timers needed.</p></details><details class="sc-why"><summary>The arpeggio</summary><pre class="snip"><code>int beat = millis() / 80 % 3;
+f *= (beat == 0) ? 1.0 : (beat == 1) ? 1.26 : 1.5;</code></pre><p>Every 80 ms the beat moves 0 → 1 → 2 → 0. Multiplying by 1.26 is a major third and 1.5 is a perfect fifth: root, third, fifth makes a major chord, played one note at a time.</p></details><p class="check">✅ Test yourself: what would multiplying by 0.5 instead of 2 do in octave mode?</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="7"><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 XIAO ESP32-S3</summary><p><strong>What it is:</strong> Has 14 capacitive touch pins built in.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔊 MAX98357A I²S amplifier board + 8 Ω 1–3 W speaker (28–40 mm)</summary><p><strong>What it is:</strong> A tiny digital amplifier: digital audio in, speaker out, about 3 W.</p><p><strong>Why it's here:</strong> Real tones, including smooth sine waves, at a decent volume.</p></details><details class="sc-why"><summary>🟧 Copper tape or a small PCB with 8 pads</summary><p><strong>What it is:</strong> The keys.</p><p><strong>Why it's here:</strong> Copper tape on a card or 3D-printed keyboard is easiest. Cover the copper with clear tape or a sticker: touch still works through it and it stops tarnishing.</p></details><details class="sc-why"><summary>🔋 LiPo 500 mAh + TP4056 + switch</summary><p><strong>What it is:</strong> Pocket power.</p><p><strong>Why it's here:</strong> </p></details></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>XIAO ESP32-S3</td><td>1</td><td>you have one</td></tr><tr><td>MAX98357A I²S amplifier board + 8 Ω 1–3 W speaker (28–40 mm)</td><td>1</td><td>£4–6</td></tr><tr><td>Copper tape or a small PCB with 8 pads</td><td>1</td><td>£2–4</td></tr><tr><td>LiPo 500 mAh + TP4056 + switch</td><td>1</td><td>£6</td></tr></table></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Upload the real version</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li><strong>File → Preferences → Additional boards manager URLs</strong>: paste <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code>. Then <strong>Tools → Board → Boards Manager</strong>, search <strong>esp32</strong> (by Espressif Systems) and install version 3.x.</li><li>Plug the XIAO in by USB-C. Choose <strong>Tools → Board → esp32 → XIAO_ESP32S3</strong> and pick its port. Set <strong>Tools → USB CDC On Boot → Enabled</strong> so the Serial Monitor works.</li><li>Paste the code and change <code>ONLINE_PROTOTYPE</code> to <strong>0</strong>, and click Upload (→). If it won't connect: hold the <strong>B</strong> (boot) button, tap <strong>R</strong> (reset), let go of B, then upload again.</li><li>Open <strong>Tools → Serial Monitor</strong> at <strong>115200</strong> baud.</li></ol><p class="check">✅ It compiles and prints "Pocket synth ready".</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Wire the pads and amplifier</strong></label><div class="sc-body"><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Pads 1–8</td><td>XIAO <strong>D0, D1, D2, D3, D4, D5, D8, D9</strong> (one thin wire each)</td></tr><tr><td>MAX98357A <strong>VIN</strong></td><td>XIAO <strong>5V</strong></td></tr><tr><td>MAX98357A <strong>GND</strong></td><td>GND</td></tr><tr><td>MAX98357A <strong>BCLK</strong></td><td>XIAO <strong>D10</strong></td></tr><tr><td>MAX98357A <strong>LRC</strong></td><td>XIAO <strong>D7</strong></td></tr><tr><td>MAX98357A <strong>DIN</strong></td><td>XIAO <strong>D6</strong></td></tr><tr><td>Speaker</td><td>MAX98357A + and − screw terminals</td></tr></table><p class="check">✅ Reset with your hands off the pads, then touch them: notes play from the speaker. Sine mode sounds smoother.</p><p class="hint">💡 Notes stuck on? The pads were touched during start-up, so the "untouched" level is wrong: reset with your hands away. Too sensitive? Change 1.3 to 1.5.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="11"><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Make the keyboard</strong></label><div class="sc-body"><p>Cut a 100 × 40 mm card or print a thin plate. Stick 8 strips of copper tape, 10 mm wide with 2 mm gaps, like piano keys. Solder a thin wire to the end of each strip (a quick touch with the iron: copper tape melts its glue if you linger). Cover with clear packing tape.</p><p class="check">✅ Each key plays its own note; neighbouring keys don't trigger each other.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Box it</strong></label><div class="sc-body"><p>A pocket-sized case: keyboard on top, speaker behind a grille of small holes, switch and USB-C charge port on the side.</p><p class="check">✅ A synth you can carry and play anywhere.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Use a lithium battery <strong>with a protection circuit</strong> and charge it with a proper charger board, never directly from USB.</li><li>Never puncture, bend, crush or short a lithium battery. If one swells, gets hot or smells sweet, stop using it and take it to a battery recycling point.</li><li>Keep the volume (the 6000 in the code) moderate if you use earphones.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Add a <strong>volume knob</strong> (a pot on an analog pin) and a <strong>pitch-bend</strong> strip.</li><li>Add <strong>polyphony</strong>: mix two or three notes by adding their waves.</li><li>Add an <strong>envelope</strong> (attack and release) so notes fade in and out instead of switching.</li><li>Play a <strong>drum loop</strong> from samples stored in flash.</li><li>Make it a <strong>BLE MIDI</strong> controller that plays instruments in a phone app.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Add a "record and loop" mode.</li><li>Add a sawtooth wave and a vibrato mode.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=pocket-synth">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-pocket-synth";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>
