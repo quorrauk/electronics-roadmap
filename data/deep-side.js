@@ -134,3 +134,45 @@
   E("signal-band", Q("Why avoid relying on red versus green alone?", ["They're dim", "Many colour-blind people can't tell them apart", "They use more power"], 1, "Pick colours that differ in brightness too."), "Add a pattern (steady, slow pulse) as well as colour, so the signal reads even in coloured club lighting.");
   E("fursuit-tech", Q("Why do blower fans suit a fursuit head?", ["Quieter", "They push air through tight spaces better than flat fans", "Cheaper"], 1, "They build more pressure."), "Make the eyes look towards whoever is talking, using two microphones.");
 })();
+
+// Hero armour props
+(function () {
+  const Q = (q, options, answer, why) => ({ q, options, answer, why });
+  enrich("gem-gauntlet", {
+    steps: { 3: { why: "Spotting a short, loud spike is the same idea as clap switches and gunshot detectors: look at how fast a sound starts and stops, not just how loud it is.", lookup: ["ESP32 PDM microphone", "clap detection Arduino"] } },
+    quiz: [Q("What makes a snap different from talking, to a microphone?", ["It's quieter", "It's a very short, very loud spike", "It's lower pitched"], 1, "Speech is loud for a long time; a snap is over in a few milliseconds.")],
+    challenge: "Give each gem a power: tap a gem's button to make the snap do something different (lights, music, a scene, a notification to your phone)."
+  });
+  enrich("weather-cloud", {
+    steps: { 2: { why: "Almost every online service answers in JSON. Once you can read one weather reply, you can read sports scores, bus times or space weather the same way.", lookup: ["Open-Meteo API weather_code", "ArduinoJson HTTPClient"] } },
+    quiz: [Q("Why check the forecast every 30 minutes, not every second?", ["The cloud would overheat", "Forecasts change slowly, and it's polite not to flood a free service", "Wi-Fi only works twice an hour"], 1, "Ask only as often as the data really changes.")],
+    challenge: "Add a 'how hot will it be' mode: the cloud's base colour shifts from blue (cold) to orange (hot) with tomorrow's top temperature."
+  });
+  enrich("wall-ghost", {
+    steps: { 5: { why: "Our brains notice patterns quickly. Randomness and rarity stop people working out the trick.", lookup: ["Arduino random randomSeed"] } },
+    quiz: [Q("Why does the solenoid need a diode across it?", ["To make the knock louder", "To soak up the voltage spike when it switches off", "To slow it down"], 1, "A coil kicks back when switched off.")],
+    challenge: "Make the ghost 'follow' someone: if they trigger sensors in order down the hall, the effects get closer and more frequent."
+  });
+  enrich("pet-tether", {
+    steps: { 1: { why: "Signal strength is a quick, cheap guess at distance, but anything in the way changes it. Knowing its limits is why you then move to UWB.", lookup: ["BLE RSSI distance", "ESP32 BLE beacon"] }, 3: { lookup: ["UWB DW3000 ranging"] }, 6: { why: "Every AR marker, from games to fighter-jet HUDs, is the same trick: work out where something is relative to where you're looking, then draw it there.", lookup: ["compass calibration", "GPS bearing formula"] } },
+    quiz: [Q("Why does the glasses' marker need a compass?", ["To make it brighter", "To know which way you're facing, so the marker can be placed over the pet", "To measure distance"], 1, "Bearing to the pet minus your heading gives where it is in your view.")],
+    challenge: "Add a 'home' marker too, and make the tag's alert get stronger the further it goes beyond your set distance."
+  });
+  enrich("laser-harp", {
+    quiz: [Q("MIDI note 69 is 440 Hz. What's note 81?", ["460 Hz", "880 Hz", "220 Hz"], 1, "12 notes up is one octave, which doubles the frequency.")],
+    challenge: "Add a button that switches between three scales (major, minor and a spooky one of your own)."
+  });
+  enrich("haunted-portrait", {
+    quiz: [Q("Why does smoothing make the eyes look more alive?", ["It saves power", "Real eyes glide and settle rather than teleporting", "Servos need it"], 1, "Sudden jumps look mechanical.")],
+    challenge: "Make it notice two people and look from one to the other as if listening to their conversation."
+  });
+  enrich("pet-translator", {
+    quiz: [Q("Why is the speaker on a base, not the collar?", ["Cheaper", "A voice right by its ear could startle or stress your pet", "Bluetooth needs it"], 1, "Your pet's comfort comes first.")],
+    challenge: "Keep a daily log of zoomies, naps and scratches, and show it as a chart on a web page."
+  });
+  enrich("storm-hammer", {
+    steps: { 5: { why: "Every coil (motors, relays, solenoids, electromagnets) fights being switched off with a voltage spike. The flyback diode gives that energy somewhere safe to go.", lookup: ["flyback diode MOSFET", "R503 fingerprint Arduino"] } },
+    quiz: [Q("Why does the electromagnet need a diode across it?", ["To make it stronger", "To soak up the voltage spike when it's switched off", "To stop it getting warm"], 1, "Switching off a coil makes a high voltage kick that could destroy the MOSFET.")],
+    challenge: "Add a 'summon' mode: press a button on your wrist and the hammer's lightning flickers faster and faster, as if it's coming to you."
+  });
+})();

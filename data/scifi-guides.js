@@ -202,9 +202,149 @@
   });
 })();
 
+// Hero armour props, plus extra steps for the repulsor, helmet, blaster and wrist terminal.
 (function () {
   const WK = '<a href="https://wokwi.com/" target="_blank" rel="noopener">Wokwi</a>';
   const S = (t, d, c, h, w) => ({ t, do: `<p>${d}</p>`, check: c, hint: h, warn: w });
+
+  GUIDES["arc-reactor"].intro += ' <strong>Want exact steps?</strong> The <a href="reactor.html">chest reactor build</a> has the full circuit, complete code with the why (power-up, heartbeat, spin, colour cores, chest blast and a battery guard), a Wokwi prototype, and how to build and wear it.';
+
+  GUIDES["gem-gauntlet"] = {
+    intro: "<strong>Want exact steps?</strong> The <a href=\"gem-gauntlet.html\">Six-gem power gauntlet exact build</a> has the full circuit, complete code with the why, a Wokwi prototype, and how to build it. Fan-inspired, but design your own gauntlet and gems. The fun part is that it really does something: your snap is a smart-home trigger. Never use it to switch anything that matters for safety, such as heating or locks.",
+    steps: [
+      S("Six gems, one data line", "Chain six NeoPixels (one under each gem) from one pin. Give each gem its own colour and light them one at a time with a button press: 'collecting' the gems.", "Each press lights the next gem, in its own colour, with a short chime.", "Store the six colours in an array and keep a count of how many are collected. The gem number is the LED number."),
+      S("The full-power surge", "When all six are lit, play a surge: all gems brighten together, flicker, then pulse in a slow wave from the thumb gem to the little finger and back.", "The surge plays once, then settles into a gentle glow.", "A wave is just each gem using the same sine wave, shifted a little in time: sin((t / 300.0) − gem × 0.8)."),
+      S("Hear a snap", "Use the XIAO S3 Sense microphone. A snap is a short, very loud spike: louder than speech, and over in under 50 ms. Print the loudness and snap near it.", "Snaps are detected; talking, clapping far away and music mostly aren't.", "Look for a sudden jump above a threshold, then quiet again within 50 ms. Ignore anything for 1 second after a snap so one snap can't count twice."),
+      S("Make the snap do something", "When all six gems are lit and you snap, send a web request to a Home Assistant webhook. In Home Assistant, make an automation that dims half your lights, plays a sound or starts a scene.", "Snap, and half the room goes dark.", "Home Assistant webhook triggers need no password but have a secret, long ID in the URL: treat that URL like a password. Pick 'every other light' in the automation."),
+      S("A fist-clench backup", "Add a flex sensor along your middle finger as a second trigger, for noisy places where the mic can't hear a snap.", "Clenching your fist fires the same effect.", "A flex sensor is a variable resistor: use a voltage divider like the LDR in Step 5, and a threshold with a gap (hysteresis) so it doesn't flicker."),
+      S("Build the gauntlet", "Cast or print translucent gems, set them in your own gauntlet design over a glove, and fit the board and battery on the back of the hand.", "You can wear it, bend your fingers, and the gems glow evenly.", "Sand the back of each gem and add a dab of white paint or a paper disc behind it: it spreads the LED into the whole gem.")
+    ],
+    doneWhen: "A six-gem gauntlet that lights gem by gem, surges with power, and changes your home with a snap."
+  };
+
+  GUIDES["storm-hammer"] = {
+    intro: "<strong>Want exact steps?</strong> The <a href=\"storm-hammer.html\">Storm hammer exact build</a> has the full circuit, complete code with the why, a Wokwi prototype, and how to build it. A hammer prop must be light and soft enough to be safe: a hollow printed or foam head, never a real heavy hammer. Don't swing it near people. The optional electromagnet trick uses a 12 V magnet: low voltage, but read the safety notes.",
+    steps: [
+      S("Lightning in the head", "Line the inside of a translucent head with LEDs (a short NeoPixel strip, or white 'filament' LEDs). Write a lightning effect: random bright white flashes of random length, with a blue flicker between them.", "It looks like a storm inside the head, never like a regular pattern.", "Real lightning flashes 2–4 times in quick bursts. Use random() for the gap (50–150 ms), the number of flashes and which LEDs flash."),
+      S("Raise and strike", "Add an MPU6050 in the handle. Detect two gestures: raising the hammer overhead (it points up for half a second) and a strike (a sudden big jolt).", "Raising and striking are each detected, and walking around with it isn't.", "Raised: the accelerometer axis along the handle reads about +1 g. Strike: the total acceleration jumps above about 3 g for a moment."),
+      S("Thunder", "Add a DFPlayer and a speaker. Raising it plays a building rumble with a storm in the head; a strike plays a thunder crack with a huge flash.", "Light and sound feel like one effect.", "Start the flash and the sound in the same line of code. Sound travels slower than light, so a tiny 50 ms delay before the crack even feels more real."),
+      S("Power in the handle", "Fit a 2-cell or 1-cell Li-ion pack and a charge port in the handle, with a switch hidden in the pommel.", "It runs a whole event and charges without opening it.", "The speaker and flashes draw big bursts of current. Add a large capacitor by the LEDs, like the chest reactor."),
+      S("Optional: the 'only you can lift it' trick", "Put a 12 V electromagnet in the base of the head and a steel plate on a table. Switch the magnet with a logic-level MOSFET, with a diode across the magnet. A fingerprint sensor in the handle switches it off only for your finger.", "Nobody else can lift it off the plate. Your fingerprint releases it.", "A magnet is a coil: when you switch it off, it kicks back a high voltage spike, and the diode soaks it up (like the motor in Step 3). Make sure power failing <em>releases</em> the hammer, never traps a hand.", "Keep fingers out from between the magnet and the plate, and keep strong magnets away from anyone with a pacemaker."),
+      S("Build the hammer", "Design the head and handle in Fusion, in parts that screw together, with a translucent panel for the lightning and a grille for the speaker.", "A hammer that looks heavy but is light and safe to carry.", "Print the head hollow with thin walls, and wrap the handle in leather or grip tape.")
+    ],
+    doneWhen: "A storm hammer that crackles with lightning and thunder when you raise it or strike."
+  };
+
+  GUIDES["weather-cloud"] = {
+    intro: "<strong>Want exact steps?</strong> The <a href=\"weather-cloud.html\">Mood weather cloud exact build</a> has the full circuit, complete code with the why, a Wokwi prototype, and how to build it. Uses Open-Meteo, a free weather service that needs no account or key. Look up your town's latitude and longitude first.",
+    steps: [
+      S("Animate the weathers", "Hang the LED strip inside the lantern and write one animation for each weather: SUN (warm gold, slow glow), CLOUD (grey-white light drifting slowly), RAIN (blue drops running down the strands), STORM (dark blue with random lightning flashes), SNOW (white sparkles).", "A button cycles through all five, and each is obvious from across the room.", "Rain is a dot that moves down a strand and fades. Lightning is 2–4 quick random white flashes, then a pause of a few seconds."),
+      S("Get the forecast", "Connect to Wi-Fi and ask Open-Meteo for tomorrow's (or the next few hours') weather code. Print it in the Serial Monitor.", "You see a weather code number that matches the forecast on your phone.", "Ask for <code>hourly=weather_code</code> for your latitude and longitude. The reply is JSON: use the ArduinoJson library to pick out the number."),
+      S("Codes to moods", "Turn the weather code into one of your five animations, and fetch a fresh forecast every 30 minutes.", "The cloud shows the same weather your phone forecasts.", "Weather codes are grouped (0 clear, 1–3 cloudy, 51–67 rain, 71–77 snow, 95–99 thunderstorm). A switch statement with ranges keeps it short. Use millis() for the 30-minute timer."),
+      S("Thunder", "Add a DFPlayer and a small speaker, and play a quiet rumble a moment after each lightning flash. Add a 'night' setting so it stays silent and dim after 10 pm.", "Storms flash and rumble; at night the cloud just glows softly.", "Get the time from the internet (NTP) to know when it's night."),
+      S("Make it fluffy", "Glue pillow fibre fill all over a paper lantern, then hang the clear strands below for the rain.", "The light looks like it's coming from inside a real cloud.", "Pull the fibre thin in places so more light comes through: it gives the cloud depth.")
+    ],
+    doneWhen: "A cloud lamp that shows the real forecast: sun, cloud, rain, snow and thunderstorms."
+  };
+
+  GUIDES["wall-ghost"] = {
+    intro: "<strong>Want exact steps?</strong> The <a href=\"wall-ghost.html\">Ghost in the walls exact build</a> has the full circuit, complete code with the why, a Wokwi prototype, and how to build it. Keep it fun: only haunt people who'll enjoy it, never someone who might be really frightened, and don't hide anything where people could trip or bump into it.",
+    steps: [
+      S("Notice someone", "Wire a PIR or LD2410 presence sensor to an ESP32 and print 'someone's here' when a person walks past.", "It reliably notices you walking past, and doesn't trigger when the room is empty.", "PIR sensors need about a minute to settle after power-up, and only see movement. The LD2410 radar notices people standing still too."),
+      S("Build the knocker", "Mount a small push-pull solenoid so it taps the back of a door, a cupboard or a wall panel. Switch it with a MOSFET and put a diode across the solenoid.", "Three slow knocks, on command.", "Pulse it for about 30 ms per knock. The diode soaks up the spike when the coil switches off, like the motor in Step 3."),
+      S("Give it a voice", "Add a DFPlayer and a small speaker with some whispers, sighs and creaks you've recorded yourself.", "A whisper plays from a hidden corner on command.", "Quiet sounds are creepier than loud ones. Record them close to the mic and play them back quietly."),
+      S("Link the rooms", "Put each sensor and each effect on its own ESP32 and link them with ESP-NOW. When a sensor sees someone, a <em>different</em> spot answers: a knock behind them, or a whisper in the next room.", "Walking down the hall triggers something somewhere else.", "Give each board a name, and keep a list in the code of which sensor sets off which effect."),
+      S("Make it feel alive", "Don't react every time. Use random(): sometimes nothing, sometimes a knock, rarely a whisper, with random delays. Add a cool-down so it can't repeat for a few minutes.", "People can't predict it, and it doesn't get annoying.", "A rare effect is far scarier than a constant one."),
+      S("Hide it all", "Hide the boards in plug-in USB chargers' boxes, behind skirting boards or inside books, running from USB power banks.", "Visitors can't spot where any of it is.", "Make an 'off' switch on your phone (a web page on one of the boards) for when the fun is over.")
+    ],
+    doneWhen: "A room that notices people and answers with knocks and whispers from somewhere else."
+  };
+
+  GUIDES["laser-harp"] = {
+    intro: "<strong>Want exact steps?</strong> The <a href=\"light-harp.html\">Light-beam harp exact build</a> has the full circuit, complete code with the why, a Wokwi prototype, and how to build it. Start with infrared break-beams: they're invisible and eye-safe. If you add visible laser beams later, use only low-power Class 2 (under 1 mW) modules, point them straight up at the ceiling, and never at eye height or at people.",
+    steps: [
+      S("One string", "Wire one IR break-beam pair (an emitter and a receiver facing each other). Print 'broken' when your hand goes through, and play a tone.", "Your hand in the beam plays a note; out of the beam, silence.", "The receiver's output goes LOW when the beam is broken. Use INPUT_PULLUP."),
+      S("Eight strings, a real scale", "Add more beams and give each a note of a scale (for example C major: C D E F G A B C). Play the note while the beam is broken.", "You can play a simple tune.", "Store the frequencies in an array. Note n of an equal-tempered scale is 440 × 2^((n − 69) ÷ 12) Hz, where n is the MIDI note number."),
+      S("Better sound", "Swap the buzzer for a MAX98357A amp and speaker, and generate a softer tone (a sine wave with a gentle fade in and out) so it sounds like an instrument.", "Notes start and stop smoothly, with no clicks.", "Clicks come from a sound starting or stopping suddenly. A 10–20 ms fade (an 'envelope') removes them."),
+      S("Become a USB MIDI instrument", "Use the XIAO S3's native USB to appear as a MIDI device. Send note-on when a beam breaks and note-off when it's whole again, and play any instrument in a free synth app on your computer.", "Your computer sees a MIDI keyboard, and the harp plays real instrument sounds.", "Look up the Adafruit TinyUSB MIDI examples. Set USB Mode to TinyUSB in the Tools menu."),
+      S("Height control (stretch)", "Replace one beam with a VL53L0X distance sensor pointing up: the height of your hand bends the pitch or changes the volume.", "Raising your hand changes the sound smoothly.", "The sensor gives millimetres. map() a comfortable range, like 50–400 mm, onto your effect."),
+      S("Build the frame and the beam effect", "Build a frame that holds the beams in line. For visible beams, add your low-power laser modules pointing up beside each IR beam, and a little haze (a fog machine) so the light shows.", "A frame you can play standing up, with glowing strings in the haze.", "Keep every visible beam pointing upwards, above the frame, so no one can look down it.", "Never look into a laser module, even a low-power one, and keep them away from children.")
+    ],
+    doneWhen: "A light-beam harp that plays notes through a speaker or as a USB MIDI instrument."
+  };
+
+  GUIDES["haunted-portrait"] = {
+    intro: "<strong>Want exact steps?</strong> The <a href=\"haunted-portrait.html\">Haunted portrait exact build</a> has the full circuit, complete code with the why, a Wokwi prototype, and how to build it. Use a portrait you've made or one that's out of copyright (very old paintings are), and print it yourself. The eyes are cut out and replaced by moving eyeballs behind the canvas.",
+    steps: [
+      S("The eye mechanism", "Print or buy two eyeballs and link them with a bar so they always look the same way. One micro servo turns them left and right; a second tilts them up and down (optional).", "Moving the servo makes both eyes look the same way, smoothly.", "Find each servo's safe limits before fixing it, so it never strains against the frame."),
+      S("Find the person", "Add the LD2450 radar under the frame, facing the room. Read each person's x and y position and work out the angle to them.", "The Serial Monitor shows your angle as you walk across the room.", "angle = atan2(x, y). The robot skull and smart visor builds read this radar the same way."),
+      S("Follow them", "Turn the angle into a servo position and smooth it, so the eyes glide after you instead of jumping.", "The eyes follow you across the room.", "Smoothing: each frame, move the servo 10% of the way from where it is to where it should be."),
+      S("Be creepy", "If someone stands still and stares for 5 seconds, blink (a printed eyelid on a third servo, or fade the eyes dark) and let red LEDs glow in the pupils. When nobody's there, let the eyes slowly drift.", "People jump when it blinks.", "Use a state machine: IDLE, FOLLOWING, STARING. Rare events are scarier."),
+      S("Hide it", "Mount the mechanism behind the canvas in a deep frame, with the radar hidden in the bottom moulding.", "From the front, nothing gives it away.", "Radar sees through thin wood and fabric, so it can hide completely. A camera can't.")
+    ],
+    doneWhen: "A portrait whose eyes follow people around the room, and blink if they stare back."
+  };
+
+  GUIDES["pet-tether"] = {
+    intro: "<strong>Want exact steps?</strong> The <a href=\"pet-collar.html\">Pet distance collar exact build</a> has the full circuit, complete code with the why, a Wokwi prototype, and how to build it. A big one. Your pet comes first: the whole tag must be light (under about 3% of your pet's weight; for a cat, under 15 g is a good target), on a break-away collar, and the alert is a gentle buzz or light, never a shock. Get your pet used to it slowly with treats. The 'see through walls' part works like a real tracker: the glasses know the tag's distance and direction, and draw a marker where it is.",
+    steps: [
+      S("Rough distance with Bluetooth", "Make the collar tag send a Bluetooth beacon every second. On your phone or a second board, read its signal strength (RSSI) and print it while you walk away from the tag.", "The number falls as you walk away, even if it jumps about.", "RSSI is in dBm: −40 is very close, −90 is far. Walls, bodies and even your pet lying on the tag change it a lot, so smooth it (average the last few readings)."),
+      S("Set a distance and alert", "Pick a threshold (for example 'further than about 20 m'). When the tag is past it for more than 10 seconds, light the tag's LED, buzz your phone or wristband, and (optional) give the tag a short, gentle buzz.", "Walk away from the tag: you both get an alert, and it stops when you come back.", "Use two thresholds (hysteresis), e.g. alert at −85 dBm, clear at −75 dBm, so it doesn't flicker on and off at the edge."),
+      S("Accurate distance with UWB", "Swap Bluetooth for a pair of UWB (ultra-wideband) boards, one in the tag and one on you. UWB measures how long radio takes to travel, so it gives distance to within about 10 cm.", "The distance on screen matches a tape measure to within about 10–20 cm.", "Look up 'two-way ranging'. Radio travels 30 cm in a nanosecond, which is why UWB needs very precise timing chips."),
+      S("Which way? Direction", "Get a direction to the tag. Either use a UWB board with two antennas (it measures the 'angle of arrival'), or, for far away, use GPS on both ends and work out the compass bearing.", "Your board prints 'pet: 14 m, 40° right'.", "Bearing between two GPS points uses atan2 on the differences in latitude and longitude. For short distances you can treat the Earth as flat."),
+      S("Far mode: send its location", "Add a small GPS module and LoRa radio to the tag (or use a ready-made phone tracker tag). When it's beyond Bluetooth range, it wakes the GPS and sends its position every minute; a map page or Home Assistant shows where it is.", "Its position appears on a map when it's out of range.", "GPS is the biggest battery drain. Only turn it on when the pet is out of range, and sleep in between."),
+      S("See it through walls in your glasses", "On your HUD glasses or visor, add a magnetometer (compass) so the glasses know which way you're facing. Draw a marker where the tag is: subtract your heading from the tag's bearing, and if it's in front of you, place a dot at that position on the HUD with the distance. If it's behind you, show an arrow at the edge.", "Turn your head and the marker stays over where your pet is, even behind a hedge or a wall.", "This is what 'see-through' modes in games do: they don't see through anything, they draw a marker where the radio says it is. Calibrate the compass by turning it in a figure of eight."),
+      S("A radar-style view", "Add a top-down radar view to the HUD: you in the middle, your pet as a dot, with distance rings, like the smart visor's people radar.", "You can switch between the marker view and the radar view.", "Reuse the smart visor's radar drawing code: it already turns a distance and direction into a dot."),
+      S("Make the tag tiny and tough", "Fit the tag into a small, rounded, splash-proof case on a break-away collar. Measure the battery life, and aim for at least a few days.", "It weighs what you planned, survives a walk in the rain, and the collar snaps open if it gets caught.", "Sleep between beacons (deep sleep on the ESP32-C6, or use the nRF52840, which sips far less power).", "Check your pet's neck regularly for rubbing, and never leave a collar on a pet that could get it stuck on something.")
+    ],
+    doneWhen: "A collar tag that alerts you when your pet wanders too far, sends its location when it's further away, and shows up as a marker in your glasses wherever it is."
+  };
+
+  GUIDES["pet-translator"] = {
+    intro: "<strong>Want exact steps?</strong> The <a href=\"pet-translator.html\">Pet &#39;translator&#39; collar exact build</a> has the full circuit, complete code with the why, a Wokwi prototype, and how to build it. Just for fun: it guesses from movement, not your pet's thoughts. The speaker lives on a base near you or on your phone, not on the collar, so your pet isn't startled by a voice right by its ear.",
+    steps: [
+      S("Record movement", "Fit the motion sensor tag to the collar and log the accelerometer while your pet walks, runs, sits, lies down, shakes and scratches. Note down what it was doing and when.", "You have a few minutes of labelled movement for each activity.", "Film your pet at the same time so you can match the data to what really happened."),
+      S("Simple rules first", "Write rules: a big burst of shaking = 'shake', steady fast bouncing = 'running', almost no movement = 'resting'.", "At least three activities are recognised most of the time.", "Use the total acceleration √(x² + y² + z²). Shaking has very high values for a second; resting stays close to 1 g."),
+      S("Teach a small model (stretch)", "Upload your labelled data to Edge Impulse and train a small motion model (like the gesture build in Step 19), then run it on the tag.", "The model gets more activities right than your rules did.", "More varied examples beat more of the same. Record on different days."),
+      S("Say something silly", "Send the activity over Bluetooth to a base with a DFPlayer and speaker (or your phone). Play a random line for each: zoomies = 'I HAVE NO BRAKES', sitting = 'I am a very good dog, treat please'.", "Your pet's antics get funny commentary.", "Record several lines per activity and pick at random, so it stays funny.")
+    ],
+    doneWhen: "A collar tag that recognises what your pet is up to and makes a speaker nearby say something silly about it."
+  };
+
+  // Extra steps for builds that already existed
+  GUIDES["repulsor"].steps.push({
+    t: "Bonus: fire with an open palm",
+    do: "<p>Make the blast fire when you snap your hand open, like pushing energy out of your palm. Put flex sensors along two fingers: a relaxed or closed hand reads 'bent', and flinging your fingers straight fires.</p>",
+    check: "Close your hand to charge, open it sharply to fire. Slowly opening your hand doesn't fire.",
+    hint: "Fire only if the fingers go from bent to straight <em>quickly</em> (within about 200 ms). Measure how fast the reading changes, not just its value. Combine it with your palm-forward tilt so waving doesn't fire it."
+  });
+  GUIDES["servo-helmet"].steps.push({
+    t: "Bonus: eyes that boot up and a moving visor",
+    do: "<p>Make the eyes power up like a machine: a flicker, a dim glow, then full brightness just as the faceplate locks closed. Then add a small second servo that slides or flips a tinted eye visor down over the eyes, with a click sound.</p>",
+    check: "Closing the faceplate plays the eye boot-up in time with the movement, and the visor moves smoothly on its own command.",
+    hint: "Let the faceplate's state machine start the eye animation, so they always match. A micro servo (SG90/MG90S) is enough for a light visor, but it needs the same pinch-safe design as the faceplate."
+  });
+  GUIDES["prop-blaster"].steps.push(S("Bonus: real recoil kick", "Swap the vibration buzz for a small push-pull solenoid that knocks a weight inside the grip on each shot, switched by a MOSFET with a diode across it.", "Each shot gives a short, sharp kick in your hand.", "Pulse the solenoid for only 20–40 ms: long pulses make it hot and drain the battery. The diode protects the MOSFET, just like the motor in Step 3."));
+  GUIDES["wrist-terminal"].steps.push({
+    t: "Bonus: make it talk",
+    do: "<p>Give your terminal a voice: it greets you on start-up, reads out alerts ('heart rate high', 'battery low'), and answers questions. Start with recorded phrases on the microSD card, then add an AI voice through a small server on your computer, like the <a href=\"guide.html?p=desk-companion\">desk companion</a>.</p>",
+    check: "It speaks at least three alerts at the right moments, and the screen shows what it said.",
+    hint: "Recorded phrases work anywhere with no internet. Keep any AI API key on the server, never on the wrist."
+  });
+
+  Object.assign(ONLINE, {
+    "gem-gauntlet": { mode: "mixed", parts: [3, 4, 6], note: `The gem lights, the surge and the fist-clench trigger (steps 1, 2 and 5) work in ${WK} with NeoPixels, a button and a potentiometer for the flex sensor.` },
+    "weather-cloud": { mode: "mixed", parts: [4, 5], note: `The five weather animations, the forecast download and choosing the mood (steps 1–3) all work in ${WK}, which has Wi-Fi and NeoPixels.` },
+    "wall-ghost": { mode: "mixed", parts: [2, 3, 4, 6], note: `Sensing someone and the random 'alive' logic (steps 1 and 5) work in ${WK} with a PIR sensor and an LED standing in for each effect. Linking boards needs real ones.` },
+    "laser-harp": { mode: "mixed", parts: [4, 6], note: `Use buttons in place of beams in ${WK} to build the notes, scale and smooth sound logic (steps 1–3); the distance sensor (step 5) is in Wokwi too.` },
+    "haunted-portrait": { mode: "mixed", parts: [1, 5], note: `The follow-and-stare logic (steps 2–4) works in ${WK} with servos and a potentiometer standing in for the person's position.` },
+    "pet-tether": { mode: "mixed", parts: [1, 2, 3, 4, 5, 8], note: `The HUD marker and radar views (steps 6–7) work in ${WK} with an OLED, an MPU6050-style sensor and potentiometers standing in for the pet's distance and direction. Radio and GPS need real parts.` },
+    "pet-translator": { mode: "mixed", parts: [1, 3, 4], note: `Practise the activity rules (step 2) in ${WK} with an MPU6050, shaking and tilting it with the sliders.` },
+    "storm-hammer": { mode: "mixed", parts: [3, 4, 5, 6], note: `The lightning effect and the raise and strike detection (steps 1–2) work in ${WK} with a NeoPixel strip and an MPU6050.` }
+  });
+  ONLINE["servo-helmet"].parts.push(7);
+  ONLINE["prop-blaster"].parts.push(5);
+  ONLINE["wrist-terminal"].parts.push(8);
 
   GUIDES["charge-card"] = {
     intro: "A card that 'charges up' with crackling energy when you flick it. Use your own card face design (your own suit, symbol and colours) rather than copying a film's artwork. It's a light prop: if you want to throw cards, throw a plain one, never a card with a battery in it, and never at anyone.",
