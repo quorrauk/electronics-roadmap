@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "author": "Electronics Roadmap",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-xiao-esp32-s3", "id": "xiao", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-led-ring", "id": "head", "top": -200, "left": 130, "attrs": { "pixels": "16" } },
+    { "type": "wokwi-mpu6050", "id": "imu", "top": 130, "left": 150, "attrs": {} },
+    { "type": "wokwi-pushbutton", "id": "strike", "top": 150, "left": -180, "attrs": { "color": "red", "label": "STRIKE" } },
+    { "type": "wokwi-buzzer", "id": "bz", "top": -80, "left": -170, "attrs": {} }
+  ],
+  "connections": [
+    [ "head:VCC", "xiao:5V", "red", [] ],
+    [ "head:GND", "xiao:GND", "black", [] ],
+    [ "head:DIN", "xiao:D2", "green", [] ],
+    [ "imu:VCC", "xiao:3V3", "red", [] ],
+    [ "imu:GND", "xiao:GND", "black", [] ],
+    [ "imu:SDA", "xiao:D4", "blue", [] ],
+    [ "imu:SCL", "xiao:D5", "yellow", [] ],
+    [ "strike:1.r", "xiao:D1", "red", [] ],
+    [ "strike:2.r", "xiao:GND", "black", [] ],
+    [ "bz:2", "xiao:D3", "orange", [] ],
+    [ "bz:1", "xiao:GND", "black", [] ]
+  ],
+  "dependencies": {}
+}

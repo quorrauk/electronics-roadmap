@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Six-gem power gauntlet · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=gem-gauntlet">← Gem gauntlet guide</a>
+    <div class="meta"><span class="tag">Exact build · 🦾 Armour & props</span></div>
+    <h1>Six-gem power gauntlet</h1>
+    <p class="lede-left">A gauntlet whose six gems light up as you collect them, then surge with power. Snap and your smart home answers. Prototype it in Wokwi first, then build and wear it.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2>
+<ul>
+<li>Tap the hidden button to "collect" gems: each lights up in its own colour with a chime.</li>
+<li>All six collected: a flickering power surge, then waves of light across your hand.</li>
+<li>Snap your fingers (or clench your fist): a flash, and Home Assistant dims half your lights or starts a scene.</li>
+</ul>
+<p class="muted">Time: an evening online, then 3–4 weekends. Cost: about £25–45.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Open a XIAO ESP32-S3 in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a> and add the <strong>Adafruit NeoPixel</strong> library.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Paste the circuit</strong></label><div class="sc-body"><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-led-ring&quot;, &quot;id&quot;: &quot;gems&quot;, &quot;top&quot;: -170, &quot;left&quot;: 140, &quot;attrs&quot;: { &quot;pixels&quot;: &quot;6&quot; } },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;collect&quot;, &quot;top&quot;: 150, &quot;left&quot;: -180, &quot;attrs&quot;: { &quot;color&quot;: &quot;yellow&quot;, &quot;label&quot;: &quot;COLLECT&quot; } },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;snap&quot;, &quot;top&quot;: 230, &quot;left&quot;: -180, &quot;attrs&quot;: { &quot;color&quot;: &quot;red&quot;, &quot;label&quot;: &quot;SNAP&quot; } },
+    { &quot;type&quot;: &quot;wokwi-potentiometer&quot;, &quot;id&quot;: &quot;flex&quot;, &quot;top&quot;: -60, &quot;left&quot;: -200, &quot;attrs&quot;: { &quot;label&quot;: &quot;FIST (flex)&quot; } },
+    { &quot;type&quot;: &quot;wokwi-buzzer&quot;, &quot;id&quot;: &quot;bz&quot;, &quot;top&quot;: 120, &quot;left&quot;: 170, &quot;attrs&quot;: {} }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;gems:VCC&quot;, &quot;xiao:5V&quot;, &quot;red&quot;, [] ],
+    [ &quot;gems:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;gems:DIN&quot;, &quot;xiao:D2&quot;, &quot;green&quot;, [] ],
+    [ &quot;collect:1.r&quot;, &quot;xiao:D1&quot;, &quot;yellow&quot;, [] ],
+    [ &quot;collect:2.r&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;snap:1.r&quot;, &quot;xiao:D8&quot;, &quot;red&quot;, [] ],
+    [ &quot;snap:2.r&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;flex:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;flex:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;flex:SIG&quot;, &quot;xiao:D0&quot;, &quot;purple&quot;, [] ],
+    [ &quot;bz:2&quot;, &quot;xiao:D3&quot;, &quot;orange&quot;, [] ],
+    [ &quot;bz:1&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check">✅ A 6-LED ring (your gems), COLLECT and SNAP buttons, a FIST knob (the flex sensor) and a buzzer.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the code and collect the gems</strong></label><div class="sc-body"><details class="g-code" open><summary>⌨️ sketch.ino (online and real gauntlet)</summary><button type="button" class="copy">Copy</button><pre><code>// Six-gem power gauntlet: collect the gems one by one, power up, then snap (or clench your fist)
+// to set off a Home Assistant scene.
+// Board: Seeed XIAO ESP32-S3 Sense (its microphone hears the snap), ESP32 core 3.x. Library: Adafruit NeoPixel
+// Online, a SNAP button stands in for the microphone, and a knob for the flex sensor.
+
+#define ONLINE_PROTOTYPE 1
+
+#include &lt;Adafruit_NeoPixel.h&gt;
+#include &lt;WiFi.h&gt;
+#include &lt;HTTPClient.h&gt;
+#if !ONLINE_PROTOTYPE
+#include &lt;ESP_I2S.h&gt;
+I2SClass mic;
+#endif
+
+// ---------- Your settings ----------
+const char *WIFI_NAME = &quot;Wokwi-GUEST&quot;;
+const char *WIFI_PASS = &quot;&quot;;
+const char *WEBHOOK = &quot;&quot;;   // e.g. &quot;http://homeassistant.local:8123/api/webhook/your-long-secret-id&quot;. Empty = just print
+const int SNAP_LEVEL = 9000;                 // how loud a snap must be (0-32767). Tune in &quot;Hear a snap&quot;
+const int CLENCH_ON = 2600, CLENCH_OFF = 2200;   // flex sensor readings for a clenched / open fist
+
+// ---------- Pins ----------
+const int GEMS_PIN = D2, COLLECT_PIN = D1, BUZZER_PIN = D3, FLEX_PIN = D0;
+#if ONLINE_PROTOTYPE
+const int SNAP_BUTTON = D8;
+#endif
+
+const int GEMS = 6;
+Adafruit_NeoPixel gems(GEMS, GEMS_PIN, NEO_GRB + NEO_KHZ800);
+const uint8_t COLOURS[GEMS][3] = { {140, 0, 255}, {0, 60, 255}, {255, 0, 0}, {255, 190, 0}, {0, 255, 40}, {255, 90, 0} };
+const int CHIME[GEMS] = { 523, 587, 659, 784, 880, 1047 };   // a rising note for each gem
+
+enum State { COLLECTING, SURGE, READY, FIRED };
+State state = COLLECTING;
+unsigned long stateStart = 0;
+int collected = 0;
+
+void go(State s) { state = s; stateStart = millis(); }
+
+void setGem(int i, float level) {
+  level = constrain(level, 0.0f, 1.0f);
+  gems.setPixelColor(i, gems.Color(COLOURS[i][0] * level, COLOURS[i][1] * level, COLOURS[i][2] * level));
+}
+
+// ---------- Triggers ----------
+bool snapped() {
+#if ONLINE_PROTOTYPE
+  static bool was = false;
+  bool now = digitalRead(SNAP_BUTTON) == LOW, fired = now &amp;&amp; !was;
+  was = now;
+  return fired;
+#else
+  // A snap is a very loud spike that&#x27;s over quickly. Speech and music stay loud for longer.
+  static unsigned long spikeAt = 0;
+  static int spikePeak = 0;
+  int16_t buf[160];                                         // 10 ms of sound at 16 kHz
+  size_t got = mic.readBytes((char *)buf, sizeof(buf)) / 2;
+  int peak = 0;
+  for (size_t i = 0; i &lt; got; i++) peak = max(peak, abs((int)buf[i]));
+  unsigned long now = millis();
+  if (!spikeAt &amp;&amp; peak &gt; SNAP_LEVEL) { spikeAt = now; spikePeak = peak; return false; }
+  if (spikeAt &amp;&amp; now - spikeAt &gt; 30) {
+    bool quiet = peak &lt; spikePeak / 4;                      // gone quiet again = a snap
+    if (quiet || now - spikeAt &gt; 80) { spikeAt = 0; return quiet; }
+  }
+  return false;
+#endif
+}
+
+bool clenched() {                                           // flex sensor, with hysteresis
+  static bool closed = false;
+  int v = analogRead(FLEX_PIN);
+  bool was = closed;
+  if (v &gt; CLENCH_ON) closed = true;
+  if (v &lt; CLENCH_OFF) closed = false;
+  return closed &amp;&amp; !was;                                    // only the moment you clench
+}
+
+void sendWebhook() {
+  if (!strlen(WEBHOOK)) { Serial.println(&quot;SNAP! (no webhook set, so nothing else happens)&quot;); return; }
+  if (WiFi.status() != WL_CONNECTED) { Serial.println(&quot;SNAP! But no Wi-Fi&quot;); return; }
+  HTTPClient http;
+  http.begin(WEBHOOK);
+  http.addHeader(&quot;Content-Type&quot;, &quot;application/json&quot;);
+  int code = http.POST(&quot;{\&quot;gems\&quot;:6}&quot;);
+  Serial.printf(&quot;SNAP! Home Assistant answered %d\n&quot;, code);
+  http.end();
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(COLLECT_PIN, INPUT_PULLUP);
+  analogReadResolution(12);
+  gems.begin();
+  gems.setBrightness(80);
+#if ONLINE_PROTOTYPE
+  pinMode(SNAP_BUTTON, INPUT_PULLUP);
+#else
+  mic.setPinsPdmRx(42, 41);                                 // the Sense board&#x27;s built-in microphone
+  mic.begin(I2S_MODE_PDM_RX, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO);
+#endif
+  WiFi.begin(WIFI_NAME, WIFI_PASS);
+}
+
+void loop() {
+  static bool wasDown = false;
+  static unsigned long downAt = 0;
+  unsigned long now = millis(), t = now - stateStart;
+  bool down = digitalRead(COLLECT_PIN) == LOW;
+  if (down &amp;&amp; !wasDown) downAt = now;
+  if (!down &amp;&amp; wasDown) {                                   // button released
+    if (now - downAt &gt; 1000) { collected = 0; go(COLLECTING); Serial.println(&quot;Gems reset&quot;); }
+    else if (state == COLLECTING &amp;&amp; collected &lt; GEMS) {
+      tone(BUZZER_PIN, CHIME[collected], 150);
+      Serial.printf(&quot;Gem %d collected\n&quot;, ++collected);
+      if (collected == GEMS) go(SURGE);
+    }
+  }
+  wasDown = down;
+  bool trigger = snapped() | clenched();
+
+  gems.clear();
+  switch (state) {
+    case COLLECTING:
+      for (int i = 0; i &lt; collected; i++) setGem(i, 0.6 + 0.2 * sin(now / 400.0 + i));
+      break;
+    case SURGE:                                             // all six flare and flicker, then settle
+      for (int i = 0; i &lt; GEMS; i++) setGem(i, t &lt; 2000 ? (random(0, 10) &gt; 3 ? 1.0 : 0.3) : 1.0 - (t - 2000) / 2000.0 * 0.4);
+      if (t &lt; 2000) tone(BUZZER_PIN, 200 + t / 3);
+      else noTone(BUZZER_PIN);
+      if (t &gt; 3000) go(READY);
+      break;
+    case READY:                                             // a wave runs across the gems
+      for (int i = 0; i &lt; GEMS; i++) setGem(i, 0.45 + 0.35 * sin(now / 300.0 - i * 0.8));
+      if (trigger) { go(FIRED); sendWebhook(); }
+      break;
+    case FIRED:                                             // white flash, then every other gem fades out
+      if (t &lt; 200) gems.fill(gems.Color(255, 255, 255));
+      else for (int i = 0; i &lt; GEMS; i++) setGem(i, i % 2 ? 0.8 : max(0.0f, 0.8f - (t - 200) / 1500.0f));
+      if (t &gt; 3000) go(READY);
+      break;
+  }
+  gems.show();
+#if ONLINE_PROTOTYPE
+  delay(15);
+#endif
+}</code></pre></details><p>Press ▶, then tap COLLECT six times.</p><p class="check">✅ Each tap lights the next gem in its own colour with a rising chime. After the sixth, the gems flare and flicker with a rising hum, then a wave runs across them.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Snap</strong></label><div class="sc-body"><p>Press SNAP.</p><p class="check">✅ A white flash, the Serial Monitor says "SNAP! (no webhook set...)", and every other gem fades out. Three seconds later it's ready again.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Clench</strong></label><div class="sc-body"><p>Turn the FIST knob past about two-thirds, then back below half, then past two-thirds again.</p><p class="check">✅ Each time it goes past two-thirds, it fires (once), just like a snap.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Reset</strong></label><div class="sc-body"><p>Hold COLLECT for over a second and let go.</p><p class="check">✅ "Gems reset" and the gems go dark, ready to collect again.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>Every part of the program, and why it's written that way.</p><details class="sc-why"><summary>Six colours in one table</summary><pre class="snip"><code>const uint8_t COLOURS[GEMS][3] = { {140, 0, 255}, ... };</code></pre><p>A two-dimensional array: six rows (one per gem), three numbers each (red, green, blue). <code>COLOURS[2][0]</code> is gem 3's red. Gem numbers match LED numbers in the chain, so lighting gem <code>i</code> is just <code>setGem(i, level)</code>. <code>CHIME</code> works the same way: a rising note per gem, so collecting all six plays a little fanfare.</p></details><details class="sc-why"><summary>Tap to collect, hold to reset</summary><pre class="snip"><code>if (!down &amp;&amp; wasDown) {
+  if (now - downAt &gt; 1000) ... reset
+  else ... collect
+}</code></pre><p>The code acts when you <em>let go</em>, because only then does it know how long you held the button. Under a second is a tap (collect the next gem); over a second is a reset. <code>downAt</code> remembers when you pressed, and comparing <code>down</code> with <code>wasDown</code> finds the moments of pressing and releasing.</p></details><details class="sc-why"><summary>Hearing a snap</summary><pre class="snip"><code>if (!spikeAt &amp;&amp; peak &gt; SNAP_LEVEL) { spikeAt = now; ... }
+bool quiet = peak &lt; spikePeak / 4;</code></pre><p>The microphone gives 16,000 numbers a second; each 10 ms chunk's loudest number is its 'peak'. A snap is a sudden, very loud peak that dies away within about 50 ms. So when a peak crosses <code>SNAP_LEVEL</code>, the code remembers it, waits 30 ms, and checks: has it gone quiet (under a quarter of the spike)? Yes = snap. Still loud after 80 ms = speech, music or a door: ignore it. Looking at how a sound <em>changes</em>, not only how loud it is, is the trick behind clap switches and glass-break alarms.</p></details><details class="sc-why"><summary>The fist clench, with hysteresis</summary><pre class="snip"><code>if (v &gt; CLENCH_ON) closed = true;
+if (v &lt; CLENCH_OFF) closed = false;
+return closed &amp;&amp; !was;</code></pre><p>A flex sensor's resistance rises as it bends, so the reading rises as you make a fist. Two thresholds (2600 to count as clenched, 2200 to count as open again) stop a half-closed hand flickering between the two. It returns true only at the moment you clench, so holding a fist fires once.</p></details><details class="sc-why"><summary>Waves of light</summary><pre class="snip"><code>setGem(i, 0.45 + 0.35 * sin(now / 300.0 - i * 0.8));</code></pre><p>Every gem follows the same slow sine wave, but each is shifted by 0.8 (in radians) from the one before. So the brightest point moves along the hand from gem to gem, like energy flowing. Change the 0.8 to make the wave longer or shorter, and the 300 to make it faster or slower.</p></details><details class="sc-why"><summary>Talking to Home Assistant</summary><pre class="snip"><code>http.begin(WEBHOOK);
+int code = http.POST(&quot;{\&quot;gems\&quot;:6}&quot;);</code></pre><p>A Home Assistant webhook is a web address that starts an automation when anything sends it a message. The gauntlet sends a small JSON message there. The answer code tells you what happened: 200 means it worked. The long random ID in the address is the only thing protecting it, so treat the address like a password and never share or publish your code with it in.</p></details><details class="sc-why"><summary>Both triggers checked every loop</summary><pre class="snip"><code>bool trigger = snapped() | clenched();</code></pre><p>A single <code>|</code> (not <code>||</code>) makes sure both functions run every time, even if the first is true. That matters because each one keeps track of what happened last time (the spike timer, the fist state). With <code>||</code>, a snap would skip the flex check for that loop and it could miss your clench.</p></details><p class="check">✅ Test yourself: what happens to the wave if you change <code>i * 0.8</code> to <code>i * 0.2</code>?</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Make it yours</strong></label><div class="sc-body"><p>Change the colours and chimes to your own. Then make the snap fade out a <em>random</em> three gems instead of every other one.</p><p class="check">✅ Both work.</p></div></li></ol><h2>🔧 Part B: Make the electronics</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>What each part is and why it's here.</p><details class="sc-why"><summary>🧠 Seeed XIAO ESP32-S3 Sense</summary><p><strong>What it is:</strong> Your S3 board with the camera and microphone daughterboard.</p><p><strong>Why it's here:</strong> Its built-in microphone hears the snap, and its Wi-Fi talks to Home Assistant.</p></details><details class="sc-why"><summary>💎 6 NeoPixels (individual 5 mm or 8 mm 'through-hole' NeoPixels, or a strip cut into 6)</summary><p><strong>What it is:</strong> Addressable RGB LEDs, chained.</p><p><strong>Why it's here:</strong> One under each gem, so each can glow its own colour.</p></details><details class="sc-why"><summary>🔮 6 translucent gems</summary><p><strong>What it is:</strong> Cast in resin, printed in clear PETG and sanded, or bought as cabochons (about 15–25 mm).</p><p><strong>Why it's here:</strong> Sand the back and add a white dot behind each so the light fills the whole gem.</p></details><details class="sc-why"><summary>🖐️ Flex sensor (2.2" or 4.5") + 22 kΩ resistor</summary><p><strong>What it is:</strong> A strip whose resistance goes up as it bends.</p><p><strong>Why it's here:</strong> The backup trigger in noisy places: clench your fist.</p></details><details class="sc-why"><summary>🔘 Button + piezo buzzer</summary><p><strong>What it is:</strong> COLLECT button on the side of the wrist, buzzer for the chimes.</p><p><strong>Why it's here:</strong> Tap to collect the gems; hold to reset.</p></details><details class="sc-why"><summary>🔋 500 mAh LiPo</summary><p><strong>What it is:</strong> Plugs into the XIAO's battery pads.</p><p><strong>Why it's here:</strong> The XIAO charges it over USB-C.</p></details><details class="sc-why"><summary>🧤 A glove and a printed or foam gauntlet shell of your own design</summary><p><strong>What it is:</strong> The body of the gauntlet.</p><p><strong>Why it's here:</strong> Design your own shapes and gem settings rather than copying a film prop.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>About</th></tr><tr><td>6 through-hole or strip NeoPixels</td><td>£3–6</td></tr><tr><td>Gems: resin kit or clear PETG, or cabochons</td><td>£5–10</td></tr><tr><td>Flex sensor + 22 kΩ resistor</td><td>£6–10</td></tr><tr><td>Button, piezo, 500 mAh LiPo, wire</td><td>£7</td></tr><tr><td>Glove and EVA foam or filament for the shell</td><td>£5–10</td></tr></table><p class="muted">About £25–45 with your XIAO S3 Sense.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Wire it</strong></label><div class="sc-body"><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>NeoPixel 1 DIN</td><td>330 Ω → <strong>D2</strong>; then DOUT → next DIN, 6 times</td></tr><tr><td>NeoPixels + / −</td><td><strong>BAT+</strong> (or 5V on USB) / <strong>GND</strong></td></tr><tr><td><strong>D1</strong></td><td>COLLECT button → GND</td></tr><tr><td><strong>D3</strong></td><td>100 Ω → piezo + ; piezo − → GND</td></tr><tr><td><strong>3V3</strong></td><td>flex sensor → <strong>D0</strong>; D0 → 22 kΩ → GND</td></tr></table><p>Set <code>ONLINE_PROTOTYPE</code> to 0 and upload.</p><p class="check">✅ Collecting, surge and waves all work as online.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Tune the flex sensor</strong></label><div class="sc-body"><p>Temporarily add <code>Serial.println(analogRead(FLEX_PIN));</code> to <code>loop()</code>. Note the reading with your hand open and in a fist. Set <code>CLENCH_ON</code> a little below the fist reading and <code>CLENCH_OFF</code> a little above the open reading.</p><p class="check">✅ Clenching fires it once; opening and closing your hand gently doesn't.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Hear a snap</strong></label><div class="sc-body"><p>Temporarily print the <code>peak</code> in <code>snapped()</code>. Talk, clap, and snap near the board, and note the numbers. Set <code>SNAP_LEVEL</code> between your talking and your snaps.</p><p class="check">✅ Snaps fire it; talking doesn't. Clapping might: that's fine, it's a magic glove.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Connect Home Assistant</strong></label><div class="sc-body"><ol><li>In Home Assistant, go to Settings → Automations → Create, choose the trigger <strong>Webhook</strong>, and copy its ID (a long random string).</li>
+<li>Add an action: for example, turn off every other light, play a sound on a speaker, or activate a scene.</li>
+<li>Put your Wi-Fi details and <code>http://homeassistant.local:8123/api/webhook/</code> + your ID into the code. Upload.</li></ol>
+<p class="check">✅ Collect all six, snap, and half your lights go off. The Serial Monitor shows "Home Assistant answered 200".</p>
+<p class="warn">⚠️ Use it only for fun things like lights and sounds, never heating, locks or anything safety-related. Don't share your code with the webhook ID in it.</p></div></li></ol><h2>🧤 Part C: Build and wear it</h2><ol class="sc-steps" start="15"><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Design the gauntlet</strong></label><div class="sc-body"><p>Sketch your own gauntlet: where the six gems sit (knuckles and the back of the hand), where the board and battery go (back of the hand or wrist), and where the COLLECT button falls under your thumb.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Make the shell</strong></label><div class="sc-body"><p>Make the shell from EVA foam (heat-formed, glued with contact cement) or print it in sections, and fix it over a glove. Leave a small hole near the board for the microphone, or the snap will sound muffled.</p><p class="check">✅ You can make a fist and snap while wearing it.</p></div></li><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>Set the gems</strong></label><div class="sc-body"><p>Glue each NeoPixel into a socket under its gem, with a white dot or paper disc behind the gem. Run the chain wire between them in a channel, with slack at each knuckle so bending doesn't pull on solder joints.</p><p class="check">✅ All six glow evenly and survive 50 fist clenches.</p></div></li><li class="g-step" data-n="18"><label class="tick"><input type="checkbox" data-step="18"> <strong>Charge and wear</strong></label><div class="sc-body"><p>Put the LiPo in a pocket at the wrist, with the USB-C port reachable for charging. Wear it for an hour.</p><p class="check">✅ Nothing comes loose, it isn't hot, and it still hears your snap.</p></div></li></ol>
+    <h2>💡 What else you can do with it</h2>
+<ul>
+<li><strong>A power per gem:</strong> touch a gem (capacitive touch) to choose what the snap does: lights, music, a scene or a phone notification.</li>
+<li><strong>Gesture powers:</strong> add an MPU6050 so pointing, raising your fist or a palm push each trigger something different.</li>
+<li><strong>A matching reactor:</strong> send the surge over ESP-NOW so your <a href="reactor.html">chest reactor</a> flares when the gauntlet powers up.</li>
+<li><strong>Voice:</strong> a DFPlayer plays your own recorded line when all six are collected.</li>
+<li><strong>Undo snap:</strong> snap twice to bring everything back.</li>
+</ul>
+<section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul>
+<li>Make collecting a gem require holding your hand still for 2 seconds while touching its button.</li>
+<li>Save how many gems you've collected so it survives a power cut.</li>
+<li>Make the surge brightness follow the loudness of the room.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=gem-gauntlet">← Gem gauntlet guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-gem-gauntlet";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

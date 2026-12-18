@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ghost in the walls · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=wall-ghost">← Ghost in the walls guide</a>
+    <div class="meta"><span class="tag">Exact build · 🦇 Goth</span></div>
+    <h1>Ghost in the walls</h1>
+    <p class="lede-left">Hidden sensors notice people, and knocks, whispers and cold breaths answer from somewhere else. Prototype the ghost's brain in Wokwi, then hide boards around the house.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2>
+<ul>
+<li>Hidden sensors notice people walking past.</li>
+<li>Somewhere else (behind them, in a cupboard, in the next room) a knock, a whisper or a cold breath answers.</li>
+<li>It's random and rare, so nobody can work out the pattern.</li>
+</ul>
+<p class="muted">Time: an evening online, then 2–3 weekends. Cost: about £25–50.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Open a XIAO ESP32-S3 in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a>. No libraries needed online.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Paste the circuit</strong></label><div class="sc-body"><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-pir-motion-sensor&quot;, &quot;id&quot;: &quot;pir&quot;, &quot;top&quot;: -150, &quot;left&quot;: -170, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;knock&quot;, &quot;top&quot;: -120, &quot;left&quot;: 160, &quot;attrs&quot;: { &quot;color&quot;: &quot;orange&quot;, &quot;label&quot;: &quot;KNOCK&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r1&quot;, &quot;top&quot;: -60, &quot;left&quot;: 110, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;fan&quot;, &quot;top&quot;: -120, &quot;left&quot;: 230, &quot;attrs&quot;: { &quot;color&quot;: &quot;cyan&quot;, &quot;label&quot;: &quot;BREATH&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r2&quot;, &quot;top&quot;: -30, &quot;left&quot;: 180, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;sleep&quot;, &quot;top&quot;: 160, &quot;left&quot;: -170, &quot;attrs&quot;: { &quot;color&quot;: &quot;black&quot;, &quot;label&quot;: &quot;SLEEP&quot; } },
+    { &quot;type&quot;: &quot;wokwi-buzzer&quot;, &quot;id&quot;: &quot;bz&quot;, &quot;top&quot;: 140, &quot;left&quot;: 170, &quot;attrs&quot;: {} }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;pir:VCC&quot;, &quot;xiao:5V&quot;, &quot;red&quot;, [] ],
+    [ &quot;pir:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;pir:OUT&quot;, &quot;xiao:D0&quot;, &quot;purple&quot;, [] ],
+    [ &quot;xiao:D1&quot;, &quot;r1:1&quot;, &quot;orange&quot;, [] ],
+    [ &quot;r1:2&quot;, &quot;knock:A&quot;, &quot;orange&quot;, [] ],
+    [ &quot;knock:C&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;xiao:D2&quot;, &quot;r2:1&quot;, &quot;cyan&quot;, [] ],
+    [ &quot;r2:2&quot;, &quot;fan:A&quot;, &quot;cyan&quot;, [] ],
+    [ &quot;fan:C&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;sleep:1.r&quot;, &quot;xiao:D3&quot;, &quot;gray&quot;, [] ],
+    [ &quot;sleep:2.r&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;bz:2&quot;, &quot;xiao:D8&quot;, &quot;orange&quot;, [] ],
+    [ &quot;bz:1&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check">✅ A PIR motion sensor, an orange KNOCK LED and a cyan BREATH LED (standing in for the solenoid and fan), a SLEEP button and a buzzer (whispers).</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the code and run</strong></label><div class="sc-body"><details class="g-code" open><summary>⌨️ sketch.ino (online and every real board)</summary><button type="button" class="copy">Copy</button><pre><code>// Ghost in the walls: sensors notice people, and knocks, whispers and cold breaths answer from somewhere else.
+// One sketch for every board: say what each board has, and which sensors it listens to.
+// Board: ESP32-C6 (Super Mini or XIAO) or XIAO ESP32-S3, ESP32 core 3.x. Real whispers: DFRobotDFPlayerMini
+// Online in Wokwi: one board does everything (Wokwi can&#x27;t link boards by radio).
+
+#define ONLINE_PROTOTYPE 1
+
+#include &lt;WiFi.h&gt;
+#include &lt;esp_now.h&gt;
+#if !ONLINE_PROTOTYPE
+#include &lt;DFRobotDFPlayerMini.h&gt;
+DFRobotDFPlayerMini player;        // SD card: 0001.mp3 ... your whispers, sighs and creaks
+const int WHISPERS = 5;
+#endif
+
+// ---------- This board ----------
+const char *NAME = &quot;hall&quot;;               // short and unique: &quot;hall&quot;, &quot;cupboard&quot;, &quot;stairs&quot;...
+const bool HAS_SENSOR = true, HAS_KNOCKER = true, HAS_VOICE = true, HAS_FAN = true;
+const char *LISTEN_TO[] = { &quot;hall&quot; };    // effects here answer these sensors (online: itself)
+const int LISTEN_COUNT = 1;
+const unsigned long COOLDOWN = ONLINE_PROTOTYPE ? 15000 : 180000;   // quiet time after an effect
+
+// ---------- Pins ----------
+const int SENSOR_PIN = D0;     // PIR or LD2410 OUT: HIGH = someone there
+const int KNOCK_PIN = D1;      // MOSFET gate for the solenoid (online: an LED)
+const int FAN_PIN = D2;        // MOSFET gate for a small fan (online: an LED)
+const int SLEEP_PIN = D3;      // button: press to put the ghost to sleep / wake it
+const int BUZZER_PIN = D8;     // online stand-in for whispers
+
+struct Msg { char magic[4]; char from[12]; };
+uint8_t BROADCAST[6] = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };
+volatile bool heard = false;
+char heardFrom[12];
+bool asleep = false;
+unsigned long quietUntil = 0, actAt = 0;
+int pending = 0;               // which effect is waiting to happen: 0 none, 1 knock, 2 whisper, 3 both
+
+void onReceive(const esp_now_recv_info_t *info, const uint8_t *data, int len) {
+  if (len != sizeof(Msg) || memcmp(data, &quot;GHST&quot;, 4) != 0) return;
+  memcpy(heardFrom, ((Msg *)data)-&gt;from, 12);
+  heard = true;
+}
+
+bool listensTo(const char *who) {
+  for (int i = 0; i &lt; LISTEN_COUNT; i++) if (!strcmp(LISTEN_TO[i], who)) return true;
+  return false;
+}
+
+// Someone was seen near a sensor we listen to. Decide what (if anything) to do, and when.
+void consider(const char *where) {
+  unsigned long now = millis();
+  if (asleep || now &lt; quietUntil || pending) return;
+  int roll = random(0, 100);
+  pending = roll &lt; 40 ? 0 : roll &lt; 80 ? 1 : roll &lt; 95 ? 2 : 3;   // often nothing, sometimes a knock, rarely a whisper
+  if (!HAS_KNOCKER &amp;&amp; pending == 1) pending = HAS_VOICE ? 2 : 0;
+  if (!HAS_VOICE &amp;&amp; pending &gt;= 2) pending = HAS_KNOCKER ? 1 : 0;
+  const char *what[] = { &quot;nothing&quot;, &quot;a knock&quot;, &quot;a whisper&quot;, &quot;a knock and a whisper&quot; };
+  Serial.printf(&quot;Someone near %s. The ghost chooses %s.\n&quot;, where, what[pending]);
+  if (pending) actAt = now + random(1000, 4000);     // a pause before it answers is creepier
+  else quietUntil = now + 5000;
+}
+
+void knock(int times) {
+  for (int i = 0; i &lt; times; i++) {
+    digitalWrite(KNOCK_PIN, HIGH);
+#if ONLINE_PROTOTYPE
+    tone(BUZZER_PIN, 120, 30);
+#endif
+    delay(30);                                        // a short pulse: long ones overheat the solenoid
+    digitalWrite(KNOCK_PIN, LOW);
+    delay(random(250, 450));
+  }
+}
+
+void whisper() {
+#if ONLINE_PROTOTYPE
+  for (int i = 0; i &lt; 12; i++) { tone(BUZZER_PIN, random(900, 1400), 40); delay(50); }   // a hiss
+#else
+  player.play(random(1, WHISPERS + 1));
+#endif
+  if (HAS_FAN) { digitalWrite(FAN_PIN, HIGH); delay(1500); digitalWrite(FAN_PIN, LOW); }   // a cold breath
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(SENSOR_PIN, INPUT);
+  pinMode(KNOCK_PIN, OUTPUT);
+  pinMode(FAN_PIN, OUTPUT);
+  pinMode(SLEEP_PIN, INPUT_PULLUP);
+  randomSeed(esp_random());
+#if !ONLINE_PROTOTYPE
+  Serial1.begin(9600, SERIAL_8N1, D7, D6);
+  if (HAS_VOICE &amp;&amp; !player.begin(Serial1)) Serial.println(&quot;DFPlayer not found&quot;);
+  player.volume(12);                                  // quiet is creepier
+  WiFi.mode(WIFI_STA);
+  if (esp_now_init() != ESP_OK) Serial.println(&quot;ESP-NOW failed&quot;);
+  esp_now_peer_info_t peer = {};
+  memcpy(peer.peer_addr, BROADCAST, 6);
+  esp_now_add_peer(&amp;peer);
+  esp_now_register_recv_cb(onReceive);
+#endif
+  Serial.printf(&quot;Ghost &#x27;%s&#x27; is awake\n&quot;, NAME);
+}
+
+void loop() {
+  static bool wasSeen = false, wasPressed = false;
+  unsigned long now = millis();
+
+  bool pressed = digitalRead(SLEEP_PIN) == LOW;
+  if (pressed &amp;&amp; !wasPressed) { asleep = !asleep; Serial.println(asleep ? &quot;The ghost sleeps&quot; : &quot;The ghost wakes&quot;); }
+  wasPressed = pressed;
+
+  bool seen = HAS_SENSOR &amp;&amp; digitalRead(SENSOR_PIN) == HIGH;
+  if (seen &amp;&amp; !wasSeen) {                             // someone just arrived
+#if ONLINE_PROTOTYPE
+    consider(NAME);
+#else
+    Msg m = { { &#x27;G&#x27;, &#x27;H&#x27;, &#x27;S&#x27;, &#x27;T&#x27; }, &quot;&quot; };
+    strncpy(m.from, NAME, 11);
+    esp_now_send(BROADCAST, (uint8_t *)&amp;m, sizeof(m));   // tell every board
+    if (listensTo(NAME)) consider(NAME);
+#endif
+  }
+  wasSeen = seen;
+
+  if (heard) { heard = false; if (listensTo(heardFrom)) consider(heardFrom); }
+
+  if (pending &amp;&amp; now &gt;= actAt) {
+    if (pending &amp; 1) knock(random(2, 4));
+    if (pending &amp; 2) whisper();
+    pending = 0;
+    quietUntil = millis() + COOLDOWN;
+  }
+  delay(20);
+}</code></pre></details><p class="check">✅ <code>Ghost 'hall' is awake</code>.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Walk past</strong></label><div class="sc-body"><p>Click the PIR sensor and press its motion button (it simulates someone walking past). Watch the Serial Monitor. Do it several times, waiting 15 seconds between.</p><p class="check">✅ Each time, the ghost chooses: sometimes nothing, often a knock (the orange LED flickers with low clicks), sometimes a whisper (a hiss, then the cyan "breath" LED for 1.5 s). It never answers straight away.</p><p class="why">🤔 <strong>Why does it sometimes ignore you completely?</strong> Find the dice roll in <code>consider()</code>.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Send the ghost to sleep</strong></label><div class="sc-body"><p>Press SLEEP, then trigger the PIR.</p><p class="check">✅ "The ghost sleeps", and nothing happens until you press SLEEP again.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>Every part of the program, and why it's written that way.</p><details class="sc-why"><summary>One sketch, many boards</summary><pre class="snip"><code>const char *NAME = &quot;hall&quot;;
+const bool HAS_SENSOR = true, HAS_KNOCKER = true, ...;
+const char *LISTEN_TO[] = { &quot;hall&quot; };</code></pre><p>Every board in the house runs the same program. You only change the settings at the top: the board's name, what's plugged into it, and which sensors its effects answer. A sensor-only board in the hall and an effect-only board in a cupboard become a team: when the hall sensor sees someone, the cupboard knocks. Changing who answers whom is just editing a list.</p></details><details class="sc-why"><summary>Telling every board</summary><pre class="snip"><code>Msg m = { { &#x27;G&#x27;, &#x27;H&#x27;, &#x27;S&#x27;, &#x27;T&#x27; }, &quot;&quot; };
+esp_now_send(BROADCAST, (uint8_t *)&amp;m, sizeof(m));</code></pre><p>When a sensor board sees someone arrive, it broadcasts a tiny message over ESP-NOW: four magic letters and its name. Every board hears it; each checks whether that name is in its <code>LISTEN_TO</code> list. ESP-NOW needs no Wi-Fi router, so the ghost works anywhere, and the magic letters mean other ESP-NOW gadgets in the house are ignored.</p></details><details class="sc-why"><summary>Only the moment someone arrives</summary><pre class="snip"><code>if (seen &amp;&amp; !wasSeen) { ... }</code></pre><p>A PIR sensor stays HIGH the whole time someone is moving in front of it. Reacting every loop would send hundreds of messages. Comparing with last time (<code>wasSeen</code>) catches just the moment it changes from nobody to somebody: an 'edge'.</p></details><details class="sc-why"><summary>Rarely is scarier</summary><pre class="snip"><code>pending = roll &lt; 40 ? 0 : roll &lt; 80 ? 1 : roll &lt; 95 ? 2 : 3;</code></pre><p>A dice roll from 0 to 99 decides: 40% nothing at all, 40% a knock, 15% a whisper, 5% both. People quickly learn a pattern ('it knocks when I walk past'), and then it's not scary. Doing nothing most of the time, plus a random 1–4 second delay before answering, keeps them guessing. The cooldown (3 minutes) stops it becoming annoying.</p></details><details class="sc-why"><summary>Effects as bits</summary><pre class="snip"><code>if (pending &amp; 1) knock(...);
+if (pending &amp; 2) whisper();</code></pre><p><code>pending</code> is 1 for a knock, 2 for a whisper and 3 for both. In binary those are 01, 10 and 11, so <code>&amp; 1</code> asks 'is the knock bit on?' and <code>&amp; 2</code> asks about the whisper bit. 3 has both bits on, so both happen. It's a compact way to store several yes/no choices in one number.</p></details><details class="sc-why"><summary>Short pulses for the solenoid</summary><pre class="snip"><code>digitalWrite(KNOCK_PIN, HIGH); delay(30); digitalWrite(KNOCK_PIN, LOW);</code></pre><p>A push-pull solenoid is a coil that snaps a metal plunger out when powered. 30 ms is enough for a sharp knock. Holding it on longer does nothing useful and makes the coil hot. The MOSFET does the heavy switching; the diode across the coil soaks up the voltage spike when it turns off.</p></details><details class="sc-why"><summary>A true random start</summary><pre class="snip"><code>randomSeed(esp_random());</code></pre><p><code>random()</code> isn't really random: it follows a long sequence that starts in the same place every power-up unless you 'seed' it. <code>esp_random()</code> uses the radio's background noise, which is genuinely unpredictable, so every boot behaves differently.</p></details><p class="check">✅ Test yourself: change the odds so it knocks every time. Which numbers do you change?</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Make it yours</strong></label><div class="sc-body"><p>Add a "creak" effect (a slow falling tone online) with 10% odds, and make the ghost twice as likely to act after dark (pretend with a button for now).</p><p class="check">✅ Both work.</p></div></li></ol><h2>🔧 Part B: Make the boards</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>What each part is and why it's here.</p><details class="sc-why"><summary>🧠 2–4 ESP32-C6 boards (your Super Mini, plus cheap extras) or XIAOs</summary><p><strong>What it is:</strong> One per hiding place.</p><p><strong>Why it's here:</strong> ESP-NOW links them without a router. Any ESP32 with ESP-NOW works.</p></details><details class="sc-why"><summary>👀 PIR motion sensor (HC-SR501 or AM312) or LD2410 radar</summary><p><strong>What it is:</strong> Notices people moving nearby. Output goes HIGH when someone's there.</p><p><strong>Why it's here:</strong> PIR is cheap and easy. The LD2410 radar also notices people standing still and can hide behind thin wood.</p></details><details class="sc-why"><summary>🚪 Push-pull solenoid, 5 V or 12 V (small, about 10 mm stroke)</summary><p><strong>What it is:</strong> A coil that snaps a plunger out when powered.</p><p><strong>Why it's here:</strong> Taps the inside of a door, cupboard or panel: the knock.</p></details><details class="sc-why"><summary>⚡ Logic-level MOSFET (IRLZ44N or AO3400) + 1N4007 diode + 10 kΩ</summary><p><strong>What it is:</strong> A switch the board's 3.3 V pin can turn on.</p><p><strong>Why it's here:</strong> The solenoid needs far more current than a pin can give.</p></details><details class="sc-why"><summary>🔊 DFPlayer Mini + microSD + small speaker</summary><p><strong>What it is:</strong> Plays MP3s.</p><p><strong>Why it's here:</strong> Your whispers, sighs and creaks. Record them yourself on your phone.</p></details><details class="sc-why"><summary>🌬️ (Optional) small 5 V blower fan</summary><p><strong>What it is:</strong> Puffs air.</p><p><strong>Why it's here:</strong> A sudden cool breath on someone's neck, from a vent near the sensor.</p></details><details class="sc-why"><summary>🔋 USB power banks or USB chargers</summary><p><strong>What it is:</strong> Power for each hidden board.</p><p><strong>Why it's here:</strong> Lets you hide boards anywhere there's no socket.</p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>About</th></tr><tr><td>2–3 extra ESP32-C6 Super Mini boards</td><td>£4–6 each</td></tr><tr><td>2 × PIR sensors (AM312 is tiny)</td><td>£2–4 each</td></tr><tr><td>Small push-pull solenoid + MOSFET + diode + resistors</td><td>£5–8</td></tr><tr><td>DFPlayer Mini, microSD, small speaker</td><td>£6–8</td></tr><tr><td>Small 5 V blower fan (optional)</td><td>£3–5</td></tr><tr><td>USB power banks or chargers, cables</td><td>£5–15</td></tr></table><p class="muted">About £25–50.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Plan your haunting</strong></label><div class="sc-body"><p>Draw a plan of the room or hall. Mark where people walk (sensor boards) and where the effects should come from: <em>somewhere else</em>, ideally behind them or in the next room. Give each board a name. For each effect board, write which sensors it answers.</p><p class="check">✅ A plan like: "hall" (sensor) → "cupboard" knocks; "stairs" (sensor) → "landing" whispers.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Build a sensor board</strong></label><div class="sc-body"><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>PIR VCC / GND</td><td><strong>5V</strong> / <strong>GND</strong></td></tr><tr><td>PIR OUT</td><td><strong>D0</strong> (or your board's GPIO)</td></tr></table><p>Set <code>ONLINE_PROTOTYPE 0</code>, <code>NAME</code> to the sensor's name, <code>HAS_SENSOR</code> true and the others false. Upload.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Build an effect board</strong></label><div class="sc-body"><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Solenoid +</td><td>solenoid supply + (5 V or 12 V)</td></tr><tr><td>Solenoid −</td><td>MOSFET <strong>drain</strong></td></tr><tr><td>MOSFET <strong>source</strong></td><td>GND (shared with the board)</td></tr><tr><td><strong>D1</strong></td><td>100 Ω → MOSFET gate, 10 kΩ gate → GND</td></tr><tr><td>1N4007</td><td>across the solenoid, stripe to +</td></tr><tr><td>DFPlayer TX / RX</td><td><strong>D7</strong> / 1 kΩ → <strong>D6</strong></td></tr><tr><td>Fan (optional)</td><td>through a second MOSFET on <strong>D2</strong></td></tr></table><p>Put your whisper MP3s on the SD card as 0001.mp3, 0002.mp3 and so on, and set <code>WHISPERS</code>. Set <code>NAME</code>, the <code>HAS_</code> settings and <code>LISTEN_TO</code>. Install DFRobotDFPlayerMini and upload.</p><p class="check">✅ Walk past the sensor board: a few seconds later (sometimes), the effect board knocks or whispers.</p><p class="hint">💡 Nothing at all? Open both Serial Monitors. The effect board should print "Someone near hall..." when the sensor fires. If not, check <code>LISTEN_TO</code> spells the name exactly the same.</p></div></li></ol><h2>👻 Part C: Haunt the house</h2><ol class="sc-steps" start="13"><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Hide everything</strong></label><div class="sc-body"><p>Hide the boards in boxes, behind books or skirting, or inside an old USB charger case. Mount the solenoid so its plunger taps the inside of a cupboard door or a hollow panel: test a few spots for the deepest knock. Point PIR sensors along the path people walk.</p><p class="check">✅ Nobody can spot any of it from where they walk.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Tune it</strong></label><div class="sc-body"><p>Watch people (with their permission) or walk through yourself. If it's too frequent, raise the "nothing" odds or the cooldown. If people miss it, put effects closer to the path.</p><p class="check">✅ It surprises people, but doesn't get annoying.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Haunt kindly</strong></label><div class="sc-body"><ul><li>Only haunt people who enjoy it. Never use it on anyone who might be genuinely frightened, or with a heart condition.</li><li>Keep cables and boxes out of walkways so nobody trips in the dark.</li><li>Tell people afterwards: the reveal is half the fun.</li><li>Keep the SLEEP button (or unplug) for when the fun is over.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2>
+<ul>
+<li><strong>Follow them:</strong> if people trigger sensors in order down a hall, the effects get closer and more frequent.</li>
+<li><strong>Phone control:</strong> one board serves a web page with a sleep switch and buttons to trigger each effect by hand.</li>
+<li><strong>Flicker the lights:</strong> send a message to Home Assistant to flicker a smart bulb when the ghost knocks.</li>
+<li><strong>Link the portrait:</strong> the <a href="haunted-portrait.html">haunted portrait</a> stares while the ghost whispers.</li>
+<li><strong>Footsteps:</strong> a vibration motor under a floorboard or stair, pulsing like slow footsteps.</li>
+</ul>
+<section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul>
+<li>Make the ghost more active between 9 pm and midnight (get the time from the internet).</li>
+<li>Count how many people each sensor has seen today and print it on a web page.</li>
+<li>Make two effect boards answer the same sensor, one after the other, so the sound "moves".</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=wall-ghost">← Ghost in the walls guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-wall-ghost";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

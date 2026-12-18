@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "author": "Electronics Roadmap",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-xiao-esp32-s3", "id": "xiao", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-servo", "id": "eyes", "top": -150, "left": 150, "attrs": { "hornColor": "#444" } },
+    { "type": "wokwi-servo", "id": "lid", "top": -40, "left": 150, "attrs": { "hornColor": "#aa0000" } },
+    { "type": "wokwi-led", "id": "glow", "top": 100, "left": 180, "attrs": { "color": "red" } },
+    { "type": "wokwi-resistor", "id": "r1", "top": 140, "left": 110, "attrs": { "value": "100" } },
+    { "type": "wokwi-potentiometer", "id": "where", "top": -130, "left": -200, "attrs": { "label": "WHERE (L-R)" } },
+    { "type": "wokwi-potentiometer", "id": "dist", "top": -20, "left": -200, "attrs": { "label": "HOW FAR" } }
+  ],
+  "connections": [
+    [ "eyes:V+", "xiao:5V", "red", [] ],
+    [ "eyes:GND", "xiao:GND", "black", [] ],
+    [ "eyes:PWM", "xiao:D0", "orange", [] ],
+    [ "lid:V+", "xiao:5V", "red", [] ],
+    [ "lid:GND", "xiao:GND", "black", [] ],
+    [ "lid:PWM", "xiao:D1", "orange", [] ],
+    [ "xiao:D2", "r1:1", "red", [] ],
+    [ "r1:2", "glow:A", "red", [] ],
+    [ "glow:C", "xiao:GND", "black", [] ],
+    [ "where:VCC", "xiao:3V3", "red", [] ],
+    [ "where:GND", "xiao:GND", "black", [] ],
+    [ "where:SIG", "xiao:D3", "purple", [] ],
+    [ "dist:VCC", "xiao:3V3", "red", [] ],
+    [ "dist:GND", "xiao:GND", "black", [] ],
+    [ "dist:SIG", "xiao:D4", "purple", [] ]
+  ],
+  "dependencies": {}
+}

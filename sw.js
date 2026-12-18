@@ -2,7 +2,7 @@
 // Pages: network first, so you see updates when online, with the saved copy when offline.
 // Everything else: the saved copy first, refreshed in the background.
 // Anything under /app/ belongs to the separate app and is left alone.
-const CACHE = "roadmap-8763b28fe9";
+const CACHE = "roadmap-c475ab27fd";
 const FILES = [
   "./",
   "assets/app.js",
@@ -29,15 +29,24 @@ const FILES = [
   "data/projects.js",
   "data/scifi-guides.js",
   "data/side-guides.js",
+  "gem-gauntlet.html",
   "guide.html",
+  "haunted-portrait.html",
   "hero.html",
   "hq.html",
   "index.html",
+  "light-harp.html",
   "manifest.webmanifest",
+  "pet-collar.html",
+  "pet-translator.html",
+  "reactor.html",
   "scene-colour.html",
   "smart-visor.html",
+  "storm-hammer.html",
   "team-communicator.html",
   "tinkercad.html",
+  "wall-ghost.html",
+  "weather-cloud.html",
   "wokwi.html"
 ];
 self.addEventListener("install", (e) => {

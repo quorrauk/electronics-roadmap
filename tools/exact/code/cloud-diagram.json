@@ -1,0 +1,685 @@
+{
+ "version": 1,
+ "author": "Electronics Roadmap",
+ "editor": "wokwi",
+ "parts": [
+  {
+   "type": "board-xiao-esp32-s3",
+   "id": "xiao",
+   "top": 0,
+   "left": 0,
+   "attrs": {}
+  },
+  {
+   "type": "wokwi-led-ring",
+   "id": "cloud",
+   "top": -230,
+   "left": 120,
+   "attrs": {
+    "pixels": "16"
+   }
+  },
+  {
+   "type": "wokwi-pushbutton",
+   "id": "btn",
+   "top": 150,
+   "left": -170,
+   "attrs": {
+    "color": "blue",
+    "label": "WEATHER"
+   }
+  },
+  {
+   "type": "wokwi-buzzer",
+   "id": "bz",
+   "top": 160,
+   "left": 60,
+   "attrs": {}
+  },
+  {
+   "type": "wokwi-neopixel",
+   "id": "p00",
+   "top": -40,
+   "left": 180,
+   "attrs": {}
+  },
+  {
+   "type": "wokwi-neopixel",
+   "id": "p01",
+   "top": -10,
+   "left": 180,
+   "attrs": {}
+  },
+  {
+   "type": "wokwi-neopixel",
+   "id": "p02",
+   "top": 20,
+   "left": 180,
+   "attrs": {}
+  },
+  {
+   "type": "wokwi-neopixel",
+   "id": "p03",
+   "top": 50,
+   "left": 180,
+   "attrs": {}
+  },
+  {
+   "type": "wokwi-neopixel",
+   "id": "p04",
+   "top": 80,
+   "left": 180,
+   "attrs": {}
+  },
+  {
+   "type": "wokwi-neopixel",
+   "id": "p05",
+   "top": 110,
+   "left": 180,
+   "attrs": {}
+  },
+  {
+   "type": "wokwi-neopixel",
+   "id": "p06",
+   "top": 140,
+   "left": 180,
+   "attrs": {}
+  },
+  {
+   "type": "wokwi-neopixel",
+   "id": "p07",
+   "top": 170,
+   "left": 180,
+   "attrs": {}
+  },
+  {
+   "type": "wokwi-neopixel",
+   "id": "p10",
+   "top": -40,
+   "left": 220,
+   "attrs": {}
+  },
+  {
+   "type": "wokwi-neopixel",
+   "id": "p11",
+   "top": -10,
+   "left": 220,
+   "attrs": {}
+  },
+  {
+   "type": "wokwi-neopixel",
+   "id": "p12",
+   "top": 20,
+   "left": 220,
+   "attrs": {}
+  },
+  {
+   "type": "wokwi-neopixel",
+   "id": "p13",
+   "top": 50,
+   "left": 220,
+   "attrs": {}
+  },
+  {
+   "type": "wokwi-neopixel",
+   "id": "p14",
+   "top": 80,
+   "left": 220,
+   "attrs": {}
+  },
+  {
+   "type": "wokwi-neopixel",
+   "id": "p15",
+   "top": 110,
+   "left": 220,
+   "attrs": {}
+  },
+  {
+   "type": "wokwi-neopixel",
+   "id": "p16",
+   "top": 140,
+   "left": 220,
+   "attrs": {}
+  },
+  {
+   "type": "wokwi-neopixel",
+   "id": "p17",
+   "top": 170,
+   "left": 220,
+   "attrs": {}
+  },
+  {
+   "type": "wokwi-neopixel",
+   "id": "p20",
+   "top": -40,
+   "left": 260,
+   "attrs": {}
+  },
+  {
+   "type": "wokwi-neopixel",
+   "id": "p21",
+   "top": -10,
+   "left": 260,
+   "attrs": {}
+  },
+  {
+   "type": "wokwi-neopixel",
+   "id": "p22",
+   "top": 20,
+   "left": 260,
+   "attrs": {}
+  },
+  {
+   "type": "wokwi-neopixel",
+   "id": "p23",
+   "top": 50,
+   "left": 260,
+   "attrs": {}
+  },
+  {
+   "type": "wokwi-neopixel",
+   "id": "p24",
+   "top": 80,
+   "left": 260,
+   "attrs": {}
+  },
+  {
+   "type": "wokwi-neopixel",
+   "id": "p25",
+   "top": 110,
+   "left": 260,
+   "attrs": {}
+  },
+  {
+   "type": "wokwi-neopixel",
+   "id": "p26",
+   "top": 140,
+   "left": 260,
+   "attrs": {}
+  },
+  {
+   "type": "wokwi-neopixel",
+   "id": "p27",
+   "top": 170,
+   "left": 260,
+   "attrs": {}
+  }
+ ],
+ "connections": [
+  [
+   "cloud:VCC",
+   "xiao:5V",
+   "red",
+   []
+  ],
+  [
+   "cloud:GND",
+   "xiao:GND",
+   "black",
+   []
+  ],
+  [
+   "cloud:DIN",
+   "xiao:D2",
+   "green",
+   []
+  ],
+  [
+   "btn:1.r",
+   "xiao:D1",
+   "blue",
+   []
+  ],
+  [
+   "btn:2.r",
+   "xiao:GND",
+   "black",
+   []
+  ],
+  [
+   "bz:2",
+   "xiao:D3",
+   "orange",
+   []
+  ],
+  [
+   "bz:1",
+   "xiao:GND",
+   "black",
+   []
+  ],
+  [
+   "cloud:DOUT",
+   "p00:DIN",
+   "green",
+   []
+  ],
+  [
+   "p00:VDD",
+   "xiao:5V",
+   "red",
+   []
+  ],
+  [
+   "p00:VSS",
+   "xiao:GND",
+   "black",
+   []
+  ],
+  [
+   "p00:DOUT",
+   "p01:DIN",
+   "green",
+   []
+  ],
+  [
+   "p01:VDD",
+   "xiao:5V",
+   "red",
+   []
+  ],
+  [
+   "p01:VSS",
+   "xiao:GND",
+   "black",
+   []
+  ],
+  [
+   "p01:DOUT",
+   "p02:DIN",
+   "green",
+   []
+  ],
+  [
+   "p02:VDD",
+   "xiao:5V",
+   "red",
+   []
+  ],
+  [
+   "p02:VSS",
+   "xiao:GND",
+   "black",
+   []
+  ],
+  [
+   "p02:DOUT",
+   "p03:DIN",
+   "green",
+   []
+  ],
+  [
+   "p03:VDD",
+   "xiao:5V",
+   "red",
+   []
+  ],
+  [
+   "p03:VSS",
+   "xiao:GND",
+   "black",
+   []
+  ],
+  [
+   "p03:DOUT",
+   "p04:DIN",
+   "green",
+   []
+  ],
+  [
+   "p04:VDD",
+   "xiao:5V",
+   "red",
+   []
+  ],
+  [
+   "p04:VSS",
+   "xiao:GND",
+   "black",
+   []
+  ],
+  [
+   "p04:DOUT",
+   "p05:DIN",
+   "green",
+   []
+  ],
+  [
+   "p05:VDD",
+   "xiao:5V",
+   "red",
+   []
+  ],
+  [
+   "p05:VSS",
+   "xiao:GND",
+   "black",
+   []
+  ],
+  [
+   "p05:DOUT",
+   "p06:DIN",
+   "green",
+   []
+  ],
+  [
+   "p06:VDD",
+   "xiao:5V",
+   "red",
+   []
+  ],
+  [
+   "p06:VSS",
+   "xiao:GND",
+   "black",
+   []
+  ],
+  [
+   "p06:DOUT",
+   "p07:DIN",
+   "green",
+   []
+  ],
+  [
+   "p07:VDD",
+   "xiao:5V",
+   "red",
+   []
+  ],
+  [
+   "p07:VSS",
+   "xiao:GND",
+   "black",
+   []
+  ],
+  [
+   "p07:DOUT",
+   "p10:DIN",
+   "green",
+   []
+  ],
+  [
+   "p10:VDD",
+   "xiao:5V",
+   "red",
+   []
+  ],
+  [
+   "p10:VSS",
+   "xiao:GND",
+   "black",
+   []
+  ],
+  [
+   "p10:DOUT",
+   "p11:DIN",
+   "green",
+   []
+  ],
+  [
+   "p11:VDD",
+   "xiao:5V",
+   "red",
+   []
+  ],
+  [
+   "p11:VSS",
+   "xiao:GND",
+   "black",
+   []
+  ],
+  [
+   "p11:DOUT",
+   "p12:DIN",
+   "green",
+   []
+  ],
+  [
+   "p12:VDD",
+   "xiao:5V",
+   "red",
+   []
+  ],
+  [
+   "p12:VSS",
+   "xiao:GND",
+   "black",
+   []
+  ],
+  [
+   "p12:DOUT",
+   "p13:DIN",
+   "green",
+   []
+  ],
+  [
+   "p13:VDD",
+   "xiao:5V",
+   "red",
+   []
+  ],
+  [
+   "p13:VSS",
+   "xiao:GND",
+   "black",
+   []
+  ],
+  [
+   "p13:DOUT",
+   "p14:DIN",
+   "green",
+   []
+  ],
+  [
+   "p14:VDD",
+   "xiao:5V",
+   "red",
+   []
+  ],
+  [
+   "p14:VSS",
+   "xiao:GND",
+   "black",
+   []
+  ],
+  [
+   "p14:DOUT",
+   "p15:DIN",
+   "green",
+   []
+  ],
+  [
+   "p15:VDD",
+   "xiao:5V",
+   "red",
+   []
+  ],
+  [
+   "p15:VSS",
+   "xiao:GND",
+   "black",
+   []
+  ],
+  [
+   "p15:DOUT",
+   "p16:DIN",
+   "green",
+   []
+  ],
+  [
+   "p16:VDD",
+   "xiao:5V",
+   "red",
+   []
+  ],
+  [
+   "p16:VSS",
+   "xiao:GND",
+   "black",
+   []
+  ],
+  [
+   "p16:DOUT",
+   "p17:DIN",
+   "green",
+   []
+  ],
+  [
+   "p17:VDD",
+   "xiao:5V",
+   "red",
+   []
+  ],
+  [
+   "p17:VSS",
+   "xiao:GND",
+   "black",
+   []
+  ],
+  [
+   "p17:DOUT",
+   "p20:DIN",
+   "green",
+   []
+  ],
+  [
+   "p20:VDD",
+   "xiao:5V",
+   "red",
+   []
+  ],
+  [
+   "p20:VSS",
+   "xiao:GND",
+   "black",
+   []
+  ],
+  [
+   "p20:DOUT",
+   "p21:DIN",
+   "green",
+   []
+  ],
+  [
+   "p21:VDD",
+   "xiao:5V",
+   "red",
+   []
+  ],
+  [
+   "p21:VSS",
+   "xiao:GND",
+   "black",
+   []
+  ],
+  [
+   "p21:DOUT",
+   "p22:DIN",
+   "green",
+   []
+  ],
+  [
+   "p22:VDD",
+   "xiao:5V",
+   "red",
+   []
+  ],
+  [
+   "p22:VSS",
+   "xiao:GND",
+   "black",
+   []
+  ],
+  [
+   "p22:DOUT",
+   "p23:DIN",
+   "green",
+   []
+  ],
+  [
+   "p23:VDD",
+   "xiao:5V",
+   "red",
+   []
+  ],
+  [
+   "p23:VSS",
+   "xiao:GND",
+   "black",
+   []
+  ],
+  [
+   "p23:DOUT",
+   "p24:DIN",
+   "green",
+   []
+  ],
+  [
+   "p24:VDD",
+   "xiao:5V",
+   "red",
+   []
+  ],
+  [
+   "p24:VSS",
+   "xiao:GND",
+   "black",
+   []
+  ],
+  [
+   "p24:DOUT",
+   "p25:DIN",
+   "green",
+   []
+  ],
+  [
+   "p25:VDD",
+   "xiao:5V",
+   "red",
+   []
+  ],
+  [
+   "p25:VSS",
+   "xiao:GND",
+   "black",
+   []
+  ],
+  [
+   "p25:DOUT",
+   "p26:DIN",
+   "green",
+   []
+  ],
+  [
+   "p26:VDD",
+   "xiao:5V",
+   "red",
+   []
+  ],
+  [
+   "p26:VSS",
+   "xiao:GND",
+   "black",
+   []
+  ],
+  [
+   "p26:DOUT",
+   "p27:DIN",
+   "green",
+   []
+  ],
+  [
+   "p27:VDD",
+   "xiao:5V",
+   "red",
+   []
+  ],
+  [
+   "p27:VSS",
+   "xiao:GND",
+   "black",
+   []
+  ]
+ ],
+ "dependencies": {}
+}

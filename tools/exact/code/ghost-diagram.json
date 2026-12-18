@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "author": "Electronics Roadmap",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-xiao-esp32-s3", "id": "xiao", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-pir-motion-sensor", "id": "pir", "top": -150, "left": -170, "attrs": {} },
+    { "type": "wokwi-led", "id": "knock", "top": -120, "left": 160, "attrs": { "color": "orange", "label": "KNOCK" } },
+    { "type": "wokwi-resistor", "id": "r1", "top": -60, "left": 110, "attrs": { "value": "220" } },
+    { "type": "wokwi-led", "id": "fan", "top": -120, "left": 230, "attrs": { "color": "cyan", "label": "BREATH" } },
+    { "type": "wokwi-resistor", "id": "r2", "top": -30, "left": 180, "attrs": { "value": "220" } },
+    { "type": "wokwi-pushbutton", "id": "sleep", "top": 160, "left": -170, "attrs": { "color": "black", "label": "SLEEP" } },
+    { "type": "wokwi-buzzer", "id": "bz", "top": 140, "left": 170, "attrs": {} }
+  ],
+  "connections": [
+    [ "pir:VCC", "xiao:5V", "red", [] ],
+    [ "pir:GND", "xiao:GND", "black", [] ],
+    [ "pir:OUT", "xiao:D0", "purple", [] ],
+    [ "xiao:D1", "r1:1", "orange", [] ],
+    [ "r1:2", "knock:A", "orange", [] ],
+    [ "knock:C", "xiao:GND", "black", [] ],
+    [ "xiao:D2", "r2:1", "cyan", [] ],
+    [ "r2:2", "fan:A", "cyan", [] ],
+    [ "fan:C", "xiao:GND", "black", [] ],
+    [ "sleep:1.r", "xiao:D3", "gray", [] ],
+    [ "sleep:2.r", "xiao:GND", "black", [] ],
+    [ "bz:2", "xiao:D8", "orange", [] ],
+    [ "bz:1", "xiao:GND", "black", [] ]
+  ],
+  "dependencies": {}
+}
