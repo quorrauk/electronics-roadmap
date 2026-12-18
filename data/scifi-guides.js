@@ -210,7 +210,7 @@
   GUIDES["arc-reactor"].intro += ' <strong>Want exact steps?</strong> The <a href="reactor.html">chest reactor build</a> has the full circuit, complete code with the why (power-up, heartbeat, spin, colour cores, chest blast and a battery guard), a Wokwi prototype, and how to build and wear it.';
 
   GUIDES["gem-gauntlet"] = {
-    intro: "Fan-inspired, but design your own gauntlet and gems. The fun part is that it really does something: your snap is a smart-home trigger. Never use it to switch anything that matters for safety, such as heating or locks.",
+    intro: "<strong>Want exact steps?</strong> The <a href=\"gem-gauntlet.html\">Six-gem power gauntlet exact build</a> has the full circuit, complete code with the why, a Wokwi prototype, and how to build it. Fan-inspired, but design your own gauntlet and gems. The fun part is that it really does something: your snap is a smart-home trigger. Never use it to switch anything that matters for safety, such as heating or locks.",
     steps: [
       S("Six gems, one data line", "Chain six NeoPixels (one under each gem) from one pin. Give each gem its own colour and light them one at a time with a button press: 'collecting' the gems.", "Each press lights the next gem, in its own colour, with a short chime.", "Store the six colours in an array and keep a count of how many are collected. The gem number is the LED number."),
       S("The full-power surge", "When all six are lit, play a surge: all gems brighten together, flicker, then pulse in a slow wave from the thumb gem to the little finger and back.", "The surge plays once, then settles into a gentle glow.", "A wave is just each gem using the same sine wave, shifted a little in time: sin((t / 300.0) − gem × 0.8)."),
@@ -223,7 +223,7 @@
   };
 
   GUIDES["storm-hammer"] = {
-    intro: "A hammer prop must be light and soft enough to be safe: a hollow printed or foam head, never a real heavy hammer. Don't swing it near people. The optional electromagnet trick uses a 12 V magnet: low voltage, but read the safety notes.",
+    intro: "<strong>Want exact steps?</strong> The <a href=\"storm-hammer.html\">Storm hammer exact build</a> has the full circuit, complete code with the why, a Wokwi prototype, and how to build it. A hammer prop must be light and soft enough to be safe: a hollow printed or foam head, never a real heavy hammer. Don't swing it near people. The optional electromagnet trick uses a 12 V magnet: low voltage, but read the safety notes.",
     steps: [
       S("Lightning in the head", "Line the inside of a translucent head with LEDs (a short NeoPixel strip, or white 'filament' LEDs). Write a lightning effect: random bright white flashes of random length, with a blue flicker between them.", "It looks like a storm inside the head, never like a regular pattern.", "Real lightning flashes 2–4 times in quick bursts. Use random() for the gap (50–150 ms), the number of flashes and which LEDs flash."),
       S("Raise and strike", "Add an MPU6050 in the handle. Detect two gestures: raising the hammer overhead (it points up for half a second) and a strike (a sudden big jolt).", "Raising and striking are each detected, and walking around with it isn't.", "Raised: the accelerometer axis along the handle reads about +1 g. Strike: the total acceleration jumps above about 3 g for a moment."),
@@ -236,7 +236,7 @@
   };
 
   GUIDES["weather-cloud"] = {
-    intro: "Uses Open-Meteo, a free weather service that needs no account or key. Look up your town's latitude and longitude first.",
+    intro: "<strong>Want exact steps?</strong> The <a href=\"weather-cloud.html\">Mood weather cloud exact build</a> has the full circuit, complete code with the why, a Wokwi prototype, and how to build it. Uses Open-Meteo, a free weather service that needs no account or key. Look up your town's latitude and longitude first.",
     steps: [
       S("Animate the weathers", "Hang the LED strip inside the lantern and write one animation for each weather: SUN (warm gold, slow glow), CLOUD (grey-white light drifting slowly), RAIN (blue drops running down the strands), STORM (dark blue with random lightning flashes), SNOW (white sparkles).", "A button cycles through all five, and each is obvious from across the room.", "Rain is a dot that moves down a strand and fades. Lightning is 2–4 quick random white flashes, then a pause of a few seconds."),
       S("Get the forecast", "Connect to Wi-Fi and ask Open-Meteo for tomorrow's (or the next few hours') weather code. Print it in the Serial Monitor.", "You see a weather code number that matches the forecast on your phone.", "Ask for <code>hourly=weather_code</code> for your latitude and longitude. The reply is JSON: use the ArduinoJson library to pick out the number."),
@@ -248,7 +248,7 @@
   };
 
   GUIDES["wall-ghost"] = {
-    intro: "Keep it fun: only haunt people who'll enjoy it, never someone who might be really frightened, and don't hide anything where people could trip or bump into it.",
+    intro: "<strong>Want exact steps?</strong> The <a href=\"wall-ghost.html\">Ghost in the walls exact build</a> has the full circuit, complete code with the why, a Wokwi prototype, and how to build it. Keep it fun: only haunt people who'll enjoy it, never someone who might be really frightened, and don't hide anything where people could trip or bump into it.",
     steps: [
       S("Notice someone", "Wire a PIR or LD2410 presence sensor to an ESP32 and print 'someone's here' when a person walks past.", "It reliably notices you walking past, and doesn't trigger when the room is empty.", "PIR sensors need about a minute to settle after power-up, and only see movement. The LD2410 radar notices people standing still too."),
       S("Build the knocker", "Mount a small push-pull solenoid so it taps the back of a door, a cupboard or a wall panel. Switch it with a MOSFET and put a diode across the solenoid.", "Three slow knocks, on command.", "Pulse it for about 30 ms per knock. The diode soaks up the spike when the coil switches off, like the motor in Step 3."),
@@ -261,7 +261,7 @@
   };
 
   GUIDES["laser-harp"] = {
-    intro: "Start with infrared break-beams: they're invisible and eye-safe. If you add visible laser beams later, use only low-power Class 2 (under 1 mW) modules, point them straight up at the ceiling, and never at eye height or at people.",
+    intro: "<strong>Want exact steps?</strong> The <a href=\"light-harp.html\">Light-beam harp exact build</a> has the full circuit, complete code with the why, a Wokwi prototype, and how to build it. Start with infrared break-beams: they're invisible and eye-safe. If you add visible laser beams later, use only low-power Class 2 (under 1 mW) modules, point them straight up at the ceiling, and never at eye height or at people.",
     steps: [
       S("One string", "Wire one IR break-beam pair (an emitter and a receiver facing each other). Print 'broken' when your hand goes through, and play a tone.", "Your hand in the beam plays a note; out of the beam, silence.", "The receiver's output goes LOW when the beam is broken. Use INPUT_PULLUP."),
       S("Eight strings, a real scale", "Add more beams and give each a note of a scale (for example C major: C D E F G A B C). Play the note while the beam is broken.", "You can play a simple tune.", "Store the frequencies in an array. Note n of an equal-tempered scale is 440 × 2^((n − 69) ÷ 12) Hz, where n is the MIDI note number."),
@@ -274,7 +274,7 @@
   };
 
   GUIDES["haunted-portrait"] = {
-    intro: "Use a portrait you've made or one that's out of copyright (very old paintings are), and print it yourself. The eyes are cut out and replaced by moving eyeballs behind the canvas.",
+    intro: "<strong>Want exact steps?</strong> The <a href=\"haunted-portrait.html\">Haunted portrait exact build</a> has the full circuit, complete code with the why, a Wokwi prototype, and how to build it. Use a portrait you've made or one that's out of copyright (very old paintings are), and print it yourself. The eyes are cut out and replaced by moving eyeballs behind the canvas.",
     steps: [
       S("The eye mechanism", "Print or buy two eyeballs and link them with a bar so they always look the same way. One micro servo turns them left and right; a second tilts them up and down (optional).", "Moving the servo makes both eyes look the same way, smoothly.", "Find each servo's safe limits before fixing it, so it never strains against the frame."),
       S("Find the person", "Add the LD2450 radar under the frame, facing the room. Read each person's x and y position and work out the angle to them.", "The Serial Monitor shows your angle as you walk across the room.", "angle = atan2(x, y). The robot skull and smart visor builds read this radar the same way."),
@@ -286,7 +286,7 @@
   };
 
   GUIDES["pet-tether"] = {
-    intro: "A big one. Your pet comes first: the whole tag must be light (under about 3% of your pet's weight; for a cat, under 15 g is a good target), on a break-away collar, and the alert is a gentle buzz or light, never a shock. Get your pet used to it slowly with treats. The 'see through walls' part works like a real tracker: the glasses know the tag's distance and direction, and draw a marker where it is.",
+    intro: "<strong>Want exact steps?</strong> The <a href=\"pet-collar.html\">Pet distance collar exact build</a> has the full circuit, complete code with the why, a Wokwi prototype, and how to build it. A big one. Your pet comes first: the whole tag must be light (under about 3% of your pet's weight; for a cat, under 15 g is a good target), on a break-away collar, and the alert is a gentle buzz or light, never a shock. Get your pet used to it slowly with treats. The 'see through walls' part works like a real tracker: the glasses know the tag's distance and direction, and draw a marker where it is.",
     steps: [
       S("Rough distance with Bluetooth", "Make the collar tag send a Bluetooth beacon every second. On your phone or a second board, read its signal strength (RSSI) and print it while you walk away from the tag.", "The number falls as you walk away, even if it jumps about.", "RSSI is in dBm: −40 is very close, −90 is far. Walls, bodies and even your pet lying on the tag change it a lot, so smooth it (average the last few readings)."),
       S("Set a distance and alert", "Pick a threshold (for example 'further than about 20 m'). When the tag is past it for more than 10 seconds, light the tag's LED, buzz your phone or wristband, and (optional) give the tag a short, gentle buzz.", "Walk away from the tag: you both get an alert, and it stops when you come back.", "Use two thresholds (hysteresis), e.g. alert at −85 dBm, clear at −75 dBm, so it doesn't flicker on and off at the edge."),
@@ -301,7 +301,7 @@
   };
 
   GUIDES["pet-translator"] = {
-    intro: "Just for fun: it guesses from movement, not your pet's thoughts. The speaker lives on a base near you or on your phone, not on the collar, so your pet isn't startled by a voice right by its ear.",
+    intro: "<strong>Want exact steps?</strong> The <a href=\"pet-translator.html\">Pet &#39;translator&#39; collar exact build</a> has the full circuit, complete code with the why, a Wokwi prototype, and how to build it. Just for fun: it guesses from movement, not your pet's thoughts. The speaker lives on a base near you or on your phone, not on the collar, so your pet isn't startled by a voice right by its ear.",
     steps: [
       S("Record movement", "Fit the motion sensor tag to the collar and log the accelerometer while your pet walks, runs, sits, lies down, shakes and scratches. Note down what it was doing and when.", "You have a few minutes of labelled movement for each activity.", "Film your pet at the same time so you can match the data to what really happened."),
       S("Simple rules first", "Write rules: a big burst of shaking = 'shake', steady fast bouncing = 'running', almost no movement = 'resting'.", "At least three activities are recognised most of the time.", "Use the total acceleration √(x² + y² + z²). Shaking has very high values for a second; resting stays close to 1 g."),
