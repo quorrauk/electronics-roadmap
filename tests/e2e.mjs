@@ -235,6 +235,10 @@ for (const size of SIZES) {
   expect(await page.locator("#s-bookmarks .bm").count() === 1, `${tag}: bookmark not saved`);
   await page.goto(base + "#home"); await page.waitForTimeout(150);
   expect((await page.locator("#s-home .card.resume").innerText()).length > 5, `${tag}: no continue card`);
+  expect(await page.locator("#s-home .tile").count() === 0, `${tag}: home should be simple, no tool tiles`);
+  await page.click('.tabs a[href="#tools"]'); await page.waitForTimeout(150);
+  expect(await page.locator("#s-tools .tile").count() >= 12, `${tag}: More tools page missing tiles`);
+  expect(await page.locator('#s-tools a[href="#paths"]').count() === 0, `${tag}: projects should only be in the sidebar`);
   await page.goto(base + "#learn/c/tinkercad/3"); await page.waitForTimeout(200);
   await page.locator("#s-learn .notebook summary").click();
   await page.fill("#s-learn .notebook textarea", "Used a 220 ohm resistor. Worked first time.");
