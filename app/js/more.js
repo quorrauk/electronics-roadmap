@@ -68,6 +68,7 @@
           <a href="#scope" class="tile"><span>📈</span><b>Scope trainer</b><small>Learn the oscilloscope</small></a>
           <a href="#trainer" class="tile"><span>🌈</span><b>Colour trainer</b><small>Quick-fire resistor quiz</small></a>
           <a href="#paths" class="tile"><span>🔧</span><b>Projects</b><small>Every build, to pick and choose</small></a>
+          <a href="#wishlist" class="tile"><span>🛒</span><b>Wishlist</b><small>${EB.wishCount ? EB.wishCount() : 0} parts to buy, with quantities</small></a>
           <a href="#howto" class="tile"><span>🛟</span><b>How do I…?</b><small>Read resistor bands, pick a battery, and more</small></a>
           <a href="#badges" class="tile"><span>🏅</span><b>Badges</b><small>Everything you've earned</small></a>
           <button class="tile" id="hm-wb"><span>✏️</span><b>Whiteboard</b><small>Work it out, with formulas</small></button>
@@ -143,7 +144,8 @@
         ${p.skills ? `<p><b>You'll learn:</b> ${p.skills.map(esc).join(", ")}</p>` : ""}
         ${p.parts ? `<p><b>Parts:</b> ${p.parts.map(esc).join(", ")} <small class="hint">(${EB.partsCheck(p.parts).have}/${p.parts.length} in your parts box)</small></p>` : ""}
         <div class="row"><a class="btn small" href="${EB.guideUrl(p.id)}" data-ext>Open the step-by-step guide</a>
-        <label class="btn small ghost"><input type="checkbox" data-id="${p.id}"${b.has(p.id) ? " checked" : ""}> Built it</label></div></details>`;
+        <label class="btn small ghost"><input type="checkbox" data-id="${p.id}"${b.has(p.id) ? " checked" : ""}> Built it</label>
+        ${p.parts ? `<button class="btn small ghost" data-wish-proj="${p.id}">🛒 Wishlist its parts</button>` : ""}</div></details>`;
     }
     function render() {
       if (!RD.projects.length) { root.innerHTML = `<h1>🔧 Projects</h1><p class="warn">Couldn't load the project list. Open the app online once so it can save a copy.</p>`; return; }

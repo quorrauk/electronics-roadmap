@@ -21,7 +21,7 @@
   </header>
   <main class="guide-main">
     <nav class="hq-nav">
-      <a href="#level">⭐ Level</a><a href="#daily">📅 Daily</a><a href="#parts">📦 Parts</a><a href="#fault">🩺 Fault finder</a><a href="#log">📓 Build log</a><a href="#unlocks">🔓 Unlocks</a><a href="#badges">🏅 Badges</a><a href="#backup">💾 Backup</a>
+      <a href="#level">⭐ Level</a><a href="#daily">📅 Daily</a><a href="#parts">📦 Parts</a><a href="#wishlist">🛒 Wishlist</a><a href="#fault">🩺 Fault finder</a><a href="#log">📓 Build log</a><a href="#unlocks">🔓 Unlocks</a><a href="#badges">🏅 Badges</a><a href="#backup">💾 Backup</a>
     </nav>
 
     <section id="level" class="hq-section"><h2>⭐ Your level</h2><div id="hq-level"></div></section>
@@ -33,6 +33,10 @@
     <section id="parts" class="hq-section"><h2>📦 Parts inventory</h2>
       <p class="muted">Tick what you own. It reads every project's parts list and shows what you can build today, what's one part away, and the single best thing to buy next.</p>
       <div id="hq-parts"></div></section>
+
+    <section id="wishlist" class="hq-section"><h2>🛒 Wishlist</h2>
+      <p class="muted">Parts to buy, with how many. Add what your next builds need or pick from the common components, copy the list when you go shopping, and tick each one off when it arrives. Ticking it off also ticks it in your parts inventory.</p>
+      <div id="hq-wish"></div></section>
 
     <section id="fault" class="hq-section"><h2>🩺 Fault finder</h2>
       <p class="muted">Something you built isn't working? Answer a few questions and it tells you where to measure with your multimeter, what's most likely wrong, how to fix it, and why it happened.</p>
@@ -63,6 +67,7 @@
   <script src="assets/ranks.js"></script>
   <script src="assets/hq-data.js"></script>
   <script src="assets/hq.js"></script>
+  <script src="assets/wishlist.js"></script>
   <script>Ranks.renderChip(document.getElementById("rank-chip")); Ranks.renderBadges(document.getElementById("badge-area")); Ranks.celebrate();</script>
 </body>
 </html>
