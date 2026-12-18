@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Shared heart-rate display · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=partner-heartrate">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🖤 Adult lifestyle · side quest after Step 20</span></div>
+    <h1>Shared heart-rate display</h1>
+    <p class="lede-left">Your partner's live heart rate on a small screen by the bed or on your wrist, with a heart that beats in time and a two-minute graph, so you can both see how the other is doing. It reads any standard Bluetooth heart-rate strap or watch, or your own fitness band from Step 20. In Wokwi a knob is the heart rate.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Finds and connects to a Bluetooth heart-rate strap or watch.</li><li>Big BPM number with a heart that beats in time.</li><li>A 2-minute graph.</li><li>An LED that blinks with each beat.</li><li>Shows "No reading" if the strap stops sending.</li></ul><p class="muted">Time: an evening online, a weekend with parts. Cost: £20–40 (plus a strap if you don't have one).</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Open a new XIAO ESP32-S3 project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Add the libraries</strong></label><div class="sc-body"><p>Open the <strong>Library Manager</strong> tab and add <strong>Adafruit SSD1306</strong>, <strong>Adafruit GFX Library</strong>. A library is ready-made code that knows how to talk to a part, so you don't have to write that yourself.</p><p class="check">✅ A <code>libraries.txt</code> tab lists them.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;board-ssd1306&quot;, &quot;id&quot;: &quot;oled&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-potentiometer&quot;, &quot;id&quot;: &quot;knob&quot;, &quot;top&quot;: -120, &quot;left&quot;: 430, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;led&quot;, &quot;top&quot;: -120, &quot;left&quot;: 600, &quot;attrs&quot;: { &quot;color&quot;: &quot;red&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r1&quot;, &quot;top&quot;: 50, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;oled:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;oled:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;oled:SDA&quot;, &quot;xiao:D4&quot;, &quot;blue&quot;, [] ],
+    [ &quot;oled:SCL&quot;, &quot;xiao:D5&quot;, &quot;yellow&quot;, [] ],
+    [ &quot;knob:SIG&quot;, &quot;xiao:D0&quot;, &quot;orange&quot;, [] ],
+    [ &quot;knob:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;knob:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;xiao:D1&quot;, &quot;r1:1&quot;, &quot;red&quot;, [] ],
+    [ &quot;r1:2&quot;, &quot;led:A&quot;, &quot;red&quot;, [] ],
+    [ &quot;led:C&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check">✅ The XIAO, an OLED, a knob and a red LED.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Shared heart-rate display: shows your partner&#x27;s live heart rate on a small screen by the bed or on your
+// wrist, with a heart that beats in time and a 2-minute graph. It reads ANY standard Bluetooth heart-rate
+// strap or watch in &quot;broadcast heart rate&quot; mode, or your own fitness band from Step 20.
+// Board: XIAO ESP32-S3 or C6. Libraries: Adafruit SSD1306, Adafruit GFX. Bluetooth is built in.
+// Online a knob is the heart rate (Wokwi can&#x27;t do Bluetooth).
+#define ONLINE_PROTOTYPE 1
+#include &lt;Adafruit_SSD1306.h&gt;
+#include &lt;Wire.h&gt;
+#if !ONLINE_PROTOTYPE
+  #include &lt;BLEDevice.h&gt;
+#endif
+
+Adafruit_SSD1306 oled(128, 64, &amp;Wire, -1);
+const int KNOB = D0, LED = D1;
+volatile int bpm = 0;
+volatile unsigned long lastReading = 0;
+uint8_t history[96];                          // one reading every 1.25 s for 2 minutes
+
+#if !ONLINE_PROTOTYPE
+// The Bluetooth Heart Rate Service is a standard: every strap and watch uses the same numbers.
+static BLEUUID HR_SERVICE((uint16_t)0x180D), HR_MEASUREMENT((uint16_t)0x2A37);
+BLEAdvertisedDevice *found = nullptr;
+
+void onHeartRate(BLERemoteCharacteristic *c, uint8_t *data, size_t len, bool notify) {
+  // Byte 0 is flags. If bit 0 is set the rate is 16 bits (bytes 1-2), otherwise 8 bits (byte 1).
+  bpm = (data[0] &amp; 1) ? (data[1] | data[2] &lt;&lt; 8) : data[1];
+  lastReading = millis();
+}
+
+class Finder : public BLEAdvertisedDeviceCallbacks {
+  void onResult(BLEAdvertisedDevice d) {
+    if (d.haveServiceUUID() &amp;&amp; d.isAdvertisingService(HR_SERVICE)) {
+      Serial.printf(&quot;Found %s\n&quot;, d.getName().c_str());
+      found = new BLEAdvertisedDevice(d);
+      BLEDevice::getScan()-&gt;stop();
+    }
+  }
+};
+
+bool connect() {
+  BLEClient *client = BLEDevice::createClient();
+  if (!client-&gt;connect(found)) return false;
+  BLERemoteService *svc = client-&gt;getService(HR_SERVICE);
+  if (!svc) return false;
+  BLERemoteCharacteristic *ch = svc-&gt;getCharacteristic(HR_MEASUREMENT);
+  if (!ch || !ch-&gt;canNotify()) return false;
+  ch-&gt;registerForNotify(onHeartRate);          // the strap now sends a reading every second by itself
+  Serial.println(&quot;Connected&quot;);
+  return true;
+}
+#endif
+
+void drawHeart(int x, int y, int s) {          // two circles and a triangle make a heart
+  oled.fillCircle(x - s / 2, y, s / 2 + 1, SSD1306_WHITE);
+  oled.fillCircle(x + s / 2, y, s / 2 + 1, SSD1306_WHITE);
+  oled.fillTriangle(x - s - 1, y + 1, x + s + 1, y + 1, x, y + s + 3, SSD1306_WHITE);
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(LED, OUTPUT);
+  Wire.begin(); oled.begin(SSD1306_SWITCHCAPVCC, 0x3C);
+#if !ONLINE_PROTOTYPE
+  BLEDevice::init(&quot;HR display&quot;);
+  BLEScan *scan = BLEDevice::getScan();
+  scan-&gt;setAdvertisedDeviceCallbacks(new Finder());
+  scan-&gt;setActiveScan(true);
+  Serial.println(&quot;Looking for a heart-rate strap or watch...&quot;);
+  while (!found) scan-&gt;start(5, false);
+  while (!connect()) { Serial.println(&quot;Couldn&#x27;t connect, retrying&quot;); delay(2000); }
+#endif
+}
+
+unsigned long nextBeat = 0, nextHistory = 0;
+void loop() {
+#if ONLINE_PROTOTYPE
+  bpm = 50 + analogRead(KNOB) * 130 / 4095;   // 50 to 180 bpm
+  lastReading = millis();
+#endif
+  bool fresh = millis() - lastReading &lt; 5000 &amp;&amp; bpm &gt; 0;
+  if (millis() &gt; nextHistory) {
+    nextHistory = millis() + 1250;
+    memmove(history, history + 1, sizeof(history) - 1);
+    history[95] = fresh ? constrain(bpm, 40, 200) : 0;
+  }
+  // Beat the heart (and the LED) in time: the gap between beats is 60,000 ms divided by bpm
+  bool beat = false;
+  if (fresh &amp;&amp; millis() &gt; nextBeat) { nextBeat = millis() + 60000 / bpm; }
+  if (fresh &amp;&amp; nextBeat - millis() &gt; 60000 / bpm - 120) beat = true;    // &quot;on&quot; for the first 120 ms of each beat
+  digitalWrite(LED, beat);
+
+  oled.clearDisplay(); oled.setTextColor(SSD1306_WHITE);
+  if (fresh) {
+    drawHeart(12, 10, beat ? 9 : 6);
+    oled.setTextSize(3); oled.setCursor(30, 2); oled.print(bpm);
+    oled.setTextSize(1); oled.setCursor(92, 16); oled.print(&quot;bpm&quot;);
+  } else {
+    oled.setTextSize(1); oled.setCursor(0, 8); oled.print(&quot;No reading&quot;);
+  }
+  for (int i = 1; i &lt; 96; i++)                  // the graph: 40 bpm at the bottom, 200 at the top
+    if (history[i] &amp;&amp; history[i - 1])
+      oled.drawLine(16 + i - 1, 63 - (history[i - 1] - 40) * 30 / 160, 16 + i, 63 - (history[i] - 40) * 30 / 160, SSD1306_WHITE);
+  oled.display();
+  delay(20);
+}</code></pre></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>A heartbeat</strong></label><div class="sc-body"><p>Press ▶. Set the knob to about a third.</p><p class="check">✅ About 90 bpm in big numbers, the heart and LED pulsing about 1.5 times a second.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>The graph</strong></label><div class="sc-body"><p>Slowly turn the knob up and down over a minute.</p><p class="check">✅ The line along the bottom follows your changes, scrolling left, with the newest on the right.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>A Bluetooth standard</summary><pre class="snip"><code>static BLEUUID HR_SERVICE((uint16_t)0x180D), HR_MEASUREMENT((uint16_t)0x2A37);</code></pre><p>Bluetooth LE devices describe what they offer with numbered "services". 180D is Heart Rate on every strap and watch from every brand, so this works with any of them.</p></details><details class="sc-why"><summary>Notifications</summary><pre class="snip"><code>ch-&gt;registerForNotify(onHeartRate);</code></pre><p>Instead of asking again and again, we ask the strap to tell us whenever it has a new reading (about once a second). The function runs each time one arrives.</p></details><details class="sc-why"><summary>Reading the bytes</summary><pre class="snip"><code>bpm = (data[0] &amp; 1) ? (data[1] | data[2] &lt;&lt; 8) : data[1];</code></pre><p>The first byte is a set of flags. If its lowest bit is 1, the heart rate takes two bytes; otherwise one. Checking flags like this is how most binary formats work.</p></details><details class="sc-why"><summary>Beating in time</summary><pre class="snip"><code>nextBeat = millis() + 60000 / bpm;</code></pre><p>60,000 milliseconds in a minute divided by beats per minute gives the gap between beats: 800 ms at 75 bpm.</p></details><p class="check">✅ Test yourself: how long between beats at 120 bpm? (500 ms.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 XIAO ESP32-C6 or S3</summary><p><strong>What it is:</strong> Bluetooth LE built in.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🖥️ 0.96" SSD1306 OLED</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>💡 Red LED + 220 Ω</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>❤️ A Bluetooth heart-rate chest strap, or a watch that can broadcast heart rate</summary><p><strong>What it is:</strong> Chest straps are the most accurate.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔋 USB power or a small LiPo</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>XIAO ESP32-C6 or S3</td><td>1</td><td>you have one</td></tr><tr><td>0.96" SSD1306 OLED</td><td>1</td><td>£3</td></tr><tr><td>Red LED + 220 Ω</td><td>1</td><td>20p</td></tr><tr><td>A Bluetooth heart-rate chest strap, or a watch that can broadcast heart rate</td><td>1</td><td>£20–35</td></tr><tr><td>USB power or a small LiPo</td><td>1</td><td>£5</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Upload the code from your computer</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li><strong>File → Preferences → Additional boards manager URLs</strong>: paste <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code>. Then <strong>Tools → Board → Boards Manager</strong>, search <strong>esp32</strong> (by Espressif Systems) and install version 3.x.</li><li><strong>Tools → Manage Libraries</strong>: install <strong>Adafruit SSD1306</strong>, <strong>Adafruit GFX Library</strong>. Plug the XIAO in by USB-C. Choose <strong>Tools → Board → esp32 → XIAO_ESP32S3</strong> and pick its port. Set <strong>Tools → USB CDC On Boot → Enabled</strong> so the Serial Monitor works.</li><li>Paste the same code you ran in Wokwi and click Upload (→). If it won't connect: hold the <strong>B</strong> (boot) button, tap <strong>R</strong> (reset), let go of B, then upload again.</li><li>Open <strong>Tools → Serial Monitor</strong> at <strong>115200</strong> baud.</li></ol><p class="check">✅ Set <code>ONLINE_PROTOTYPE</code> to 0, put the strap on (wet the electrodes), upload.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Wire it on a breadboard</strong></label><div class="sc-body"><p>Unplug USB first. Make these connections; they match the Wokwi circuit exactly.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>OLED <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>OLED <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D4</strong></td><td>OLED <strong>SDA</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D5</strong></td><td>OLED <strong>SCL</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D0</strong></td><td>Knob (online only) <strong>SIG</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>Knob (online only) <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Knob (online only) <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D1</strong></td><td>220 Ω resistor <strong>1</strong></td></tr><tr><td>220 Ω resistor <strong>2</strong></td><td>Beat LED <strong>A</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Beat LED <strong>C</strong></td></tr></table><p class="hint">💡 Leave the knob out. Nothing else changes: Bluetooth is inside the board.</p><p class="check">✅ Plugged back in by USB, it behaves exactly like the simulation.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Connect</strong></label><div class="sc-body"><p>Open the Serial Monitor. Wear the strap, or turn on "broadcast heart rate" on the watch.</p><p class="check">✅ "Found ...", "Connected", and the number matches the strap's own app.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="13"><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Make the display</strong></label><div class="sc-body"><p>A small bedside stand, or a wrist pod with a strap and a LiPo for a band version.</p><p class="check">✅ You can see each other's heart rate at a glance.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Only share heart rate with someone who has agreed to it, and stop when they ask.</li><li>Not a medical device: if someone feels unwell, stop and look after them, whatever the number says.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Show <strong>both</strong> heart rates side by side (connect to two straps).</li><li>Turn the <strong>mood lighting</strong> deeper as the heart rate rises.</li><li>Gentle check-in buzz on a band if it stays very high for a while.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Show the highest and lowest of the last 10 minutes.</li><li>Make the heart icon change colour with the rate (with a colour screen).</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=partner-heartrate">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-partner-heartrate";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

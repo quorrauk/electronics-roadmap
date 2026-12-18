@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Time-lock box with emergency release · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=time-lock-box">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🖤 Adult lifestyle · side quest after Step 9</span></div>
+    <h1>Time-lock box with emergency release</h1>
+    <p class="lede-left">A lockable box (for keys, a phone or toys) that only opens after a time you set. It remembers the time left through resets and flat batteries, and has two ways out that always work: an electronic emergency open (hold the knob for 10 seconds, and it records that it was used) and a mechanical release built into the box that needs no power at all.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Turn to set from 5 minutes to 24 hours; press to lock.</li><li>Counts down on a screen.</li><li>Saves the time left every minute: a reset or battery swap carries on.</li><li>Emergency: hold the knob 10 s to open, counted on the screen.</li><li>A hidden mechanical release that always works.</li></ul><p class="muted">Time: an evening online, 2–3 weekends with the box. Cost: £20–40.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Open a new XIAO ESP32-S3 project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Add the libraries</strong></label><div class="sc-body"><p>Open the <strong>Library Manager</strong> tab and add <strong>ESP32Servo</strong>, <strong>Adafruit SSD1306</strong>, <strong>Adafruit GFX Library</strong>. A library is ready-made code that knows how to talk to a part, so you don't have to write that yourself.</p><p class="check">✅ A <code>libraries.txt</code> tab lists them.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;board-ssd1306&quot;, &quot;id&quot;: &quot;oled&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-ky-040&quot;, &quot;id&quot;: &quot;enc&quot;, &quot;top&quot;: -120, &quot;left&quot;: 430, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-servo&quot;, &quot;id&quot;: &quot;latch&quot;, &quot;top&quot;: -120, &quot;left&quot;: 600, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-buzzer&quot;, &quot;id&quot;: &quot;bz&quot;, &quot;top&quot;: 50, &quot;left&quot;: 260, &quot;attrs&quot;: {} }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;oled:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;oled:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;oled:SDA&quot;, &quot;xiao:D4&quot;, &quot;blue&quot;, [] ],
+    [ &quot;oled:SCL&quot;, &quot;xiao:D5&quot;, &quot;yellow&quot;, [] ],
+    [ &quot;enc:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;enc:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;enc:CLK&quot;, &quot;xiao:D0&quot;, &quot;green&quot;, [] ],
+    [ &quot;enc:DT&quot;, &quot;xiao:D1&quot;, &quot;blue&quot;, [] ],
+    [ &quot;enc:SW&quot;, &quot;xiao:D2&quot;, &quot;orange&quot;, [] ],
+    [ &quot;latch:PWM&quot;, &quot;xiao:D3&quot;, &quot;orange&quot;, [] ],
+    [ &quot;latch:V+&quot;, &quot;xiao:5V&quot;, &quot;red&quot;, [] ],
+    [ &quot;latch:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;bz:1&quot;, &quot;xiao:D6&quot;, &quot;purple&quot;, [] ],
+    [ &quot;bz:2&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check">✅ The XIAO, an OLED, a rotary knob, a servo (the latch) and a buzzer.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Time-lock box: a box that stays locked until a timer you set runs out. Turn the knob to set the time,
+// press to lock. It remembers the time left through resets and flat batteries, and has an EMERGENCY open
+// (hold the knob for 10 seconds) as well as the mechanical release built into the box that always works.
+// Board: XIAO ESP32-C6 or S3. Libraries: ESP32Servo, Adafruit SSD1306, Adafruit GFX.
+#include &lt;ESP32Servo.h&gt;
+#include &lt;Adafruit_SSD1306.h&gt;
+#include &lt;Preferences.h&gt;
+#include &lt;Wire.h&gt;
+
+Adafruit_SSD1306 oled(128, 64, &amp;Wire, -1);
+Servo latch;
+Preferences store;
+const int ENC_CLK = D0, ENC_DT = D1, ENC_SW = D2, LATCH = D3, BUZZ = D6;
+const int OPEN_ANGLE = 10, LOCKED_ANGLE = 100;
+const unsigned long EMERGENCY_HOLD = 10000;
+long secondsLeft = 0;                        // 0 = unlocked
+int setMinutes = 30;
+unsigned long lastTick = 0, lastSave = 0;
+
+int lastClk = HIGH;
+int readTurn() {
+  int clk = digitalRead(ENC_CLK), turn = 0;
+  if (clk != lastClk &amp;&amp; clk == LOW) turn = digitalRead(ENC_DT) == HIGH ? 1 : -1;
+  lastClk = clk; return turn;
+}
+
+void save() { store.putLong(&quot;left&quot;, secondsLeft); lastSave = millis(); }
+
+void unlock(const char *why) {
+  secondsLeft = 0; save();
+  latch.write(OPEN_ANGLE);
+  Serial.printf(&quot;UNLOCKED (%s)\n&quot;, why);
+  tone(BUZZ, 1200, 150); delay(200); tone(BUZZ, 1600, 300);
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(ENC_CLK, INPUT_PULLUP); pinMode(ENC_DT, INPUT_PULLUP); pinMode(ENC_SW, INPUT_PULLUP);
+  latch.attach(LATCH, 500, 2500);
+  Wire.begin(); oled.begin(SSD1306_SWITCHCAPVCC, 0x3C);
+  store.begin(&quot;timelock&quot;);
+  // Carry on where we left off: the time left is saved every minute (and when locking)
+  secondsLeft = store.getLong(&quot;left&quot;, 0);
+  latch.write(secondsLeft &gt; 0 ? LOCKED_ANGLE : OPEN_ANGLE);
+  if (secondsLeft &gt; 0) Serial.printf(&quot;Restarted while locked: %ld s left\n&quot;, secondsLeft);
+  lastTick = millis();
+}
+
+unsigned long holdStart = 0; bool was = false;
+void loop() {
+  int turn = readTurn();
+  bool down = digitalRead(ENC_SW) == LOW;
+  bool press = down &amp;&amp; !was; was = down;
+
+  if (secondsLeft &lt;= 0) {                     // UNLOCKED: set the time, press to lock
+    setMinutes = constrain(setMinutes + turn * 5, 5, 24 * 60);
+    if (press) {
+      secondsLeft = setMinutes * 60L; save();
+      latch.write(LOCKED_ANGLE);
+      Serial.printf(&quot;Locked for %d minutes\n&quot;, setMinutes);
+      tone(BUZZ, 800, 150);
+    }
+  } else {                                    // LOCKED: count down, watch for the emergency hold
+    if (millis() - lastTick &gt;= 1000) { lastTick += 1000; secondsLeft--; }
+    if (millis() - lastSave &gt; 60000) save();  // flash wears out: save once a minute, not every second
+    if (secondsLeft &lt;= 0) unlock(&quot;time&#x27;s up&quot;);
+    if (down) { if (!holdStart) holdStart = millis(); } else holdStart = 0;
+    if (holdStart &amp;&amp; millis() - holdStart &gt; EMERGENCY_HOLD) {
+      holdStart = 0;
+      store.putInt(&quot;emerg&quot;, store.getInt(&quot;emerg&quot;, 0) + 1);    // kept so you both know it was used
+      unlock(&quot;EMERGENCY&quot;);
+    }
+  }
+
+  oled.clearDisplay(); oled.setTextColor(SSD1306_WHITE);
+  if (secondsLeft &lt;= 0) {
+    oled.setTextSize(1); oled.setCursor(0, 0); oled.print(&quot;OPEN - set the time:&quot;);
+    oled.setTextSize(3); oled.setCursor(4, 20); oled.printf(&quot;%d:%02d&quot;, setMinutes / 60, setMinutes % 60);
+    oled.setTextSize(1); oled.setCursor(0, 56); oled.printf(&quot;Press to lock  (emerg. %d)&quot;, store.getInt(&quot;emerg&quot;, 0));
+  } else {
+    oled.setTextSize(1); oled.setCursor(0, 0); oled.print(&quot;LOCKED&quot;);
+    oled.setTextSize(3); oled.setCursor(4, 20); oled.printf(&quot;%ld:%02ld&quot;, secondsLeft / 3600, (secondsLeft / 60) % 60);
+    oled.setTextSize(2); oled.setCursor(100, 26); oled.printf(&quot;%02ld&quot;, secondsLeft % 60);
+    oled.setTextSize(1); oled.setCursor(0, 56);
+    if (holdStart) oled.printf(&quot;Emergency open in %lu s&quot;, (EMERGENCY_HOLD - (millis() - holdStart)) / 1000 + 1);
+    else oled.print(&quot;Hold knob 10 s: emergency&quot;);
+  }
+  oled.display();
+  delay(2);
+}</code></pre></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Lock and wait</strong></label><div class="sc-body"><p>Press ▶. Turn the knob down to 0:05 (5 minutes). Click it.</p><p class="check">✅ "Locked for 5 minutes", the servo swings to the locked position and the screen counts down. Stop and restart the simulation: "Restarted while locked" and it carries on (from the last minute saved).</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Emergency open</strong></label><div class="sc-body"><p>Hold the knob down and watch the bottom line.</p><p class="check">✅ "Emergency open in 10 s" counting down, then "UNLOCKED (EMERGENCY)", two beeps, the servo opens, and the open screen shows "emerg. 1".</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Reading a rotary knob</summary><pre class="snip"><code>if (clk != lastClk &amp;&amp; clk == LOW) turn = digitalRead(ENC_DT) == HIGH ? 1 : -1;</code></pre><p>A rotary encoder gives two on/off signals a quarter-step apart. When CLK falls, DT tells you which way you turned: already high one way, still low the other. It turns forever and also has a push switch, so one knob does everything.</p></details><details class="sc-why"><summary>Surviving a reset</summary><pre class="snip"><code>store.putLong(&quot;left&quot;, secondsLeft); ... secondsLeft = store.getLong(&quot;left&quot;, 0);</code></pre><p>The time left is saved in flash. When the board starts, it reads it back and carries on locked. Without this, pulling the battery would open the box early.</p></details><details class="sc-why"><summary>Not wearing out the flash</summary><pre class="snip"><code>if (millis() - lastSave &gt; 60000) save();</code></pre><p>Flash can be rewritten about 100,000 times per spot. Saving every second would wear it out in about a day of use; once a minute lasts years. The cost: a reset can add up to a minute.</p></details><details class="sc-why"><summary>An emergency exit that leaves a trace</summary><pre class="snip"><code>store.putInt(&quot;emerg&quot;, store.getInt(&quot;emerg&quot;, 0) + 1);</code></pre><p>Getting out must always be possible. Counting emergency opens means it's there when needed but not used casually, and you can talk about it afterwards.</p></details><p class="check">✅ Test yourself: a 30-minute lock and the battery is pulled after 12 minutes 40 seconds. How long is left when it restarts? (About 18 minutes: it last saved at 12 minutes.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 XIAO ESP32-C6 or S3</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🦾 MG90S metal-gear servo (the latch)</summary><p><strong>What it is:</strong> Holds its position unpowered, so the box stays shut if the battery dies, which is why the mechanical release matters.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🖥️ 0.96" SSD1306 OLED, KY-040 rotary encoder, buzzer</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔋 4 × AA pack or USB power bank inside the box</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🗝️ Wooden or printed box with a hidden mechanical release (a pin, a key or a magnet-operated catch)</summary><p><strong>What it is:</strong> The release that always works.</p><p><strong>Why it's here:</strong> </p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>XIAO ESP32-C6 or S3</td><td>1</td><td>you have one</td></tr><tr><td>MG90S metal-gear servo (the latch)</td><td>1</td><td>£4</td></tr><tr><td>0.96" SSD1306 OLED, KY-040 rotary encoder, buzzer</td><td>1</td><td>£6</td></tr><tr><td>4 × AA pack or USB power bank inside the box</td><td>1</td><td>£5</td></tr><tr><td>Wooden or printed box with a hidden mechanical release (a pin, a key or a magnet-operated catch)</td><td>1</td><td>£10–20</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Upload the code from your computer</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li><strong>File → Preferences → Additional boards manager URLs</strong>: paste <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code>. Then <strong>Tools → Board → Boards Manager</strong>, search <strong>esp32</strong> (by Espressif Systems) and install version 3.x.</li><li><strong>Tools → Manage Libraries</strong>: install <strong>ESP32Servo</strong>, <strong>Adafruit SSD1306</strong>, <strong>Adafruit GFX Library</strong>. Plug the XIAO in by USB-C. Choose <strong>Tools → Board → esp32 → XIAO_ESP32S3</strong> and pick its port. Set <strong>Tools → USB CDC On Boot → Enabled</strong> so the Serial Monitor works.</li><li>Paste the same code you ran in Wokwi and click Upload (→). If it won't connect: hold the <strong>B</strong> (boot) button, tap <strong>R</strong> (reset), let go of B, then upload again.</li><li>Open <strong>Tools → Serial Monitor</strong> at <strong>115200</strong> baud.</li></ol><p class="check">✅ Upload and try a 5-minute lock before trusting it with anything.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Wire it on a breadboard</strong></label><div class="sc-body"><p>Unplug USB first. Make these connections; they match the Wokwi circuit exactly.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>OLED <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>OLED <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D4</strong></td><td>OLED <strong>SDA</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D5</strong></td><td>OLED <strong>SCL</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>Rotary knob (KY-040) <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Rotary knob (KY-040) <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D0</strong></td><td>Rotary knob (KY-040) <strong>CLK</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D1</strong></td><td>Rotary knob (KY-040) <strong>DT</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D2</strong></td><td>Rotary knob (KY-040) <strong>SW</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D3</strong></td><td>Latch servo <strong>PWM</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>5V</strong></td><td>Latch servo <strong>V+</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Latch servo <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D6</strong></td><td>Buzzer <strong>1</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Buzzer <strong>2</strong></td></tr></table><p class="hint">💡 Power the servo from the battery pack (5–6 V), not the board, and join the grounds.</p><p class="check">✅ Plugged back in by USB, it behaves exactly like the simulation.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Build the mechanical release first</strong></label><div class="sc-body"><p>Before any electronics, make the release: for example, a hidden hole where a straightened paperclip pushes the latch bolt back, or a small key lock that frees the whole latch. Test it with the latch held shut by hand.</p><p class="check">✅ With no power, you can open the box in under 10 seconds with the release, and you both know where it is.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="13"><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Fit the latch</strong></label><div class="sc-body"><ol><li>The servo turns a printed bolt into a slot in the lid.</li><li>Screen and knob on the front, the battery inside where it can be changed when open.</li><li>The mechanical release reaches the bolt from outside, hidden but never blocked.</li></ol><p class="check">✅ It opens on time, on an emergency hold, and with the release with the battery removed.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Never lock away anything needed for health or safety (medicine, inhalers, car keys you might need in an emergency), or anything that could restrain a person.</li><li>Always build and test the mechanical release first.</li><li>Agree together what goes in and for how long.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Add a <strong>check-in</strong> option: unlock early when both partners press their bands.</li><li>Show the lock time on a phone.</li><li>Add a real-time clock (DS3231) so time keeps going even while the power is off.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Let the timer only be extended, not shortened, while locked.</li><li>Make it open automatically if the battery gets very low.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=time-lock-box">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-time-lock-box";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

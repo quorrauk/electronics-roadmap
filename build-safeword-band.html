@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Safeword alert wristband · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=safeword-band">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🖤 Adult lifestyle · side quest after Step 11</span></div>
+    <h1>Safeword alert wristband</h1>
+    <p class="lede-left">A wristband with a big, easy-to-find button. Hold it for one second and your partner's band vibrates hard and flashes red, and keeps going until they hold their own button to say "I've stopped, I'm here". The bands check on each other every two seconds, and both warn you if the link drops, so you always know whether an alert would get through.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Hold 1 s: STOP alert, repeated until answered.</li><li>Partner's band: constant buzz and flashing red until they hold their button.</li><li>Yours: solid red until they answer, then back to calm green.</li><li>Link check every 2 s; amber blink and a tick every 5 s if the other band is lost.</li></ul><p class="muted">Time: an evening online, 2 weekends for a pair. Cost: £20–35 for two.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Open a new XIAO ESP32-S3 project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Add the libraries</strong></label><div class="sc-body"><p>Open the <strong>Library Manager</strong> tab and add <strong>Adafruit NeoPixel</strong>. A library is ready-made code that knows how to talk to a part, so you don't have to write that yourself.</p><p class="check">✅ A <code>libraries.txt</code> tab lists it.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;you&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;color&quot;: &quot;red&quot;, &quot;label&quot;: &quot;YOU&quot; } },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;partner&quot;, &quot;top&quot;: -120, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;color&quot;: &quot;green&quot;, &quot;label&quot;: &quot;PARTNER&quot; } },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;m1&quot;, &quot;top&quot;: -120, &quot;left&quot;: 600, &quot;attrs&quot;: { &quot;color&quot;: &quot;orange&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r1&quot;, &quot;top&quot;: 50, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;m2&quot;, &quot;top&quot;: 50, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;color&quot;: &quot;orange&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r2&quot;, &quot;top&quot;: 50, &quot;left&quot;: 600, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } },
+    { &quot;type&quot;: &quot;wokwi-led-ring&quot;, &quot;id&quot;: &quot;leds&quot;, &quot;top&quot;: 220, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;pixels&quot;: &quot;2&quot; } },
+    { &quot;type&quot;: &quot;wokwi-slide-switch&quot;, &quot;id&quot;: &quot;link&quot;, &quot;top&quot;: 220, &quot;left&quot;: 430, &quot;attrs&quot;: {} }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;you:1.l&quot;, &quot;xiao:D0&quot;, &quot;blue&quot;, [] ],
+    [ &quot;you:2.l&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;partner:1.l&quot;, &quot;xiao:D1&quot;, &quot;green&quot;, [] ],
+    [ &quot;partner:2.l&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;xiao:D2&quot;, &quot;r1:1&quot;, &quot;orange&quot;, [] ],
+    [ &quot;r1:2&quot;, &quot;m1:A&quot;, &quot;orange&quot;, [] ],
+    [ &quot;m1:C&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;xiao:D3&quot;, &quot;r2:1&quot;, &quot;orange&quot;, [] ],
+    [ &quot;r2:2&quot;, &quot;m2:A&quot;, &quot;orange&quot;, [] ],
+    [ &quot;m2:C&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;leds:DIN&quot;, &quot;xiao:D6&quot;, &quot;green&quot;, [] ],
+    [ &quot;leds:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;leds:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;link:2&quot;, &quot;xiao:D7&quot;, &quot;purple&quot;, [] ],
+    [ &quot;link:1&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check">✅ The XIAO, two buttons, two LEDs (the motors), two status lights and a LINK switch.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Stop-alert wristband: a big, easy-to-find button. HOLD it for 1 second and your partner&#x27;s band vibrates
+// hard and flashes red, and keeps going until they hold THEIR button to say &quot;I&#x27;ve stopped, I&#x27;m here&quot;.
+// The bands also check on each other every 2 seconds; if the link drops, both warn you, so you always
+// know whether the alert would get through.
+// Board: XIAO ESP32-C6 (one per band). Library: Adafruit NeoPixel.
+// Online there is one board, so it runs BOTH bands.
+#define ONLINE_PROTOTYPE 1
+#include &lt;WiFi.h&gt;
+#include &lt;esp_now.h&gt;
+#include &lt;Adafruit_NeoPixel.h&gt;
+
+const uint8_t PAIR_ID = 7;
+enum Msg : uint8_t { HEARTBEAT = 1, STOP = 2, STOPPED = 3 };
+const unsigned long HOLD_MS = 1000, LINK_TIMEOUT = 10000;
+
+struct Band {
+  const char *name; int btn, motor, led;
+  bool alarm = false;                 // we&#x27;ve received STOP and must respond
+  bool sentStop = false;              // we&#x27;ve sent STOP and are waiting for STOPPED
+  unsigned long pressedAt = 0, lastHeard = 0; bool was = false, held = false;
+};
+#if ONLINE_PROTOTYPE
+Band bands[2] = { { &quot;You&quot;, D0, D2, 0 }, { &quot;Partner&quot;, D1, D3, 1 } };
+const int NUM_BANDS = 2;
+bool linkOn = true;                   // online: the LINK switch pretends the radio drops out
+const int LINK_SW = D7;
+#else
+Band bands[1] = { { &quot;You&quot;, D0, D2, 0 } };
+const int NUM_BANDS = 1;
+#endif
+Adafruit_NeoPixel leds(2, D6, NEO_GRB + NEO_KHZ800);
+const uint8_t BROADCAST[6] = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };
+
+void receive(Band &amp;b, uint8_t msg) {
+  b.lastHeard = millis();             // any message proves the link works
+  if (msg == STOP &amp;&amp; !b.alarm) { b.alarm = true; Serial.printf(&quot;%s: STOP ALERT RECEIVED\n&quot;, b.name); }
+  if (msg == STOPPED &amp;&amp; b.sentStop) { b.sentStop = false; Serial.printf(&quot;%s: partner has stopped and is with you\n&quot;, b.name); }
+}
+
+void send(int from, uint8_t msg) {
+#if ONLINE_PROTOTYPE
+  if (linkOn) receive(bands[1 - from], msg);
+#else
+  uint8_t pkt[3] = { 0xB1, PAIR_ID, msg };
+  esp_now_send(BROADCAST, pkt, 3);
+#endif
+}
+
+#if !ONLINE_PROTOTYPE
+volatile uint8_t inbox = 0;
+void onRecv(const esp_now_recv_info_t *info, const uint8_t *d, int len) {
+  if (len == 3 &amp;&amp; d[0] == 0xB1 &amp;&amp; d[1] == PAIR_ID) { if (d[2] != HEARTBEAT || !inbox) inbox = d[2]; }
+}
+#endif
+
+void update(int i) {
+  Band &amp;b = bands[i];
+  bool down = digitalRead(b.btn) == LOW;
+  if (down &amp;&amp; !b.was) { b.pressedAt = millis(); b.held = false; }
+  // A HOLD, not a tap, so a knock can&#x27;t set it off. Holding while an alarm is on answers it instead.
+  if (down &amp;&amp; !b.held &amp;&amp; millis() - b.pressedAt &gt; HOLD_MS) {
+    b.held = true;
+    if (b.alarm) { b.alarm = false; send(i, STOPPED); Serial.printf(&quot;%s: answered the alert\n&quot;, b.name); }
+    else { b.sentStop = true; Serial.printf(&quot;%s: STOP sent\n&quot;, b.name); }
+  }
+  b.was = down;
+
+  // Keep repeating STOP every 300 ms until they answer: a lost packet can&#x27;t lose the alert
+  static unsigned long lastSend[2] = { 0, 0 };
+  if (millis() - lastSend[i] &gt; (b.sentStop ? 300 : 2000)) {
+    lastSend[i] = millis();
+    send(i, b.sentStop ? STOP : HEARTBEAT);
+  }
+
+  bool linkLost = millis() - b.lastHeard &gt; LINK_TIMEOUT;
+  int t = millis() % 1000;
+  uint32_t c = leds.Color(0, 6, 0);                          // dim green: linked and calm
+  bool motor = false;
+  if (b.alarm) { c = t &lt; 500 ? leds.Color(255, 0, 0) : 0; motor = true; }          // flashing red, constant buzz
+  else if (b.sentStop) { c = leds.Color(255, 0, 0); }                               // solid red: sent, waiting
+  else if (linkLost) { c = t &lt; 100 ? leds.Color(200, 100, 0) : 0; motor = t &lt; 100 &amp;&amp; (millis() / 1000) % 5 == 0; }   // amber blink, a tick every 5 s
+  leds.setPixelColor(b.led, c); leds.show();
+  digitalWrite(b.motor, motor);
+
+  static bool wasLost[2] = { false, false };
+  if (linkLost != wasLost[i]) { wasLost[i] = linkLost; Serial.printf(&quot;%s: %s\n&quot;, b.name, linkLost ? &quot;LINK LOST: alerts won&#x27;t get through&quot; : &quot;link OK&quot;); }
+}
+
+void setup() {
+  Serial.begin(115200);
+  leds.begin(); leds.setBrightness(60);
+  for (auto &amp;b : bands) { pinMode(b.btn, INPUT_PULLUP); pinMode(b.motor, OUTPUT); b.lastHeard = millis(); }
+#if ONLINE_PROTOTYPE
+  pinMode(LINK_SW, INPUT_PULLUP);
+#else
+  WiFi.mode(WIFI_STA);
+  esp_now_init();
+  esp_now_peer_info_t p = {}; memcpy(p.peer_addr, BROADCAST, 6); esp_now_add_peer(&amp;p);
+  esp_now_register_recv_cb(onRecv);
+#endif
+}
+
+void loop() {
+#if ONLINE_PROTOTYPE
+  linkOn = digitalRead(LINK_SW) == HIGH;
+#else
+  if (inbox) { uint8_t m = inbox; inbox = 0; receive(bands[0], m); }
+#endif
+  for (int i = 0; i &lt; NUM_BANDS; i++) update(i);
+  delay(10);
+}</code></pre></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Linked and calm</strong></label><div class="sc-body"><p>Press ▶ and wait 12 seconds.</p><p class="check">✅ Both lights dim green. If they blink amber with "LINK LOST", slide the LINK switch the other way: "link OK" comes back within 2 seconds.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Send and answer an alert</strong></label><div class="sc-body"><p>Hold YOU for over a second. Then hold PARTNER for over a second.</p><p class="check">✅ "STOP sent", your light solid red; the partner's light flashes red and their motor LED stays on. When they hold their button: "answered the alert", "partner has stopped and is with you", both back to green.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Lose the link</strong></label><div class="sc-body"><p>Slide LINK to break the link and wait 10 seconds.</p><p class="check">✅ Both report "LINK LOST" with amber blinks and a motor tick every 5 seconds.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Hold, not tap</summary><pre class="snip"><code>if (down &amp;&amp; !b.held &amp;&amp; millis() - b.pressedAt &gt; HOLD_MS)</code></pre><p>A tap can happen by accident (a knock, rolling over). A one-second hold is deliberate but still quick and easy under stress. The same hold answers an alert, so there's only one thing to remember.</p></details><details class="sc-why"><summary>Repeat until answered</summary><pre class="snip"><code>if (millis() - lastSend[i] &gt; (b.sentStop ? 300 : 2000))</code></pre><p>While a STOP is outstanding, it's sent every 300 ms until the STOPPED reply arrives. A lost packet only delays it by a fraction of a second; it can never be lost completely.</p></details><details class="sc-why"><summary>Heartbeats prove the link</summary><pre class="snip"><code>bool linkLost = millis() - b.lastHeard &gt; LINK_TIMEOUT;</code></pre><p>Each band says "I'm here" every 2 seconds. Silence for 10 seconds means out of range, a flat battery or a fault, and you're told. A safety device has to tell you when it can't work: that's called <strong>failing safe</strong>.</p></details><details class="sc-why"><summary>Hard to ignore</summary><pre class="snip"><code>if (b.alarm) { c = ...flashing red...; motor = true; }</code></pre><p>The alert is a constant buzz and flashing light that doesn't stop on its own, only when the partner deliberately answers.</p></details><p class="check">✅ Test yourself: what happens if a STOP is sent while the link is down? (Nothing gets through, but both bands already show LINK LOST, and it keeps resending until the link returns.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 2 × XIAO ESP32-C6</summary><p><strong>What it is:</strong> One per band.</p><p><strong>Why it's here:</strong> Small, with ESP-NOW and Bluetooth.</p></details><details class="sc-why"><summary>📳 2 × coin vibration motors + AO3400 MOSFETs + 1N4148 diodes</summary><p><strong>What it is:</strong> The buzz you feel.</p><p><strong>Why it's here:</strong> A pin can't power a motor directly.</p></details><details class="sc-why"><summary>🌈 2 × single WS2812 LEDs</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔋 2 × 150–300 mAh LiPo + charger boards</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>⌚ 2 printed or silicone bands (your own design)</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔴 2 × large (12–16 mm) tactile buttons with a raised cap</summary><p><strong>What it is:</strong> Findable by feel in the dark.</p><p><strong>Why it's here:</strong> </p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>2 × XIAO ESP32-C6</td><td>2</td><td>£10</td></tr><tr><td>2 × coin vibration motors + AO3400 MOSFETs + 1N4148 diodes</td><td>2</td><td>£4</td></tr><tr><td>2 × single WS2812 LEDs</td><td>2</td><td>£1</td></tr><tr><td>2 × 150–300 mAh LiPo + charger boards</td><td>2</td><td>£8</td></tr><tr><td>2 printed or silicone bands (your own design)</td><td>2</td><td>filament</td></tr><tr><td>2 × large (12–16 mm) tactile buttons with a raised cap</td><td>2</td><td>£2</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Upload the code from your computer</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li><strong>File → Preferences → Additional boards manager URLs</strong>: paste <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code>. Then <strong>Tools → Board → Boards Manager</strong>, search <strong>esp32</strong> (by Espressif Systems) and install version 3.x.</li><li><strong>Tools → Manage Libraries</strong>: install <strong>Adafruit NeoPixel</strong>. Plug the XIAO in by USB-C. Choose <strong>Tools → Board → esp32 → XIAO_ESP32S3</strong> and pick its port. Set <strong>Tools → USB CDC On Boot → Enabled</strong> so the Serial Monitor works.</li><li>Paste the same code you ran in Wokwi and click Upload (→). If it won't connect: hold the <strong>B</strong> (boot) button, tap <strong>R</strong> (reset), let go of B, then upload again.</li><li>Open <strong>Tools → Serial Monitor</strong> at <strong>115200</strong> baud.</li></ol><p class="check">✅ Set <code>ONLINE_PROTOTYPE</code> to 0, the same <code>PAIR_ID</code> on both, upload to each band.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Wire it on a breadboard</strong></label><div class="sc-body"><p>Unplug USB first. Make these connections; they match the Wokwi circuit exactly.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>XIAO ESP32-S3 <strong>D0</strong></td><td>Your band's button <strong>1</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Your band's button <strong>2</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D1</strong></td><td>Partner's button (online only) <strong>1</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Partner's button (online only) <strong>2</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D2</strong></td><td>220 Ω resistor <strong>1</strong></td></tr><tr><td>220 Ω resistor <strong>2</strong></td><td>Your motor (an LED online) <strong>A</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Your motor (an LED online) <strong>C</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D3</strong></td><td>220 Ω resistor <strong>1</strong></td></tr><tr><td>220 Ω resistor <strong>2</strong></td><td>Partner's motor LED (online only) <strong>A</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Partner's motor LED (online only) <strong>C</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D6</strong></td><td>Status lights (yours, partner's) <strong>DIN</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>Status lights (yours, partner's) <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Status lights (yours, partner's) <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D7</strong></td><td>Slide switch (online only) <strong>2</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Slide switch (online only) <strong>1</strong></td></tr></table><p class="hint">💡 Each real band has one button, one motor and one LED. Motor: D2 → 1 kΩ → AO3400 MOSFET gate (100 kΩ to GND); motor + to 3V3, motor − to the drain, a 1N4148 diode across the motor (stripe to +). The status LED is a single WS2812 on <strong>D6</strong>. Leave out the partner's button and LED (D1, D3).</p><p class="hint">💡 Leave the LINK switch out too: the real link is the radio.</p><p class="check">✅ Plugged back in by USB, it behaves exactly like the simulation.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Test it every time</strong></label><div class="sc-body"><p>Before each use, both hold your buttons in turn and check the other band reacts, and that both show calm green.</p><p class="check">✅ Both alerts work and neither band shows LINK LOST.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Optional: a phone notification</strong></label><div class="sc-body"><p>Add a third ESP32 at home as a listener (like the communicator hub) that posts to a Home Assistant webhook when it hears STOP, so a phone gets a notification too.</p><p class="check">✅ A STOP also pops up on the phone.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="15"><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Make the bands</strong></label><div class="sc-body"><p>A pod on a band with the big button on top, the motor pressed against the inside of the wrist, the LED visible. Make the button stand out by shape so it can be found without looking.</p><p class="check">✅ Eyes closed, you can find and hold the button in under 2 seconds.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>The band adds to a spoken safeword and agreed signals; it never replaces them. Always have a non-verbal signal that works without any gadget too.</li><li>These gadgets support conversations and agreements between people; they never replace them. Agree together what each signal means before you use it.</li><li>Check the link and batteries before every use; don't rely on a band showing LINK LOST.</li><li>Use a lithium battery <strong>with a protection circuit</strong> and charge it with a proper charger board, never directly from USB.</li><li>Never puncture, bend, crush or short a lithium battery. If one swells, gets hot or smells sweet, stop using it and take it to a battery recycling point.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Add a phone notification through Home Assistant.</li><li>Combine it with the <strong>check-in buzzers</strong> in one band.</li><li>Log alerts with the time so you can talk about them afterwards.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Warn on the band when its battery is low.</li><li>Make an alert that isn't answered within 30 s change to an even stronger pattern.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=safeword-band">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-safeword-band";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>
