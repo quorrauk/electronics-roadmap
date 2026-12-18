@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LED notification glasses · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=notify-glasses">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🕶️ Smart glasses · Step 23</span></div>
+    <h1>LED notification glasses</h1>
+    <p class="lede-left">Glasses with a tiny LED in the frame that blinks a colour code when your phone gets a notification: green twice for messages, blue for email, red and fast for a call. Home Assistant passes the notification to the glasses over Wi-Fi. Try the blink patterns in Wokwi, then hide the LEDs in a frame.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Blinks a different colour and pattern for each app.</li><li>Urgent things (calls) blink both sides, fast.</li><li>Gets notifications from Home Assistant, which reads them from your phone.</li><li>Dim enough to notice without dazzling.</li></ul><p class="muted">Time: an evening online, 2–3 weekends with parts. Cost: £20–35.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Open a new XIAO ESP32-S3 project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Add the libraries</strong></label><div class="sc-body"><p>Open the <strong>Library Manager</strong> tab and add <strong>Adafruit NeoPixel</strong>. A library is ready-made code that knows how to talk to a part, so you don't have to write that yourself.</p><p class="check">✅ A <code>libraries.txt</code> tab lists it.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-led-ring&quot;, &quot;id&quot;: &quot;ring&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;pixels&quot;: &quot;2&quot; } }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;ring:DIN&quot;, &quot;xiao:D1&quot;, &quot;green&quot;, [] ],
+    [ &quot;ring:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;ring:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check">✅ The XIAO and two RGB LEDs.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// LED notification glasses: two tiny LEDs in the frame blink a colour pattern for each app that notifies you.
+// Home Assistant sends the notification to the glasses over Wi-Fi.
+// Board: XIAO ESP32-S3 or ESP32-C6 (tiny, Wi-Fi). Library: Adafruit NeoPixel.
+// Online, type an app name into the Serial Monitor instead (whatsapp, email, calendar, call).
+#define ONLINE_PROTOTYPE 1
+
+#include &lt;Adafruit_NeoPixel.h&gt;
+#include &lt;WiFi.h&gt;
+#include &lt;WebServer.h&gt;
+
+const char *WIFI_NAME = &quot;your-wifi&quot;;
+const char *WIFI_PASS = &quot;your-password&quot;;
+
+const int LED_PIN = D1;
+Adafruit_NeoPixel eyes(2, LED_PIN, NEO_GRB + NEO_KHZ800);   // LED 0 = left arm, LED 1 = right arm
+WebServer server(80);
+
+// Each app gets a colour and a number of blinks, so you know who it is without looking at your phone.
+struct App { const char *name; uint32_t colour; int blinks; bool urgent; };
+const App APPS[] = {
+  { &quot;whatsapp&quot;, 0x00FF30, 2, false },
+  { &quot;email&quot;,    0x2060FF, 1, false },
+  { &quot;calendar&quot;, 0xFFA000, 3, false },
+  { &quot;call&quot;,     0xFF0000, 6, true },      // urgent: both sides, fast
+};
+const int NUM_APPS = 4;
+
+void showFor(const App &amp;a) {
+  Serial.printf(&quot;Notification: %s\n&quot;, a.name);
+  int on = a.urgent ? 80 : 150, off = a.urgent ? 80 : 250;
+  for (int i = 0; i &lt; a.blinks; i++) {
+    // Normal: only the left LED (out of the corner of your eye). Urgent: both.
+    eyes.setPixelColor(0, a.colour);
+    if (a.urgent) eyes.setPixelColor(1, a.colour);
+    eyes.show(); delay(on);
+    eyes.clear(); eyes.show(); delay(off);
+  }
+}
+
+void notify(String app) {
+  app.toLowerCase(); app.trim();
+  for (int i = 0; i &lt; NUM_APPS; i++) if (app == APPS[i].name) { showFor(APPS[i]); return; }
+  App other = { &quot;other&quot;, 0xFFFFFF, 1, false };     // anything else: one white blink
+  showFor(other);
+}
+
+void setup() {
+  Serial.begin(115200);
+  eyes.begin();
+  eyes.setBrightness(25);                // tiny LEDs right next to your eye: keep them dim
+#if !ONLINE_PROTOTYPE
+  WiFi.begin(WIFI_NAME, WIFI_PASS);
+  while (WiFi.status() != WL_CONNECTED) delay(300);
+  WiFi.setSleep(true);                   // modem sleep between messages: big battery saving
+  Serial.print(&quot;Glasses at http://&quot;); Serial.println(WiFi.localIP());
+  server.on(&quot;/notify&quot;, []() {            // e.g. http://192.168.1.50/notify?app=whatsapp
+    server.send(200, &quot;text/plain&quot;, &quot;ok&quot;);
+    notify(server.arg(&quot;app&quot;));
+  });
+  server.begin();
+#endif
+  Serial.println(&quot;Type an app name: whatsapp, email, calendar, call&quot;);
+}
+
+void loop() {
+#if ONLINE_PROTOTYPE
+  if (Serial.available()) notify(Serial.readStringUntil(&#x27;\n&#x27;));
+#else
+  server.handleClient();
+#endif
+  delay(5);
+}</code></pre></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Send a notification</strong></label><div class="sc-body"><p>Press ▶. In the Serial Monitor type <code>whatsapp</code> and press Enter. Then try <code>email</code>, <code>calendar</code>, <code>call</code> and <code>banana</code>.</p><p class="check">✅ WhatsApp: the first LED blinks green twice. Email: one blue. Calendar: three amber. Call: both LEDs red, six fast blinks. Anything else: one white blink.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>A table of apps</summary><pre class="snip"><code>const App APPS[] = { { &quot;whatsapp&quot;, 0x00FF30, 2, false }, ... };</code></pre><p>Every app's look is one line of data. Adding an app means adding a line, not writing new code. This "data, not code" habit makes programs much easier to change.</p></details><details class="sc-why"><summary>Peripheral vision</summary><pre class="snip"><code>eyes.setPixelColor(0, a.colour);
+if (a.urgent) eyes.setPixelColor(1, a.colour);</code></pre><p>Your eye notices movement and colour at the edge of your vision well, but not detail. A blink pattern in the corner is easy to notice and doesn't block your view. Both sides means "look now".</p></details><details class="sc-why"><summary>A tiny web server</summary><pre class="snip"><code>server.on(&quot;/notify&quot;, ...)  // http://192.168.1.50/notify?app=whatsapp</code></pre><p>The glasses listen on your Wi-Fi. Visiting that address (which is what Home Assistant does) runs the function with the app name. The same trick controls any ESP32 gadget from anything that can open a web address.</p></details><details class="sc-why"><summary>Saving battery</summary><pre class="snip"><code>WiFi.setSleep(true);</code></pre><p>Modem sleep switches the radio off between Wi-Fi beacons, cutting average current from about 100 mA to about 20–30 mA. That's the difference between 1 hour and 5 hours on a tiny battery.</p></details><p class="check">✅ Test yourself: add Instagram as three purple blinks. What do you add? (One line in APPS, and change NUM_APPS to 5.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="7"><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 XIAO ESP32-C6 or ESP32-S3</summary><p><strong>What it is:</strong> The smallest boards with Wi-Fi.</p><p><strong>Why it's here:</strong> A XIAO nRF52840 uses far less power, but needs Bluetooth instead of Wi-Fi.</p></details><details class="sc-why"><summary>🌈 2× tiny WS2812 LEDs (2020 size or "WS2812 2020" breakouts) on thin wire</summary><p><strong>What it is:</strong> Full-colour LEDs just 2 mm across.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔋 100–150 mAh LiPo</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🕶️ Glasses frame (an old frame, or print one with thick arms)</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>XIAO ESP32-C6 or ESP32-S3</td><td>1</td><td>£5–8</td></tr><tr><td>2× tiny WS2812 LEDs (2020 size or "WS2812 2020" breakouts) on thin wire</td><td>2</td><td>£3</td></tr><tr><td>100–150 mAh LiPo</td><td>1</td><td>£4</td></tr><tr><td>Glasses frame (an old frame, or print one with thick arms)</td><td>1</td><td>£5</td></tr></table></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Upload the code from your computer</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li><strong>File → Preferences → Additional boards manager URLs</strong>: paste <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code>. Then <strong>Tools → Board → Boards Manager</strong>, search <strong>esp32</strong> (by Espressif Systems) and install version 3.x.</li><li><strong>Tools → Manage Libraries</strong>: install <strong>Adafruit NeoPixel</strong>. Plug the XIAO in by USB-C. Choose <strong>Tools → Board → esp32 → XIAO_ESP32S3</strong> and pick its port. Set <strong>Tools → USB CDC On Boot → Enabled</strong> so the Serial Monitor works.</li><li>Paste the same code you ran in Wokwi and click Upload (→). If it won't connect: hold the <strong>B</strong> (boot) button, tap <strong>R</strong> (reset), let go of B, then upload again.</li><li>Open <strong>Tools → Serial Monitor</strong> at <strong>115200</strong> baud.</li></ol><p class="check">✅ Fill in your Wi-Fi, set <code>ONLINE_PROTOTYPE</code> to 0. Open <code>http://&lt;glasses IP&gt;/notify?app=email</code> in a browser: one blue blink.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Wire it on a breadboard</strong></label><div class="sc-body"><p>Unplug USB first. Make these connections; they match the Wokwi circuit exactly.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>XIAO ESP32-S3 <strong>D1</strong></td><td>2 tiny RGB LEDs (one per arm) <strong>DIN</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>2 tiny RGB LEDs (one per arm) <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>2 tiny RGB LEDs (one per arm) <strong>GND</strong></td></tr></table><p class="hint">💡 Run the LEDs' three wires (5V/VCC, data, GND) along the arm with 0.1 mm enamelled or 36 AWG wire. On battery, VCC from the XIAO's 3V3 is enough for two dim LEDs.</p><p class="check">✅ Plugged back in by USB, it behaves exactly like the simulation.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Connect Home Assistant</strong></label><div class="sc-body"><p>Turn on the companion app's <strong>Last notification</strong> sensor on your Android phone (app Settings → Companion app → Manage sensors). Then add to <code>configuration.yaml</code> and restart:</p><details class="g-code" open><summary>configuration.yaml</summary><button type="button" class="copy">Copy</button><pre><code>rest_command:
+  glasses_notify:
+    url: &quot;http://192.168.1.50/notify?app={{ app }}&quot;   # your glasses&#x27; IP</code></pre></details><p>Make an automation: <strong>Trigger:</strong> the Last notification sensor changes. <strong>Action:</strong> <code>rest_command.glasses_notify</code> with <code>app: "{{ 'whatsapp' if 'whatsapp' in trigger.to_state.attributes.package else 'other' }}"</code> (add more apps the same way).</p><p class="check">✅ Send yourself a WhatsApp: the glasses blink green twice within a couple of seconds.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="12"><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Hide it in the frame</strong></label><div class="sc-body"><p>Glue one LED on the inside of each hinge, pointing towards the lens edge (not into your eye: you'll see the glow on the lens). Board and battery in a small printed pod on one arm, near your ear, for balance.</p><p class="check">✅ You notice the blink while reading, but people opposite you barely see it.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Use a lithium battery <strong>with a protection circuit</strong> and charge it with a proper charger board, never directly from USB.</li><li>Never puncture, bend, crush or short a lithium battery. If one swells, gets hot or smells sweet, stop using it and take it to a battery recycling point.</li><li>Don't leave it charging unattended or overnight, and don't charge it while you're wearing it.</li><li>Keep the LEDs dim and out of your direct line of sight.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Show <strong>who</strong> is calling with a colour per person.</li><li>Blink when your <strong>timer</strong> ends or the <strong>washing</strong> is done.</li><li>Add a <strong>tiny buzzer</strong> in the arm.</li><li>Upgrade to the <strong>HUD glasses</strong> to read the message.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Make a "do not disturb" mode that only lets calls through.</li><li>Show a reminder by slowly breathing the LED until you tap the arm (a touch pad).</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=notify-glasses">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-notify-glasses";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ghost-catching backpack · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=proton-pack">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 📡 Sci-fi · side quest after Step 10</span></div>
+    <h1>Ghost-catching backpack</h1>
+    <p class="lede-left">A backpack prop with a spinning "cyclotron" ring of lights, a power-cell bar graph, a power-up whine, a crackling firing stream from the wand and an overheat that forces a vent before you can fire again. Three LED chains, two buttons and one state machine, all in Wokwi first.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>POWER: the cyclotron spins up over 3 s with a rising whine, the power cell climbs.</li><li>FIRE: the cyclotron races, the wand crackles orange and blue.</li><li>Heat builds while firing; at the limit it vents (fan on, red cyclotron, hiss).</li><li>The power cell bounces when ready.</li></ul><p class="muted">Time: an evening online, 1–2 months for the pack shell. Cost: £40–80.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Open a new XIAO ESP32-S3 project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Add the libraries</strong></label><div class="sc-body"><p>Open the <strong>Library Manager</strong> tab and add <strong>Adafruit NeoPixel</strong>. A library is ready-made code that knows how to talk to a part, so you don't have to write that yourself.</p><p class="check">✅ A <code>libraries.txt</code> tab lists it.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-led-ring&quot;, &quot;id&quot;: &quot;ring&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;pixels&quot;: &quot;24&quot; } },
+    { &quot;type&quot;: &quot;wokwi-led-ring&quot;, &quot;id&quot;: &quot;cell&quot;, &quot;top&quot;: -120, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;pixels&quot;: &quot;10&quot; } },
+    { &quot;type&quot;: &quot;wokwi-led-ring&quot;, &quot;id&quot;: &quot;wand&quot;, &quot;top&quot;: -120, &quot;left&quot;: 600, &quot;attrs&quot;: { &quot;pixels&quot;: &quot;8&quot; } },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;power&quot;, &quot;top&quot;: 50, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;color&quot;: &quot;green&quot;, &quot;label&quot;: &quot;POWER&quot; } },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;fire&quot;, &quot;top&quot;: 50, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;color&quot;: &quot;red&quot;, &quot;label&quot;: &quot;FIRE&quot; } },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;vent&quot;, &quot;top&quot;: 50, &quot;left&quot;: 600, &quot;attrs&quot;: { &quot;color&quot;: &quot;white&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r1&quot;, &quot;top&quot;: 220, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } },
+    { &quot;type&quot;: &quot;wokwi-buzzer&quot;, &quot;id&quot;: &quot;bz&quot;, &quot;top&quot;: 220, &quot;left&quot;: 430, &quot;attrs&quot;: {} }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;ring:DIN&quot;, &quot;xiao:D0&quot;, &quot;green&quot;, [] ],
+    [ &quot;ring:VCC&quot;, &quot;xiao:5V&quot;, &quot;red&quot;, [] ],
+    [ &quot;ring:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;cell:DIN&quot;, &quot;xiao:D1&quot;, &quot;blue&quot;, [] ],
+    [ &quot;cell:VCC&quot;, &quot;xiao:5V&quot;, &quot;red&quot;, [] ],
+    [ &quot;cell:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;wand:DIN&quot;, &quot;xiao:D2&quot;, &quot;yellow&quot;, [] ],
+    [ &quot;wand:VCC&quot;, &quot;xiao:5V&quot;, &quot;red&quot;, [] ],
+    [ &quot;wand:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;power:1.l&quot;, &quot;xiao:D3&quot;, &quot;green&quot;, [] ],
+    [ &quot;power:2.l&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;fire:1.l&quot;, &quot;xiao:D6&quot;, &quot;red&quot;, [] ],
+    [ &quot;fire:2.l&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;xiao:D7&quot;, &quot;r1:1&quot;, &quot;white&quot;, [] ],
+    [ &quot;r1:2&quot;, &quot;vent:A&quot;, &quot;white&quot;, [] ],
+    [ &quot;vent:C&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;bz:1&quot;, &quot;xiao:D8&quot;, &quot;purple&quot;, [] ],
+    [ &quot;bz:2&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check">✅ The XIAO, three LED rings (cyclotron, power cell, wand), two buttons, an LED and a buzzer.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Proton backpack: a &quot;cyclotron&quot; ring of lights that spins faster and faster while you power up, a
+// power-cell bar graph that climbs, a wand that fires a flickering stream, and an overheat warning that
+// forces a vent (a fan or smoke puff) before you can fire again.
+// Board: XIAO ESP32-S3. Library: Adafruit NeoPixel.
+#include &lt;Adafruit_NeoPixel.h&gt;
+
+const int RING_PIN = D0, CELL_PIN = D1, WAND_PIN = D2, POWER = D3, FIRE = D6, VENT = D7, BUZZ = D8;
+Adafruit_NeoPixel ring(24, RING_PIN, NEO_GRB + NEO_KHZ800);   // the cyclotron
+Adafruit_NeoPixel cell(10, CELL_PIN, NEO_GRB + NEO_KHZ800);   // the power cell
+Adafruit_NeoPixel wand(8, WAND_PIN, NEO_GRB + NEO_KHZ800);    // the wand tip
+enum State { OFF, POWERING, READY, FIRING, VENTING };
+State state = OFF;
+float speed = 0, pos = 0, heat = 0;
+unsigned long since = 0;
+
+void go(State s) { state = s; since = millis(); const char *n[] = { &quot;OFF&quot;, &quot;POWERING UP&quot;, &quot;READY&quot;, &quot;FIRING&quot;, &quot;VENTING&quot; }; Serial.println(n[s]); }
+
+void drawRing(uint8_t r, uint8_t g, uint8_t b) {
+  ring.clear();
+  for (int t = 0; t &lt; 4; t++) {                        // a bright head with a fading tail
+    int i = ((int)pos - t + 24) % 24;
+    float k = 1.0 - t * 0.3;
+    ring.setPixelColor(i, ring.Color(r * k, g * k, b * k));
+  }
+  ring.show();
+}
+
+void drawCell(float level) {                           // the cell climbs with charge, then bounces when full
+  int n = level * 10;
+  if (state == READY || state == FIRING) n = 10 - (millis() / 80) % 4;
+  for (int i = 0; i &lt; 10; i++) cell.setPixelColor(i, i &lt; n ? cell.Color(0, 40, 255) : 0);
+  cell.show();
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(POWER, INPUT_PULLUP); pinMode(FIRE, INPUT_PULLUP); pinMode(VENT, OUTPUT);
+  ring.begin(); cell.begin(); wand.begin();
+  ring.setBrightness(100); cell.setBrightness(60); wand.setBrightness(180);
+}
+
+bool pWas = false;
+void loop() {
+  bool p = digitalRead(POWER) == LOW, f = digitalRead(FIRE) == LOW;
+  if (p &amp;&amp; !pWas) go(state == OFF ? POWERING : OFF);
+  pWas = p;
+
+  float charge = 0;
+  switch (state) {
+    case OFF: speed = max(0.0f, speed - 0.02f); noTone(BUZZ); break;
+    case POWERING:                                     // 3 s spin-up with a rising whine
+      charge = min((millis() - since) / 3000.0, 1.0);
+      speed = 0.1 + charge * 0.5; tone(BUZZ, 200 + charge * 600);
+      if (charge &gt;= 1) { noTone(BUZZ); go(READY); }
+      break;
+    case READY:
+      speed = 0.6; charge = 1; heat = max(0.0f, heat - 0.1f);
+      if (f) go(FIRING);
+      break;
+    case FIRING:
+      speed = 1.2; charge = 1; heat += 0.25;
+      tone(BUZZ, random(150, 900));                    // a crackling stream
+      for (int i = 0; i &lt; 8; i++)
+        wand.setPixelColor(i, random(3) ? wand.Color(255, random(60, 160), 0) : wand.Color(80, 80, 255));
+      wand.show();
+      if (!f) { noTone(BUZZ); wand.clear(); wand.show(); go(READY); }
+      if (heat &gt; 100) { noTone(BUZZ); wand.clear(); wand.show(); go(VENTING); }
+      break;
+    case VENTING:                                      // forced cool-down: fan on, red cyclotron, hiss
+      digitalWrite(VENT, HIGH); speed = 0.3; tone(BUZZ, random(3000, 6000), 5);
+      heat = max(0.0f, heat - 0.8f);
+      if (heat &lt;= 0) { digitalWrite(VENT, LOW); go(READY); }
+      break;
+  }
+  pos = fmod(pos + speed, 24);
+  if (state == VENTING) drawRing(255, 0, 0);
+  else if (heat &gt; 70 &amp;&amp; (millis() / 200) % 2) drawRing(255, 120, 0);   // overheat warning flashes amber
+  else drawRing(255, 20, 0);
+  drawCell(state == OFF ? 0 : charge);
+  delay(10);
+}</code></pre></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Power up</strong></label><div class="sc-body"><p>Press ▶. Click POWER.</p><p class="check">✅ "POWERING UP": the red cyclotron head spins faster and faster with a rising whine, the blue power cell climbs, then "READY" and the cell bounces at the top.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Fire until it overheats</strong></label><div class="sc-body"><p>Hold FIRE for 5–8 seconds.</p><p class="check">✅ "FIRING": the cyclotron races, the wand crackles and the buzzer rasps. After a while the cyclotron flashes amber (warning), then "VENTING": everything stops, the white LED (fan) comes on, the cyclotron goes red with a hiss, then "READY" again.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>States for a prop</summary><pre class="snip"><code>enum State { OFF, POWERING, READY, FIRING, VENTING };</code></pre><p>Every prop with "modes" is a state machine. Each state sets the speed, sound and colours, and knows what moves it on (a button, a timer, the heat). Drawing the states and arrows on paper first makes the code easy.</p></details><details class="sc-why"><summary>Speed as a number</summary><pre class="snip"><code>pos = fmod(pos + speed, 24);</code></pre><p>The cyclotron's position moves by <code>speed</code> LEDs each loop. Changing speed smoothly (rather than the delay) lets it spin up and down without stopping the rest of the program.</p></details><details class="sc-why"><summary>A comet tail</summary><pre class="snip"><code>float k = 1.0 - t * 0.3;</code></pre><p>The lit LED and the three behind it get dimmer by 30 % each, so the head seems to leave a trail as it spins.</p></details><details class="sc-why"><summary>Heat as a resource</summary><pre class="snip"><code>heat += 0.25; ... if (heat &gt; 100) go(VENTING);</code></pre><p>Firing adds heat, being ready removes it slowly, venting removes it fast. One number creates the drama of the overheat.</p></details><p class="check">✅ Test yourself: how long can you fire from cold before it vents? (About 100 ÷ 0.25 = 400 loops of roughly 10 ms, so about 4–5 seconds.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 XIAO ESP32-S3</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🌈 24-LED WS2812 ring (cyclotron), 10-LED stick (power cell), 8-LED jewel or stick (wand)</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔘 Two chunky switches (or toggle switches on the wand)</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🌀 5 V blower fan + logic-level MOSFET + diode, optional mini fog machine</summary><p><strong>What it is:</strong> The vent.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔊 Speaker + amp (or a DFPlayer for real sounds)</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔋 USB power bank (10,000 mAh, 2.4 A)</summary><p><strong>What it is:</strong> Simple and safe in a backpack.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🎒 A backpack frame (an army surplus frame) and a shell of foam or printed parts (your own design)</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>XIAO ESP32-S3</td><td>1</td><td>you have one</td></tr><tr><td>24-LED WS2812 ring (cyclotron), 10-LED stick (power cell), 8-LED jewel or stick (wand)</td><td>3</td><td>£10</td></tr><tr><td>Two chunky switches (or toggle switches on the wand)</td><td>2</td><td>£4</td></tr><tr><td>5 V blower fan + logic-level MOSFET + diode, optional mini fog machine</td><td>1</td><td>£5–20</td></tr><tr><td>Speaker + amp (or a DFPlayer for real sounds)</td><td>1</td><td>£5</td></tr><tr><td>USB power bank (10,000 mAh, 2.4 A)</td><td>1</td><td>£12</td></tr><tr><td>A backpack frame (an army surplus frame) and a shell of foam or printed parts (your own design)</td><td>1</td><td>£30–50</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Upload the code from your computer</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li><strong>File → Preferences → Additional boards manager URLs</strong>: paste <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code>. Then <strong>Tools → Board → Boards Manager</strong>, search <strong>esp32</strong> (by Espressif Systems) and install version 3.x.</li><li><strong>Tools → Manage Libraries</strong>: install <strong>Adafruit NeoPixel</strong>. Plug the XIAO in by USB-C. Choose <strong>Tools → Board → esp32 → XIAO_ESP32S3</strong> and pick its port. Set <strong>Tools → USB CDC On Boot → Enabled</strong> so the Serial Monitor works.</li><li>Paste the same code you ran in Wokwi and click Upload (→). If it won't connect: hold the <strong>B</strong> (boot) button, tap <strong>R</strong> (reset), let go of B, then upload again.</li><li>Open <strong>Tools → Serial Monitor</strong> at <strong>115200</strong> baud.</li></ol><p class="check">✅ Upload and try every state on the bench.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Wire it on a breadboard</strong></label><div class="sc-body"><p>Unplug USB first. Make these connections; they match the Wokwi circuit exactly.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>XIAO ESP32-S3 <strong>D0</strong></td><td>Cyclotron ring (24 LEDs) <strong>DIN</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>5V</strong></td><td>Cyclotron ring (24 LEDs) <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Cyclotron ring (24 LEDs) <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D1</strong></td><td>Power cell (10 LEDs) <strong>DIN</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>5V</strong></td><td>Power cell (10 LEDs) <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Power cell (10 LEDs) <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D2</strong></td><td>Wand tip (8 LEDs) <strong>DIN</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>5V</strong></td><td>Wand tip (8 LEDs) <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Wand tip (8 LEDs) <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D3</strong></td><td>POWER button <strong>1</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>POWER button <strong>2</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D6</strong></td><td>FIRE button <strong>1</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>FIRE button <strong>2</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D7</strong></td><td>220 Ω resistor <strong>1</strong></td></tr><tr><td>220 Ω resistor <strong>2</strong></td><td>LED (real: fan via MOSFET) <strong>A</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>LED (real: fan via MOSFET) <strong>C</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D8</strong></td><td>Buzzer <strong>1</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Buzzer <strong>2</strong></td></tr></table><p class="hint">💡 The real vent fan: D7 → 1 kΩ → MOSFET gate (100 kΩ to GND); fan + to 5 V, fan − to the drain, a diode across the fan (stripe to +). The wand connects to the pack by a cable with a 4-pin connector (5 V, GND, wand data, FIRE).</p><p class="check">✅ Plugged back in by USB, it behaves exactly like the simulation.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="12"><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Build the pack</strong></label><div class="sc-body"><ol><li>Fix a wooden or printed board to the backpack frame; everything mounts on it.</li><li>The cyclotron ring at the bottom behind four round lenses (frosted red acrylic), the power cell on the side behind a clear window.</li><li>The wand on a coiled cable, the FIRE button under your finger.</li><li>The power bank in a pocket you can reach.</li></ol><p class="check">✅ Power up across the room: people turn round at the whine.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Keep the pack under about 8 kg and well strapped; check doorways when you turn.</li><li>Mind people behind you: your pack is wider than you think.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Add <strong>real sounds</strong> with a DFPlayer.</li><li>Add a <strong>"trap"</strong> that opens with a servo and lights up when you press a pedal.</li><li>Make the wand vibrate while firing.</li><li>Link a friend's pack to "cross the streams".</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Make the cyclotron slow down gradually when switched off instead of stopping.</li><li>Add a "music mode" that pulses the cyclotron to sound.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=proton-pack">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-proton-pack";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RGB colour mixer · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=rgb-mixer">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · ⚡ Foundations · side quest after Step 1</span></div>
+    <h1>RGB colour mixer</h1>
+    <p class="lede-left">Mix any colour with an RGB LED and three knobs. First with no code at all, where the knobs are variable resistors and you see Ohm's law change brightness. Then the same thing with an Arduino, which prints the colour's web code as you mix it.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Three knobs control red, green and blue brightness.</li><li>Shows how light colours mix: red + green = yellow, all three = white.</li><li>The Arduino version prints the colour as a web code like #FF8000.</li></ul><p class="muted">Time: one evening. Cost: free online, £3–5 with parts.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Version 1, no code: three knobs in Tinkercad</strong></label><div class="sc-body"><p>Open <a href="https://www.tinkercad.com/circuits" target="_blank" rel="noopener">Tinkercad Circuits</a>, sign in (free) and click <strong>Create → Circuit</strong> for a new circuit. On the right is the <strong>Components</strong> panel: change its drop-down from <em>Basic</em> to <em>All</em> if you can't find a part, or type its name in the search box. Drag a part onto the workplane, then click it to set its value in the small box that appears.</p><p>Add a <strong>Breadboard Small</strong>, a <strong>Power Supply</strong> at <strong>5 V</strong> on the rails, an <strong>LED RGB</strong> and three <strong>Potentiometer</strong>s (10 kΩ). The RGB LED has 4 legs: hover to see <strong>Red</strong>, <strong>Cathode</strong> (the longest, shared −), <strong>Green</strong> and <strong>Blue</strong>.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>LED cathode</td><td>− rail</td></tr><tr><td>LED red leg</td><td>220 Ω → red knob's middle leg (wiper)</td></tr><tr><td>LED green leg</td><td>220 Ω → green knob's wiper</td></tr><tr><td>LED blue leg</td><td>220 Ω → blue knob's wiper</td></tr><tr><td>Each knob's left leg</td><td>+ rail (leave the right leg unconnected)</td></tr></table><p>Press <strong>Start Simulation</strong> (top right). Press <strong>Stop Simulation</strong> before you change anything.</p><p class="check">✅ Each knob fades its colour from full to nearly off. Turn red and green up: yellow. All three: white-ish.</p><p class="why">🤔 Used with only one end and the wiper, a pot is a <strong>variable resistor</strong> from 0 to 10 kΩ. With the fixed 220 Ω: I = (5 − 2) ÷ (220 + R). At R = 0: 13.6 mA (bright). At 10 kΩ: 0.3 mA (dim). The 220 Ω stops it ever reaching a dangerous current.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Open a new Arduino Uno project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/arduino-uno" target="_blank" rel="noopener">wokwi.com/projects/new/arduino-uno</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;wokwi-arduino-uno&quot;, &quot;id&quot;: &quot;uno&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-rgb-led&quot;, &quot;id&quot;: &quot;led&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;common&quot;: &quot;cathode&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r1&quot;, &quot;top&quot;: -120, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r2&quot;, &quot;top&quot;: -120, &quot;left&quot;: 600, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r3&quot;, &quot;top&quot;: 50, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } },
+    { &quot;type&quot;: &quot;wokwi-potentiometer&quot;, &quot;id&quot;: &quot;pr&quot;, &quot;top&quot;: 50, &quot;left&quot;: 430, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-potentiometer&quot;, &quot;id&quot;: &quot;pg&quot;, &quot;top&quot;: 50, &quot;left&quot;: 600, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-potentiometer&quot;, &quot;id&quot;: &quot;pb&quot;, &quot;top&quot;: 220, &quot;left&quot;: 260, &quot;attrs&quot;: {} }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;uno:9&quot;, &quot;r1:1&quot;, &quot;red&quot;, [] ],
+    [ &quot;r1:2&quot;, &quot;led:R&quot;, &quot;red&quot;, [] ],
+    [ &quot;uno:10&quot;, &quot;r2:1&quot;, &quot;green&quot;, [] ],
+    [ &quot;r2:2&quot;, &quot;led:G&quot;, &quot;green&quot;, [] ],
+    [ &quot;uno:11&quot;, &quot;r3:1&quot;, &quot;blue&quot;, [] ],
+    [ &quot;r3:2&quot;, &quot;led:B&quot;, &quot;blue&quot;, [] ],
+    [ &quot;led:COM&quot;, &quot;uno:GND.1&quot;, &quot;black&quot;, [] ],
+    [ &quot;pr:VCC&quot;, &quot;uno:5V&quot;, &quot;red&quot;, [] ],
+    [ &quot;pr:GND&quot;, &quot;uno:GND.2&quot;, &quot;black&quot;, [] ],
+    [ &quot;pr:SIG&quot;, &quot;uno:A0&quot;, &quot;orange&quot;, [] ],
+    [ &quot;pg:VCC&quot;, &quot;uno:5V&quot;, &quot;red&quot;, [] ],
+    [ &quot;pg:GND&quot;, &quot;uno:GND.2&quot;, &quot;black&quot;, [] ],
+    [ &quot;pg:SIG&quot;, &quot;uno:A1&quot;, &quot;orange&quot;, [] ],
+    [ &quot;pb:VCC&quot;, &quot;uno:5V&quot;, &quot;red&quot;, [] ],
+    [ &quot;pb:GND&quot;, &quot;uno:GND.2&quot;, &quot;black&quot;, [] ],
+    [ &quot;pb:SIG&quot;, &quot;uno:A2&quot;, &quot;orange&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check">✅ The Uno, an RGB LED with three 220 Ω resistors, and three knobs.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// RGB colour mixer: three knobs set the red, green and blue brightness of one RGB LED.
+// Board: Arduino Uno. No libraries needed.
+
+const int RED_PIN = 9, GREEN_PIN = 10, BLUE_PIN = 11;   // PWM pins (marked ~ on the board)
+const int RED_KNOB = A0, GREEN_KNOB = A1, BLUE_KNOB = A2;
+
+int lastR = -1, lastG = -1, lastB = -1;
+
+// analogRead gives 0..1023; analogWrite wants 0..255, so divide by 4.
+int level(int knobPin) {
+  return analogRead(knobPin) / 4;
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(RED_PIN, OUTPUT);
+  pinMode(GREEN_PIN, OUTPUT);
+  pinMode(BLUE_PIN, OUTPUT);
+  Serial.println(&quot;Turn the knobs to mix a colour.&quot;);
+}
+
+void loop() {
+  int r = level(RED_KNOB), g = level(GREEN_KNOB), b = level(BLUE_KNOB);
+  analogWrite(RED_PIN, r);
+  analogWrite(GREEN_PIN, g);
+  analogWrite(BLUE_PIN, b);
+
+  // Only print when a value really changes (by more than 3), so the monitor isn&#x27;t flooded.
+  if (abs(r - lastR) &gt; 3 || abs(g - lastG) &gt; 3 || abs(b - lastB) &gt; 3) {
+    char hex[8];
+    sprintf(hex, &quot;#%02X%02X%02X&quot;, r, g, b);
+    Serial.print(&quot;R &quot;); Serial.print(r);
+    Serial.print(&quot;  G &quot;); Serial.print(g);
+    Serial.print(&quot;  B &quot;); Serial.print(b);
+    Serial.print(&quot;  web colour &quot;); Serial.println(hex);
+    lastR = r; lastG = g; lastB = b;
+  }
+  delay(20);
+}</code></pre></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Run it and mix</strong></label><div class="sc-body"><p>Press ▶. Click a knob and drag (or use the arrow keys) to turn it.</p><p class="check">✅ The LED changes colour and the Serial Monitor prints lines like <code>R 255  G 128  B 0  web colour #FF8000</code>. Type that code into a search engine's colour picker: same colour.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Reading a knob</summary><pre class="snip"><code>analogRead(knobPin) / 4</code></pre><p>A pot's middle leg gives a voltage between 0 and 5 V depending on where it's turned. <code>analogRead</code> measures it as a number from 0 to 1023 (10 bits). LED brightness wants 0–255 (8 bits), and 1024 ÷ 256 = 4, so dividing by 4 fits one range into the other.</p></details><details class="sc-why"><summary>PWM brightness</summary><pre class="snip"><code>analogWrite(RED_PIN, r);</code></pre><p>The Uno can't make an in-between voltage. <code>analogWrite</code> switches the pin on and off about 490 times a second, and the number sets how much of each cycle it's on: 0 = always off, 255 = always on, 128 = half. Your eye averages it into brightness. Only pins marked <strong>~</strong> (3, 5, 6, 9, 10, 11) can do this.</p></details><details class="sc-why"><summary>Only printing changes</summary><pre class="snip"><code>if (abs(r - lastR) &gt; 3 || ...)</code></pre><p>Knob readings jitter by a count or two even when you don't touch them. Printing only when a value moves by more than 3 keeps the monitor readable. <code>abs</code> makes the difference positive, so it works in both directions.</p></details><details class="sc-why"><summary>The web colour</summary><pre class="snip"><code>sprintf(hex, &quot;#%02X%02X%02X&quot;, r, g, b);</code></pre><p><code>sprintf</code> builds text from a pattern. <code>%02X</code> means "as hexadecimal, at least 2 digits, padded with 0". 255 is FF, 128 is 80, so the three values become a 6-digit web colour like you'd use in HTML.</p></details><p class="check">✅ Test yourself: turn only green and blue up to full. What colour, and what web code? (Cyan, #00FFFF.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="7"><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🌈 Common-cathode RGB LED, 5 mm</summary><p><strong>What it is:</strong> Three LEDs (red, green, blue) in one package sharing a − leg (the longest).</p><p><strong>Why it's here:</strong> Mixes any colour. "Common anode" types share + instead: they work too, but you'd wire the shared leg to 5 V and the code would need 255 − value.</p></details><details class="sc-why"><summary>🎚️ 3× 10 kΩ potentiometers</summary><p><strong>What it is:</strong> Knobs: variable resistors with three legs.</p><p><strong>Why it's here:</strong> One per colour.</p></details><details class="sc-why"><summary>〰️ 3× 220 Ω resistors</summary><p><strong>What it is:</strong> Current limiters.</p><p><strong>Why it's here:</strong> One per colour leg.</p></details><details class="sc-why"><summary>🧠 Arduino Uno (or Nano)</summary><p><strong>What it is:</strong> A small programmable board.</p><p><strong>Why it's here:</strong> For version 2. Any Arduino with 3 PWM pins works.</p></details></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Common-cathode RGB LED, 5 mm</td><td>1</td><td>50p</td></tr><tr><td>3× 10 kΩ potentiometers</td><td>3</td><td>£1.50</td></tr><tr><td>3× 220 Ω resistors</td><td>3</td><td>pennies</td></tr><tr><td>Arduino Uno (or Nano)</td><td>1</td><td>£5–20</td></tr></table></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Upload the code from your computer</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the same code you ran in Wokwi into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>9600</strong> baud.</li></ol><p class="check">✅ The Serial Monitor shows the same messages as in Wokwi.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Wire it on a breadboard</strong></label><div class="sc-body"><p>Unplug USB first. Make these connections; they match the Wokwi circuit exactly.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Arduino Uno <strong>pin 9</strong></td><td>220 Ω resistor (red) <strong>1</strong></td></tr><tr><td>220 Ω resistor (red) <strong>2</strong></td><td>RGB LED <strong>R</strong></td></tr><tr><td>Arduino Uno <strong>pin 10</strong></td><td>220 Ω resistor (green) <strong>1</strong></td></tr><tr><td>220 Ω resistor (green) <strong>2</strong></td><td>RGB LED <strong>G</strong></td></tr><tr><td>Arduino Uno <strong>pin 11</strong></td><td>220 Ω resistor (blue) <strong>1</strong></td></tr><tr><td>220 Ω resistor (blue) <strong>2</strong></td><td>RGB LED <strong>B</strong></td></tr><tr><td>Arduino Uno <strong>GND</strong></td><td>RGB LED <strong>COM</strong></td></tr><tr><td>Arduino Uno <strong>pin 5V</strong></td><td>Red knob <strong>VCC</strong></td></tr><tr><td>Arduino Uno <strong>GND</strong></td><td>Red knob <strong>GND</strong></td></tr><tr><td>Arduino Uno <strong>pin A0</strong></td><td>Red knob <strong>SIG</strong></td></tr><tr><td>Arduino Uno <strong>pin 5V</strong></td><td>Green knob <strong>VCC</strong></td></tr><tr><td>Arduino Uno <strong>GND</strong></td><td>Green knob <strong>GND</strong></td></tr><tr><td>Arduino Uno <strong>pin A1</strong></td><td>Green knob <strong>SIG</strong></td></tr><tr><td>Arduino Uno <strong>pin 5V</strong></td><td>Blue knob <strong>VCC</strong></td></tr><tr><td>Arduino Uno <strong>GND</strong></td><td>Blue knob <strong>GND</strong></td></tr><tr><td>Arduino Uno <strong>pin A2</strong></td><td>Blue knob <strong>SIG</strong></td></tr></table><p class="check">✅ Plugged back in by USB, it behaves exactly like the simulation.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="11"><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Make a colour-picker lamp</strong></label><div class="sc-body"><p>Put the RGB LED inside a ping-pong ball (cut a 5 mm hole) for a soft diffused glow. Mount the three knobs on a box lid with labels R, G and B, and power the Arduino from a USB charger.</p><p class="check">✅ A desk lamp you can set to any colour, which tells you the colour's code.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Everything here runs from 5 V USB: safe to touch.</li><li>Always keep the 220 Ω resistors in: without them, turning a knob to the end puts too much current through the LED.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Swap the knobs for a <strong>light sensor</strong>, <strong>temperature sensor</strong> and <strong>sound sensor</strong>: a mood lamp that reacts to the room.</li><li>Add a <strong>button</strong> that saves the current colour, and a second that cycles through saved colours.</li><li>Use a <strong>WS2812 LED</strong> instead: one data wire for any number of colour LEDs (that's Step 6).</li><li>Make the code fade smoothly between the knob colour and its opposite (255 − value).</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Make one knob choose the colour (hue) and another the brightness, using HSV instead of RGB.</li><li>Make the LED show red when a sensor is "too hot", blue "too cold" and green "just right".</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=rgb-mixer">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-rgb-mixer";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

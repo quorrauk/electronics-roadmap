@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fursuit cooling & heat monitor · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=fursuit-cooling">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🐾 Furry · side quest after Step 9</span></div>
+    <h1>Fursuit cooling & heat monitor</h1>
+    <p class="lede-left">A heat monitor for inside a fursuit head: it measures temperature and humidity, works out how hot it really feels, runs the fans faster as it heats up, and buzzes you when it's time for a break, or when it's dangerous. Try every threshold in Wokwi first.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Works out the heat index ("feels like" temperature) from temperature and humidity.</li><li>Fans off when cool, ramping to full as it gets hot.</li><li>Two buzzes: caution. Five buzzes: take the head off now.</li><li>A break reminder every 30 minutes.</li><li>If the sensor fails, the fans go to full.</li></ul><p class="muted">Time: an evening online, 1–2 weekends to fit. Cost: £15–25.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Open a new XIAO ESP32-S3 project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Add the libraries</strong></label><div class="sc-body"><p>Open the <strong>Library Manager</strong> tab and add <strong>DHT sensor library</strong>. A library is ready-made code that knows how to talk to a part, so you don't have to write that yourself.</p><p class="check">✅ A <code>libraries.txt</code> tab lists it.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-dht22&quot;, &quot;id&quot;: &quot;dht&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;fan&quot;, &quot;top&quot;: -120, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;color&quot;: &quot;blue&quot; } },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;vib&quot;, &quot;top&quot;: -120, &quot;left&quot;: 600, &quot;attrs&quot;: { &quot;color&quot;: &quot;red&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r1&quot;, &quot;top&quot;: 50, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r2&quot;, &quot;top&quot;: 50, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;dht:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;dht:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;dht:SDA&quot;, &quot;xiao:D0&quot;, &quot;green&quot;, [] ],
+    [ &quot;xiao:D1&quot;, &quot;r1:1&quot;, &quot;blue&quot;, [] ],
+    [ &quot;r1:2&quot;, &quot;fan:A&quot;, &quot;blue&quot;, [] ],
+    [ &quot;fan:C&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;xiao:D2&quot;, &quot;r2:1&quot;, &quot;red&quot;, [] ],
+    [ &quot;r2:2&quot;, &quot;vib:A&quot;, &quot;red&quot;, [] ],
+    [ &quot;vib:C&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check">✅ The XIAO, a DHT22, a blue LED (fans) and a red LED (vibration).</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Fursuit cooling and heat monitor: a sensor inside the head measures temperature and humidity, works out
+// how hot it really feels (the heat index), runs the fans faster as it gets hotter, and buzzes you
+// when it&#x27;s time for a break. Also reminds you every 30 minutes regardless.
+// Board: XIAO ESP32-S3 online (ESP32-C6 for real). Libraries: DHT (online) or Adafruit SHT4x (real).
+#define ONLINE_PROTOTYPE 1
+
+#if ONLINE_PROTOTYPE
+  #include &lt;DHT.h&gt;
+  DHT dht(D0, DHT22);
+#else
+  #include &lt;Adafruit_SHT4x.h&gt;
+  Adafruit_SHT4x sht;
+#endif
+
+const int FAN = D1, BUZZ_MOTOR = D2;        // both through MOSFETs for real (LEDs online)
+const float WARN_HI = 32, DANGER_HI = 38;   // heat index in C: &quot;caution&quot; and &quot;take it off now&quot;
+const unsigned long BREAK_EVERY = 30UL * 60 * 1000;
+
+// Heat index: humid air feels hotter because sweat can&#x27;t evaporate. This is the standard (Rothfusz) formula,
+// worked in Fahrenheit because that&#x27;s how it was published, then converted back.
+float heatIndex(float c, float rh) {
+  float f = c * 9 / 5 + 32;
+  if (f &lt; 80) return c;                     // below about 27 C, humidity hardly matters
+  float hi = -42.379 + 2.04901523 * f + 10.14333127 * rh - 0.22475541 * f * rh - 0.00683783 * f * f
+             - 0.05481717 * rh * rh + 0.00122874 * f * f * rh + 0.00085282 * f * rh * rh - 0.00000199 * f * f * rh * rh;
+  return (hi - 32) * 5 / 9;
+}
+
+void buzz(int times, int ms) {
+  for (int i = 0; i &lt; times; i++) { digitalWrite(BUZZ_MOTOR, HIGH); delay(ms); digitalWrite(BUZZ_MOTOR, LOW); delay(ms); }
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(BUZZ_MOTOR, OUTPUT);
+  ledcAttach(FAN, 25000, 8);                // 25 kHz: above hearing, so the fans don&#x27;t whine
+#if ONLINE_PROTOTYPE
+  dht.begin();
+#else
+  sht.begin();
+#endif
+}
+
+unsigned long lastBreak = 0, lastWarn = 0;
+void loop() {
+  float c, rh;
+#if ONLINE_PROTOTYPE
+  c = dht.readTemperature(); rh = dht.readHumidity();
+#else
+  sensors_event_t h, t; sht.getEvent(&amp;h, &amp;t); c = t.temperature; rh = h.relative_humidity;
+#endif
+  if (isnan(c)) { ledcWrite(FAN, 255); delay(1000); return; }   // sensor fault: fail safe, fans full
+
+  float hi = heatIndex(c, rh);
+  // Fan speed: off below 26 C feels-like, full at 34 C, a straight line in between, never below 30 % once on
+  int duty = hi &lt; 26 ? 0 : constrain(map(hi * 10, 260, 340, 77, 255), 77, 255);
+  ledcWrite(FAN, duty);
+
+  if (hi &gt;= DANGER_HI &amp;&amp; millis() - lastWarn &gt; 20000) { Serial.println(&quot;DANGER: take the head off now&quot;); buzz(5, 150); lastWarn = millis(); }
+  else if (hi &gt;= WARN_HI &amp;&amp; millis() - lastWarn &gt; 60000) { Serial.println(&quot;Caution: getting hot, plan a break&quot;); buzz(2, 300); lastWarn = millis(); }
+  if (millis() - lastBreak &gt; BREAK_EVERY) { Serial.println(&quot;30 minutes: break time, drink some water&quot;); buzz(3, 400); lastBreak = millis(); }
+
+  static unsigned long p = 0;
+  if (millis() - p &gt; 2000) { p = millis(); Serial.printf(&quot;%.1f C  %.0f %%  feels like %.1f C  fan %d %%\n&quot;, c, rh, hi, duty * 100 / 255); }
+  delay(200);
+}</code></pre></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Warm up</strong></label><div class="sc-body"><p>Press ▶. Set the DHT22 to 24 °C, 50 %. Then 30 °C, 50 %. Then 30 °C, 85 %.</p><p class="check">✅ 24 °C: fan 0 %. 30 °C/50 %: feels like about 31 °C, fan around 70 %. 30 °C/85 %: feels like about 39 °C, fan 100 % and five buzzes: "DANGER". Humidity makes the same temperature much worse.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Heat index</summary><pre class="snip"><code>float hi = -42.379 + 2.04901523 * f + ...</code></pre><p>Your body cools by sweating. In humid air sweat can't evaporate, so you heat up faster. The heat index is a standard formula (from the US weather service) that turns temperature and humidity into one "feels like" number. It's worked in Fahrenheit because that's how it was published.</p></details><details class="sc-why"><summary>A fan curve</summary><pre class="snip"><code>map(hi * 10, 260, 340, 77, 255)</code></pre><p>Below 26 °C feels-like, the fans are off (quiet). From 26 to 34 they ramp up in a straight line, never below 30 % once on (small fans stall at low power). Multiplying by 10 keeps one decimal place in the whole-number map.</p></details><details class="sc-why"><summary>Fail safe</summary><pre class="snip"><code>if (isnan(c)) { ledcWrite(FAN, 255); ... }</code></pre><p>If the sensor stops working, the safe thing is full cooling, not none.</p></details><details class="sc-why"><summary>Reminders you feel</summary><pre class="snip"><code>buzz(3, 400);</code></pre><p>You can't see a screen inside a head and may not hear a beep at a convention. A vibration pattern on your skin always gets through.</p></details><p class="check">✅ Test yourself: at 28 °C and 40 % humidity, will the fans be on? (Feels like about 28 °C: yes, at about 50 %.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="7"><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 ESP32-C6 Super Mini</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🌡️ SHT40 breakout</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> Recovers from damp breath better than a DHT22.</p></details><details class="sc-why"><summary>🌬️ 2 small 5 V blower fans + logic-level MOSFET module</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>📳 Coin vibration motor + transistor + diode</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔋 USB power bank</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>ESP32-C6 Super Mini</td><td>1</td><td>you have one</td></tr><tr><td>SHT40 breakout</td><td>1</td><td>£5</td></tr><tr><td>2 small 5 V blower fans + logic-level MOSFET module</td><td>1 set</td><td>£8</td></tr><tr><td>Coin vibration motor + transistor + diode</td><td>1</td><td>£2</td></tr><tr><td>USB power bank</td><td>1</td><td>£10</td></tr></table></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Upload the code from your computer</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li><strong>File → Preferences → Additional boards manager URLs</strong>: paste <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code>. Then <strong>Tools → Board → Boards Manager</strong>, search <strong>esp32</strong> (by Espressif Systems) and install version 3.x.</li><li><strong>Tools → Manage Libraries</strong>: install <strong>DHT sensor library</strong>. Plug the XIAO in by USB-C. Choose <strong>Tools → Board → esp32 → XIAO_ESP32S3</strong> and pick its port. Set <strong>Tools → USB CDC On Boot → Enabled</strong> so the Serial Monitor works.</li><li>Paste the same code you ran in Wokwi and click Upload (→). If it won't connect: hold the <strong>B</strong> (boot) button, tap <strong>R</strong> (reset), let go of B, then upload again.</li><li>Open <strong>Tools → Serial Monitor</strong> at <strong>115200</strong> baud.</li></ol><p class="check">✅ Install <strong>Adafruit SHT4x</strong>, set <code>ONLINE_PROTOTYPE</code> to 0. Breathe on the sensor: humidity jumps.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Wire it on a breadboard</strong></label><div class="sc-body"><p>Unplug USB first. Make these connections; they match the Wokwi circuit exactly.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>DHT22 (stands in for the SHT40) <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>DHT22 (stands in for the SHT40) <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D0</strong></td><td>DHT22 (stands in for the SHT40) <strong>SDA</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D1</strong></td><td>220 Ω resistor <strong>1</strong></td></tr><tr><td>220 Ω resistor <strong>2</strong></td><td>Blue LED (the fans) <strong>A</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Blue LED (the fans) <strong>C</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D2</strong></td><td>220 Ω resistor <strong>1</strong></td></tr><tr><td>220 Ω resistor <strong>2</strong></td><td>Red LED (the vibration motor) <strong>A</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Red LED (the vibration motor) <strong>C</strong></td></tr></table><p class="hint">💡 Real SHT40 on <strong>D4</strong>/<strong>D5</strong> (SDA/SCL) instead of the DHT22. Fans through the MOSFET on D1 (fan + to 5V, fan − to drain). Motor through a transistor on D2, with a diode across it. On the C6, use its D-pins with the same names.</p><p class="check">✅ Plugged back in by USB, it behaves exactly like the simulation.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="11"><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Fit it in the head</strong></label><div class="sc-body"><p>Sensor near your face but not in your breath's direct path (at the cheek). Fans pulling fresh air in at the neck and pushing it out at the top. Motor taped against the inside of the head near your temple or at the back of your neck. Board and power bank in a pocket.</p><p class="check">✅ After 20 minutes of wear, the readings match how it feels, and the fans speed up as you get warm.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Heat is the real danger in a suit: take breaks, drink water, and have a handler with you.</li><li>Keep batteries and electronics in pockets or pouches, never pressed against skin, and make sure nothing can short on sweat.</li><li>This helps but doesn't replace common sense: if you feel dizzy, sick or confused, take the head off straight away, whatever it says.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Show the feels-like temperature on your <strong>phone</strong> or your handler's phone over Bluetooth.</li><li>Log a whole day and see which events were hottest.</li><li>Add an <strong>ice-pack vest</strong> timer.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Make the caution threshold lower the longer you've been in suit.</li><li>Send an alert to your handler's phone at DANGER.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=fursuit-cooling">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-fursuit-cooling";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

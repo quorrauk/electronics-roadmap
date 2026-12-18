@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Brainwave light helmet · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=brainwave-helmet">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 📡 Sci-fi · side quest after Step 11</span></div>
+    <h1>Brainwave light helmet</h1>
+    <p class="lede-left">A helmet crown of lights that responds to your focus and calm, read from a consumer EEG headset. Concentrate and it races with hot blue-white light; relax and it fades into slow purple waves; a firm blink flashes it. For fun only: it isn't a medical or mind-reading device. In Wokwi two knobs are your attention and calm.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Reads attention and meditation (0–100) from the headset.</li><li>Attention: a fast blue-white chase. Calm: slow purple waves. Both blend.</li><li>Blink to flash.</li><li>An amber pulse when the headset isn't touching properly.</li></ul><p class="muted">Time: an evening online, 2–3 weekends with parts. Cost: £20 plus the headset (about £100–130 new; second-hand is often cheaper).</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Open a new XIAO ESP32-S3 project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Add the libraries</strong></label><div class="sc-body"><p>Open the <strong>Library Manager</strong> tab and add <strong>Adafruit NeoPixel</strong>. A library is ready-made code that knows how to talk to a part, so you don't have to write that yourself.</p><p class="check">✅ A <code>libraries.txt</code> tab lists it.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-led-ring&quot;, &quot;id&quot;: &quot;crown&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;pixels&quot;: &quot;24&quot; } },
+    { &quot;type&quot;: &quot;wokwi-slide-potentiometer&quot;, &quot;id&quot;: &quot;att&quot;, &quot;top&quot;: -120, &quot;left&quot;: 430, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-slide-potentiometer&quot;, &quot;id&quot;: &quot;med&quot;, &quot;top&quot;: -120, &quot;left&quot;: 600, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;blink&quot;, &quot;top&quot;: 50, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;color&quot;: &quot;white&quot;, &quot;label&quot;: &quot;BLINK&quot; } }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;crown:DIN&quot;, &quot;xiao:D0&quot;, &quot;green&quot;, [] ],
+    [ &quot;crown:VCC&quot;, &quot;xiao:5V&quot;, &quot;red&quot;, [] ],
+    [ &quot;crown:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;att:SIG&quot;, &quot;xiao:D1&quot;, &quot;blue&quot;, [] ],
+    [ &quot;att:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;att:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;med:SIG&quot;, &quot;xiao:D2&quot;, &quot;purple&quot;, [] ],
+    [ &quot;med:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;med:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;blink:1.l&quot;, &quot;xiao:D3&quot;, &quot;blue&quot;, [] ],
+    [ &quot;blink:2.l&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check">✅ The XIAO, a ring of 24 LEDs, two sliders and a button.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Brainwave helmet: a consumer EEG headset (NeuroSky MindWave Mobile 2 or a TGAM board) reports
+// &quot;attention&quot; and &quot;meditation&quot; levels (0-100). This reads them and turns them into light: focus hard and
+// the crown glows hot white-blue, relax and it fades to slow purple waves. A firm blink flashes it.
+// Board: XIAO ESP32-S3. Library: Adafruit NeoPixel.
+// Online: two knobs are your attention and meditation.
+#define ONLINE_PROTOTYPE 1
+#include &lt;Adafruit_NeoPixel.h&gt;
+
+const int CROWN = D0, ATT_KNOB = D1, MED_KNOB = D2, BLINK_BTN = D3;
+Adafruit_NeoPixel crown(24, CROWN, NEO_GRB + NEO_KHZ800);
+int attention = 0, meditation = 0, contact = 200;     // contact: 0 = good contact, 200 = off the head
+unsigned long blinkAt = 0;
+
+#if !ONLINE_PROTOTYPE
+// ThinkGear packets: AA AA, length, payload, checksum. The checksum is the inverted low byte of the sum
+// of the payload, so a corrupted packet (common on a radio link) is thrown away instead of shown.
+// Payload codes: 0x02 contact quality, 0x04 attention, 0x05 meditation, 0x16 blink strength, 0x80 raw (skip).
+void readHeadset() {
+  static uint8_t buf[170]; static int n = 0, len = 0;
+  while (Serial1.available()) {
+    uint8_t b = Serial1.read();
+    if (n &lt; 2) { if (b == 0xAA) buf[n++] = b; else n = 0; continue; }
+    if (n == 2) { if (b == 0xAA) continue; if (b &gt; 169) { n = 0; continue; } len = b; n++; continue; }
+    buf[n++] = b;
+    if (n &lt; 3 + len + 1) continue;
+    uint8_t sum = 0; for (int i = 0; i &lt; len; i++) sum += buf[3 + i];
+    if ((uint8_t)~sum == buf[3 + len]) {
+      for (int i = 3; i &lt; 3 + len;) {
+        uint8_t code = buf[i++];
+        if (code &gt;= 0x80) { i += 1 + buf[i]; continue; }        // multi-byte value: skip it
+        uint8_t v = buf[i++];
+        if (code == 0x02) contact = v;
+        if (code == 0x04) attention = v;
+        if (code == 0x05) meditation = v;
+        if (code == 0x16 &amp;&amp; v &gt; 80) blinkAt = millis();
+      }
+    }
+    n = 0;
+  }
+}
+#endif
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(BLINK_BTN, INPUT_PULLUP);
+  crown.begin(); crown.setBrightness(90);
+#if !ONLINE_PROTOTYPE
+  Serial1.begin(57600, SERIAL_8N1, D7, D6);    // MindWave over a Bluetooth serial module, or TGAM wired
+#endif
+}
+
+void loop() {
+#if ONLINE_PROTOTYPE
+  attention = analogRead(ATT_KNOB) * 100 / 4095;
+  meditation = analogRead(MED_KNOB) * 100 / 4095;
+  contact = 0;
+  if (digitalRead(BLINK_BTN) == LOW) blinkAt = millis();
+#else
+  readHeadset();
+#endif
+  static unsigned long lastPrint = 0;
+  if (millis() - lastPrint &gt; 1000) { lastPrint = millis(); Serial.printf(&quot;attention %d  meditation %d  signal %d\n&quot;, attention, meditation, contact); }
+
+  if (contact &gt; 50) {                           // poor contact: a slow amber &quot;adjust me&quot; pulse
+    crown.fill(crown.Color(40 + 40 * sin(millis() / 300.0), 20, 0)); crown.show(); delay(20); return;
+  }
+  if (millis() - blinkAt &lt; 120) { crown.fill(crown.Color(255, 255, 255)); crown.show(); delay(20); return; }
+
+  float a = attention / 100.0, m = meditation / 100.0;
+  for (int i = 0; i &lt; 24; i++) {
+    // Attention: a fast, bright blue-white chase. Meditation: a slow purple wave. Both blend together.
+    float chase = 0.5 + 0.5 * sin(millis() / (200 - 150 * a) + i * 0.8);
+    float wave = 0.5 + 0.5 * sin(millis() / 1200.0 + i * 0.26);
+    int r = 120 * m * wave + 150 * a * a * chase;
+    int g = 150 * a * a * chase;
+    int b = 160 * m * wave + 255 * a * chase;
+    crown.setPixelColor(i, crown.Color(min(r, 255), min(g, 255), min(b, 255)));
+  }
+  crown.show();
+  delay(20);
+}</code></pre></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Focus</strong></label><div class="sc-body"><p>Press ▶. Slide attention up and meditation down.</p><p class="check">✅ A fast, bright blue-white chase round the ring that gets faster and whiter as attention rises.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Calm and blink</strong></label><div class="sc-body"><p>Swap them: attention down, meditation up. Then click BLINK.</p><p class="check">✅ Slow purple waves rolling round. With both up, the two blend. BLINK: a white flash.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>A packet with a checksum</summary><pre class="snip"><code>if ((uint8_t)~sum == buf[3 + len])</code></pre><p>The headset sends AA AA, a length, the data and a checksum: the inverted low byte of the data's sum. Wireless links corrupt bytes now and then; any packet whose checksum doesn't match is thrown away rather than shown.</p></details><details class="sc-why"><summary>Codes and values</summary><pre class="snip"><code>if (code == 0x04) attention = v;</code></pre><p>Inside a packet are pairs: a code saying what it is (02 contact quality, 04 attention, 05 meditation, 16 blink) and its value. Codes of 80 and above carry several bytes (raw brainwave data); we skip those.</p></details><details class="sc-why"><summary>Blending two effects</summary><pre class="snip"><code>int b = 160 * m * wave + 255 * a * chase;</code></pre><p>Each LED's colour is the purple wave scaled by meditation plus the blue chase scaled by attention. Squaring attention for the white part means you only see white when you're really focused.</p></details><details class="sc-why"><summary>Show when it can't read you</summary><pre class="snip"><code>if (contact &gt; 50) { ... amber pulse ... }</code></pre><p>A dry or badly placed sensor gives nonsense numbers. Showing a distinct "adjust me" pattern is better than lights that react to nothing.</p></details><p class="check">✅ Test yourself: what does the crown do with attention at 50 and meditation at 0? (A medium-speed blue chase with little white: 50 % squared is only 25 %.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 XIAO ESP32-S3</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🧠 NeuroSky MindWave Mobile 2, or a TGAM module with electrodes</summary><p><strong>What it is:</strong> Consumer EEG: one forehead sensor and an ear clip.</p><p><strong>Why it's here:</strong> The TGAM module can be wired straight to the board.</p></details><details class="sc-why"><summary>📶 HC-05 Bluetooth module (only for the MindWave)</summary><p><strong>What it is:</strong> The MindWave uses classic Bluetooth, which the ESP32-S3 doesn't have; an HC-05 set to "master" connects to it and passes the data on.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🌈 24 WS2812 LEDs (a ring or a strip round the helmet)</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔋 USB power bank</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>⛑️ A helmet or crown base (printed or a bike helmet)</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>XIAO ESP32-S3</td><td>1</td><td>you have one</td></tr><tr><td>NeuroSky MindWave Mobile 2, or a TGAM module with electrodes</td><td>1</td><td>£40–130</td></tr><tr><td>HC-05 Bluetooth module (only for the MindWave)</td><td>1</td><td>£5</td></tr><tr><td>24 WS2812 LEDs (a ring or a strip round the helmet)</td><td>1</td><td>£5</td></tr><tr><td>USB power bank</td><td>1</td><td>£10</td></tr><tr><td>A helmet or crown base (printed or a bike helmet)</td><td>1</td><td>£10</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Upload the code from your computer</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li><strong>File → Preferences → Additional boards manager URLs</strong>: paste <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code>. Then <strong>Tools → Board → Boards Manager</strong>, search <strong>esp32</strong> (by Espressif Systems) and install version 3.x.</li><li><strong>Tools → Manage Libraries</strong>: install <strong>Adafruit NeoPixel</strong>. Plug the XIAO in by USB-C. Choose <strong>Tools → Board → esp32 → XIAO_ESP32S3</strong> and pick its port. Set <strong>Tools → USB CDC On Boot → Enabled</strong> so the Serial Monitor works.</li><li>Paste the same code you ran in Wokwi and click Upload (→). If it won't connect: hold the <strong>B</strong> (boot) button, tap <strong>R</strong> (reset), let go of B, then upload again.</li><li>Open <strong>Tools → Serial Monitor</strong> at <strong>115200</strong> baud.</li></ol><p class="check">✅ Set <code>ONLINE_PROTOTYPE</code> to 0, upload.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Wire it on a breadboard</strong></label><div class="sc-body"><p>Unplug USB first. Make these connections; they match the Wokwi circuit exactly.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>XIAO ESP32-S3 <strong>D0</strong></td><td>Crown LEDs <strong>DIN</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>5V</strong></td><td>Crown LEDs <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Crown LEDs <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D1</strong></td><td>Slider (online only) <strong>SIG</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>Slider (online only) <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Slider (online only) <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D2</strong></td><td>Slider (online only) <strong>SIG</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>Slider (online only) <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Slider (online only) <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D3</strong></td><td>Button (online only) <strong>1</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Button (online only) <strong>2</strong></td></tr></table><p class="hint">💡 Replace the sliders and button with the headset link: the TGAM's (or HC-05's) <strong>TX → D7</strong>, <strong>RX → D6</strong>, 3V3 and GND. Set the HC-05 to 57600 baud and pair it to the MindWave's address (search "HC-05 MindWave master mode").</p><p class="check">✅ Plugged back in by USB, it behaves exactly like the simulation.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Get a good signal</strong></label><div class="sc-body"><p>The forehead sensor must touch clean skin, and the ear clip must clip firmly on your earlobe. Watch the Serial Monitor: the signal number must fall to 0.</p><p class="check">✅ "signal 0" and attention rising when you do mental arithmetic, meditation rising when you close your eyes and breathe slowly.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="13"><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Build the helmet</strong></label><div class="sc-body"><ol><li>The LEDs round the crown behind a diffuser (frosted acrylic strip or fabric).</li><li>The headset sits under the helmet (or the TGAM's electrodes are built into its band).</li><li>Board and power bank at the back.</li></ol><p class="check">✅ Friends can see when you're concentrating.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>For fun only: it can't diagnose anything or read thoughts, and the numbers vary a lot.</li><li>Use only battery-powered, commercial EEG hardware; never connect electrodes on your body to anything plugged into the mains.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Control a <strong>game</strong> with your focus.</li><li>Make a "focus timer" that lights up when you've concentrated for 5 minutes.</li><li>Send the levels to the <strong>suit network</strong> so your armour reacts.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Show a graph of attention over the last minute on an OLED.</li><li>Make a double blink switch between colour schemes.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=brainwave-helmet">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-brainwave-helmet";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

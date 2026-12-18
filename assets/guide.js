@@ -45,6 +45,13 @@
       (s.quiz ? quizHTML(s.quiz) : "");
   }
 
+  if (p.exact) {
+    const ex = document.createElement("section");
+    ex.className = "card exact-banner";
+    const n = window.EXACT_BUILDS && EXACT_BUILDS[id] ? ` (${EXACT_BUILDS[id].steps} steps)` : "";
+    ex.innerHTML = `<h2>🛠️ Want every step spelled out?</h2><p>This guide gives you hints so you work things out yourself. The <strong>exact build</strong> gives you the full wiring, the complete code with the why, an online prototype to try first, and how to assemble it.</p><a class="btn" href="${p.exact}">Open the exact build${n} →</a>`;
+    document.querySelector(".howto").before(ex);
+  }
   const ON = window.ONLINE && ONLINE[id];
   if (ON) {
     const lab = { online: ["💻", "You can do this one online"], mixed: ["💻🔧", "Partly online, partly real parts"], parts: ["🔧", "Needs real parts"] }[ON.mode];

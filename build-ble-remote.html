@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bluetooth LE remote & phone app link · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=ble-remote">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🧠 Microcontrollers · Step 9</span></div>
+    <h1>Bluetooth LE remote & phone app link</h1>
+    <p class="lede-left">Turn your ESP32-C6 into a Bluetooth LE device your phone can talk to: the phone switches an LED, and button presses pop up on the phone instantly. Then make your own one-page phone app for it. You'll reuse this for wearables, glasses and props.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Shows up on your phone as "Spark Remote".</li><li>The phone writes 1 or 0 to switch the LED.</li><li>Two buttons send "A" or "B" to the phone as notifications.</li><li>Reconnects automatically when the phone wanders off and comes back.</li></ul><p class="muted">Time: 2 weekends. Cost: £10–20. Wokwi can't simulate Bluetooth, so this one starts with the vocabulary and then goes straight to your real board.</p></section>
+    <h2>📖 Part A: Learn the language first (no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Learn the BLE vocabulary</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Word</th><th>Means</th><th>In this build</th></tr><tr><td>Peripheral</td><td>the small device that advertises itself</td><td>your ESP32</td></tr><tr><td>Central</td><td>the device that connects to it</td><td>your phone</td></tr><tr><td>Advertising</td><td>shouting "I'm here" a few times a second</td><td>"Spark Remote"</td></tr><tr><td>Service</td><td>a folder of related settings, named by a UUID</td><td>the remote service</td></tr><tr><td>Characteristic</td><td>one value in that folder, which can be read, written or notified</td><td>LED (write), buttons (notify)</td></tr><tr><td>Notify</td><td>the peripheral pushes a new value to the phone without being asked</td><td>button presses</td></tr><tr><td>UUID</td><td>a 128-bit name, written as 36 characters, unique worldwide</td><td>6b1a0001-...</td></tr></table><p class="check">✅ You can explain the difference between "write" and "notify" in one sentence each.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Install nRF Connect</strong></label><div class="sc-body"><p>Install the free <strong>nRF Connect for Mobile</strong> app (Nordic Semiconductor) on your phone. Open it and press <strong>Scan</strong>.</p><p class="check">✅ A list of nearby Bluetooth devices: headphones, TVs, watches. Every one of them is advertising. Tap one that says "Connect" to see its services; that's exactly what you're about to build.</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="3"><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 ESP32-C6 Super Mini</summary><p><strong>What it is:</strong> Supports Bluetooth LE 5 (and Wi-Fi 6). The XIAO ESP32-S3 works too.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔘 2 push buttons, 💡 LED + 330 Ω</summary><p><strong>What it is:</strong> The buttons pull pins 0 and 1 to GND; the LED is on pin 2.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>📱 nRF Connect app</summary><p><strong>What it is:</strong> Free, Android and iPhone.</p><p><strong>Why it's here:</strong> Lets you poke at any BLE device.</p></details><details class="sc-why"><summary>🔋 Optional: small LiPo + TP4056</summary><p><strong>What it is:</strong> For the battery test.</p><p><strong>Why it's here:</strong> </p></details></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>ESP32-C6 Super Mini</td><td>1</td><td>you have one</td></tr><tr><td>2 push buttons, 💡 LED + 330 Ω</td><td>1 set</td><td>£1</td></tr><tr><td>nRF Connect app</td><td></td><td>free</td></tr><tr><td>Optional: small LiPo + TP4056</td><td>1</td><td>£6</td></tr></table></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Upload the code</strong></label><div class="sc-body"><p>Set up the Arduino IDE for ESP32 (as in the earlier builds) and choose <strong>Tools → Board → esp32 → ESP32C6 Dev Module</strong>, with <strong>USB CDC On Boot → Enabled</strong>. The BLE library comes with the board package.</p><details class="g-code" open><summary>⌨️ ble-remote.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Bluetooth LE remote: your phone switches the LED, and button presses arrive on your phone.
+// Board: ESP32-C6 Super Mini (or any ESP32 with Bluetooth LE). Uses the BLE library that comes with the ESP32 boards.
+// Phone: the free nRF Connect app (Android and iPhone), or the web page in step &quot;Make your own phone page&quot;.
+#include &lt;BLEDevice.h&gt;
+#include &lt;BLEServer.h&gt;
+#include &lt;BLE2902.h&gt;
+
+const int LED_PIN = 2;        // an LED (with a 330 ohm resistor) from pin 2 to GND
+const int BTN_A = 0;          // two buttons to GND
+const int BTN_B = 1;
+
+// UUIDs are names for your service and its characteristics. These are made up (from uuidgenerator.net):
+// make your own for anything you share, so it can&#x27;t clash with someone else&#x27;s device.
+#define SERVICE_UUID &quot;6b1a0001-5c2e-4f6a-9d2e-2f1c7e8a9b01&quot;
+#define LED_UUID     &quot;6b1a0002-5c2e-4f6a-9d2e-2f1c7e8a9b01&quot;   // phone WRITES 0 or 1 here
+#define BTN_UUID     &quot;6b1a0003-5c2e-4f6a-9d2e-2f1c7e8a9b01&quot;   // board NOTIFIES &quot;A&quot; or &quot;B&quot; here
+
+BLECharacteristic *btnChar;
+bool connected = false;
+bool lastA = false, lastB = false;
+
+class ServerEvents : public BLEServerCallbacks {
+  void onConnect(BLEServer *s) override { connected = true; Serial.println(&quot;Phone connected&quot;); }
+  void onDisconnect(BLEServer *s) override {
+    connected = false;
+    Serial.println(&quot;Phone disconnected: advertising again&quot;);
+    BLEDevice::startAdvertising();          // without this, nobody can find the board again until reset
+  }
+};
+
+class LedEvents : public BLECharacteristicCallbacks {
+  void onWrite(BLECharacteristic *c) override {
+    String v = c-&gt;getValue();               // whatever the phone wrote
+    bool on = v.length() &amp;&amp; (v[0] == 1 || v[0] == &#x27;1&#x27;);   // accept the byte 0x01 or the text &quot;1&quot;
+    digitalWrite(LED_PIN, on);
+    Serial.printf(&quot;LED %s\n&quot;, on ? &quot;ON&quot; : &quot;OFF&quot;);
+  }
+};
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(LED_PIN, OUTPUT);
+  pinMode(BTN_A, INPUT_PULLUP);
+  pinMode(BTN_B, INPUT_PULLUP);
+
+  BLEDevice::init(&quot;Spark Remote&quot;);          // the name your phone will show
+  BLEServer *server = BLEDevice::createServer();
+  server-&gt;setCallbacks(new ServerEvents());
+  BLEService *svc = server-&gt;createService(SERVICE_UUID);
+
+  BLECharacteristic *ledChar = svc-&gt;createCharacteristic(LED_UUID, BLECharacteristic::PROPERTY_WRITE);
+  ledChar-&gt;setCallbacks(new LedEvents());
+
+  btnChar = svc-&gt;createCharacteristic(BTN_UUID, BLECharacteristic::PROPERTY_READ | BLECharacteristic::PROPERTY_NOTIFY);
+  btnChar-&gt;addDescriptor(new BLE2902());    // the &quot;switch on notifications&quot; setting the phone ticks
+  btnChar-&gt;setValue(&quot;-&quot;);
+
+  svc-&gt;start();
+  BLEAdvertising *adv = BLEDevice::getAdvertising();
+  adv-&gt;addServiceUUID(SERVICE_UUID);
+  adv-&gt;setScanResponse(true);
+  BLEDevice::startAdvertising();
+  Serial.println(&quot;Advertising as \&quot;Spark Remote\&quot;&quot;);
+}
+
+void send(const char *what) {
+  btnChar-&gt;setValue(what);
+  if (connected) btnChar-&gt;notify();         // push it to the phone straight away
+  Serial.printf(&quot;Button %s\n&quot;, what);
+}
+
+void loop() {
+  bool a = digitalRead(BTN_A) == LOW, b = digitalRead(BTN_B) == LOW;
+  if (a &amp;&amp; !lastA) send(&quot;A&quot;);
+  if (b &amp;&amp; !lastB) send(&quot;B&quot;);
+  lastA = a; lastB = b;
+  delay(20);                                // also debounces the buttons
+}</code></pre></details><p class="check">✅ The Serial Monitor (115200) says <code>Advertising as "Spark Remote"</code>.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Wire the LED and buttons</strong></label><div class="sc-body"><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>C6 pin <strong>2</strong></td><td>330 Ω → LED anode; LED cathode → GND</td></tr><tr><td>C6 pin <strong>0</strong></td><td>button A → GND</td></tr><tr><td>C6 pin <strong>1</strong></td><td>button B → GND</td></tr></table><p class="check">✅ Pressing a button prints <code>Button A</code> in the Serial Monitor.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Connect from your phone</strong></label><div class="sc-body"><p>In nRF Connect, scan, find <strong>Spark Remote</strong> and tap <strong>Connect</strong>. Open the unknown service starting <code>6b1a0001</code>.</p><p class="check">✅ The Serial Monitor says "Phone connected", and you can see two characteristics: one with a ↑ (write) arrow and one with ↓ and a triple-arrow (notify) icon.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Switch the LED from your phone</strong></label><div class="sc-body"><p>Tap the ↑ on the <code>6b1a0002</code> characteristic, choose <strong>UINT8</strong> (or BYTE), type <code>1</code> and send. Then <code>0</code>.</p><p class="check">✅ The LED turns on, then off, and the Serial Monitor prints each.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get button presses on your phone</strong></label><div class="sc-body"><p>Tap the triple-arrow icon on <code>6b1a0003</code> to switch notifications on. Set the value display to <strong>Text</strong>. Press the real buttons.</p><p class="check">✅ The value changes to "A" or "B" the instant you press, with no refreshing.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Handle disconnects</strong></label><div class="sc-body"><p>Walk away with your phone until it disconnects (or tap Disconnect), then come back and connect again.</p><p class="check">✅ "Phone disconnected: advertising again", and it reconnects without a reset. Comment out <code>BLEDevice::startAdvertising()</code> in <code>onDisconnect</code> and try again: it vanishes until you reset it. That's why that line matters.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Make your own phone page</strong></label><div class="sc-body"><p>Web Bluetooth lets a web page talk to your device. Save this as <code>remote.html</code>, put it on any HTTPS site (GitHub Pages works) or open it from your computer in Chrome:</p><details class="g-code" open><summary>remote.html</summary><button type="button" class="copy">Copy</button><pre><code>&lt;!-- Save as remote.html and open it in Chrome (Android or desktop). iPhones need the Bluefy app. --&gt;
+&lt;button id=&quot;c&quot;&gt;Connect&lt;/button&gt; &lt;button id=&quot;on&quot;&gt;LED on&lt;/button&gt; &lt;button id=&quot;off&quot;&gt;LED off&lt;/button&gt;
+&lt;p id=&quot;log&quot;&gt;&lt;/p&gt;
+&lt;script&gt;
+const SVC = &quot;6b1a0001-5c2e-4f6a-9d2e-2f1c7e8a9b01&quot;;
+const LED = &quot;6b1a0002-5c2e-4f6a-9d2e-2f1c7e8a9b01&quot;, BTN = &quot;6b1a0003-5c2e-4f6a-9d2e-2f1c7e8a9b01&quot;;
+let led;
+c.onclick = async () =&gt; {
+  const dev = await navigator.bluetooth.requestDevice({ filters: [{ services: [SVC] }] });
+  const svc = await (await dev.gatt.connect()).getPrimaryService(SVC);
+  led = await svc.getCharacteristic(LED);
+  const btn = await svc.getCharacteristic(BTN);
+  btn.addEventListener(&quot;characteristicvaluechanged&quot;, e =&gt;
+    log.textContent = &quot;Button &quot; + new TextDecoder().decode(e.target.value));
+  await btn.startNotifications();
+  log.textContent = &quot;Connected&quot;;
+};
+on.onclick = () =&gt; led.writeValue(new Uint8Array([1]));
+off.onclick = () =&gt; led.writeValue(new Uint8Array([0]));
+&lt;/script&gt;</code></pre></details><p class="check">✅ Connect, then switch the LED from your own page and see button presses appear on it.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Callbacks: code that waits to be called</summary><pre class="snip"><code>class LedEvents : public BLECharacteristicCallbacks {
+  void onWrite(BLECharacteristic *c) override { ... }
+};</code></pre><p>You don't know when the phone will write. So you give the library an object with an <code>onWrite</code> function, and the library calls it when a write arrives. <code>override</code> says "I'm replacing the library's empty version"; the compiler checks the name is spelled right.</p></details><details class="sc-why"><summary>Write: accepting 1 or "1"</summary><pre class="snip"><code>bool on = v.length() &amp;&amp; (v[0] == 1 || v[0] == &#x27;1&#x27;);</code></pre><p>nRF Connect can send the byte value 1 or the text "1" (which is the byte 49). Accepting both saves confusion. <code>v.length() &amp;&amp;</code> checks there's something there first, so an empty write can't crash it.</p></details><details class="sc-why"><summary>Notify: the descriptor</summary><pre class="snip"><code>btnChar-&gt;addDescriptor(new BLE2902());
+...
+btnChar-&gt;notify();</code></pre><p>A phone has to switch notifications on before it gets them. The 2902 descriptor is the standard switch for that. <code>notify()</code> pushes the current value to the phone; if nobody's listening it's simply dropped, so it's safe to call any time.</p></details><details class="sc-why"><summary>Advertising the service</summary><pre class="snip"><code>adv-&gt;addServiceUUID(SERVICE_UUID);</code></pre><p>Putting the service's UUID in the advertisement lets apps (and the web page's filter) find "devices with this service" without connecting to every device nearby.</p></details><details class="sc-why"><summary>Your own UUIDs</summary><pre class="snip"><code>#define SERVICE_UUID &quot;6b1a0001-...&quot;</code></pre><p>Short 16-bit UUIDs (like 180F, battery) are reserved for official Bluetooth services. For your own, use a random 128-bit UUID. These share a base and change only the first part, which makes them easy to recognise in nRF Connect.</p></details></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="13"><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Make it a pocket remote</strong></label><div class="sc-body"><p>Move it to a small perfboard with the two buttons on the edge, power it from a small LiPo through a TP4056 (as in the power build), and fit it in a small box.</p><p class="check">✅ It works from across the room on battery.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Make it last on a battery</strong></label><div class="sc-body"><p>Measure the current with a USB power meter or multimeter in series. Then make it advertise less often: add <code>adv->setMinInterval(800); adv->setMaxInterval(1600);</code> (units of 0.625 ms: 0.5–1 s) before <code>startAdvertising()</code>.</p><p class="check">✅ The idle current drops noticeably. Every wearable you build will use this trick.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Use a lithium battery <strong>with a protection circuit</strong> and charge it with a proper charger board, never directly from USB.</li><li>Bluetooth LE is very low power and licence-free in the UK.</li><li>Anyone nearby can connect to this demo. For anything that controls something important, add pairing (bonding) with a passkey.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Make it a <strong>presentation clicker</strong> or media remote using the BLE HID keyboard library.</li><li>Control your <strong>LED strip</strong> from the phone page instead of Wi-Fi.</li><li>Send <strong>sensor readings</strong> (temperature, step count) as notifications.</li><li>Make the phone vibrate or play a sound when a button is pressed.</li><li>Use this as the link between your <strong>glasses</strong> and phone in Step 23.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Add pairing with a 6-digit passkey.</li><li>Add a battery-level characteristic using the official Battery Service (UUID 180F).</li><li>Let the phone page set the LED to any brightness with a slider.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=ble-remote">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-ble-remote";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

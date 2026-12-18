@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Communicator home hub · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=comm-hub">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 📡 Sci-fi · side quest after Step 11</span></div>
+    <h1>Communicator home hub</h1>
+    <p class="lede-left">A base station for your communicators and badges. It shows who has come online on a small screen, forwards every call for help to Home Assistant (so your phone gets a notification), and lets Home Assistant or you send a spoken-style announcement out to every badge. Voice still goes straight from badge to badge; the hub keeps track of the network.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Logs who comes online and who needs help, on an OLED.</li><li>Forwards each event to a Home Assistant webhook.</li><li>Sends announcements to every badge (from a web address or typed in).</li><li>Works alongside your Wi-Fi on the same radio.</li></ul><p class="muted">Time: an evening online, an evening to set up for real. Cost: £10–15.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Open a new XIAO ESP32-S3 project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Add the libraries</strong></label><div class="sc-body"><p>Open the <strong>Library Manager</strong> tab and add <strong>Adafruit SSD1306</strong>, <strong>Adafruit GFX Library</strong>. A library is ready-made code that knows how to talk to a part, so you don't have to write that yourself.</p><p class="check">✅ A <code>libraries.txt</code> tab lists them.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;board-ssd1306&quot;, &quot;id&quot;: &quot;oled&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;ping&quot;, &quot;top&quot;: -120, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;color&quot;: &quot;green&quot;, &quot;label&quot;: &quot;PING&quot; } },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;led&quot;, &quot;top&quot;: -120, &quot;left&quot;: 600, &quot;attrs&quot;: { &quot;color&quot;: &quot;yellow&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r1&quot;, &quot;top&quot;: 50, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;oled:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;oled:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;oled:SDA&quot;, &quot;xiao:D4&quot;, &quot;blue&quot;, [] ],
+    [ &quot;oled:SCL&quot;, &quot;xiao:D5&quot;, &quot;yellow&quot;, [] ],
+    [ &quot;ping:1.l&quot;, &quot;xiao:D0&quot;, &quot;green&quot;, [] ],
+    [ &quot;ping:2.l&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;xiao:D1&quot;, &quot;r1:1&quot;, &quot;orange&quot;, [] ],
+    [ &quot;r1:2&quot;, &quot;led:A&quot;, &quot;orange&quot;, [] ],
+    [ &quot;led:C&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check">✅ The XIAO, an OLED, a PING button and an LED.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Communicator home hub: a base station that sits at home, shows pings from your communicators and badges
+// on a screen, forwards them to Home Assistant, and lets Home Assistant send announcements back out.
+// Board: XIAO ESP32-S3. Libraries: Adafruit SSD1306, Adafruit GFX.
+// Online there are no badges: the PING button pretends one called in, and you can type an announcement.
+#define ONLINE_PROTOTYPE 1
+
+#include &lt;WiFi.h&gt;
+#include &lt;esp_now.h&gt;
+#include &lt;WebServer.h&gt;
+#include &lt;HTTPClient.h&gt;
+#include &lt;Adafruit_SSD1306.h&gt;
+#include &lt;Wire.h&gt;
+
+const char *WIFI_NAME = &quot;your-wifi&quot;;
+const char *WIFI_PASS = &quot;your-password&quot;;
+const char *HA_WEBHOOK = &quot;http://homeassistant.local:8123/api/webhook/comm-hub-4h7q&quot;;
+Adafruit_SSD1306 oled(128, 64, &amp;Wire, -1);
+WebServer server(80);
+const int PING_BTN = D0, LED = D1;
+
+// Badges send this small packet when you long-press them: &quot;I&#x27;m here&quot; or &quot;come and find me&quot;
+struct __attribute__((packed)) Ping { uint8_t magic; uint8_t sender; uint8_t kind; };   // kind: 1 = hello, 2 = help
+struct __attribute__((packed)) Announce { uint8_t magic; char text[40]; };
+const uint8_t PING_MAGIC = 0xC1, ANN_MAGIC = 0xC2;
+const uint8_t BROADCAST[6] = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };
+
+String log3[3];                       // the last three events, newest first
+volatile bool newPing = false; volatile Ping lastPing;
+
+void addLog(const String &amp;s) {
+  log3[2] = log3[1]; log3[1] = log3[0]; log3[0] = s;
+  oled.clearDisplay(); oled.setTextColor(SSD1306_WHITE); oled.setTextSize(1);
+  oled.setCursor(0, 0); oled.print(&quot;COMM HUB&quot;);
+  for (int i = 0; i &lt; 3; i++) { oled.setCursor(0, 16 + i * 16); oled.print(log3[i]); }
+  oled.display();
+  Serial.println(s);
+}
+
+void onRecv(const esp_now_recv_info_t *info, const uint8_t *data, int len) {
+  if (len == sizeof(Ping) &amp;&amp; data[0] == PING_MAGIC) { memcpy((void *)&amp;lastPing, data, sizeof(Ping)); newPing = true; }
+}
+
+void forwardToHA(const Ping &amp;p) {
+#if !ONLINE_PROTOTYPE
+  HTTPClient http; http.begin(HA_WEBHOOK); http.addHeader(&quot;Content-Type&quot;, &quot;application/json&quot;);
+  http.POST(String(&quot;{\&quot;badge\&quot;:&quot;) + p.sender + &quot;,\&quot;kind\&quot;:\&quot;&quot; + (p.kind == 2 ? &quot;help&quot; : &quot;hello&quot;) + &quot;\&quot;}&quot;);
+  http.end();
+#endif
+}
+
+void announce(const String &amp;text) {
+  Announce a = { ANN_MAGIC, {0} };
+  text.substring(0, 39).toCharArray(a.text, 40);
+  esp_now_send(BROADCAST, (uint8_t *)&amp;a, sizeof(a));      // every badge in range shows or speaks it
+  addLog(&quot;&gt; &quot; + text.substring(0, 19));
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(PING_BTN, INPUT_PULLUP); pinMode(LED, OUTPUT);
+  Wire.begin(); oled.begin(SSD1306_SWITCHCAPVCC, 0x3C);
+  WiFi.mode(WIFI_STA);
+#if !ONLINE_PROTOTYPE
+  // ESP-NOW and Wi-Fi share one radio, so they must use the same channel: your router&#x27;s.
+  // Set every badge&#x27;s CHANNEL to the number this prints.
+  WiFi.begin(WIFI_NAME, WIFI_PASS);
+  while (WiFi.status() != WL_CONNECTED) delay(300);
+  Serial.printf(&quot;Hub at http://%s on Wi-Fi channel %d\n&quot;, WiFi.localIP().toString().c_str(), WiFi.channel());
+  server.on(&quot;/announce&quot;, []() { announce(server.arg(&quot;text&quot;)); server.send(200, &quot;text/plain&quot;, &quot;sent&quot;); });
+  server.begin();
+#endif
+  esp_now_init();
+  esp_now_peer_info_t peer = {}; memcpy(peer.peer_addr, BROADCAST, 6); esp_now_add_peer(&amp;peer);
+  esp_now_register_recv_cb(onRecv);
+  addLog(&quot;Hub ready&quot;);
+}
+
+bool was = false;
+void loop() {
+  bool down = digitalRead(PING_BTN) == LOW;
+  if (down &amp;&amp; !was) { Ping p = { PING_MAGIC, 7, (uint8_t)random(1, 3) }; memcpy((void *)&amp;lastPing, &amp;p, sizeof(p)); newPing = true; }   // online: fake badge 7
+  was = down;
+
+  if (newPing) {
+    newPing = false;
+    Ping p; memcpy(&amp;p, (const void *)&amp;lastPing, sizeof(p));
+    addLog(String(&quot;Badge &quot;) + p.sender + (p.kind == 2 ? &quot; NEEDS HELP&quot; : &quot; says hi&quot;));
+    digitalWrite(LED, HIGH); delay(p.kind == 2 ? 600 : 100); digitalWrite(LED, LOW);
+    forwardToHA(p);
+  }
+  if (Serial.available()) announce(Serial.readStringUntil(&#x27;\n&#x27;));   // type an announcement
+  server.handleClient();
+  delay(10);
+}</code></pre></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>A badge checks in</strong></label><div class="sc-body"><p>Press ▶. Click PING a few times.</p><p class="check">✅ "COMM HUB" with the newest event at the top: "Badge 7 says hi" (short LED blink) or "Badge 7 NEEDS HELP" (long blink). Only the last three show.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Send an announcement</strong></label><div class="sc-body"><p>Click in the Serial Monitor's input box, type <code>Dinner is ready</code> and press Enter.</p><p class="check">✅ "&gt; Dinner is ready" appears on the screen: it has been broadcast to every badge.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Wi-Fi and ESP-NOW together</summary><pre class="snip"><code>Serial.printf(&quot;... on Wi-Fi channel %d&quot;, WiFi.channel());</code></pre><p>The ESP32 has one radio. Once it joins your router it must stay on the router's channel, so ESP-NOW packets also go out on that channel. Every badge must use the same <code>CHANNEL</code> number, or they'll never hear the hub.</p></details><details class="sc-why"><summary>Tiny messages with a magic byte</summary><pre class="snip"><code>struct __attribute__((packed)) Ping { uint8_t magic; uint8_t sender; uint8_t kind; };</code></pre><p>Each kind of message starts with its own "magic" number (C0 voice, C1 ping, C2 announcement), so every device can tell instantly what it has received and ignore the rest. <code>packed</code> stops the compiler adding padding, so both ends agree on every byte.</p></details><details class="sc-why"><summary>Don't do slow work in the radio's callback</summary><pre class="snip"><code>memcpy((void *)&amp;lastPing, data, sizeof(Ping)); newPing = true;</code></pre><p>The receive function runs inside the radio's own task and must return quickly. It just copies the message and raises a flag; the slow parts (screen, web request) happen in <code>loop()</code>.</p></details><details class="sc-why"><summary>A webhook</summary><pre class="snip"><code>http.POST(&quot;{\&quot;badge\&quot;:7,\&quot;kind\&quot;:\&quot;help\&quot;}&quot;);</code></pre><p>A Home Assistant webhook is a secret web address that triggers an automation when something posts to it. No password needed, which is why the ID should be long and random.</p></details><p class="check">✅ Test yourself: what would happen if a badge used CHANNEL 1 and your router uses channel 6? (The hub never hears it.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 XIAO ESP32-S3 or ESP32-C6</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🖥️ 0.96" SSD1306 OLED (I²C)</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>💡 LED + 220 Ω</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔌 USB power supply</summary><p><strong>What it is:</strong> It stays plugged in.</p><p><strong>Why it's here:</strong> </p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>XIAO ESP32-S3 or ESP32-C6</td><td>1</td><td>you have one</td></tr><tr><td>0.96" SSD1306 OLED (I²C)</td><td>1</td><td>£3</td></tr><tr><td>LED + 220 Ω</td><td>1</td><td>20p</td></tr><tr><td>USB power supply</td><td>1</td><td>£5</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Upload the code from your computer</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li><strong>File → Preferences → Additional boards manager URLs</strong>: paste <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code>. Then <strong>Tools → Board → Boards Manager</strong>, search <strong>esp32</strong> (by Espressif Systems) and install version 3.x.</li><li><strong>Tools → Manage Libraries</strong>: install <strong>Adafruit SSD1306</strong>, <strong>Adafruit GFX Library</strong>. Plug the XIAO in by USB-C. Choose <strong>Tools → Board → esp32 → XIAO_ESP32S3</strong> and pick its port. Set <strong>Tools → USB CDC On Boot → Enabled</strong> so the Serial Monitor works.</li><li>Paste the same code you ran in Wokwi and click Upload (→). If it won't connect: hold the <strong>B</strong> (boot) button, tap <strong>R</strong> (reset), let go of B, then upload again.</li><li>Open <strong>Tools → Serial Monitor</strong> at <strong>115200</strong> baud.</li></ol><p class="check">✅ Fill in your Wi-Fi and webhook address, set <code>ONLINE_PROTOTYPE</code> to 0, upload. Note the channel it prints and set every badge's <code>CHANNEL</code> to it.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Wire it on a breadboard</strong></label><div class="sc-body"><p>Unplug USB first. Make these connections; they match the Wokwi circuit exactly.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>OLED screen <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>OLED screen <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D4</strong></td><td>OLED screen <strong>SDA</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D5</strong></td><td>OLED screen <strong>SCL</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D0</strong></td><td>PING button (online only) <strong>1</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>PING button (online only) <strong>2</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D1</strong></td><td>220 Ω resistor <strong>1</strong></td></tr><tr><td>220 Ω resistor <strong>2</strong></td><td>Alert LED <strong>A</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Alert LED <strong>C</strong></td></tr></table><p class="hint">💡 The PING button is only for testing; you can leave it fitted.</p><p class="check">✅ Plugged back in by USB, it behaves exactly like the simulation.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Make the Home Assistant automation</strong></label><div class="sc-body"><p>In Home Assistant: <strong>Settings → Automations → Create → Add trigger → Webhook</strong>. Copy its ID into <code>HA_WEBHOOK</code>. Add a condition "template: <code>{{ trigger.json.kind == 'help' }}</code>" and an action that sends a notification to your phone.</p><p class="check">✅ A badge sends help: your phone buzzes within a second.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Announce from Home Assistant</strong></label><div class="sc-body"><p>Add a <strong>RESTful command</strong> to <code>configuration.yaml</code> that calls <code>http://HUB-IP/announce?text={{ text }}</code>, then use it in any automation (doorbell, dinner time, washing done).</p><p class="check">✅ The doorbell rings and every badge chirps twice and shows "Someone at the door".</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="14"><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Give it a home</strong></label><div class="sc-body"><p>A small stand-up case with the OLED at the front, near the middle of the house for the best range. Leave the USB socket reachable.</p><p class="check">✅ Badges in every room check in when opened.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>USB-powered; nothing touches mains.</li><li>Keep the webhook ID secret: anyone who knows it can trigger the automation.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Keep a <strong>"who's online"</strong> list by having badges ping every minute.</li><li>Relay voice between floors when badges are out of range of each other.</li><li>Speak announcements with text-to-speech on a smart speaker at the same time.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Show how long ago each badge was last heard from.</li><li>Add a button on the hub that sends "Everyone to the kitchen".</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=comm-hub">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-comm-hub";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

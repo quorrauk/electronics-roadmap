@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Desk AI companion · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=desk-companion">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🤖 AI & edge ML · side quest after Step 22</span></div>
+    <h1>Desk AI companion</h1>
+    <p class="lede-left">A little round-faced robot that sits on your desk, blinks, looks around, and every so often takes a photo of your desk and makes a friendly comment ("that mug looks empty: tea break?"), with a chirp. Design the face and behaviour in Wokwi, then give it a camera and your home AI server.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>An animated face: random blinks and glances, so it feels alive.</li><li>A comment every 10 minutes, or when you press its button.</li><li>Uses your home AI server, so the API key stays off the gadget.</li></ul><p class="muted">Time: an evening online, about a month to finish. Cost: £20–35 plus a small API cost.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Open a new XIAO ESP32-S3 project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Add the libraries</strong></label><div class="sc-body"><p>Open the <strong>Library Manager</strong> tab and add <strong>Adafruit GFX Library</strong>, <strong>Adafruit ILI9341</strong>. A library is ready-made code that knows how to talk to a part, so you don't have to write that yourself.</p><p class="check">✅ A <code>libraries.txt</code> tab lists them.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-ili9341&quot;, &quot;id&quot;: &quot;tft&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;btn&quot;, &quot;top&quot;: -120, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;color&quot;: &quot;green&quot;, &quot;label&quot;: &quot;TALK&quot; } },
+    { &quot;type&quot;: &quot;wokwi-buzzer&quot;, &quot;id&quot;: &quot;bz&quot;, &quot;top&quot;: -120, &quot;left&quot;: 600, &quot;attrs&quot;: {} }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;tft:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;tft:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;tft:CS&quot;, &quot;xiao:D3&quot;, &quot;orange&quot;, [] ],
+    [ &quot;tft:D/C&quot;, &quot;xiao:D2&quot;, &quot;purple&quot;, [] ],
+    [ &quot;tft:RST&quot;, &quot;xiao:D1&quot;, &quot;gray&quot;, [] ],
+    [ &quot;tft:MOSI&quot;, &quot;xiao:D10&quot;, &quot;green&quot;, [] ],
+    [ &quot;tft:SCK&quot;, &quot;xiao:D8&quot;, &quot;yellow&quot;, [] ],
+    [ &quot;tft:LED&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;btn:1.l&quot;, &quot;xiao:D0&quot;, &quot;blue&quot;, [] ],
+    [ &quot;btn:2.l&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;bz:1&quot;, &quot;xiao:D6&quot;, &quot;purple&quot;, [] ],
+    [ &quot;bz:2&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check">✅ The XIAO, a screen, a green button and a buzzer.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Desk AI companion: a little round face that blinks and looks around. Every so often (or when you press
+// its button) it takes a photo of your desk, asks your home AI server for a friendly comment, and &quot;says&quot; it
+// in a speech bubble with a chirp.
+// Board: XIAO ESP32-S3 Sense (camera). Libraries: Adafruit GFX, Adafruit ILI9341 (online) / Adafruit GC9A01A.
+// Online there&#x27;s no camera or server, so it picks from a few made-up comments.
+#define ONLINE_PROTOTYPE 1
+
+#include &lt;SPI.h&gt;
+#include &lt;Adafruit_GFX.h&gt;
+#include &lt;WiFi.h&gt;
+#if ONLINE_PROTOTYPE
+  #include &lt;Adafruit_ILI9341.h&gt;
+  Adafruit_ILI9341 tft(D3, D2, D1);
+#else
+  #include &lt;Adafruit_GC9A01A.h&gt;
+  #include &lt;HTTPClient.h&gt;
+  #include &quot;esp_camera.h&quot;
+  Adafruit_GC9A01A tft(D3, D2, D1);
+  const char *WIFI_NAME = &quot;your-wifi&quot;;
+  const char *WIFI_PASS = &quot;your-password&quot;;
+  const char *SERVER = &quot;http://192.168.1.20:8000/ask?mode=companion&quot;;
+#endif
+
+const int BUTTON = D0, BUZZ = D6;
+const uint16_t BG = 0x0000, FACE = 0x07FF, WHITE = 0xFFFF;
+const unsigned long COMMENT_EVERY = 10UL * 60 * 1000;    // a comment every 10 minutes
+
+int lookX = 0, lookY = 0;          // where the eyes are looking, -10..10
+String bubble = &quot;&quot;;
+unsigned long bubbleAt = 0;
+
+void drawFace(bool blink) {
+  tft.fillRect(40, 60, 160, 70, BG);
+  for (int side = -1; side &lt;= 1; side += 2) {
+    int cx = 120 + side * 45 + lookX, cy = 95 + lookY;
+    if (blink) tft.fillRoundRect(cx - 22, cy - 3, 44, 6, 3, FACE);
+    else { tft.fillRoundRect(cx - 22, cy - 28, 44, 56, 18, FACE); tft.fillCircle(cx + lookX / 2, cy - 10, 6, WHITE); }
+  }
+}
+
+void say(const String &amp;text) {
+  bubble = text; bubbleAt = millis();
+  tft.fillRect(10, 140, 220, 90, BG);
+  tft.drawRoundRect(20, 145, 200, 70, 10, WHITE);
+  tft.setTextColor(WHITE); tft.setTextSize(1);
+  tft.setCursor(28, 155);
+  tft.print(text);                 // GFX wraps at the screen edge; keep answers short (the server asks for 15 words)
+  for (int f = 900; f &lt; 1600; f += 140) { tone(BUZZ, f, 40); delay(45); }   // a little chirp
+}
+
+String getComment() {
+#if ONLINE_PROTOTYPE
+  const char *fake[] = { &quot;That mug looks empty. Tea break?&quot;, &quot;Nice soldering! Tidy those offcuts.&quot;, &quot;You&#x27;ve been sitting a while. Stretch!&quot;, &quot;Is that a new sensor? Ooh.&quot; };
+  return fake[random(4)];
+#else
+  camera_fb_t *fb = esp_camera_fb_get();
+  if (!fb) return &quot;My camera&#x27;s not working.&quot;;
+  HTTPClient http; http.begin(SERVER); http.setTimeout(30000);
+  http.addHeader(&quot;Content-Type&quot;, &quot;image/jpeg&quot;);
+  int code = http.POST(fb-&gt;buf, fb-&gt;len);
+  esp_camera_fb_return(fb);
+  String s = code == 200 ? http.getString() : &quot;I can&#x27;t reach my brain.&quot;;
+  http.end();
+  return s;
+#endif
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(BUTTON, INPUT_PULLUP);
+  tft.begin();
+  tft.fillScreen(BG);
+#if !ONLINE_PROTOTYPE
+  camera_config_t c = {};
+  c.pin_pwdn = -1; c.pin_reset = -1; c.pin_xclk = 10; c.pin_sccb_sda = 40; c.pin_sccb_scl = 39;
+  c.pin_d7 = 48; c.pin_d6 = 11; c.pin_d5 = 12; c.pin_d4 = 14; c.pin_d3 = 16; c.pin_d2 = 18; c.pin_d1 = 17; c.pin_d0 = 15;
+  c.pin_vsync = 38; c.pin_href = 47; c.pin_pclk = 13; c.xclk_freq_hz = 20000000;
+  c.ledc_channel = LEDC_CHANNEL_0; c.ledc_timer = LEDC_TIMER_0; c.pixel_format = PIXFORMAT_JPEG;
+  c.frame_size = FRAMESIZE_VGA; c.jpeg_quality = 14; c.fb_count = 1; c.fb_location = CAMERA_FB_IN_PSRAM;
+  esp_camera_init(&amp;c);
+  WiFi.begin(WIFI_NAME, WIFI_PASS);
+  while (WiFi.status() != WL_CONNECTED) delay(300);
+#endif
+  drawFace(false);
+  say(&quot;Hello! I&#x27;m watching your desk.&quot;);
+}
+
+unsigned long nextBlink = 2000, nextLook = 1000, lastComment = 0;
+bool was = false;
+void loop() {
+  unsigned long now = millis();
+  if (now &gt; nextBlink) { drawFace(true); delay(120); drawFace(false); nextBlink = now + random(2000, 6000); }   // random blinks look alive
+  if (now &gt; nextLook) { lookX = random(-10, 11); lookY = random(-6, 7); drawFace(false); nextLook = now + random(1500, 4000); }
+  if (bubble.length() &amp;&amp; now - bubbleAt &gt; 12000) { tft.fillRect(10, 140, 220, 90, BG); bubble = &quot;&quot;; }
+
+  bool down = digitalRead(BUTTON) == LOW;
+  if ((down &amp;&amp; !was) || now - lastComment &gt; COMMENT_EVERY) {
+    lastComment = now;
+    lookX = 0; lookY = -6; drawFace(false);       // look up &quot;thinking&quot;
+    say(getComment());
+  }
+  was = down;
+  delay(20);
+}</code></pre></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Say hello</strong></label><div class="sc-body"><p>Press ▶.</p><p class="check">✅ Two rounded cyan eyes that blink at random and glance about, and a speech bubble "Hello! I'm watching your desk." with a chirp.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Ask for a comment</strong></label><div class="sc-body"><p>Click TALK.</p><p class="check">✅ The eyes look up ("thinking"), then a new comment in the bubble. After 12 seconds the bubble disappears.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Random timing looks alive</summary><pre class="snip"><code>nextBlink = now + random(2000, 6000);</code></pre><p>Blinking exactly every 3 seconds looks robotic. Random gaps between 2 and 6 seconds look natural. The same goes for glances.</p></details><details class="sc-why"><summary>Drawing only what changes</summary><pre class="snip"><code>tft.fillRect(40, 60, 160, 70, BG);</code></pre><p>Only the eye area is cleared and redrawn, not the whole screen, so there's no flicker and the speech bubble stays.</p></details><details class="sc-why"><summary>Eyes as rounded rectangles</summary><pre class="snip"><code>tft.fillRoundRect(cx - 22, cy - 28, 44, 56, 18, FACE);</code></pre><p>Simple shapes make expressive faces. A tall rounded rectangle is an open eye, a thin one is a blink, and moving them a few pixels is "looking".</p></details><details class="sc-why"><summary>The brain lives elsewhere</summary><pre class="snip"><code>http.begin(SERVER); ... http.POST(fb-&gt;buf, fb-&gt;len);</code></pre><p>The companion only takes a photo and shows text. The thinking happens on your home AI server ("companion" mode), which keeps the gadget simple and the key safe.</p></details><p class="check">✅ Test yourself: how would you make it comment every 30 minutes? (<code>COMMENT_EVERY</code> to <code>30UL * 60 * 1000</code>.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 XIAO ESP32-S3 Sense (camera + mic)</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🟢 1.28" GC9A01 round display</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔊 MAX98357A amp + small speaker (or a buzzer to start)</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>💻 A computer running ai-server.py</summary><p><strong>What it is:</strong> From the AI glasses build.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🤖 Printed robot body</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>XIAO ESP32-S3 Sense (camera + mic)</td><td>1</td><td>you have one</td></tr><tr><td>1.28" GC9A01 round display</td><td>1</td><td>£6</td></tr><tr><td>MAX98357A amp + small speaker (or a buzzer to start)</td><td>1</td><td>£5</td></tr><tr><td>A computer running ai-server.py</td><td>1</td><td>you have one</td></tr><tr><td>Printed robot body</td><td>1</td><td>filament</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Upload the code from your computer</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li><strong>File → Preferences → Additional boards manager URLs</strong>: paste <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code>. Then <strong>Tools → Board → Boards Manager</strong>, search <strong>esp32</strong> (by Espressif Systems) and install version 3.x.</li><li><strong>Tools → Manage Libraries</strong>: install <strong>Adafruit GFX Library</strong>, <strong>Adafruit ILI9341</strong>. Plug the XIAO in by USB-C. Choose <strong>Tools → Board → esp32 → XIAO_ESP32S3</strong> and pick its port. Set <strong>Tools → USB CDC On Boot → Enabled</strong> so the Serial Monitor works.</li><li>Paste the same code you ran in Wokwi and click Upload (→). If it won't connect: hold the <strong>B</strong> (boot) button, tap <strong>R</strong> (reset), let go of B, then upload again.</li><li>Open <strong>Tools → Serial Monitor</strong> at <strong>115200</strong> baud.</li></ol><p class="check">✅ Install <strong>Adafruit GC9A01A</strong>, turn on <strong>PSRAM → OPI PSRAM</strong>, fill in Wi-Fi and the server IP, set <code>ONLINE_PROTOTYPE</code> to 0.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Wire it on a breadboard</strong></label><div class="sc-body"><p>Unplug USB first. Make these connections; they match the Wokwi circuit exactly.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>Screen (stands in for the 1.28" round GC9A01) <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Screen (stands in for the 1.28" round GC9A01) <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D3</strong></td><td>Screen (stands in for the 1.28" round GC9A01) <strong>CS</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D2</strong></td><td>Screen (stands in for the 1.28" round GC9A01) <strong>D/C</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D1</strong></td><td>Screen (stands in for the 1.28" round GC9A01) <strong>RST</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D10</strong></td><td>Screen (stands in for the 1.28" round GC9A01) <strong>MOSI</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D8</strong></td><td>Screen (stands in for the 1.28" round GC9A01) <strong>SCK</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>Screen (stands in for the 1.28" round GC9A01) <strong>LED</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D0</strong></td><td>Button <strong>1</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Button <strong>2</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D6</strong></td><td>Buzzer (chirps) <strong>1</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Buzzer (chirps) <strong>2</strong></td></tr></table><p class="hint">💡 The round GC9A01 uses the same pins (its BL pin to 3V3; no MISO). The camera is on the Sense board already. Run <code>ai-server.py</code> on your computer: it has a "companion" mode.</p><p class="check">✅ Plugged back in by USB, it behaves exactly like the simulation.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Sign in to the Claude API</strong></label><div class="sc-body"><p>The AI runs on Anthropic's servers and is paid per question (a fraction of a penny to a few pence each). It needs a <strong>Claude Console</strong> account, which is separate from a claude.ai account.</p><ol><li>Install Python 3 and then the SDK: <code>pip install anthropic</code>.</li><li>Easiest: install the <code>ant</code> command-line tool and run <code>ant auth login</code>: it signs you in through your browser and the program finds it by itself. Or create an API key in the <a href="https://platform.claude.com/" target="_blank" rel="noopener">Claude Console</a> and set it as <code>ANTHROPIC_API_KEY</code>.</li><li>In the Console, set a <strong>monthly spending limit</strong> (for example £5), so a bug can never run up a big bill.</li></ol><p class="check">✅ <code>python -c "import anthropic; print(anthropic.Anthropic().models.list().data[0].id)"</code> prints a model name.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Run your home AI server</strong></label><div class="sc-body"><p>Save this as <code>ai-server.py</code> and run <code>python ai-server.py</code>. Your gadgets send it a photo; it asks Claude and sends back a short answer. The key stays on your computer, never on the gadget (anyone who has the gadget could read a key off it).</p><details class="g-code" open><summary>⌨️ ai-server.py</summary><button type="button" class="copy">Copy</button><pre><code>#!/usr/bin/env python3
+&quot;&quot;&quot;A small home server that lets your gadgets ask Claude about a photo.
+
+Your glasses or desk companion POST a JPEG to http://&lt;this computer&gt;:8000/ask?mode=describe
+and get back a short answer as plain text. The API key stays on this computer, never on the gadget.
+
+Setup:  pip install anthropic
+        ant auth login        (or set ANTHROPIC_API_KEY)
+Run:    python ai-server.py
+&quot;&quot;&quot;
+import base64
+import http.server
+import urllib.parse
+
+import anthropic
+
+client = anthropic.Anthropic()        # finds your sign-in or ANTHROPIC_API_KEY by itself
+MODEL = &quot;claude-opus-5-5&quot;
+
+# What to ask for each mode. Short answers: they have to fit on a tiny screen.
+PROMPTS = {
+    &quot;describe&quot;: &quot;Describe what is in front of me in one short sentence (under 20 words).&quot;,
+    &quot;objects&quot;: &quot;List up to 4 main objects you can see, as a comma-separated list of 1-2 word names. Nothing else.&quot;,
+    &quot;read&quot;: &quot;Read out any text you can see, as briefly as possible. If there is none, say &#x27;No text&#x27;.&quot;,
+    &quot;help&quot;: &quot;I&#x27;m looking at this. Give one short, practical tip about it (under 25 words).&quot;,
+    &quot;companion&quot;: (&quot;You are a cheerful little desk robot looking at your maker&#x27;s desk. Make one short, kind, &quot;
+                  &quot;specific comment or suggestion about what you see (under 15 words).&quot;),
+}
+SYSTEM = (&quot;You answer for a small head-up display worn by a hobbyist maker. &quot;
+          &quot;Plain text only, no markdown, as short as possible.&quot;)
+
+
+def ask(jpeg: bytes, mode: str, question: str | None) -&gt; str:
+    prompt = question or PROMPTS.get(mode, PROMPTS[&quot;describe&quot;])
+    response = client.beta.messages.create(
+        model=MODEL,
+        max_tokens=1024,
+        betas=[&quot;server-side-fallback-2026-07-01&quot;],
+        fallbacks=&quot;default&quot;,                  # if a request is declined, retry on a suitable fallback model
+        output_config={&quot;effort&quot;: &quot;low&quot;},       # quick answers for a gadget
+        system=SYSTEM,
+        messages=[{
+            &quot;role&quot;: &quot;user&quot;,
+            &quot;content&quot;: [
+                {&quot;type&quot;: &quot;image&quot;, &quot;source&quot;: {&quot;type&quot;: &quot;base64&quot;, &quot;media_type&quot;: &quot;image/jpeg&quot;,
+                                             &quot;data&quot;: base64.standard_b64encode(jpeg).decode()}},
+                {&quot;type&quot;: &quot;text&quot;, &quot;text&quot;: prompt},
+            ],
+        }],
+    )
+    if response.stop_reason == &quot;refusal&quot;:
+        return &quot;Sorry, I can&#x27;t help with that one.&quot;
+    for block in response.content:           # the answer is the first text block (thinking may come first)
+        if block.type == &quot;text&quot;:
+            return block.text.strip()
+    return &quot;No answer.&quot;
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    def do_POST(self):
+        url = urllib.parse.urlparse(self.path)
+        if url.path != &quot;/ask&quot;:
+            self.send_error(404)
+            return
+        query = urllib.parse.parse_qs(url.query)
+        length = int(self.headers.get(&quot;Content-Length&quot;, 0))
+        if not 0 &lt; length &lt; 5_000_000:        # refuse empty or silly-sized uploads
+            self.send_error(400, &quot;Send a JPEG&quot;)
+            return
+        jpeg = self.rfile.read(length)
+        try:
+            answer = ask(jpeg, query.get(&quot;mode&quot;, [&quot;describe&quot;])[0], query.get(&quot;q&quot;, [None])[0])
+        except anthropic.APIConnectionError:
+            answer = &quot;No internet connection.&quot;
+        except anthropic.RateLimitError:
+            answer = &quot;Too many questions: wait a moment.&quot;
+        except anthropic.APIStatusError as e:
+            answer = f&quot;AI error {e.status_code}.&quot;
+        print(f&quot;{self.client_address[0]} -&gt; {answer}&quot;)
+        body = answer.encode(&quot;utf-8&quot;)
+        self.send_response(200)
+        self.send_header(&quot;Content-Type&quot;, &quot;text/plain; charset=utf-8&quot;)
+        self.send_header(&quot;Content-Length&quot;, str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+if __name__ == &quot;__main__&quot;:
+    print(&quot;AI server on port 8000. Test: curl --data-binary @photo.jpg http://localhost:8000/ask?mode=describe&quot;)
+    http.server.ThreadingHTTPServer((&quot;0.0.0.0&quot;, 8000), Handler).serve_forever()</code></pre></details><p>Test it with any photo: <code>curl --data-binary @desk.jpg "http://localhost:8000/ask?mode=describe"</code></p><p class="check">✅ A one-sentence description of your photo. Try <code>mode=objects</code> and <code>mode=read</code> (with a photo of some text).</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Watch it comment</strong></label><div class="sc-body"><p>Press its button with your desk in view.</p><p class="check">✅ A short, specific comment about something actually on your desk.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="15"><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Give it a body</strong></label><div class="sc-body"><p>Print a little robot head on a stand: the round screen is the face, the camera looks out from the "forehead", the speaker in the base. Tilt it slightly towards your desk.</p><p class="check">✅ It looks at your work area, not the ceiling.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>It photographs your desk: keep private papers out of view, and set an API spending limit.</li><li>USB-powered.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Let it <strong>hear you</strong>: record with the Sense mic and transcribe on the server.</li><li>Make it <strong>speak</strong> with Piper text-to-speech on the server.</li><li>Give it a <strong>local brain</strong> (Step 30).</li><li>Remind you to <strong>take breaks</strong> when it sees you at the desk for an hour.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Give it moods: the eye shape changes with the kind of comment.</li><li>Make it fall asleep (closed eyes, no photos) when the room is dark.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=desk-companion">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-desk-companion";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

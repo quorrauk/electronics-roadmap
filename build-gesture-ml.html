@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gesture recognition on a microcontroller · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=gesture-ml">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🤖 AI & edge ML · Step 19</span></div>
+    <h1>Gesture recognition on a microcontroller</h1>
+    <p class="lede-left">Teach a board to recognise your gestures by showing it examples, the way machine learning works. The board records one second of movement, turns it into 12 numbers, and finds the most similar examples (k-nearest neighbours). It all runs on the board, in Wokwi too. Then level up with Edge Impulse and a neural network.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Learns three gestures (punch, wave, circle) from about 10 examples each.</li><li>Recognises them and says how sure it is.</li><li>Runs entirely on the microcontroller: no internet, no computer.</li></ul><p class="muted">Time: an evening online, 2 weekends with Edge Impulse. Cost: £15–35.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Open a new XIAO ESP32-S3 project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Add the libraries</strong></label><div class="sc-body"><p>Open the <strong>Library Manager</strong> tab and add <strong>Adafruit MPU6050</strong>. A library is ready-made code that knows how to talk to a part, so you don't have to write that yourself.</p><p class="check">✅ A <code>libraries.txt</code> tab lists it.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-mpu6050&quot;, &quot;id&quot;: &quot;imu&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;teach&quot;, &quot;top&quot;: -120, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;color&quot;: &quot;blue&quot;, &quot;label&quot;: &quot;TEACH&quot; } },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;rec&quot;, &quot;top&quot;: -120, &quot;left&quot;: 600, &quot;attrs&quot;: { &quot;color&quot;: &quot;red&quot;, &quot;label&quot;: &quot;RECORD&quot; } },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;led&quot;, &quot;top&quot;: 50, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;color&quot;: &quot;red&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r1&quot;, &quot;top&quot;: 50, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;imu:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;imu:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;imu:SDA&quot;, &quot;xiao:D4&quot;, &quot;blue&quot;, [] ],
+    [ &quot;imu:SCL&quot;, &quot;xiao:D5&quot;, &quot;yellow&quot;, [] ],
+    [ &quot;teach:1.l&quot;, &quot;xiao:D0&quot;, &quot;blue&quot;, [] ],
+    [ &quot;teach:2.l&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;rec:1.l&quot;, &quot;xiao:D1&quot;, &quot;red&quot;, [] ],
+    [ &quot;rec:2.l&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;xiao:D2&quot;, &quot;r1:1&quot;, &quot;red&quot;, [] ],
+    [ &quot;r1:2&quot;, &quot;led:A&quot;, &quot;red&quot;, [] ],
+    [ &quot;led:C&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check">✅ The XIAO, an MPU6050, TEACH and RECORD buttons and a red LED.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Gesture recognition with machine learning, on the board itself.
+// Teach it 3 gestures by example (10 tries each), then it recognises them with k-nearest-neighbours.
+// Board: XIAO ESP32-S3 (or the nRF52840 Sense with its own IMU). Library: Adafruit MPU6050.
+//
+// How to use: press TEACH to choose a gesture (A, B or C), then press RECORD and do the gesture within 1 second.
+// Do each gesture about 10 times. Then press RECORD with no gesture chosen... it just recognises.
+#include &lt;Adafruit_MPU6050.h&gt;
+#include &lt;Wire.h&gt;
+
+Adafruit_MPU6050 imu;
+const int TEACH = D0, RECORD = D1, LED = D2;
+const int SAMPLES = 50;            // 50 readings at 50 Hz = 1 second per gesture
+const int FEATURES = 12;           // 6 axes x (average, spread)
+const int MAX_EXAMPLES = 60;
+const char *NAMES[] = { &quot;(recognise)&quot;, &quot;A: punch&quot;, &quot;B: wave&quot;, &quot;C: circle&quot; };
+
+float examples[MAX_EXAMPLES][FEATURES];
+int labels[MAX_EXAMPLES];
+int count = 0;
+int teaching = 0;                  // 0 = recognise, 1-3 = teaching that gesture
+
+// Record one second of movement and squash it into 12 numbers (&quot;features&quot;):
+// for each axis, the average and the spread (standard deviation).
+void capture(float f[FEATURES]) {
+  float sum[6] = {0}, sq[6] = {0};
+  for (int i = 0; i &lt; SAMPLES; i++) {
+    sensors_event_t a, g, t;
+    imu.getEvent(&amp;a, &amp;g, &amp;t);
+    float v[6] = { a.acceleration.x, a.acceleration.y, a.acceleration.z, g.gyro.x, g.gyro.y, g.gyro.z };
+    for (int k = 0; k &lt; 6; k++) { sum[k] += v[k]; sq[k] += v[k] * v[k]; }
+    delay(20);
+  }
+  for (int k = 0; k &lt; 6; k++) {
+    float mean = sum[k] / SAMPLES;
+    f[k * 2] = mean;
+    f[k * 2 + 1] = sqrt(max(0.0f, sq[k] / SAMPLES - mean * mean));
+  }
+}
+
+// k-nearest-neighbours: find the 3 recorded examples closest to this one, and let them vote.
+int classify(const float f[FEATURES], float &amp;confidence) {
+  const int K = 3;
+  float bestD[K] = { 1e9, 1e9, 1e9 }; int bestL[K] = { 0, 0, 0 };
+  for (int i = 0; i &lt; count; i++) {
+    float d = 0;
+    for (int k = 0; k &lt; FEATURES; k++) d += (f[k] - examples[i][k]) * (f[k] - examples[i][k]);   // squared distance
+    for (int j = 0; j &lt; K; j++) if (d &lt; bestD[j]) {        // keep the K smallest, in order
+      for (int m = K - 1; m &gt; j; m--) { bestD[m] = bestD[m - 1]; bestL[m] = bestL[m - 1]; }
+      bestD[j] = d; bestL[j] = labels[i]; break;
+    }
+  }
+  int votes[4] = {0};
+  for (int j = 0; j &lt; K; j++) votes[bestL[j]]++;
+  int win = 1;
+  for (int c = 2; c &lt;= 3; c++) if (votes[c] &gt; votes[win]) win = c;
+  confidence = votes[win] / (float)K;
+  return win;
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(TEACH, INPUT_PULLUP); pinMode(RECORD, INPUT_PULLUP); pinMode(LED, OUTPUT);
+  Wire.begin();
+  if (!imu.begin()) Serial.println(&quot;No MPU6050 found&quot;);
+  imu.setAccelerometerRange(MPU6050_RANGE_8_G);
+  imu.setGyroRange(MPU6050_RANGE_1000_DEG);
+  Serial.println(&quot;TEACH picks a gesture, RECORD captures one example.&quot;);
+}
+
+bool tWas = false, rWas = false;
+void loop() {
+  bool t = digitalRead(TEACH) == LOW, r = digitalRead(RECORD) == LOW;
+  if (t &amp;&amp; !tWas) { teaching = (teaching + 1) % 4; Serial.printf(&quot;Mode: %s\n&quot;, NAMES[teaching]); }
+  if (r &amp;&amp; !rWas) {
+    digitalWrite(LED, HIGH);                     // LED on while recording: do the gesture now
+    float f[FEATURES];
+    capture(f);
+    digitalWrite(LED, LOW);
+    if (teaching &gt; 0 &amp;&amp; count &lt; MAX_EXAMPLES) {
+      memcpy(examples[count], f, sizeof(f)); labels[count] = teaching; count++;
+      Serial.printf(&quot;Learned example %d of %s\n&quot;, count, NAMES[teaching]);
+    } else if (count &gt;= 3) {
+      float conf; int g = classify(f, conf);
+      Serial.printf(&quot;I think that was %s (%.0f%% sure)\n&quot;, NAMES[g], conf * 100);
+    } else Serial.println(&quot;Teach me some examples first.&quot;);
+  }
+  tWas = t; rWas = r;
+  delay(10);
+}</code></pre></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Teach two "gestures"</strong></label><div class="sc-body"><p>Press ▶. Click TEACH once (A). Set the MPU6050's <strong>acceleration X</strong> to 2 g, click RECORD; do that 3 times. Click TEACH again (B). Set acceleration X back to 0 and <strong>rotation Z</strong> to 300 °/s, click RECORD 3 times.</p><p class="check">✅ "Learned example 1 of A: punch" ... "Learned example 6 of B: wave".</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Recognise</strong></label><div class="sc-body"><p>Click TEACH twice more to get back to "(recognise)". Set the sliders like A, click RECORD; then like B, click RECORD.</p><p class="check">✅ "I think that was A: punch (100% sure)", then B. You just trained and used a classifier.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Features: squashing a second into 12 numbers</summary><pre class="snip"><code>f[k * 2] = mean;
+f[k * 2 + 1] = sqrt(sq / n - mean * mean);</code></pre><p>50 readings × 6 axes is 300 numbers: too many to compare directly, and a gesture done slightly faster would look different. The average and spread (standard deviation) of each axis describe the movement's "shape" in 12 numbers. Choosing good features is half of machine learning.</p></details><details class="sc-why"><summary>Distance between gestures</summary><pre class="snip"><code>d += (f[k] - examples[i][k]) * (f[k] - examples[i][k]);</code></pre><p>Treat each gesture as a point in 12-dimensional space. Similar gestures are close together. This is Pythagoras with 12 sides instead of 2 (without the square root, which doesn't change which is nearest).</p></details><details class="sc-why"><summary>k-nearest neighbours</summary><pre class="snip"><code>const int K = 3; ... votes[bestL[j]]++;</code></pre><p>Find the 3 closest examples and let them vote. Using 3, not 1, means one badly recorded example can't fool it. Confidence is how many agreed.</p></details><details class="sc-why"><summary>Training = remembering</summary><pre class="snip"><code>memcpy(examples[count], f, sizeof(f)); labels[count] = teaching;</code></pre><p>k-NN's "training" is just storing labelled examples. A neural network (Edge Impulse) instead learns a compact formula from them, which is faster and smaller when you have thousands of examples.</p></details><p class="check">✅ Test yourself: you record all your examples standing still and then try it while walking. What goes wrong? (Walking adds movement the examples never had: collect examples in the conditions you'll use it in.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 XIAO ESP32-S3 + MPU6050, or a XIAO nRF52840 Sense / Arduino Nano 33 BLE Sense (IMU built in)</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔘 2 buttons, LED, USB cable</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>XIAO ESP32-S3 + MPU6050, or a XIAO nRF52840 Sense / Arduino Nano 33 BLE Sense (IMU built in)</td><td>1</td><td>£15–35</td></tr><tr><td>2 buttons, LED, USB cable</td><td>1</td><td>£1</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Upload the code from your computer</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li><strong>File → Preferences → Additional boards manager URLs</strong>: paste <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code>. Then <strong>Tools → Board → Boards Manager</strong>, search <strong>esp32</strong> (by Espressif Systems) and install version 3.x.</li><li><strong>Tools → Manage Libraries</strong>: install <strong>Adafruit MPU6050</strong>. Plug the XIAO in by USB-C. Choose <strong>Tools → Board → esp32 → XIAO_ESP32S3</strong> and pick its port. Set <strong>Tools → USB CDC On Boot → Enabled</strong> so the Serial Monitor works.</li><li>Paste the same code you ran in Wokwi and click Upload (→). If it won't connect: hold the <strong>B</strong> (boot) button, tap <strong>R</strong> (reset), let go of B, then upload again.</li><li>Open <strong>Tools → Serial Monitor</strong> at <strong>115200</strong> baud.</li></ol><p class="check">✅ Upload and do real gestures holding the board: 10 examples of each, then test.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Wire it on a breadboard</strong></label><div class="sc-body"><p>Unplug USB first. Make these connections; they match the Wokwi circuit exactly.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>MPU6050 motion sensor <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>MPU6050 motion sensor <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D4</strong></td><td>MPU6050 motion sensor <strong>SDA</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D5</strong></td><td>MPU6050 motion sensor <strong>SCL</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D0</strong></td><td>TEACH button <strong>1</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>TEACH button <strong>2</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D1</strong></td><td>RECORD button <strong>1</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>RECORD button <strong>2</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D2</strong></td><td>220 Ω resistor <strong>1</strong></td></tr><tr><td>220 Ω resistor <strong>2</strong></td><td>Recording LED <strong>A</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Recording LED <strong>C</strong></td></tr></table><p class="hint">💡 Hold the breadboard (or tape the board to a glove) the same way every time.</p><p class="check">✅ Plugged back in by USB, it behaves exactly like the simulation.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Level up: a neural network with Edge Impulse</strong></label><div class="sc-body"><ol><li>Make a free account at <strong>edgeimpulse.com</strong> and a new project.</li><li>Install the Edge Impulse CLI (needs Node.js): <code>npm install -g edge-impulse-cli</code>.</li><li>Upload a sketch that prints the six IMU values separated by commas, 100 times a second, then run <code>edge-impulse-data-forwarder</code> and pick your project.</li><li>In <strong>Data acquisition</strong>, record 2-second samples: 30 each of punch, wave, circle and "idle".</li><li>In <strong>Impulse design</strong>: Time series → Spectral analysis → Classification. Train it.</li><li><strong>Deployment → Arduino library</strong>, add the .zip in the Arduino IDE, and open its example for your board.</li></ol><p class="check">✅ The example prints a score for each gesture several times a second, with over 90 % accuracy on the test set (Model testing tab).</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="13"><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Make it a wearable</strong></label><div class="sc-body"><p>Put the board on a wristband with a small LiPo. Send each recognised gesture to Home Assistant (see the gesture-controlled home build).</p><p class="check">✅ A gesture you invented controls something real.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Use a lithium battery <strong>with a protection circuit</strong> and charge it with a proper charger board, never directly from USB.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Recognise <strong>spells</strong> for the spell gloves.</li><li>Detect <strong>falls</strong> or <strong>exercise reps</strong>.</li><li>Try <strong>keyword spotting</strong> with Edge Impulse and a microphone.</li><li>Save the learned examples to flash so they survive a reset.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Add a fourth "nothing" class so random movement isn't forced into a gesture.</li><li>Measure accuracy: test 20 times per gesture and make a confusion table.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=gesture-ml">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-gesture-ml";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

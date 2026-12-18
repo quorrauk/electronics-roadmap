@@ -36,10 +36,29 @@ for (const size of SIZES) {
   // Jump the guide to a step by marking every step before it as skipped.
   const skipTo = (route) => page.evaluate((r) => { EB.ensure("learn"); const s = EB.guideSteps(), i = s.findIndex((x) => x.route === r); EB.set("skipped", Object.fromEntries(s.slice(0, i).map((x) => [x.route, "2026-01-01"]))); }, route);
   const shot = async (n) => { if (shots) await page.screenshot({ path: `${shots}/${tag}-${n}.png` }); };
-  for (const s of ["home", "howto", "howto/battery", "learn", "learn/b-ohm", "learn/mix", "scanner", "sandbox", "clinic", "scope", "trainer", "paths", "badges", "settings", "profiles", "workshop", "search", "bookmarks", "notebook", "wiring", "recap", "hunt", "teach", "encyclopedia", "datasheet", "symbols", "solder", "briefs", "challenges", "tutor", "map", "portfolio"]) {
+  for (const s of ["home", "howto", "howto/battery", "learn", "learn/b-ohm", "learn/mix", "scanner", "sandbox", "clinic", "scope", "trainer", "paths", "wishlist", "badges", "settings", "profiles", "workshop", "search", "bookmarks", "notebook", "wiring", "recap", "hunt", "teach", "encyclopedia", "datasheet", "symbols", "solder", "briefs", "challenges", "tutor", "map", "portfolio"]) {
     await page.goto(base + "#" + s);
     await page.waitForTimeout(200);
   }
+
+  // Wishlist: add the next builds' parts, a common component, change a quantity, tick one off.
+  await page.goto(base + "#wishlist"); await page.waitForTimeout(150);
+  expect((await page.locator("#s-wishlist").innerText()).includes("Your wishlist is empty"), `${tag}: wishlist not empty at the start`);
+  await page.click("#s-wishlist [data-wish-proj]"); await page.waitForTimeout(150);
+  const wn = await page.locator("#s-wishlist li.wish").count();
+  expect(wn >= 5, `${tag}: next builds added only ${wn} parts`);
+  await page.click("#s-wishlist details:nth-of-type(2) summary");
+  await page.click('#s-wishlist [data-add="ws832"]'); await page.waitForTimeout(100);
+  expect((await page.locator("#s-wishlist").innerText()).includes("8x32"), `${tag}: common component not added`);
+  const q0 = +(await page.locator("#s-wishlist li.wish .wish-qty > b").first().innerText());
+  await page.locator("#s-wishlist [data-uq]").first().click(); await page.waitForTimeout(50);
+  const q1 = +(await page.locator("#s-wishlist li.wish .wish-qty > b").first().innerText());
+  expect(q1 === q0 + 1, `${tag}: quantity didn't go up (${q0} → ${q1})`);
+  await page.locator("#s-wishlist li.wish input[data-got]").first().click(); await page.waitForTimeout(100);
+  expect((await page.locator("#s-wishlist li.wish").count()) === wn, `${tag}: ticking off didn't move the part to Bought`);
+  expect(await page.evaluate(() => EB.partsBox().size) >= 1, `${tag}: bought part not added to the parts box`);
+  await shot("wishlist");
+  await page.evaluate(() => { EB.set("wishlist", []); EB.set("parts", []); });
 
   // Guide: first visit asks where to start.
   await page.goto(base + "#learn"); await page.waitForTimeout(200);
@@ -191,6 +210,13 @@ for (const size of SIZES) {
   await page.click("#sb-built"); await page.waitForTimeout(200);
   await page.goto(base + "#learn/p/breadboard-basics"); await page.waitForTimeout(150);
   expect(await page.locator("text=Built. +100 XP").isVisible(), `${tag}: build not ticked`);
+  // Exact step-by-step build: linked from the build step, ticks count up and are saved.
+  expect(await page.locator('#s-learn a[href="#build/breadboard-basics"]').count() === 1, `${tag}: no step-by-step build link`);
+  await page.goto(base + "#build/breadboard-basics"); await page.waitForTimeout(150);
+  expect(await page.locator("#s-build .bsteps > li").count() > 10, `${tag}: build steps missing`);
+  await page.locator('#s-build input[data-n="1"]').check(); await page.waitForTimeout(100);
+  expect(/^1 of \d+ steps done$/.test(await page.locator("#bp-n").innerText()), `${tag}: build step not counted`);
+  await shot("exact-build");
   // Projects list has the new sci-fi builds.
   await page.goto(base + "#paths"); await page.waitForTimeout(150);
   expect(await page.locator("text=Animatronic robot skull").count() > 0, `${tag}: robot skull missing`);

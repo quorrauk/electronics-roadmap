@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Helmet HUD with camera · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=hud-helmet">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🦾 Armour & props · Step 29</span></div>
+    <h1>Helmet HUD with camera</h1>
+    <p class="lede-left">A camera on the helmet feeds a small screen inside, with a heads-up display drawn on top: reticle, compass, clock, power and a night mode. Write and test the whole HUD on your own computer with its webcam, then move it to a Raspberry Pi Zero 2 W in the helmet.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Live camera view on a screen in front of your eyes.</li><li>HUD overlay: reticle, compass strip, corner brackets, time, battery, frames per second.</li><li>Night mode (brightened green) and freeze-frame.</li></ul><p class="muted">Time: an evening on your computer, 1–2 months to build. Cost: £60–110.</p></section>
+    <h2>💻 Part A: Build the HUD on your computer (free)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Install Python and OpenCV</strong></label><div class="sc-body"><p>Install Python 3 (python.org; on Windows tick "Add to PATH"). Then in a terminal:</p><details class="g-code" open><summary>Terminal</summary><button type="button" class="copy">Copy</button><pre><code>pip install opencv-python numpy</code></pre></details><p class="check">✅ <code>python -c "import cv2; print(cv2.__version__)"</code> prints a version number.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the HUD with your webcam</strong></label><div class="sc-body"><p>Save this as <code>hud.py</code> and run <code>python hud.py</code>. Press <strong>n</strong> for night mode, <strong>f</strong> to freeze, <strong>q</strong> to quit.</p><details class="g-code" open><summary>⌨️ hud.py</summary><button type="button" class="copy">Copy</button><pre><code>#!/usr/bin/env python3
+&quot;&quot;&quot;Helmet HUD: shows the camera picture with a heads-up display drawn on top.
+
+Runs on a Raspberry Pi Zero 2 W with a Pi camera, or on any computer with a webcam (to try it first).
+Needs: pip install opencv-python numpy   (on the Pi: sudo apt install python3-opencv python3-picamera2)
+Keys (on a computer): q = quit, n = night mode, f = freeze frame.
+&quot;&quot;&quot;
+import math
+import time
+import datetime
+
+import cv2
+import numpy as np
+
+try:                                # on the Pi, use the Pi camera
+    from picamera2 import Picamera2
+    cam = Picamera2()
+    cam.configure(cam.create_preview_configuration(main={&quot;size&quot;: (640, 480), &quot;format&quot;: &quot;RGB888&quot;}))
+    cam.start()
+    def grab():
+        return cv2.cvtColor(cam.capture_array(), cv2.COLOR_RGB2BGR)
+except ImportError:                 # on a computer, use the webcam
+    webcam = cv2.VideoCapture(0)
+    def grab():
+        ok, frame = webcam.read()
+        return cv2.resize(frame, (640, 480)) if ok else np.zeros((480, 640, 3), np.uint8)
+
+CYAN = (255, 220, 0)                # OpenCV colours are Blue, Green, Red
+RED = (40, 40, 255)
+night = False
+frozen = None
+last = time.time()
+fps = 0.0
+
+
+def text(img, s, x, y, colour=CYAN, size=0.5):
+    cv2.putText(img, s, (x, y), cv2.FONT_HERSHEY_SIMPLEX, size, colour, 1, cv2.LINE_AA)
+
+
+def battery_percent():
+    &quot;&quot;&quot;Replace with a real reading (for example a UPS HAT over I2C). A fake slow drain for now.&quot;&quot;&quot;
+    return max(0, 100 - int(time.time() / 60) % 100)
+
+
+def draw_hud(img):
+    h, w = img.shape[:2]
+    cx, cy = w // 2, h // 2
+    overlay = img.copy()
+    # Centre reticle: a broken circle and a dot
+    for a in range(0, 360, 90):
+        cv2.ellipse(overlay, (cx, cy), (40, 40), 0, a + 15, a + 75, CYAN, 2)
+    cv2.circle(overlay, (cx, cy), 2, CYAN, -1)
+    # Compass strip along the top (heading is fake until you add a magnetometer)
+    heading = (time.time() * 10) % 360
+    for d in range(-60, 61, 15):
+        x = cx + d * 4
+        mark = int((heading + d) % 360)
+        cv2.line(overlay, (x, 20), (x, 30 if mark % 45 else 36), CYAN, 1)
+        if mark % 45 == 0:
+            text(overlay, {0: &quot;N&quot;, 90: &quot;E&quot;, 180: &quot;S&quot;, 270: &quot;W&quot;}.get(mark, str(mark)), x - 8, 52)
+    # Corner brackets frame the view
+    for (x, y, dx, dy) in [(20, 70, 1, 1), (w - 20, 70, -1, 1), (20, h - 20, 1, -1), (w - 20, h - 20, -1, -1)]:
+        cv2.line(overlay, (x, y), (x + 30 * dx, y), CYAN, 2)
+        cv2.line(overlay, (x, y), (x, y + 30 * dy), CYAN, 2)
+    # Status text
+    batt = battery_percent()
+    text(overlay, datetime.datetime.now().strftime(&quot;%H:%M:%S&quot;), 30, h - 35)
+    text(overlay, f&quot;PWR {batt}%&quot;, w - 120, h - 35, RED if batt &lt; 20 else CYAN)
+    text(overlay, f&quot;{fps:4.1f} FPS&quot;, w - 120, 95)
+    if night:
+        text(overlay, &quot;NIGHT&quot;, 30, 95, (0, 255, 0))
+    # Blend: the HUD is 70 % solid, so you can still see through it a little
+    return cv2.addWeighted(overlay, 0.7, img, 0.3, 0)
+
+
+cv2.namedWindow(&quot;HUD&quot;, cv2.WINDOW_NORMAL)
+cv2.setWindowProperty(&quot;HUD&quot;, cv2.WND_PROP_FULLSCREEN, cv2.WINDOW_FULLSCREEN)
+while True:
+    frame = frozen if frozen is not None else grab()
+    if night:                       # night mode: brighten and turn green, like night-vision goggles
+        grey = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+        grey = cv2.equalizeHist(grey)
+        frame = cv2.merge([grey * 0, grey, grey * 0])
+    now = time.time()
+    fps = fps * 0.9 + 0.1 / max(now - last, 1e-3)
+    last = now
+    cv2.imshow(&quot;HUD&quot;, draw_hud(frame))
+    key = cv2.waitKey(1) &amp; 0xFF
+    if key == ord(&quot;q&quot;):
+        break
+    if key == ord(&quot;n&quot;):
+        night = not night
+    if key == ord(&quot;f&quot;):
+        frozen = None if frozen is not None else frame.copy()
+cv2.destroyAllWindows()</code></pre></details><p class="check">✅ Full-screen webcam picture with a cyan reticle, a moving compass strip, corner brackets, the time and about 20–30 FPS.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Understand the drawing</strong></label><div class="sc-body"><p>What each part of the program does, and why:</p><details class="sc-why"><summary>Two cameras, one program</summary><pre class="snip"><code>try:
+    from picamera2 import Picamera2
+except ImportError:
+    webcam = cv2.VideoCapture(0)</code></pre><p>If the Pi camera library is there, use it; otherwise use a webcam. Both versions give a <code>grab()</code> function, so the rest of the program doesn't care which camera it's using.</p></details><details class="sc-why"><summary>Drawing on a copy, then blending</summary><pre class="snip"><code>overlay = img.copy() ... cv2.addWeighted(overlay, 0.7, img, 0.3, 0)</code></pre><p>The HUD is drawn on a copy of the picture and mixed 70/30 with the original, so the lines look slightly see-through, like a real projected HUD.</p></details><details class="sc-why"><summary>Night mode</summary><pre class="snip"><code>grey = cv2.equalizeHist(grey)
+frame = cv2.merge([grey * 0, grey, grey * 0])</code></pre><p>Equalising the histogram stretches the darkest-to-brightest range to fill 0–255, brightening a dim picture. Putting it only in the green channel gives the classic night-vision look.</p></details><details class="sc-why"><summary>Frames per second</summary><pre class="snip"><code>fps = fps * 0.9 + 0.1 / (now - last)</code></pre><p>One divided by the time since the last frame, smoothed so it doesn't jump about. On a Pi Zero 2 W, 15+ FPS is comfortable to wear; below 10 feels laggy.</p></details></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Make it yours</strong></label><div class="sc-body"><p>Change the colours, add a second reticle style, or show something real (for example the CPU temperature from <code>/sys/class/thermal/thermal_zone0/temp</code> on the Pi).</p><p class="check">✅ Your HUD looks different from this one.</p></div></li></ol><h2>🔧 Part B: Move it to the Pi</h2><ol class="sc-steps" start="5"><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🍓 Raspberry Pi Zero 2 W + 32 GB microSD</summary><p><strong>What it is:</strong> A tiny Linux computer: 4 cores, Wi-Fi, camera connector.</p><p><strong>Why it's here:</strong> Fast enough for a 640 × 480 HUD at 15–25 FPS.</p></details><details class="sc-why"><summary>📷 Pi Camera Module 3 (or a wide version) + Zero camera cable</summary><p><strong>What it is:</strong> The Zero needs the narrow 22-pin cable.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🖥️ Small HDMI screen (2.8"–4", e.g. a Waveshare round or rectangular) + mini-HDMI adapter</summary><p><strong>What it is:</strong> Inside the helmet in front of your eyes, ideally with a lens so you can focus on it that close.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔋 5 V 3 A power bank or a 2S pack with a 5 V 3 A buck regulator</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> The Pi Zero 2 W and screen use about 1–1.5 A together.</p></details></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Raspberry Pi Zero 2 W + 32 GB microSD</td><td>1</td><td>£15–18</td></tr><tr><td>Pi Camera Module 3 (or a wide version) + Zero camera cable</td><td>1</td><td>£25–35</td></tr><tr><td>Small HDMI screen (2.8"–4", e.g. a Waveshare round or rectangular) + mini-HDMI adapter</td><td>1</td><td>£20–35</td></tr><tr><td>5 V 3 A power bank or a 2S pack with a 5 V 3 A buck regulator</td><td>1</td><td>£10–20</td></tr></table></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Set up the Pi</strong></label><div class="sc-body"><ol><li>Raspberry Pi Imager: <strong>Raspberry Pi OS (64-bit) with desktop</strong> for the Zero 2 W, with Wi-Fi, a username and SSH set in its settings.</li><li>Plug in the camera (contacts facing the board) and the screen. Boot it.</li><li>Install the parts: <code>sudo apt install -y python3-opencv python3-picamera2</code>.</li><li>Copy <code>hud.py</code> across (or paste it into <code>nano hud.py</code>) and run <code>python3 hud.py</code>.</li></ol><p class="check">✅ The camera picture with the HUD, full screen, on the small screen.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Start it at power-on</strong></label><div class="sc-body"><p>Make it run when the desktop starts:</p><details class="g-code" open><summary>Terminal</summary><button type="button" class="copy">Copy</button><pre><code>mkdir -p ~/.config/autostart
+cat &gt; ~/.config/autostart/hud.desktop &lt;&lt; END
+[Desktop Entry]
+Type=Application
+Name=HUD
+Exec=python3 /home/pi/hud.py
+END</code></pre></details><p class="check">✅ Power on: about 40 seconds later the HUD appears by itself. (Change <code>/home/pi</code> to your username's folder.)</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Fit it into the helmet</strong></label><div class="sc-body"><ol><li>Camera at eye level on the front of the helmet, looking straight ahead (match where your eyes would look).</li><li>Screen 4–6 cm in front of your eyes with a +5 to +10 dioptre lens (reading-glasses lens or a VR lens) so it's in focus.</li><li>Pi and battery at the back of the helmet or in a pouch, with a ventilation slot: the Pi gets warm.</li></ol><p class="check">✅ You can walk slowly across a room using the HUD view. Never walk anywhere unsafe with it: the picture lags slightly.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Never wear a camera-only view on stairs, roads or in crowds: always have a way to see directly (flip the screen up or open the faceplate).</li><li>The Pi gets hot: keep it away from your skin and give it airflow.</li><li>Use a proper 5 V 3 A supply; a weak supply makes the Pi crash randomly.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Add a real <strong>compass</strong> (a QMC5883L or BNO085 over I²C).</li><li>Show the <strong>thermal camera</strong> as a picture-in-picture.</li><li>Add <strong>object detection</strong> (the vision-pi step) and box the things it sees.</li><li>Upgrade to the <strong>smart visor</strong> with radar and AI.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Add a recording button that saves a 30-second clip.</li><li>Measure the delay from camera to screen (film a stopwatch through it) and make it smaller.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=hud-helmet">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-hud-helmet";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Utility-belt gadget pouches · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=utility-belt">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 📡 Sci-fi · side quest after Step 12</span></div>
+    <h1>Utility-belt gadget pouches</h1>
+    <p class="lede-left">A belt of gadget pouches run from one battery: a torch with bright, dim, red night-vision and SOS modes, pouch lights that come on as you open a pouch, a gadget sound button, and a battery gauge on a small screen in the buckle. All of it works in Wokwi, with slide switches as the pouches.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Torch with five modes, including red night-vision and a real Morse SOS.</li><li>Each pouch lights up inside when you open it.</li><li>A gadget sound effect on a button.</li><li>Battery voltage and percentage on the buckle, flashing when low.</li></ul><p class="muted">Time: an evening online, 2–3 weekends with parts. Cost: £20–35.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Open a new XIAO ESP32-S3 project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Add the libraries</strong></label><div class="sc-body"><p>Open the <strong>Library Manager</strong> tab and add <strong>Adafruit SSD1306</strong>, <strong>Adafruit GFX Library</strong>, <strong>Adafruit NeoPixel</strong>. A library is ready-made code that knows how to talk to a part, so you don't have to write that yourself.</p><p class="check">✅ A <code>libraries.txt</code> tab lists them.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;board-ssd1306&quot;, &quot;id&quot;: &quot;oled&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-led-ring&quot;, &quot;id&quot;: &quot;torch&quot;, &quot;top&quot;: -120, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;pixels&quot;: &quot;7&quot; } },
+    { &quot;type&quot;: &quot;wokwi-led-ring&quot;, &quot;id&quot;: &quot;pouch&quot;, &quot;top&quot;: -120, &quot;left&quot;: 600, &quot;attrs&quot;: { &quot;pixels&quot;: &quot;2&quot; } },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;mode&quot;, &quot;top&quot;: 50, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;color&quot;: &quot;white&quot;, &quot;label&quot;: &quot;TORCH&quot; } },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;snd&quot;, &quot;top&quot;: 50, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;color&quot;: &quot;yellow&quot;, &quot;label&quot;: &quot;GADGET&quot; } },
+    { &quot;type&quot;: &quot;wokwi-slide-switch&quot;, &quot;id&quot;: &quot;p1&quot;, &quot;top&quot;: 50, &quot;left&quot;: 600, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-slide-switch&quot;, &quot;id&quot;: &quot;p2&quot;, &quot;top&quot;: 220, &quot;left&quot;: 260, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-potentiometer&quot;, &quot;id&quot;: &quot;batt&quot;, &quot;top&quot;: 220, &quot;left&quot;: 430, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-buzzer&quot;, &quot;id&quot;: &quot;bz&quot;, &quot;top&quot;: 220, &quot;left&quot;: 600, &quot;attrs&quot;: {} }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;oled:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;oled:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;oled:SDA&quot;, &quot;xiao:D4&quot;, &quot;blue&quot;, [] ],
+    [ &quot;oled:SCL&quot;, &quot;xiao:D5&quot;, &quot;yellow&quot;, [] ],
+    [ &quot;torch:DIN&quot;, &quot;xiao:D0&quot;, &quot;green&quot;, [] ],
+    [ &quot;torch:VCC&quot;, &quot;xiao:5V&quot;, &quot;red&quot;, [] ],
+    [ &quot;torch:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;pouch:DIN&quot;, &quot;xiao:D1&quot;, &quot;green&quot;, [] ],
+    [ &quot;pouch:VCC&quot;, &quot;xiao:5V&quot;, &quot;red&quot;, [] ],
+    [ &quot;pouch:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;mode:1.l&quot;, &quot;xiao:D2&quot;, &quot;blue&quot;, [] ],
+    [ &quot;mode:2.l&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;snd:1.l&quot;, &quot;xiao:D3&quot;, &quot;blue&quot;, [] ],
+    [ &quot;snd:2.l&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;p1:2&quot;, &quot;xiao:D6&quot;, &quot;orange&quot;, [] ],
+    [ &quot;p1:1&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;p2:2&quot;, &quot;xiao:D7&quot;, &quot;orange&quot;, [] ],
+    [ &quot;p2:1&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;batt:SIG&quot;, &quot;xiao:D8&quot;, &quot;purple&quot;, [] ],
+    [ &quot;batt:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;batt:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;bz:1&quot;, &quot;xiao:D9&quot;, &quot;purple&quot;, [] ],
+    [ &quot;bz:2&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check">✅ The XIAO, an OLED, a 7-LED torch, 2 pouch LEDs, two buttons, two slide switches, a knob and a buzzer.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Gadget utility belt: a torch with modes (bright, dim, red night-vision, SOS strobe), pouch lights that
+// come on when you open a pouch (a magnet and reed switch in the flap), a sound board, and a battery gauge
+// on a small OLED on the buckle.
+// Board: XIAO ESP32-S3 or C6. Libraries: Adafruit SSD1306, Adafruit GFX, Adafruit NeoPixel.
+// Online: the reed switches are slide switches and the battery is a knob.
+#include &lt;Adafruit_SSD1306.h&gt;
+#include &lt;Adafruit_NeoPixel.h&gt;
+#include &lt;Wire.h&gt;
+
+Adafruit_SSD1306 oled(128, 64, &amp;Wire, -1);      // 0.96 inch OLED on the buckle
+const int TORCH = D0, POUCH_LEDS = D1, MODE_BTN = D2, SOUND_BTN = D3, POUCH1 = D6, POUCH2 = D7, BATT = D8, BUZZ = D9;
+Adafruit_NeoPixel torch(7, TORCH, NEO_GRB + NEO_KHZ800);    // a 7-LED jewel makes a good torch
+Adafruit_NeoPixel pouch(2, POUCH_LEDS, NEO_GRB + NEO_KHZ800);
+const char *MODES[] = { &quot;OFF&quot;, &quot;BRIGHT&quot;, &quot;DIM&quot;, &quot;NIGHT&quot;, &quot;SOS&quot; };
+int mode = 0;
+
+// SOS in Morse: ... --- ... (dot = 1 unit on, dash = 3, gaps of 1 between parts, 3 between letters)
+const char *SOS = &quot;1010100011101110111000101010000000&quot;;
+bool sosLit() { return SOS[(millis() / 150) % strlen(SOS)] == &#x27;1&#x27;; }
+
+// Battery: the pin reads half the battery voltage through two equal resistors (a divider), because a
+// full LiPo (4.2 V) is more than the pin&#x27;s 3.3 V limit
+float batteryVolts() { return analogReadMilliVolts(BATT) * 2 / 1000.0; }
+int batteryPercent(float v) { return constrain((v - 3.3) / (4.2 - 3.3) * 100, 0, 100); }   // rough, LiPos aren&#x27;t linear
+
+void gadgetSound() {                           // a quick &quot;gadget&quot; arpeggio
+  const int notes[] = { 880, 1175, 1568, 2093 };
+  for (int n : notes) { tone(BUZZ, n); delay(50); }
+  noTone(BUZZ);
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(MODE_BTN, INPUT_PULLUP); pinMode(SOUND_BTN, INPUT_PULLUP);
+  pinMode(POUCH1, INPUT_PULLUP); pinMode(POUCH2, INPUT_PULLUP);
+  torch.begin(); pouch.begin();
+  Wire.begin(); oled.begin(SSD1306_SWITCHCAPVCC, 0x3C);
+}
+
+bool mWas = false, sWas = false;
+void loop() {
+  bool m = digitalRead(MODE_BTN) == LOW, s = digitalRead(SOUND_BTN) == LOW;
+  if (m &amp;&amp; !mWas) { mode = (mode + 1) % 5; tone(BUZZ, 2000, 20); }
+  if (s &amp;&amp; !sWas) gadgetSound();
+  mWas = m; sWas = s;
+
+  uint32_t c = 0;
+  if (mode == 1) c = torch.Color(255, 255, 255);
+  if (mode == 2) c = torch.Color(40, 40, 40);
+  if (mode == 3) c = torch.Color(60, 0, 0);       // red keeps your eyes adjusted to the dark
+  if (mode == 4) c = sosLit() ? torch.Color(255, 255, 255) : 0;
+  torch.fill(c); torch.show();
+
+  // Reed switch: closed (LOW) when the magnet in the flap is next to it = pouch shut
+  bool open1 = digitalRead(POUCH1) == HIGH, open2 = digitalRead(POUCH2) == HIGH;
+  pouch.setPixelColor(0, open1 ? pouch.Color(255, 180, 80) : 0);
+  pouch.setPixelColor(1, open2 ? pouch.Color(255, 180, 80) : 0);
+  pouch.show();
+
+  float v = batteryVolts(); int pct = batteryPercent(v);
+  oled.clearDisplay(); oled.setTextColor(SSD1306_WHITE);
+  oled.setTextSize(2); oled.setCursor(0, 0); oled.print(MODES[mode]);
+  oled.drawRect(84, 2, 38, 14, SSD1306_WHITE); oled.fillRect(122, 6, 3, 6, SSD1306_WHITE);   // battery icon
+  oled.fillRect(86, 4, 34 * pct / 100, 10, SSD1306_WHITE);
+  oled.setTextSize(1); oled.setCursor(0, 22);
+  oled.printf(&quot;%.2fV %d%%  %s%s&quot;, v, pct, open1 ? &quot;P1 &quot; : &quot;&quot;, open2 ? &quot;P2&quot; : &quot;&quot;);
+  if (pct &lt; 15 &amp;&amp; (millis() / 500) % 2) oled.invertDisplay(true); else oled.invertDisplay(false);   // low battery flash
+  oled.display();
+  delay(20);
+}</code></pre></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Torch modes</strong></label><div class="sc-body"><p>Press ▶. Set the knob to about two-thirds. Click TORCH five times, pausing on each.</p><p class="check">✅ The buckle shows BRIGHT (white), DIM, NIGHT (red), SOS (three short, three long, three short flashes), then OFF. The battery icon and "3.9xV 7x%" show the knob's value.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Pouches, sound and low battery</strong></label><div class="sc-body"><p>Slide each switch. Click GADGET. Turn the knob almost to zero.</p><p class="check">✅ Each pouch LED lights warm white when its switch is "open" and the OLED shows P1/P2. GADGET plays a rising four-note arpeggio. Low battery: the screen flashes.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Morse as a string</summary><pre class="snip"><code>const char *SOS = &quot;1010100011101110111000101010000000&quot;;</code></pre><p>Each character is 150 ms: 1 = on, 0 = off. A dot is one 1, a dash three, with one 0 between parts, three between letters and a long pause before repeating. Stepping through the string by time gives perfect timing with no delays.</p></details><details class="sc-why"><summary>Halving the battery voltage</summary><pre class="snip"><code>return analogReadMilliVolts(BATT) * 2 / 1000.0;</code></pre><p>A full LiPo is 4.2 V, more than the pin can take. Two equal resistors (100 kΩ each) halve it; the code doubles the reading back. <code>analogReadMilliVolts</code> uses the chip's factory calibration, so it's more accurate than <code>analogRead</code>.</p></details><details class="sc-why"><summary>Reed switches in the flaps</summary><pre class="snip"><code>bool open1 = digitalRead(POUCH1) == HIGH;</code></pre><p>A magnet sewn into each flap closes its reed switch when the pouch is shut (pin pulled LOW). Opening the flap releases it and the pull-up makes it HIGH, so the light comes on.</p></details><details class="sc-why"><summary>Red for night vision</summary><pre class="snip"><code>if (mode == 3) c = torch.Color(60, 0, 0);</code></pre><p>Your eyes take 20 minutes to adjust to the dark, and white light resets that instantly. Dim red light barely affects it, which is why astronomers and pilots use it.</p></details><p class="check">✅ Test yourself: at what knob setting does the battery show 50 %? (3.75 V at the battery, 1.875 V at the pin: about 57 % of the knob.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 XIAO ESP32-S3 or C6</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🖥️ 0.96" SSD1306 OLED</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔦 7-LED WS2812 jewel (torch) + 2 single WS2812s (pouch lights)</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🧲 2 reed switches + 2 small magnets</summary><p><strong>What it is:</strong> Pouch flap sensors.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔘 2 buttons, small speaker or buzzer, 2 × 100 kΩ (battery divider)</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔋 1000–2000 mAh LiPo with charger board</summary><p><strong>What it is:</strong> One battery for everything.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🎽 A belt with pouches (army surplus or your own)</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>XIAO ESP32-S3 or C6</td><td>1</td><td>you have one</td></tr><tr><td>0.96" SSD1306 OLED</td><td>1</td><td>£3</td></tr><tr><td>7-LED WS2812 jewel (torch) + 2 single WS2812s (pouch lights)</td><td>1</td><td>£4</td></tr><tr><td>2 reed switches + 2 small magnets</td><td>2</td><td>£2</td></tr><tr><td>2 buttons, small speaker or buzzer, 2 × 100 kΩ (battery divider)</td><td>1</td><td>£2</td></tr><tr><td>1000–2000 mAh LiPo with charger board</td><td>1</td><td>£8</td></tr><tr><td>A belt with pouches (army surplus or your own)</td><td>1</td><td>£10–20</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Upload the code from your computer</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li><strong>File → Preferences → Additional boards manager URLs</strong>: paste <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code>. Then <strong>Tools → Board → Boards Manager</strong>, search <strong>esp32</strong> (by Espressif Systems) and install version 3.x.</li><li><strong>Tools → Manage Libraries</strong>: install <strong>Adafruit SSD1306</strong>, <strong>Adafruit GFX Library</strong>, <strong>Adafruit NeoPixel</strong>. Plug the XIAO in by USB-C. Choose <strong>Tools → Board → esp32 → XIAO_ESP32S3</strong> and pick its port. Set <strong>Tools → USB CDC On Boot → Enabled</strong> so the Serial Monitor works.</li><li>Paste the same code you ran in Wokwi and click Upload (→). If it won't connect: hold the <strong>B</strong> (boot) button, tap <strong>R</strong> (reset), let go of B, then upload again.</li><li>Open <strong>Tools → Serial Monitor</strong> at <strong>115200</strong> baud.</li></ol><p class="check">✅ Upload; check the battery reading matches a multimeter on the battery (adjust the 2 slightly if not).</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Wire it on a breadboard</strong></label><div class="sc-body"><p>Unplug USB first. Make these connections; they match the Wokwi circuit exactly.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>Buckle OLED <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Buckle OLED <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D4</strong></td><td>Buckle OLED <strong>SDA</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D5</strong></td><td>Buckle OLED <strong>SCL</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D0</strong></td><td>Torch (7 LEDs) <strong>DIN</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>5V</strong></td><td>Torch (7 LEDs) <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Torch (7 LEDs) <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D1</strong></td><td>Pouch lights (2 LEDs) <strong>DIN</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>5V</strong></td><td>Pouch lights (2 LEDs) <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Pouch lights (2 LEDs) <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D2</strong></td><td>TORCH button <strong>1</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>TORCH button <strong>2</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D3</strong></td><td>GADGET sound button <strong>1</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>GADGET sound button <strong>2</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D6</strong></td><td>Slide switch 1 (real: reed switch) <strong>2</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Slide switch 1 (real: reed switch) <strong>1</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D7</strong></td><td>Slide switch 2 (real: reed switch) <strong>2</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Slide switch 2 (real: reed switch) <strong>1</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D8</strong></td><td>Knob (online only) <strong>SIG</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>Knob (online only) <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Knob (online only) <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D9</strong></td><td>Buzzer <strong>1</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Buzzer <strong>2</strong></td></tr></table><p class="hint">💡 Real battery gauge: 100 kΩ from the battery + to <strong>D8</strong>, 100 kΩ from D8 to GND. The pouch switches are reed switches between D6/D7 and GND.</p><p class="check">✅ Plugged back in by USB, it behaves exactly like the simulation.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="12"><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Build the belt</strong></label><div class="sc-body"><ol><li>The battery and board in the biggest pouch, the OLED in a printed buckle on a short cable.</li><li>Run thin wires along the inside of the belt to each pouch: a light inside the top, a reed switch at the opening and the magnet sewn into the flap.</li><li>The torch in a pouch with a hole, or a printed holder on the belt.</li></ol><p class="check">✅ Open a pouch in the dark: it lights inside so you can find your gadget.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Use a lithium battery <strong>with a protection circuit</strong> and charge it with a proper charger board, never directly from USB.</li><li>Never puncture, bend, crush or short a lithium battery. If one swells, gets hot or smells sweet, stop using it and take it to a battery recycling point.</li><li>Don't leave it charging unattended or overnight, and don't charge it while you're wearing it.</li><li>Don't use the SOS mode except in a real emergency outdoors.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Add an <strong>NFC reader</strong> (PN532) to "scan" tagged objects.</li><li>Add a <strong>grapple launcher</strong> sound prop with a DFPlayer.</li><li>Clip your <strong>communicator</strong> on and power it from the belt.</li><li>Add a USB socket to charge your phone.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Turn the torch off automatically after 10 minutes.</li><li>Make the battery percentage follow a real LiPo curve (a lookup table).</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=utility-belt">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-utility-belt";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

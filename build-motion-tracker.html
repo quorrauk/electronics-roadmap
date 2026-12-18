@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Motion tracker · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=motion-tracker">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 📡 Sci-fi · side quest after Step 9</span></div>
+    <h1>Motion tracker</h1>
+    <p class="lede-left">A handheld tracker with a green sweep screen that shows moving people as blips and pings faster and higher as the nearest one gets closer. It's real: a 24 GHz radar sees up to three moving people, in the dark and through thin walls. In Wokwi three pretend movers wander about.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>A fan-shaped sweep display with 2 m range rings.</li><li>Up to three blips at their real positions.</li><li>Pings every 1.5 s when far, every 0.15 s when close.</li><li>Shows the distance to the nearest one.</li></ul><p class="muted">Time: an evening online, 2 weekends with parts. Cost: £25–35.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Open a new XIAO ESP32-S3 project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Add the libraries</strong></label><div class="sc-body"><p>Open the <strong>Library Manager</strong> tab and add <strong>Adafruit GFX Library</strong>, <strong>Adafruit ILI9341</strong>. A library is ready-made code that knows how to talk to a part, so you don't have to write that yourself.</p><p class="check">✅ A <code>libraries.txt</code> tab lists them.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-ili9341&quot;, &quot;id&quot;: &quot;tft&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-buzzer&quot;, &quot;id&quot;: &quot;bz&quot;, &quot;top&quot;: -120, &quot;left&quot;: 430, &quot;attrs&quot;: {} }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;tft:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;tft:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;tft:CS&quot;, &quot;xiao:D3&quot;, &quot;orange&quot;, [] ],
+    [ &quot;tft:D/C&quot;, &quot;xiao:D2&quot;, &quot;purple&quot;, [] ],
+    [ &quot;tft:MOSI&quot;, &quot;xiao:D10&quot;, &quot;green&quot;, [] ],
+    [ &quot;tft:SCK&quot;, &quot;xiao:D8&quot;, &quot;yellow&quot;, [] ],
+    [ &quot;tft:LED&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;bz:1&quot;, &quot;xiao:D0&quot;, &quot;purple&quot;, [] ],
+    [ &quot;bz:2&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check">✅ The XIAO, a colour screen and a buzzer.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Motion tracker: a handheld screen that shows people moving in front of you as blips on a sweep, with
+// the classic pings that get faster as the nearest one gets closer. It&#x27;s real: a 24 GHz radar (HLK-LD2450)
+// sees up to three moving people through thin walls and in the dark.
+// Board: XIAO ESP32-S3. Libraries: Adafruit GFX, Adafruit ILI9341. Online: three fake movers wander about.
+#define ONLINE_PROTOTYPE 1
+#include &lt;SPI.h&gt;
+#include &lt;Adafruit_GFX.h&gt;
+#include &lt;Adafruit_ILI9341.h&gt;
+
+Adafruit_ILI9341 tft(D3, D2, -1);
+const int BUZZ = D0;
+const uint16_t GREEN = 0x07E0, DARK = 0x0200, BLACK = 0x0000;
+const int CX = 160, CY = 232, R = 220;          // the sweep&#x27;s origin is at the bottom middle
+const float RANGE_MM = 6000;                    // 6 m to the edge of the screen
+
+struct Target { float x, y; bool on; };         // millimetres: x left-right, y straight ahead
+Target t[3];
+
+#if ONLINE_PROTOTYPE
+float ang[3] = { 0.5, 2.0, 4.0 };
+void readTargets() {
+  for (int i = 0; i &lt; 3; i++) {                 // each fake mover drifts slowly along a loop
+    ang[i] += 0.01 + i * 0.004;
+    t[i].x = 2500 * sin(ang[i]); t[i].y = 3000 + 2500 * cos(ang[i] * 0.7);
+    t[i].on = true;
+  }
+}
+#else
+// LD2450 frame: AA FF 03 00, then 3 targets x 8 bytes, then 55 CC. Each coordinate is 16 bits where the
+// top bit means &quot;positive&quot; (not the usual two&#x27;s complement!).
+int16_t coord(uint8_t lo, uint8_t hi) { int16_t v = (hi &amp; 0x7F) &lt;&lt; 8 | lo; return (hi &amp; 0x80) ? v : -v; }
+void readTargets() {
+  static uint8_t f[30]; static int n = 0;
+  while (Serial1.available()) {
+    uint8_t b = Serial1.read();
+    if (n &lt; 4 &amp;&amp; b != (uint8_t[]){ 0xAA, 0xFF, 0x03, 0x00 }[n]) { n = 0; continue; }
+    f[n++] = b;
+    if (n == 30) {
+      n = 0;
+      if (f[28] != 0x55 || f[29] != 0xCC) continue;
+      for (int i = 0; i &lt; 3; i++) {
+        uint8_t *d = f + 4 + i * 8;
+        t[i].x = coord(d[0], d[1]); t[i].y = coord(d[2], d[3]);
+        t[i].on = t[i].y != 0;
+      }
+    }
+  }
+}
+#endif
+
+void grid() {
+  tft.fillScreen(BLACK);
+  for (int r = 1; r &lt;= 3; r++) tft.drawCircle(CX, CY, R * r / 3, DARK);    // 2 m rings
+  tft.drawLine(CX, CY, CX - 160, CY - 160, DARK); tft.drawLine(CX, CY, CX + 160, CY - 160, DARK);   // 120 degree view
+}
+
+int px[3], py[3];
+void setup() {
+  Serial.begin(115200);
+#if !ONLINE_PROTOTYPE
+  Serial1.begin(256000, SERIAL_8N1, D7, D6);
+#endif
+  tft.begin(); tft.setRotation(1); grid();
+}
+
+float sweep = -0.8;
+unsigned long nextPing = 0;
+void loop() {
+  readTargets();
+  // The sweep line: erase the old one, draw the new one
+  int sx = CX + R * sin(sweep), sy = CY - R * cos(sweep);
+  tft.drawLine(CX, CY, sx, sy, BLACK);
+  sweep += 0.05; if (sweep &gt; 0.8) { sweep = -0.8; grid(); }
+  sx = CX + R * sin(sweep); sy = CY - R * cos(sweep);
+  tft.drawLine(CX, CY, sx, sy, GREEN);
+
+  float nearest = 1e9;
+  for (int i = 0; i &lt; 3; i++) {
+    tft.fillCircle(px[i], py[i], 6, BLACK);
+    if (!t[i].on) continue;
+    px[i] = CX + t[i].x / RANGE_MM * R; py[i] = CY - t[i].y / RANGE_MM * R;
+    tft.fillCircle(px[i], py[i], 6, GREEN);
+    nearest = min(nearest, sqrtf(t[i].x * t[i].x + t[i].y * t[i].y));
+  }
+  // Pings: every 1.5 s when far, down to every 0.15 s when close; higher pitch when close too
+  if (nearest &lt; RANGE_MM &amp;&amp; millis() &gt; nextPing) {
+    float k = nearest / RANGE_MM;
+    tone(BUZZ, 2400 - k * 1000, 40);
+    nextPing = millis() + 150 + k * 1350;
+    tft.fillRect(0, 0, 120, 20, BLACK);
+    tft.setTextColor(GREEN); tft.setTextSize(2); tft.setCursor(4, 4); tft.printf(&quot;%.1f m&quot;, nearest / 1000);
+  }
+  delay(20);
+}</code></pre></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Watch the sweep</strong></label><div class="sc-body"><p>Press ▶ and wait for the screen.</p><p class="check">✅ Dark green range rings and a bright green line sweeping across. Three green blips drifting around. A distance in the top corner and pings.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Closer means faster</strong></label><div class="sc-body"><p>Watch and listen as a blip comes towards the bottom middle (you).</p><p class="check">✅ The pings speed up and rise in pitch as the nearest blip gets closer, and slow down as it moves away.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>From millimetres to pixels</summary><pre class="snip"><code>px[i] = CX + t[i].x / RANGE_MM * R;</code></pre><p>The radar gives each person's position in mm (x sideways, y straight ahead). Dividing by the range (6 m) gives a fraction of the screen radius; multiplying by the radius in pixels puts the blip in place. y goes upwards from the bottom, so it's subtracted.</p></details><details class="sc-why"><summary>An odd sign bit</summary><pre class="snip"><code>return (hi &amp; 0x80) ? v : -v;</code></pre><p>Most sensors use "two's complement" for negative numbers. The LD2450 uses its top bit to mean <em>positive</em>, with the size in the other 15 bits. Reading the datasheet carefully saves hours here.</p></details><details class="sc-why"><summary>Finding a frame</summary><pre class="snip"><code>if (n &lt; 4 &amp;&amp; b != (uint8_t[]){ 0xAA, 0xFF, 0x03, 0x00 }[n]) { n = 0; continue; }</code></pre><p>The radar sends a constant stream of 30-byte frames. We only start collecting when we see the 4-byte header, and only use the frame if it ends with 55 CC. If anything is lost, it just waits for the next header.</p></details><details class="sc-why"><summary>Erase what you drew</summary><pre class="snip"><code>tft.fillCircle(px[i], py[i], 6, BLACK);</code></pre><p>Redrawing the whole screen every frame flickers. Each blip and the sweep line are drawn over in black before being drawn in their new place.</p></details><p class="check">✅ Test yourself: how often does it ping when the nearest person is 3 m away? (150 + 0.5 × 1350 = 825 ms.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 XIAO ESP32-S3</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🖥️ 2.4–2.8" ILI9341 SPI screen</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>📡 HLK-LD2450 24 GHz radar</summary><p><strong>What it is:</strong> Tracks up to three moving people to about 6 m, with their positions.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔊 Buzzer or small speaker</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔋 600 mAh LiPo, switch</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>📦 Printed handheld body (your own design) with a chunky handle</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>XIAO ESP32-S3</td><td>1</td><td>you have one</td></tr><tr><td>2.4–2.8" ILI9341 SPI screen</td><td>1</td><td>£7</td></tr><tr><td>HLK-LD2450 24 GHz radar</td><td>1</td><td>£10–15</td></tr><tr><td>Buzzer or small speaker</td><td>1</td><td>£1</td></tr><tr><td>600 mAh LiPo, switch</td><td>1</td><td>£6</td></tr><tr><td>Printed handheld body (your own design) with a chunky handle</td><td>1</td><td>filament</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Upload the code from your computer</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li><strong>File → Preferences → Additional boards manager URLs</strong>: paste <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code>. Then <strong>Tools → Board → Boards Manager</strong>, search <strong>esp32</strong> (by Espressif Systems) and install version 3.x.</li><li><strong>Tools → Manage Libraries</strong>: install <strong>Adafruit GFX Library</strong>, <strong>Adafruit ILI9341</strong>. Plug the XIAO in by USB-C. Choose <strong>Tools → Board → esp32 → XIAO_ESP32S3</strong> and pick its port. Set <strong>Tools → USB CDC On Boot → Enabled</strong> so the Serial Monitor works.</li><li>Paste the same code you ran in Wokwi and click Upload (→). If it won't connect: hold the <strong>B</strong> (boot) button, tap <strong>R</strong> (reset), let go of B, then upload again.</li><li>Open <strong>Tools → Serial Monitor</strong> at <strong>115200</strong> baud.</li></ol><p class="check">✅ Set <code>ONLINE_PROTOTYPE</code> to 0, upload, and walk around in front of the radar.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Wire it on a breadboard</strong></label><div class="sc-body"><p>Unplug USB first. Make these connections; they match the Wokwi circuit exactly.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>Colour screen <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Colour screen <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D3</strong></td><td>Colour screen <strong>CS</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D2</strong></td><td>Colour screen <strong>D/C</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D10</strong></td><td>Colour screen <strong>MOSI</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D8</strong></td><td>Colour screen <strong>SCK</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>Colour screen <strong>LED</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D0</strong></td><td>Buzzer <strong>1</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Buzzer <strong>2</strong></td></tr></table><p class="hint">💡 The radar: LD2450 <strong>5V</strong>, <strong>GND</strong>, its <strong>TX → D7</strong>, its <strong>RX → D6</strong>. It talks at 256000 baud.</p><p class="check">✅ Plugged back in by USB, it behaves exactly like the simulation.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="12"><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Build the tracker</strong></label><div class="sc-body"><ol><li>The radar on the front, facing forward, with nothing metal in front of it (plastic is fine).</li><li>The screen on top, tilted towards you.</li><li>Board, battery and buzzer in the handle.</li></ol><p class="check">✅ Someone walks around in the next room: you see them through the wall.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Don't use it to watch people who don't know: tell housemates what it does.</li><li>Use a lithium battery <strong>with a protection circuit</strong> and charge it with a proper charger board, never directly from USB.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Add a <strong>direction arrow</strong> to the nearest blip.</li><li>Add <strong>fading trails</strong> behind each blip.</li><li>Log movements to Home Assistant as a presence sensor.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Only show blips inside the sweep line's path, then let them fade, like a real sweep.</li><li>Make the ping tone different for each of the three targets.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=motion-tracker">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-motion-tracker";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

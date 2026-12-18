@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cyber mask with voice changer · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=cyber-mask">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🦾 Armour & props · side quest after Step 15</span></div>
+    <h1>Cyber mask with voice changer</h1>
+    <p class="lede-left">An LED-matrix face for a mask: two expressive eyes and a mouth that opens when you talk, using the XIAO Sense microphone. Add a voice changer for a robotic voice. Design the face in Wokwi with a knob as your voice, then build the mask.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>8 × 32 LED face: eyes plus a talking mouth.</li><li>Four expressions on a button: normal, sleepy, happy, angry.</li><li>Blinks every few seconds.</li><li>Mouth opens with your voice (built-in microphone).</li><li>Optional voice changer module for a robot voice.</li></ul><p class="muted">Time: an evening online, about a month to build. Cost: £35–70.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Open a new XIAO ESP32-S3 project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Add the libraries</strong></label><div class="sc-body"><p>Open the <strong>Library Manager</strong> tab and add <strong>Adafruit NeoPixel</strong>. A library is ready-made code that knows how to talk to a part, so you don't have to write that yourself.</p><p class="check">✅ A <code>libraries.txt</code> tab lists it.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-neopixel-matrix&quot;, &quot;id&quot;: &quot;mx&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;rows&quot;: &quot;8&quot;, &quot;cols&quot;: &quot;32&quot; } },
+    { &quot;type&quot;: &quot;wokwi-potentiometer&quot;, &quot;id&quot;: &quot;knob&quot;, &quot;top&quot;: -120, &quot;left&quot;: 430, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;btn&quot;, &quot;top&quot;: -120, &quot;left&quot;: 600, &quot;attrs&quot;: { &quot;color&quot;: &quot;green&quot;, &quot;label&quot;: &quot;FACE&quot; } }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;mx:DIN&quot;, &quot;xiao:D1&quot;, &quot;green&quot;, [] ],
+    [ &quot;mx:VCC&quot;, &quot;xiao:5V&quot;, &quot;red&quot;, [] ],
+    [ &quot;mx:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;knob:SIG&quot;, &quot;xiao:D0&quot;, &quot;orange&quot;, [] ],
+    [ &quot;knob:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;knob:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;btn:1.l&quot;, &quot;xiao:D2&quot;, &quot;blue&quot;, [] ],
+    [ &quot;btn:2.l&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check">✅ The XIAO, a wide LED matrix, a knob and a green button.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Cyber mask: an 8 x 32 LED matrix face whose mouth moves when you talk and whose eyes change expression.
+// Board: XIAO ESP32-S3 Sense (its microphone). Library: Adafruit NeoPixel.
+// Online, a knob stands in for your voice.
+#define ONLINE_PROTOTYPE 1
+
+#include &lt;Adafruit_NeoPixel.h&gt;
+#if !ONLINE_PROTOTYPE
+  #include &lt;ESP_I2S.h&gt;
+  I2SClass mic;
+#endif
+
+const int W = 32, H = 8;
+const int MATRIX_PIN = D1, BUTTON = D2, KNOB = D0;
+Adafruit_NeoPixel m(W * H, MATRIX_PIN, NEO_GRB + NEO_KHZ800);
+
+// Most 8x32 panels are wired in a zig-zag (&quot;serpentine&quot;): column 0 top to bottom, column 1 bottom to top...
+// This turns an (x, y) into the LED number along the strip. If your picture looks scrambled, this is why.
+#if ONLINE_PROTOTYPE
+int idx(int x, int y) { return y * W + x; }     // Wokwi&#x27;s matrix simply counts along each row
+#else
+int idx(int x, int y) { return (x % 2 == 0) ? x * H + y : x * H + (H - 1 - y); }
+#endif
+void px(int x, int y, uint32_t c) { if (x &gt;= 0 &amp;&amp; x &lt; W &amp;&amp; y &gt;= 0 &amp;&amp; y &lt; H) m.setPixelColor(idx(x, y), c); }
+
+// Eyes are 8 x 6 pictures. Each row is a byte: 1 = LED on.
+const uint8_t EYES[][6] = {
+  { 0x3C, 0x7E, 0xFF, 0xFF, 0x7E, 0x3C },   // 0 normal (round)
+  { 0x00, 0x00, 0xFF, 0xFF, 0x7E, 0x00 },   // 1 sleepy / unimpressed
+  { 0x81, 0xC3, 0x66, 0x3C, 0x18, 0x00 },   // 2 happy (^ ^)
+  { 0xC0, 0xF0, 0xFC, 0xFF, 0x7E, 0x3C },   // 3 angry (slanted)
+};
+const char *EXPR[] = { &quot;normal&quot;, &quot;sleepy&quot;, &quot;happy&quot;, &quot;angry&quot; };
+const uint32_t EYE_COL[] = { 0x00C8FF, 0x0064C8, 0x00FF64, 0xFF2000 };
+int expr = 0;
+
+void drawEye(int x0, bool mirror, uint32_t c, bool blink) {
+  for (int r = 0; r &lt; 6; r++) {
+    uint8_t row = blink ? (r == 3 ? 0xFF : 0) : EYES[expr][r];
+    for (int b = 0; b &lt; 8; b++)
+      if (row &amp; (0x80 &gt;&gt; b)) px(x0 + (mirror ? 7 - b : b), r, c);
+  }
+}
+
+float voice() {                   // 0..1
+#if ONLINE_PROTOTYPE
+  return analogRead(KNOB) / 4095.0;
+#else
+  int16_t buf[256]; long sum = 0;
+  size_t got = mic.readBytes((char *)buf, sizeof(buf)) / 2;
+  for (size_t i = 0; i &lt; got; i++) sum += abs(buf[i]);
+  return constrain(got ? sum / (float)got / 2500.0 : 0, 0, 1);
+#endif
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(BUTTON, INPUT_PULLUP);
+  m.begin();
+  m.setBrightness(40);            // a full white 256-LED panel would pull 15 A. Keep it low!
+#if !ONLINE_PROTOTYPE
+  mic.setPinsPdmRx(42, 41);
+  mic.begin(I2S_MODE_PDM_RX, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO);
+#endif
+}
+
+bool was = false;
+float level = 0;
+void loop() {
+  bool down = digitalRead(BUTTON) == LOW;
+  if (down &amp;&amp; !was) { expr = (expr + 1) % 4; Serial.printf(&quot;Expression: %s\n&quot;, EXPR[expr]); }
+  was = down;
+
+  float v = voice();
+  level = v &gt; level ? v : level * 0.8;              // mouth opens instantly, closes smoothly
+  bool blink = (millis() % 4000) &lt; 120;             // blink for 120 ms every 4 s
+
+  m.clear();
+  drawEye(2, false, EYE_COL[expr], blink);          // left eye at columns 2-9
+  drawEye(22, true, EYE_COL[expr], blink);          // right eye, mirrored, columns 22-29
+  // Mouth: a bar in the middle that opens taller with your voice (rows 3..7 between the eyes)
+  int open = level * 4 + 0.5;
+  for (int x = 12; x &lt; 20; x++) {
+    int edge = (x == 12 || x == 19) ? 1 : 0;        // rounded corners
+    for (int y = 5 - open + edge; y &lt;= 5 + open - edge; y++) px(x, min(y, 7), 0xFF00A0);
+    if (open == 0) px(x, 5, 0x600040);              // closed: a thin line
+  }
+  m.show();
+  delay(20);
+}</code></pre></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Meet your face</strong></label><div class="sc-body"><p>Press ▶.</p><p class="check">✅ Two round cyan eyes that blink every 4 seconds, and a thin pink mouth line between them.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Talk and emote</strong></label><div class="sc-body"><p>Wiggle the knob up and down like speech. Then click FACE a few times.</p><p class="check">✅ The mouth opens taller as the knob goes up and closes smoothly. The eyes change shape and colour: sleepy, happy (^ ^), angry.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Pictures as bytes</summary><pre class="snip"><code>{ 0x3C, 0x7E, 0xFF, 0xFF, 0x7E, 0x3C }</code></pre><p>Each row of an 8-pixel-wide picture is one byte: 0x3C is 00111100, so the middle 4 LEDs are on. Six rows make an eye. Draw yours on squared paper and convert each row to hex.</p></details><details class="sc-why"><summary>Reading a bit</summary><pre class="snip"><code>if (row &amp; (0x80 &gt;&gt; b))</code></pre><p>0x80 is 10000000. Shifting it right b places picks out bit b, left to right. AND with the row is non-zero only if that LED is on.</p></details><details class="sc-why"><summary>Zig-zag panels</summary><pre class="snip"><code>return (x % 2 == 0) ? x * H + y : x * H + (H - 1 - y);</code></pre><p>Real 8 × 32 panels are one long strip snaking up and down the columns. Even columns go down, odd columns come back up. This turns (x, y) into the LED's number. Wokwi's matrix counts along rows instead, so online uses the simpler formula.</p></details><details class="sc-why"><summary>Mirrored eyes</summary><pre class="snip"><code>drawEye(22, true, ...)</code></pre><p>The right eye is the same picture flipped left-to-right, so one set of pictures makes a symmetrical face.</p></details><details class="sc-why"><summary>Keep the brightness down</summary><pre class="snip"><code>m.setBrightness(40);</code></pre><p>256 LEDs at full white would pull about 15 A: far more than a power bank or the board can give, and hot on your face. 40/255 is plenty in a mask.</p></details><p class="check">✅ Test yourself: draw a "surprised" eye (a big O) as six bytes. (For example 0x3C, 0x42, 0x81, 0x81, 0x42, 0x3C.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 XIAO ESP32-S3 Sense</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> Its microphone moves the mouth.</p></details><details class="sc-why"><summary>🟦 8 × 32 WS2812B flexible matrix</summary><p><strong>What it is:</strong> 256 LEDs on a bendable panel.</p><p><strong>Why it's here:</strong> Curves round a mask.</p></details><details class="sc-why"><summary>🎙️ Voice changer: a ready-made module, or a Pi Zero 2 W + USB sound card running a pitch-shift</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> The robot voice.</p></details><details class="sc-why"><summary>🔊 Small speaker + amp (PAM8403)</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔋 USB power bank (2 A+)</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> Easier than LiPos for a big panel.</p></details><details class="sc-why"><summary>🎭 Mask: printed, or a base mask with a smoked acrylic visor in front of the panel</summary><p><strong>What it is:</strong> Smoked/tinted acrylic hides the LEDs when off and makes them look like a screen.</p><p><strong>Why it's here:</strong> </p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>XIAO ESP32-S3 Sense</td><td>1</td><td>you have one</td></tr><tr><td>8 × 32 WS2812B flexible matrix</td><td>1</td><td>£12–18</td></tr><tr><td>Voice changer: a ready-made module, or a Pi Zero 2 W + USB sound card running a pitch-shift</td><td>1</td><td>£10–25</td></tr><tr><td>Small speaker + amp (PAM8403)</td><td>1</td><td>£3</td></tr><tr><td>USB power bank (2 A+)</td><td>1</td><td>£10</td></tr><tr><td>Mask: printed, or a base mask with a smoked acrylic visor in front of the panel</td><td>1</td><td>£10–20</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Upload the code from your computer</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li><strong>File → Preferences → Additional boards manager URLs</strong>: paste <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code>. Then <strong>Tools → Board → Boards Manager</strong>, search <strong>esp32</strong> (by Espressif Systems) and install version 3.x.</li><li><strong>Tools → Manage Libraries</strong>: install <strong>Adafruit NeoPixel</strong>. Plug the XIAO in by USB-C. Choose <strong>Tools → Board → esp32 → XIAO_ESP32S3</strong> and pick its port. Set <strong>Tools → USB CDC On Boot → Enabled</strong> so the Serial Monitor works.</li><li>Paste the same code you ran in Wokwi and click Upload (→). If it won't connect: hold the <strong>B</strong> (boot) button, tap <strong>R</strong> (reset), let go of B, then upload again.</li><li>Open <strong>Tools → Serial Monitor</strong> at <strong>115200</strong> baud.</li></ol><p class="check">✅ Set <code>ONLINE_PROTOTYPE</code> to 0, upload, and talk near the board.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Wire it on a breadboard</strong></label><div class="sc-body"><p>Unplug USB first. Make these connections; they match the Wokwi circuit exactly.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>XIAO ESP32-S3 <strong>D1</strong></td><td>8 × 32 LED matrix <strong>DIN</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>5V</strong></td><td>8 × 32 LED matrix <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>8 × 32 LED matrix <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D0</strong></td><td>Knob (online only) <strong>SIG</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>Knob (online only) <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Knob (online only) <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D2</strong></td><td>Expression button <strong>1</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Expression button <strong>2</strong></td></tr></table><p class="hint">💡 The real panel uses the same three wires, but power its 5V and GND straight from the power bank, not through the XIAO. 330 Ω in the data line, and a 1000 µF capacitor across the panel's power.</p><p class="check">✅ Plugged back in by USB, it behaves exactly like the simulation.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Check the panel's layout</strong></label><div class="sc-body"><p>If the face looks scrambled on the real panel, it isn't zig-zag the way the code expects. Light just <code>px(0, 0)</code> and <code>px(1, 0)</code> to see where they are, then change <code>idx()</code>.</p><p class="check">✅ The face looks the same as in Wokwi.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Add the voice changer</strong></label><div class="sc-body"><p>Wire your microphone (a lapel mic inside the mask) to the voice changer's input and its output to the amp and speaker. Keep the XIAO's own mic close to your mouth too.</p><p class="check">✅ Your voice comes out robotic and the mouth moves with it.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="14"><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Make the mask</strong></label><div class="sc-body"><p>Curve the panel round the front of the mask (gently: bend along the columns, not across them). Put smoked acrylic in front. Add foam spacers so it doesn't touch your face, and vent holes so you don't overheat or fog up.</p><p class="check">✅ You can see out through slots or a mesh above the panel, and the face is readable from 3 m.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Keep brightness low: it's right in front of your eyes and others'.</li><li>Make sure you can see and breathe properly; take it off for stairs and crowds.</li><li>Power bank in a pocket, not in the mask.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Change expression with <strong>head gestures</strong> (an IMU: nod = happy).</li><li>Scroll <strong>text</strong> across the panel.</li><li>Control the face from the <strong>emote glove</strong>.</li><li>Sync with a friend's mask over ESP-NOW.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Add a "wink" on a long press.</li><li>Make the mouth show the shape of the sound (low voice = wide, high voice = tall) with an FFT.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=cyber-mask">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-cyber-mask";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

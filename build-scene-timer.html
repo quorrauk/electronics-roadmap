@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scene timer & aftercare reminder · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=scene-timer">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🖤 Adult lifestyle · side quest after Step 5</span></div>
+    <h1>Scene timer & aftercare reminder</h1>
+    <p class="lede-left">A bedside timer that shows how long you've been going, gives a soft chime and a slow blue light at the check-in interval you choose, and when you finish switches to aftercare: warm, low light and a checklist (water, warmth, something to eat, talk it through) you tick off with the knob.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Set a check-in interval (5–60 minutes) with the knob.</li><li>Elapsed time and a countdown to the next check-in.</li><li>Gentle chime and a 10-second breathing light at each check-in.</li><li>Hold the knob 2 s to end: aftercare light and checklist.</li></ul><p class="muted">Time: an evening online, a weekend with parts. Cost: £15–25.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Open a new XIAO ESP32-S3 project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Add the libraries</strong></label><div class="sc-body"><p>Open the <strong>Library Manager</strong> tab and add <strong>Adafruit SSD1306</strong>, <strong>Adafruit GFX Library</strong>, <strong>Adafruit NeoPixel</strong>. A library is ready-made code that knows how to talk to a part, so you don't have to write that yourself.</p><p class="check">✅ A <code>libraries.txt</code> tab lists them.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;board-ssd1306&quot;, &quot;id&quot;: &quot;oled&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-ky-040&quot;, &quot;id&quot;: &quot;enc&quot;, &quot;top&quot;: -120, &quot;left&quot;: 430, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-led-ring&quot;, &quot;id&quot;: &quot;light&quot;, &quot;top&quot;: -120, &quot;left&quot;: 600, &quot;attrs&quot;: { &quot;pixels&quot;: &quot;1&quot; } },
+    { &quot;type&quot;: &quot;wokwi-buzzer&quot;, &quot;id&quot;: &quot;bz&quot;, &quot;top&quot;: 50, &quot;left&quot;: 260, &quot;attrs&quot;: {} }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;oled:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;oled:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;oled:SDA&quot;, &quot;xiao:D4&quot;, &quot;blue&quot;, [] ],
+    [ &quot;oled:SCL&quot;, &quot;xiao:D5&quot;, &quot;yellow&quot;, [] ],
+    [ &quot;enc:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;enc:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;enc:CLK&quot;, &quot;xiao:D0&quot;, &quot;green&quot;, [] ],
+    [ &quot;enc:DT&quot;, &quot;xiao:D1&quot;, &quot;blue&quot;, [] ],
+    [ &quot;enc:SW&quot;, &quot;xiao:D2&quot;, &quot;orange&quot;, [] ],
+    [ &quot;light:DIN&quot;, &quot;xiao:D3&quot;, &quot;green&quot;, [] ],
+    [ &quot;light:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;light:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;bz:1&quot;, &quot;xiao:D6&quot;, &quot;purple&quot;, [] ],
+    [ &quot;bz:2&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check">✅ The XIAO, an OLED, a rotary knob, one LED and a buzzer.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Scene timer and aftercare reminder: a bedside timer that counts how long you&#x27;ve been going, gives a gentle
+// check-in cue (a soft chime and a slow light pulse) at the interval you set, and when you press END
+// switches to aftercare: warm low light and a checklist you tick off with the knob.
+// Board: XIAO ESP32-S3 or C6. Libraries: Adafruit SSD1306, Adafruit GFX, Adafruit NeoPixel.
+#include &lt;Adafruit_SSD1306.h&gt;
+#include &lt;Adafruit_NeoPixel.h&gt;
+#include &lt;Wire.h&gt;
+
+Adafruit_SSD1306 oled(128, 64, &amp;Wire, -1);
+const int ENC_CLK = D0, ENC_DT = D1, ENC_SW = D2, LIGHT = D3, BUZZ = D6;
+Adafruit_NeoPixel light(1, LIGHT, NEO_GRB + NEO_KHZ800);
+enum Mode { SETUP, RUNNING, AFTERCARE };
+Mode mode = SETUP;
+int intervalMin = 15;                                  // check-in every N minutes
+unsigned long startedAt = 0, lastCheck = 0, cueAt = 0;
+const char *CARE[] = { &quot;Water&quot;, &quot;Warmth / blanket&quot;, &quot;Something to eat&quot;, &quot;Talk it through&quot;, &quot;Plan a check-in tomorrow&quot; };
+const int NCARE = 5;
+bool done[NCARE];
+int cursor = 0;
+
+// A rotary encoder gives two square waves a quarter-step apart. Which one changes first tells the direction.
+int lastClk = HIGH;
+int readTurn() {
+  int clk = digitalRead(ENC_CLK), turn = 0;
+  if (clk != lastClk &amp;&amp; clk == LOW) turn = digitalRead(ENC_DT) == HIGH ? 1 : -1;
+  lastClk = clk;
+  return turn;
+}
+bool pressed() {
+  static bool was = false; bool down = digitalRead(ENC_SW) == LOW;
+  bool p = down &amp;&amp; !was; was = down; return p;
+}
+
+void chime() { tone(BUZZ, 880, 120); delay(160); tone(BUZZ, 1320, 200); }   // soft two-note chime
+
+void draw() {
+  oled.clearDisplay(); oled.setTextColor(SSD1306_WHITE);
+  unsigned long s = (millis() - startedAt) / 1000;
+  if (mode == SETUP) {
+    oled.setTextSize(1); oled.setCursor(0, 0); oled.print(&quot;Check-in every:&quot;);
+    oled.setTextSize(3); oled.setCursor(10, 20); oled.printf(&quot;%d min&quot;, intervalMin);
+    oled.setTextSize(1); oled.setCursor(0, 56); oled.print(&quot;Turn to set, press to start&quot;);
+  } else if (mode == RUNNING) {
+    oled.setTextSize(1); oled.setCursor(0, 0); oled.print(&quot;Time&quot;);
+    oled.setTextSize(3); oled.setCursor(4, 14); oled.printf(&quot;%lu:%02lu&quot;, s / 3600, (s / 60) % 60);
+    unsigned long next = intervalMin * 60 - (millis() - lastCheck) / 1000;
+    oled.setTextSize(1); oled.setCursor(0, 46); oled.printf(&quot;Next check-in %lu:%02lu&quot;, next / 60, next % 60);
+    oled.setCursor(0, 56); oled.print(&quot;Hold knob 2 s: aftercare&quot;);
+  } else {
+    oled.setTextSize(1); oled.setCursor(0, 0); oled.print(&quot;Aftercare&quot;);
+    for (int i = 0; i &lt; NCARE; i++) {
+      oled.setCursor(0, 12 + i * 10);
+      oled.printf(&quot;%c[%c] %s&quot;, i == cursor ? &#x27;&gt;&#x27; : &#x27; &#x27;, done[i] ? &#x27;x&#x27; : &#x27; &#x27;, CARE[i]);
+    }
+  }
+  oled.display();
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(ENC_CLK, INPUT_PULLUP); pinMode(ENC_DT, INPUT_PULLUP); pinMode(ENC_SW, INPUT_PULLUP);
+  light.begin();
+  Wire.begin(); oled.begin(SSD1306_SWITCHCAPVCC, 0x3C);
+}
+
+unsigned long holdStart = 0;
+void loop() {
+  int turn = readTurn();
+  bool p = pressed();
+  if (mode == SETUP) {
+    intervalMin = constrain(intervalMin + turn * 5, 5, 60);
+    if (p) { mode = RUNNING; startedAt = lastCheck = millis(); Serial.println(&quot;Started&quot;); }
+    light.setPixelColor(0, 0);
+  } else if (mode == RUNNING) {
+    if (millis() - lastCheck &gt; intervalMin * 60000UL) { lastCheck = millis(); cueAt = millis(); chime(); Serial.println(&quot;Check-in time&quot;); }
+    // For 10 s after a cue, the light breathes slowly in soft blue: a nudge, not an alarm
+    if (millis() - cueAt &lt; 10000 &amp;&amp; cueAt) light.setPixelColor(0, light.Color(0, 0, 40 + 40 * sin(millis() / 400.0)));
+    else light.setPixelColor(0, light.Color(8, 2, 0));
+    if (digitalRead(ENC_SW) == LOW) { if (!holdStart) holdStart = millis(); }
+    else holdStart = 0;
+    if (holdStart &amp;&amp; millis() - holdStart &gt; 2000) {
+      mode = AFTERCARE; holdStart = 0; memset(done, 0, sizeof(done)); cursor = 0;
+      Serial.printf(&quot;Ended after %lu minutes. Aftercare.\n&quot;, (millis() - startedAt) / 60000);
+      chime();
+    }
+  } else {
+    cursor = (cursor + turn + NCARE) % NCARE;
+    if (p) done[cursor] = !done[cursor];
+    light.setPixelColor(0, light.Color(120, 50, 10));          // warm, low, cosy
+    bool all = true; for (bool d : done) all &amp;= d;
+    if (all) { Serial.println(&quot;All done. Take care.&quot;); delay(1500); mode = SETUP; }
+  }
+  light.show();
+  draw();
+  delay(2);
+}</code></pre></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Set and start</strong></label><div class="sc-body"><p>Press ▶. Turn the knob down to 5 minutes. Click the knob.</p><p class="check">✅ "Check-in every: 5 min", then the time counting up and "Next check-in 4:59" counting down. After 5 minutes: a soft two-note chime and the LED breathes blue for 10 seconds.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Aftercare</strong></label><div class="sc-body"><p>Hold the knob down for 2 seconds (in Wokwi, click and hold it).</p><p class="check">✅ "Aftercare" with five unticked items and a warm glow. Turn to move the arrow, click to tick. When all are ticked: "All done. Take care." and back to setup.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Reading a rotary knob</summary><pre class="snip"><code>if (clk != lastClk &amp;&amp; clk == LOW) turn = digitalRead(ENC_DT) == HIGH ? 1 : -1;</code></pre><p>A rotary encoder gives two on/off signals a quarter-step apart. When CLK falls, DT tells you which way you turned: already high one way, still low the other. It turns forever and also has a push switch, so one knob does everything.</p></details><details class="sc-why"><summary>Three modes</summary><pre class="snip"><code>enum Mode { SETUP, RUNNING, AFTERCARE };</code></pre><p>The knob does different things in each mode: sets the time, ends the scene, or ticks the list. Keeping the mode in one variable keeps that clear.</p></details><details class="sc-why"><summary>A nudge, not an alarm</summary><pre class="snip"><code>tone(BUZZ, 880, 120); ... light.Color(0, 0, 40 + 40 * sin(millis() / 400.0))</code></pre><p>Two soft notes and a slow, dim blue pulse. It reminds you to check in without making anyone jump.</p></details><details class="sc-why"><summary>Hold to end</summary><pre class="snip"><code>if (holdStart &amp;&amp; millis() - holdStart &gt; 2000)</code></pre><p>Ending needs a 2-second hold, so a nudge of the knob can't do it by accident.</p></details><p class="check">✅ Test yourself: how many check-ins in 90 minutes at a 15-minute interval? (Six.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 XIAO ESP32-C6 or S3</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🖥️ 0.96" SSD1306 OLED</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🎛️ KY-040 rotary encoder with push switch</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>💡 One WS2812 behind a frosted dome, small buzzer</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔌 USB power, or a LiPo for a cordless version</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>📦 Bedside case (your own design)</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>XIAO ESP32-C6 or S3</td><td>1</td><td>you have one</td></tr><tr><td>0.96" SSD1306 OLED</td><td>1</td><td>£3</td></tr><tr><td>KY-040 rotary encoder with push switch</td><td>1</td><td>£2</td></tr><tr><td>One WS2812 behind a frosted dome, small buzzer</td><td>1</td><td>£2</td></tr><tr><td>USB power, or a LiPo for a cordless version</td><td>1</td><td>£5</td></tr><tr><td>Bedside case (your own design)</td><td>1</td><td>filament</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Upload the code from your computer</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li><strong>File → Preferences → Additional boards manager URLs</strong>: paste <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code>. Then <strong>Tools → Board → Boards Manager</strong>, search <strong>esp32</strong> (by Espressif Systems) and install version 3.x.</li><li><strong>Tools → Manage Libraries</strong>: install <strong>Adafruit SSD1306</strong>, <strong>Adafruit GFX Library</strong>, <strong>Adafruit NeoPixel</strong>. Plug the XIAO in by USB-C. Choose <strong>Tools → Board → esp32 → XIAO_ESP32S3</strong> and pick its port. Set <strong>Tools → USB CDC On Boot → Enabled</strong> so the Serial Monitor works.</li><li>Paste the same code you ran in Wokwi and click Upload (→). If it won't connect: hold the <strong>B</strong> (boot) button, tap <strong>R</strong> (reset), let go of B, then upload again.</li><li>Open <strong>Tools → Serial Monitor</strong> at <strong>115200</strong> baud.</li></ol><p class="check">✅ Upload and try a 5-minute cycle.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Wire it on a breadboard</strong></label><div class="sc-body"><p>Unplug USB first. Make these connections; they match the Wokwi circuit exactly.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>OLED <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>OLED <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D4</strong></td><td>OLED <strong>SDA</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D5</strong></td><td>OLED <strong>SCL</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>Rotary knob (KY-040) <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Rotary knob (KY-040) <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D0</strong></td><td>Rotary knob (KY-040) <strong>CLK</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D1</strong></td><td>Rotary knob (KY-040) <strong>DT</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D2</strong></td><td>Rotary knob (KY-040) <strong>SW</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D3</strong></td><td>Soft light (one LED) <strong>DIN</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>Soft light (one LED) <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Soft light (one LED) <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D6</strong></td><td>Buzzer <strong>1</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Buzzer <strong>2</strong></td></tr></table><p class="hint">💡 The OLED is bright in a dark room: add <code>oled.dim(true);</code> in <code>setup()</code>.</p><p class="check">✅ Plugged back in by USB, it behaves exactly like the simulation.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="12"><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Make the timer</strong></label><div class="sc-body"><p>A small case with the screen tilted up, the knob on top, and the LED under a frosted dome that lights the case softly.</p><p class="check">✅ Readable from bed without lighting up the room.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Use it alongside talking and agreed signals, not instead of them.</li><li>USB-powered; nothing touches mains.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Send check-in cues to a <strong>check-in band</strong> instead of the speaker.</li><li>Log scene lengths to a phone.</li><li>Add a "water reminder" every 30 minutes during aftercare.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Let the checklist be edited from a phone page.</li><li>Make the aftercare light fade slowly to off over 20 minutes.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=scene-timer">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-scene-timer";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

@@ -349,6 +349,27 @@ body:has(.screen:not([hidden]) .stepbar) #wb-fab { bottom: calc(140px + env(safe
   .certs { grid-template-columns: 1fr 1fr; }
 }
 
+/* Wishlist */
+.wish-list { list-style: none; padding: 0; margin: .3rem 0 .8rem; display: grid; gap: .4rem; }
+.wish { display: flex; gap: .5rem; align-items: center; justify-content: space-between; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: .45rem .6rem; }
+.wish.got { opacity: .6; }
+.wish.got b:first-child { text-decoration: line-through; }
+.wish-tick { display: flex; gap: .5rem; align-items: flex-start; flex: 1; min-width: 0; cursor: pointer; }
+.wish-tick input { margin-top: .2rem; width: 1.15rem; height: 1.15rem; flex: none; }
+.wish small, .wish-c small { display: block; color: var(--muted); font-size: .78rem; line-height: 1.3; }
+.wish-qty { display: flex; align-items: center; gap: .25rem; flex: none; }
+.wish-qty > b { min-width: 1.6rem; text-align: center; }
+.wish-add { display: flex; gap: .4rem; margin: .8rem 0; }
+.wish-add input { font: inherit; padding: .45rem .6rem; border-radius: var(--r); border: 1px solid var(--line); background: var(--panel); color: var(--text); min-width: 0; }
+.wish-add input:first-child { flex: 1 1 0; width: 0; }
+.wish-add input[type=number] { width: 4.2rem; }
+#s-wishlist select { font: inherit; padding: .4rem; border-radius: var(--r); border: 1px solid var(--line); background: var(--panel); color: var(--text); flex: 1 1 12rem; width: 100%; min-width: 0; }
+#s-wishlist { overflow-wrap: anywhere; }
+#s-wishlist details summary { cursor: pointer; font-weight: 700; }
+.wish-common { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .4rem; }
+.wish-c { display: flex; gap: .5rem; align-items: flex-start; text-align: left; font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: .45rem .6rem; cursor: pointer; }
+.wish-c.on { border-color: var(--ok, #3c9); }
+.wish-text { width: 100%; font: inherit; margin-top: .5rem; }
 /* ---- Light theme, text size, easy-read ---- */
 html[data-theme="light"] {
   --bg: #f4f6fa; --panel: #ffffff; --panel-2: #eef1f6; --line: #d5dbe6;
@@ -420,3 +441,14 @@ kbd { background: var(--panel-2); border: 1px solid var(--line); border-bottom-w
 /* ---- Pop-out whiteboard window ---- */
 html.popout .top, html.popout .tabs, html.popout #wb-fab, html.popout #wb-x, html.popout #wb-pop, html.popout main { display: none !important; }
 html.popout body { padding: 0; }
+/* Exact step-by-step builds */
+.bprog { height: 8px; background: rgba(255,255,255,.08); border-radius: 99px; overflow: hidden; }
+.bprog i { display: block; height: 100%; background: var(--accent, #4fd1ff); }
+.bpart summary { cursor: pointer; }
+.bsteps { padding-left: 0; list-style: none; }
+.course-body pre code { background: none; padding: 0; }
+.bsteps > li { margin: 12px 0; padding-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,.06); }
+.bsteps > li.done > .course-body { opacity: .6; }
+.bsteps .tick { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+.course-body .warn { background: rgba(255,90,60,.1); border-left: 3px solid #ff5a3c; padding: 6px 10px; border-radius: 6px; }
+.course-body .muted { opacity: .75; }
