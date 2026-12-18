@@ -41,4 +41,9 @@ class L(yaml.SafeLoader): pass
 L.add_multi_constructor('!', lambda l, s, n: None)   # ESPHome tags like !secret
 yaml.load(open(sys.argv[1]), Loader=L)" "$y" && echo "OK   $y (YAML)" || { echo "FAIL $y"; fail=1; }
 done
+for j in *.js; do
+  [ -f "$j" ] || continue
+  [ -z "$*" ] || echo " $* " | grep -q " ${j%.js} " || continue
+  node --check "$j" && echo "OK   $j (syntax)" || { echo "FAIL $j"; fail=1; }
+done
 exit $fail

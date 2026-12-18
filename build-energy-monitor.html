@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Whole-home energy monitor · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=energy-monitor">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🏠 Home automation · Step 18</span></div>
+    <h1>Whole-home energy monitor</h1>
+    <p class="lede-left">Clip a current sensor round the cable from your electricity meter (without opening anything) and see your whole home's power use live in Home Assistant's Energy dashboard. Learn the maths online first, then build the real thing with ESPHome.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Shows how many watts your home is using right now, updated every 10 seconds.</li><li>Adds it up into kWh per hour, day and month, with cost, in the Energy dashboard.</li><li>Lets you spot the kettle, the oven and what's left on overnight.</li></ul><p class="muted">Time: an evening online, 2 weekends with parts. Cost: £40–70.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Open a new XIAO ESP32-S3 project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-potentiometer&quot;, &quot;id&quot;: &quot;knob&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: {} }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;knob:SIG&quot;, &quot;xiao:D1&quot;, &quot;orange&quot;, [] ],
+    [ &quot;knob:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;knob:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check">✅ The XIAO and one knob: the knob is how many appliances are switched on.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Energy monitor maths, online: see how an ESP32 turns a current clamp&#x27;s wave into amps and watts.
+// Board: XIAO ESP32-S3 in Wokwi. The real monitor runs the ESPHome file instead (it does the same maths).
+// Wokwi has no current clamp, so the program makes the 50 Hz wave itself and the knob sets how much is switched on.
+#define ONLINE_PROTOTYPE 1
+
+const int CLAMP = D0;          // real: the clamp&#x27;s signal (centred on 1.65 V)
+const int KNOB = D1;           // online: &quot;how many appliances are on&quot;
+const float VOLTS = 230.0;     // UK mains, nominal
+const float AMPS_PER_VOLT = 30.0;   // SCT-013-030: 1 V out at 30 A
+
+// One reading of the clamp&#x27;s voltage, in volts, centred on 0
+float sample(float t) {
+#if ONLINE_PROTOTYPE
+  float amps = analogRead(KNOB) / 4095.0 * 20.0;            // knob: 0 to 20 A
+  float peakV = amps * 1.414 / AMPS_PER_VOLT;               // RMS -&gt; peak, then amps -&gt; clamp volts
+  float noise = (random(-100, 100) / 100.0) * 0.003;        // a tiny bit of real-world fuzz
+  return peakV * sin(2 * PI * 50 * t) + noise;              // 50 Hz: UK mains
+#else
+  return analogReadMilliVolts(CLAMP) / 1000.0 - 1.65;       // remove the 1.65 V mid-point
+#endif
+}
+
+void setup() {
+  Serial.begin(115200);
+  analogReadResolution(12);
+  Serial.println(&quot;Turn the knob to switch &#x27;appliances&#x27; on.&quot;);
+}
+
+void loop() {
+  // Take samples for exactly 10 whole cycles (200 ms at 50 Hz), then work out the RMS.
+  unsigned long start = micros();
+  double sumSq = 0;
+  int n = 0;
+  while (micros() - start &lt; 200000) {
+    float v = sample((micros() - start) / 1e6);
+    sumSq += v * v;
+    n++;
+  }
+  float rmsV = sqrt(sumSq / n);
+  float amps = rmsV * AMPS_PER_VOLT;
+  if (amps &lt; 0.05) amps = 0;                                // ignore noise when nothing is on
+  float watts = amps * VOLTS * 0.95;                        // 0.95 = typical house power factor
+
+  static double kWh = 0;
+  kWh += watts * 0.2 / 3600.0 / 1000.0 * 5;                 // each loop is ~0.2 s (x5 so you can see it move)
+  Serial.printf(&quot;%4d samples  %.3f V rms  %5.2f A  %5.0f W  %.4f kWh so far\n&quot;, n, rmsV, amps, watts, kWh);
+  delay(800);
+}</code></pre></details></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Switch things on</strong></label><div class="sc-body"><p>Press ▶. Turn the knob slowly from zero to full.</p><p class="check">✅ About 2,000 samples each reading. 0 A with the knob at zero; at about half, around 10 A and 2,200 W (a kettle); at full, 20 A and 4,400 W. The kWh total climbs faster when more is on.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Mains is a wave, not a steady value</summary><pre class="snip"><code>peakV * sin(2 * PI * 50 * t)</code></pre><p>UK mains goes up and down 50 times a second, so the current does too. The clamp's output is a small copy of that wave. At any instant it could be anything from −peak to +peak, so one reading tells you nothing.</p></details><details class="sc-why"><summary>RMS: the "useful" size of a wave</summary><pre class="snip"><code>sumSq += v * v; ... rmsV = sqrt(sumSq / n);</code></pre><p>Square every sample (so negatives count too), average, square-root: the Root Mean Square. A 10 A RMS current heats a kettle exactly as much as 10 A of steady DC would. That's why mains is quoted as 230 V RMS.</p></details><details class="sc-why"><summary>Sample whole cycles</summary><pre class="snip"><code>while (micros() - start &lt; 200000)</code></pre><p>200 ms is exactly 10 cycles at 50 Hz. If you stopped half-way through a cycle, the average would be slightly off. ESPHome's <code>sample_duration: 200ms</code> does the same.</p></details><details class="sc-why"><summary>From clamp volts to amps</summary><pre class="snip"><code>const float AMPS_PER_VOLT = 30.0;</code></pre><p>The SCT-013-030 has a resistor built in that turns 30 A in the cable into 1 V out. So amps = volts × 30. A different clamp has a different number, and calibration fixes any error.</p></details><details class="sc-why"><summary>Watts and kWh</summary><pre class="snip"><code>watts = amps * VOLTS * 0.95;
+kWh += watts * seconds / 3600 / 1000;</code></pre><p>Power = voltage × current × power factor (how in step they are; about 0.95 in a home). Energy is power added up over time: 1 kW for 1 hour = 1 kWh, the "unit" on your bill. We assume 230 V; measuring the voltage too (a 9 V AC transformer) makes it more accurate.</p></details><details class="sc-why"><summary>The real version: centred on 1.65 V</summary><pre class="snip"><code>return analogReadMilliVolts(CLAMP) / 1000.0 - 1.65;</code></pre><p>The clamp's wave goes negative, but the ESP32 can only read 0–3.3 V. Two equal resistors hold the clamp's other end at 1.65 V (the mid-point), so the wave swings round 1.65 V instead of 0. Subtracting 1.65 brings it back.</p></details><p class="check">✅ Test yourself: the knob is at 5 A. What does the kettle-and-oven total cost per hour at 25p per kWh? (5 A × 230 V × 0.95 ≈ 1.1 kW → about 27p an hour.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="6"><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 ESP32 board (XIAO ESP32-S3 or C6)</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🧲 SCT-013-030 split-core current clamp (30 A, voltage output)</summary><p><strong>What it is:</strong> A transformer that opens and clips round a cable. The current in the cable makes a small voltage in the clamp: no electrical contact.</p><p><strong>Why it's here:</strong> Measures your home's current safely from outside the insulation. Get the <strong>voltage-output</strong> version (it has the burden resistor built in). For more than 30 A use the SCT-013-100 with your own 22 Ω burden.</p></details><details class="sc-why"><summary>🎧 3.5 mm audio socket (breakout)</summary><p><strong>What it is:</strong> The clamp ends in a 3.5 mm jack.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>〰️ 2× 10 kΩ resistors and a 10 µF capacitor</summary><p><strong>What it is:</strong> Make the 1.65 V mid-point.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>📦 Small case and a USB power supply</summary><p><strong>What it is:</strong> Mounted next to (not inside) your consumer unit.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🧰 Or: a ready-made ESPHome energy kit (e.g. an ATM90E32-based board)</summary><p><strong>What it is:</strong> Measures voltage too and handles several clamps, with proper accuracy.</p><p><strong>Why it's here:</strong> If you want solar, circuits or more accuracy later.</p></details></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>ESP32 board (XIAO ESP32-S3 or C6)</td><td>1</td><td>you have one</td></tr><tr><td>SCT-013-030 split-core current clamp (30 A, voltage output)</td><td>1</td><td>£8–12</td></tr><tr><td>3.5 mm audio socket (breakout)</td><td>1</td><td>£1</td></tr><tr><td>2× 10 kΩ resistors and a 10 µF capacitor</td><td>1 set</td><td>50p</td></tr><tr><td>Small case and a USB power supply</td><td>1</td><td>£6</td></tr><tr><td>Or: a ready-made ESPHome energy kit (e.g. an ATM90E32-based board)</td><td>optional</td><td>£40–70</td></tr></table></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Read the safety step first</strong></label><div class="sc-body"><p class="warn">⚠️ The clamp goes <strong>around</strong> the insulated cable (the "meter tail") between your meter and your consumer unit. You never open the meter, the consumer unit or any cover, never touch bare metal, and never disconnect anything. If the tails aren't easy to reach outside the boxes, or the insulation looks damaged, stop and ask an electrician to fit the clamp.</p><p class="check">✅ You can see two thick cables (brown = live, blue = neutral) between the meter and the consumer unit, with room to clip something round one of them.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Build the interface</strong></label><div class="sc-body"><table class="sc-table"><tr><th>From</th><th>To</th><th>Why</th></tr><tr><td>3V3</td><td>10 kΩ → MID → 10 kΩ → GND</td><td>makes 1.65 V, half of 3.3 V</td></tr><tr><td>MID</td><td>10 µF capacitor → GND</td><td>keeps the mid-point steady</td></tr><tr><td>Jack sleeve (clamp wire 1)</td><td>MID</td><td>the clamp's wave now swings round 1.65 V</td></tr><tr><td>Jack tip (clamp wire 2)</td><td>XIAO <strong>D0</strong> (GPIO1)</td><td>the signal to measure</td></tr></table><p class="check">✅ With the clamp unplugged, a multimeter reads about 1.65 V between D0 and GND.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Flash ESPHome</strong></label><div class="sc-body"><ol><li>In Home Assistant go to <strong>Settings → Add-ons → Add-on store</strong>, install <strong>ESPHome Device Builder</strong>, start it and tick <strong>Show in sidebar</strong>.</li><li>Click <strong>Secrets</strong> (top right) and add your Wi-Fi: <code>wifi_ssid: "your-wifi"</code> and <code>wifi_password: "your-password"</code>.</li><li>Click <strong>+ New device</strong>, give it a name, pick <strong>ESP32</strong> (or C6), then <strong>Skip</strong>. Click <strong>Edit</strong> on the new card and replace everything with the file below (keep the <code>api: encryption: key:</code> line it made for you).</li><li>The first time, plug the board into your <strong>computer</strong> by USB, choose <strong>Install → Manual download → Factory format</strong>, then open <a href="https://web.esphome.io" target="_blank" rel="noopener">web.esphome.io</a> in Chrome or Edge, click <strong>Connect</strong> and install the file. After that, updates go over Wi-Fi with <strong>Install → Wirelessly</strong>.</li><li>Home Assistant pops up <strong>New device discovered</strong> in <strong>Settings → Devices &amp; services</strong>: click <strong>Configure</strong>.</li></ol><details class="g-code" open><summary>⌨️ energy-monitor.yaml</summary><button type="button" class="copy">Copy</button><pre><code># ESPHome whole-home energy monitor: an SCT-013 clamp on the meter tail, read by an ESP32&#x27;s analog pin.
+# The clamp goes AROUND the insulated live tail: nothing is unscrewed or opened. See the safety step first.
+# Board: XIAO ESP32-S3 (any ESP32 works). Interface: burden resistor + 2.5 V mid-point (see the wiring table),
+# or skip all of that with an SCT-013-030 (it has the burden built in: 1 V = 30 A).
+esphome:
+  name: energy-monitor
+  friendly_name: Energy monitor
+
+esp32:
+  board: seeed_xiao_esp32s3
+  framework:
+    type: arduino
+
+logger:
+api:
+ota:
+  - platform: esphome
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+sensor:
+  - platform: adc                    # the raw voltage on the clamp&#x27;s pin
+    pin: GPIO1                       # XIAO D0
+    id: clamp_adc
+    attenuation: 12db                # lets the pin read up to ~3.1 V
+    update_interval: never           # ct_clamp below takes the readings itself
+
+  - platform: ct_clamp               # samples the wave fast and works out the RMS current
+    sensor: clamp_adc
+    id: mains_current
+    name: Mains current
+    sample_duration: 200ms           # 10 whole cycles of 50 Hz
+    update_interval: 10s
+    filters:
+      - calibrate_linear:            # measure two known loads and put the numbers here (the calibration step)
+          - 0.0 -&gt; 0.0
+          - 0.040 -&gt; 9.1             # example: 0.040 V read when a 2 kW kettle (9.1 A) was on
+      - lambda: &#x27;return x &lt; 0.05 ? 0 : x;&#x27;   # ignore tiny noise when nothing is on
+
+  - platform: template               # power = voltage x current. UK nominal voltage is 230 V.
+    name: Mains power
+    id: mains_power
+    unit_of_measurement: W
+    device_class: power
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: &#x27;return id(mains_current).state * 230.0 * 0.95;&#x27;   # 0.95 is a typical house power factor
+
+  - platform: total_daily_energy     # adds power up over time into kWh: what the Energy dashboard needs
+    name: Energy today
+    power_id: mains_power
+    unit_of_measurement: kWh
+    filters:
+      - multiply: 0.001
+
+time:
+  - platform: homeassistant          # so &quot;today&quot; resets at midnight</code></pre></details></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Fit the clamp and calibrate</strong></label><div class="sc-body"><p>Open the clamp, put it round the <strong>brown (live) tail only</strong> (round both cancels out to zero), and click it shut. Switch off everything you can, note the reading, then switch on a kettle (its wattage is on the base: 3 kW ÷ 230 V ≈ 13 A). Put the raw volts and the known amps into <code>calibrate_linear</code> and reinstall.</p><p class="check">✅ About 3,000 W more when the kettle is on, matching your smart meter's display within 5–10 %.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Add it to the Energy dashboard</strong></label><div class="sc-body"><p><strong>Settings → Dashboards → Energy</strong> → <strong>Add consumption</strong> → choose <strong>Energy today</strong>. Add your tariff price per kWh.</p><p class="check">✅ After an hour, the Energy dashboard shows a bar of kWh used and what it cost.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="13"><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Mount it neatly</strong></label><div class="sc-body"><p>Put the ESP32 in a small case next to the meter cupboard, powered by a USB supply from a nearby socket. Run the clamp's lead tidily; don't trap it in the consumer unit's cover.</p><p class="check">✅ A week of unbroken data. Find your <strong>base load</strong>: the lowest reading at 4 am is what's always on.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Never open the electricity meter, the consumer unit or any cover. The clamp goes round the outside of insulated cables only.</li><li>If you can't reach a tail safely without moving anything, ask an electrician.</li><li>Use the voltage-output clamp, or always connect a burden resistor before clipping a current-output clamp round a cable: an unloaded current clamp can make dangerous voltages.</li><li>Everything you build here runs from 5 V USB.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Add a clamp on the <strong>solar</strong> inverter cable and see export too.</li><li>Add a <strong>9 V AC transformer</strong> to measure real voltage and power factor.</li><li>Make a little <strong>"now using" light</strong>: green under 500 W, amber, red over 3 kW.</li><li>Get a notification when the washing machine finishes (power drops below 5 W for 2 minutes).</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Work out which appliance uses the most energy in a week, from the data alone.</li><li>Make an automation that tells you when it's cheapest to run the dishwasher on your tariff.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=energy-monitor">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-energy-monitor";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>
