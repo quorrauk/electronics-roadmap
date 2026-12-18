@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fursuit tech: cooling, eyes & ears · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=fursuit-tech">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🐾 Furry · side quest after Step 8</span></div>
+    <h1>Fursuit tech: cooling, eyes & ears</h1>
+    <p class="lede-left">Bring a fursuit head to life: two round display eyes that blink, glance around and change colour with your mood, ears that twitch now and then and perk up when you're alert, and a cooling fan you control with a knob. Design the eyes in Wokwi, then build them in.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Animated eyes: random blinks and glances, with a shine that makes them look alive.</li><li>Three moods on a button: friendly, playful, alert (smaller pupils, ears up).</li><li>Ears hold a mood position and twitch every few seconds.</li><li>Fan speed on a knob.</li></ul><p class="muted">Time: an evening online, about a month to build into a head. Cost: £30–60.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Open a new XIAO ESP32-S3 project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Add the libraries</strong></label><div class="sc-body"><p>Open the <strong>Library Manager</strong> tab and add <strong>Adafruit GFX Library</strong>, <strong>Adafruit ILI9341</strong>, <strong>ESP32Servo</strong>. A library is ready-made code that knows how to talk to a part, so you don't have to write that yourself.</p><p class="check">✅ A <code>libraries.txt</code> tab lists them.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-ili9341&quot;, &quot;id&quot;: &quot;tft&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-servo&quot;, &quot;id&quot;: &quot;el&quot;, &quot;top&quot;: -120, &quot;left&quot;: 430, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-servo&quot;, &quot;id&quot;: &quot;er&quot;, &quot;top&quot;: -120, &quot;left&quot;: 600, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;fan&quot;, &quot;top&quot;: 50, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;color&quot;: &quot;blue&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r1&quot;, &quot;top&quot;: 50, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } },
+    { &quot;type&quot;: &quot;wokwi-potentiometer&quot;, &quot;id&quot;: &quot;knob&quot;, &quot;top&quot;: 50, &quot;left&quot;: 600, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;btn&quot;, &quot;top&quot;: 220, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;color&quot;: &quot;green&quot;, &quot;label&quot;: &quot;MOOD&quot; } }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;tft:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;tft:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;tft:CS&quot;, &quot;xiao:D3&quot;, &quot;orange&quot;, [] ],
+    [ &quot;tft:D/C&quot;, &quot;xiao:D2&quot;, &quot;purple&quot;, [] ],
+    [ &quot;tft:MOSI&quot;, &quot;xiao:D10&quot;, &quot;green&quot;, [] ],
+    [ &quot;tft:SCK&quot;, &quot;xiao:D8&quot;, &quot;yellow&quot;, [] ],
+    [ &quot;tft:LED&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;tft:RST&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;el:PWM&quot;, &quot;xiao:D4&quot;, &quot;orange&quot;, [] ],
+    [ &quot;el:V+&quot;, &quot;xiao:5V&quot;, &quot;red&quot;, [] ],
+    [ &quot;el:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;er:PWM&quot;, &quot;xiao:D5&quot;, &quot;orange&quot;, [] ],
+    [ &quot;er:V+&quot;, &quot;xiao:5V&quot;, &quot;red&quot;, [] ],
+    [ &quot;er:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;xiao:D6&quot;, &quot;r1:1&quot;, &quot;blue&quot;, [] ],
+    [ &quot;r1:2&quot;, &quot;fan:A&quot;, &quot;blue&quot;, [] ],
+    [ &quot;fan:C&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;knob:SIG&quot;, &quot;xiao:D0&quot;, &quot;orange&quot;, [] ],
+    [ &quot;knob:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;knob:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;btn:1.l&quot;, &quot;xiao:D1&quot;, &quot;blue&quot;, [] ],
+    [ &quot;btn:2.l&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check">✅ The XIAO, a screen, two servos, a blue LED, a knob and a MOOD button.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Fursuit tech: two round display eyes that blink, look around and change expression, two ear servos that
+// twitch and perk up, and a fan whose speed you set with a knob.
+// Board: XIAO ESP32-S3. Libraries: Adafruit GFX, Adafruit ILI9341 (online: both eyes on one screen) or
+// Adafruit GC9A01A (two round eyes), ESP32Servo.
+#define ONLINE_PROTOTYPE 1
+
+#include &lt;SPI.h&gt;
+#include &lt;Adafruit_GFX.h&gt;
+#include &lt;ESP32Servo.h&gt;
+#if ONLINE_PROTOTYPE
+  #include &lt;Adafruit_ILI9341.h&gt;
+  Adafruit_ILI9341 screen(D3, D2, -1);              // RST tied to 3V3: frees a pin
+  Adafruit_ILI9341 *eyes[2] = { &amp;screen, &amp;screen };
+  const int EYE_X[2] = { 60, 180 }, EYE_Y = 120;   // two eyes side by side on one screen
+#else
+  #include &lt;Adafruit_GC9A01A.h&gt;
+  Adafruit_GC9A01A left(D3, D2, -1), right(D7, D2, -1);   // two round screens: own CS pins, shared DC, RST tied to 3V3
+  Adafruit_GC9A01A *eyes[2] = { &amp;left, &amp;right };
+  const int EYE_X[2] = { 120, 120 }, EYE_Y = 120;
+#endif
+
+const int EAR_L = D4, EAR_R = D5, FAN = D6, KNOB = D0, MOOD_BTN = D1;
+Servo earL, earR;
+const uint16_t IRIS[3] = { 0x07E0, 0xF81F, 0xFD20 };     // green, magenta, orange: one per mood
+const char *MOODS[3] = { &quot;friendly&quot;, &quot;playful&quot;, &quot;alert&quot; };
+int mood = 0;
+int lookX = 0, lookY = 0;
+
+void drawEye(int i, bool closed) {
+  auto *d = eyes[i];
+  int cx = EYE_X[i], cy = EYE_Y;
+  d-&gt;fillCircle(cx, cy, 55, 0xFFFF);                      // white of the eye
+  if (closed) { d-&gt;fillCircle(cx, cy, 56, 0x8410); d-&gt;fillRect(cx - 55, cy - 3, 110, 6, 0x0000); return; }   // eyelid
+  int ix = cx + lookX, iy = cy + lookY;
+  d-&gt;fillCircle(ix, iy, 30, IRIS[mood]);
+  d-&gt;fillCircle(ix, iy, mood == 2 ? 8 : 16, 0x0000);      // alert = small pupils
+  d-&gt;fillCircle(ix + 8, iy - 10, 6, 0xFFFF);              // the shine makes it look alive
+}
+
+void drawEyes(bool closed) { for (int i = 0; i &lt; 2; i++) drawEye(i, closed); }
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(MOOD_BTN, INPUT_PULLUP);
+  ledcAttach(FAN, 25000, 8);
+  earL.attach(EAR_L, 500, 2500); earR.attach(EAR_R, 500, 2500);
+#if ONLINE_PROTOTYPE
+  screen.begin(); screen.setRotation(1); screen.fillScreen(0);
+#else
+  left.begin(); right.begin(); left.fillScreen(0); right.fillScreen(0);
+#endif
+  drawEyes(false);
+}
+
+unsigned long nextBlink = 3000, nextLook = 1500, nextTwitch = 4000;
+bool was = false;
+void loop() {
+  unsigned long now = millis();
+  ledcWrite(FAN, analogRead(KNOB) / 16);                 // knob 0..4095 -&gt; fan 0..255
+
+  bool down = digitalRead(MOOD_BTN) == LOW;
+  if (down &amp;&amp; !was) { mood = (mood + 1) % 3; Serial.printf(&quot;Mood: %s\n&quot;, MOODS[mood]); drawEyes(false); }
+  was = down;
+
+  if (now &gt; nextBlink) { drawEyes(true); delay(110); drawEyes(false); nextBlink = now + random(2500, 7000); }
+  if (now &gt; nextLook) { lookX = random(-18, 19); lookY = random(-12, 13); drawEyes(false); nextLook = now + random(800, 3000); }
+
+  // Ears: mood sets the position; every few seconds one ear twitches
+  int base = mood == 2 ? 150 : mood == 1 ? 120 : 100;     // alert ears stand right up
+  if (now &gt; nextTwitch) {
+    Servo &amp;e = random(2) ? earL : earR;
+    e.write(base - 30); delay(90); e.write(base);
+    nextTwitch = now + random(3000, 9000);
+  }
+  earL.write(base); earR.write(180 - base);
+  delay(20);
+}</code></pre></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Meet your eyes</strong></label><div class="sc-body"><p>Press ▶.</p><p class="check">✅ Two big eyes with green irises that blink at random and glance about. Every few seconds one ear servo twitches.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Moods and fan</strong></label><div class="sc-body"><p>Click MOOD twice. Turn the knob.</p><p class="check">✅ Playful: magenta irises, ears higher. Alert: orange, small pupils, ears right up. The blue LED gets brighter with the knob (the fan).</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Eyes from circles</summary><pre class="snip"><code>d-&gt;fillCircle(ix, iy, 30, IRIS[mood]);
+d-&gt;fillCircle(ix + 8, iy - 10, 6, 0xFFFF);</code></pre><p>White, iris, pupil and a small white shine. The shine (a reflection) is the trick that makes drawn eyes look wet and alive. Moving the iris a few pixels is a glance.</p></details><details class="sc-why"><summary>Two screens, one bus</summary><pre class="snip"><code>Adafruit_GC9A01A left(D3, D2, -1), right(D7, D2, -1);</code></pre><p>Both round screens share the SPI wires and the D/C pin. Each has its own CS (chip select) pin, so the board talks to one at a time. That's how SPI handles many devices on three wires.</p></details><details class="sc-why"><summary>Quiet fans</summary><pre class="snip"><code>ledcAttach(FAN, 25000, 8);</code></pre><p>PWM at the default 5 kHz makes small fans whine audibly. 25 kHz is above human hearing (and the standard for PC fans).</p></details><details class="sc-why"><summary>Natural twitches</summary><pre class="snip"><code>Servo &amp;e = random(2) ? earL : earR;
+e.write(base - 30); delay(90); e.write(base);</code></pre><p>One ear at a time, a quick flick, at random intervals. Animals don't move both ears in perfect sync.</p></details><p class="check">✅ Test yourself: make the eyes blink more often. (Lower the numbers in <code>random(2500, 7000)</code>.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 XIAO ESP32-S3</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>👁️ 2× 1.28" GC9A01 round displays</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> Behind your follow-me eyes or as the eyes themselves.</p></details><details class="sc-why"><summary>🦾 2× SG90 micro servos for the ears</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🌬️ 1–2 small 5 V blower fans + logic-level MOSFET</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🎚️ Knob, button, USB power bank</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>XIAO ESP32-S3</td><td>1</td><td>you have one</td></tr><tr><td>2× 1.28" GC9A01 round displays</td><td>2</td><td>£12</td></tr><tr><td>2× SG90 micro servos for the ears</td><td>2</td><td>£4</td></tr><tr><td>1–2 small 5 V blower fans + logic-level MOSFET</td><td>1 set</td><td>£6</td></tr><tr><td>Knob, button, USB power bank</td><td>1 set</td><td>£12</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Upload the code from your computer</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li><strong>File → Preferences → Additional boards manager URLs</strong>: paste <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code>. Then <strong>Tools → Board → Boards Manager</strong>, search <strong>esp32</strong> (by Espressif Systems) and install version 3.x.</li><li><strong>Tools → Manage Libraries</strong>: install <strong>Adafruit GFX Library</strong>, <strong>Adafruit ILI9341</strong>, <strong>ESP32Servo</strong>. Plug the XIAO in by USB-C. Choose <strong>Tools → Board → esp32 → XIAO_ESP32S3</strong> and pick its port. Set <strong>Tools → USB CDC On Boot → Enabled</strong> so the Serial Monitor works.</li><li>Paste the same code you ran in Wokwi and click Upload (→). If it won't connect: hold the <strong>B</strong> (boot) button, tap <strong>R</strong> (reset), let go of B, then upload again.</li><li>Open <strong>Tools → Serial Monitor</strong> at <strong>115200</strong> baud.</li></ol><p class="check">✅ Install <strong>Adafruit GC9A01A</strong>, set <code>ONLINE_PROTOTYPE</code> to 0.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Wire it on a breadboard</strong></label><div class="sc-body"><p>Unplug USB first. Make these connections; they match the Wokwi circuit exactly.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>Screen (both eyes; real: two round GC9A01s) <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Screen (both eyes; real: two round GC9A01s) <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D3</strong></td><td>Screen (both eyes; real: two round GC9A01s) <strong>CS</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D2</strong></td><td>Screen (both eyes; real: two round GC9A01s) <strong>D/C</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D10</strong></td><td>Screen (both eyes; real: two round GC9A01s) <strong>MOSI</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D8</strong></td><td>Screen (both eyes; real: two round GC9A01s) <strong>SCK</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>Screen (both eyes; real: two round GC9A01s) <strong>LED</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>Screen (both eyes; real: two round GC9A01s) <strong>RST</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D4</strong></td><td>Left ear servo <strong>PWM</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>5V</strong></td><td>Left ear servo <strong>V+</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Left ear servo <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D5</strong></td><td>Right ear servo <strong>PWM</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>5V</strong></td><td>Right ear servo <strong>V+</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Right ear servo <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D6</strong></td><td>220 Ω resistor <strong>1</strong></td></tr><tr><td>220 Ω resistor <strong>2</strong></td><td>Fan LED (real: fan through a MOSFET) <strong>A</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Fan LED (real: fan through a MOSFET) <strong>C</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D0</strong></td><td>Fan knob <strong>SIG</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>Fan knob <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Fan knob <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D1</strong></td><td>MOOD button <strong>1</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>MOOD button <strong>2</strong></td></tr></table><p class="hint">💡 Real eyes: both screens share SCK (D8), MOSI (D10) and DC (D2); left CS → <strong>D3</strong>, right CS → <strong>D7</strong>, both RST → 3V3, BL → 3V3. The fan goes through a MOSFET on D6 (fan + to 5V, fan − to the MOSFET drain). Servos on the power bank's 5V.</p><p class="check">✅ Plugged back in by USB, it behaves exactly like the simulation.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="12"><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Fit it in the head</strong></label><div class="sc-body"><ol><li>Mount the screens behind the eye openings, with mesh or tinted lenses so you can still see out around them (or use them as the outward eyes only, with your own viewing holes elsewhere).</li><li>Ears on the servo horns with a light printed or foam core.</li><li>Fan blowing fresh air in at the mouth or neck.</li><li>Power bank and board in a pouch at the back of the neck.</li></ol><p class="check">✅ You can see where you're going, the eyes are readable from 3 m, and the head stays comfortable for 20 minutes.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Heat is the real danger in a suit: take breaks, drink water, and have a handler with you.</li><li>Keep batteries and electronics in pockets or pouches, never pressed against skin, and make sure nothing can short on sweat.</li><li>Make sure you can see well enough to walk safely; have a handler at events.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Add the <strong>cooling monitor</strong> (next side quest).</li><li>Control expressions from the <strong>emote glove</strong>.</li><li>Make the eyes <strong>follow people</strong> with an LD2450.</li><li>Make the eyes react to your <strong>voice</strong> (the muzzle-lights code).</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Add a "sleepy" mood with half-closed eyelids.</li><li>Make the ears flatten when the IMU senses a sudden jolt.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=fursuit-tech">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-fursuit-tech";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>
