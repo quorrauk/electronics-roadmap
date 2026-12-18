@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>"Hologram" pyramid projector · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=hologram-projector">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 📡 Sci-fi · side quest after Step 7</span></div>
+    <h1>"Hologram" pyramid projector</h1>
+    <p class="lede-left">A clear plastic pyramid on a phone or tablet makes a video seem to float in mid-air inside it. It's an old stage trick called Pepper's ghost: each face reflects one of four copies of the video. A short Python program turns any video, your webcam or your scout drone's camera into the four-view layout.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>A pyramid you make from clear plastic in 20 minutes.</li><li>hologram.py makes the four-view video from any clip.</li><li>A live mode from your webcam or the scout camera.</li><li>Removes dark backgrounds so things float.</li></ul><p class="muted">Time: an afternoon. Cost: almost nothing (a clear CD case or acetate sheet).</p></section>
+    <h2>💻 Part A: Make it with what you have</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Make the pyramid</strong></label><div class="sc-body"><p>Draw a trapezium on paper: <strong>1 cm</strong> across the top, <strong>6 cm</strong> across the bottom, <strong>3.5 cm</strong> tall (for a phone; double everything for a tablet). Use it as a template to cut four pieces from clear plastic (an old CD case or 0.5 mm acetate). Score with a craft knife and snap. Tape the sloping edges together with clear tape to make a pyramid without a top or base.</p><p class="check">✅ A clear pyramid with a 1 cm hole at the top that stands on its wide end.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Try a ready-made video</strong></label><div class="sc-body"><p>On your phone, search YouTube for "hologram pyramid video". Play one full screen, turn the brightness right up, and place the pyramid <strong>point down</strong> on the centre of the screen. Turn the lights off and look from the side.</p><p class="check">✅ The object floats inside the pyramid. If it's doubled or faint, the pyramid isn't centred or the room is too bright.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Install Python and OpenCV</strong></label><div class="sc-body"><p>Install Python 3, then:</p><details class="g-code" open><summary>Terminal</summary><button type="button" class="copy">Copy</button><pre><code>pip install opencv-python numpy</code></pre></details><p class="check">✅ <code>python -c "import cv2; print(cv2.__version__)"</code> prints a version number.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Make your own hologram video</strong></label><div class="sc-body"><p>Save this as <code>hologram.py</code>. Film something against a black background (a toy, your hand, a plant), then run <code>python hologram.py clip.mp4 hologram.mp4</code>.</p><details class="g-code" open><summary>⌨️ hologram.py</summary><button type="button" class="copy">Copy</button><pre><code>#!/usr/bin/env python3
+&quot;&quot;&quot;Make a &#x27;hologram&#x27; video for a four-sided pyramid (Pepper&#x27;s ghost).
+
+Takes any video (or your webcam) and arranges four copies round the centre of a black screen, each rotated
+to face one side of the pyramid. Play the result full screen on a phone or tablet lying flat, with the
+pyramid on top, point down.
+
+    pip install opencv-python numpy
+    python hologram.py input.mp4 hologram.mp4      # make a file
+    python hologram.py --live                       # live from your webcam
+    python hologram.py --live http://192.168.4.1/stream   # live from the scout camera
+&quot;&quot;&quot;
+import sys
+
+import cv2
+import numpy as np
+
+SIZE = 1080          # the output is a square, SIZE x SIZE pixels
+GAP = 0.12           # empty space in the middle (fraction of SIZE) where the pyramid&#x27;s tip sits
+
+
+def remove_background(frame):
+    &quot;&quot;&quot;Black out anything dark-ish so only the subject floats. Film against black for best results.&quot;&quot;&quot;
+    grey = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+    _, mask = cv2.threshold(grey, 40, 255, cv2.THRESH_BINARY)
+    return cv2.bitwise_and(frame, frame, mask=mask)
+
+
+def four_views(frame):
+    out = np.zeros((SIZE, SIZE, 3), np.uint8)
+    view = int(SIZE * (1 - GAP) / 2)                 # each view fits in a square half the size, minus the gap
+    h, w = frame.shape[:2]
+    scale = view / max(h, w)
+    small = cv2.resize(remove_background(frame), (int(w * scale), int(h * scale)))
+    sh, sw = small.shape[:2]
+    c = SIZE // 2
+    # Bottom view upright, the others rotated so each faces outwards from the centre
+    bottom = small
+    top = cv2.rotate(small, cv2.ROTATE_180)
+    left = cv2.rotate(small, cv2.ROTATE_90_CLOCKWISE)
+    right = cv2.rotate(small, cv2.ROTATE_90_COUNTERCLOCKWISE)
+    g = int(SIZE * GAP / 2)
+    out[c + g:c + g + sh, c - sw // 2:c - sw // 2 + sw] = bottom
+    out[c - g - sh:c - g, c - sw // 2:c - sw // 2 + sw] = top
+    out[c - sw // 2:c - sw // 2 + sw, c - g - sh:c - g] = left
+    out[c - sw // 2:c - sw // 2 + sw, c + g:c + g + sh] = right
+    return out
+
+
+def main():
+    live = &quot;--live&quot; in sys.argv
+    if live:
+        source = sys.argv[2] if len(sys.argv) &gt; 2 else 0
+    else:
+        source = sys.argv[1]
+    cap = cv2.VideoCapture(source)
+    writer = None
+    if not live:
+        fps = cap.get(cv2.CAP_PROP_FPS) or 30
+        writer = cv2.VideoWriter(sys.argv[2], cv2.VideoWriter_fourcc(*&quot;mp4v&quot;), fps, (SIZE, SIZE))
+    while True:
+        ok, frame = cap.read()
+        if not ok:
+            break
+        out = four_views(frame)
+        if writer:
+            writer.write(out)
+        else:
+            cv2.imshow(&quot;Hologram&quot;, out)
+            if cv2.waitKey(1) &amp; 0xFF == ord(&quot;q&quot;):
+                break
+    cap.release()
+    if writer:
+        writer.release()
+        print(&quot;Saved&quot;, sys.argv[2])
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</code></pre></details><p class="check">✅ hologram.mp4 shows four copies round a black centre, each facing outwards. Play it under the pyramid: your object floats.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Understand it</strong></label><div class="sc-body"><details class="sc-why"><summary>Why four copies</summary><pre class="snip"><code>top = cv2.rotate(small, cv2.ROTATE_180)</code></pre><p>Each face of the pyramid reflects the part of the screen in front of it towards one side. The copies are rotated so that, from each side, the reflection appears upright.</p></details><details class="sc-why"><summary>Black is see-through</summary><pre class="snip"><code>cv2.threshold(grey, 40, 255, cv2.THRESH_BINARY)</code></pre><p>Black pixels give no light, so they reflect nothing and the plastic looks empty there. Anything darker than 40 (out of 255) is made pure black, so only your subject appears.</p></details><details class="sc-why"><summary>The gap in the middle</summary><pre class="snip"><code>GAP = 0.12</code></pre><p>The point of the pyramid sits in the centre; leaving a gap there stops the four copies overlapping. Increase it if the edges of the copies show in the wrong face.</p></details></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="6"><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>📱 A phone or tablet (bright screen)</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔲 Clear plastic: CD case, acetate or 1 mm PETG sheet</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> Thinner plastic gives a single clean reflection; thick acrylic shows a double image.</p></details><details class="sc-why"><summary>💻 A computer with Python</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A phone or tablet (bright screen)</td><td>1</td><td>you have one</td></tr><tr><td>Clear plastic: CD case, acetate or 1 mm PETG sheet</td><td>1</td><td>£0–3</td></tr><tr><td>A computer with Python</td><td>1</td><td>you have one</td></tr></table></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Go live</strong></label><div class="sc-body"><p>Run <code>python hologram.py --live</code> with a webcam pointed at something against black. Drag the window onto a second screen lying flat (or a monitor laid on its back), full screen, with a large pyramid on top.</p><p class="check">✅ You wave at the webcam and your floating hand waves back.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Live from the scout camera</strong></label><div class="sc-body"><p>Join the scout camera's Wi-Fi and run <code>python hologram.py --live http://192.168.4.1/stream</code>.</p><p class="check">✅ What the scout camera sees floats in the pyramid.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="10"><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Build a display stand</strong></label><div class="sc-body"><p>Make a box with a slot for the phone or tablet on top, and a black inner lining round the pyramid so room light doesn't wash out the effect. A tablet-sized pyramid from 1 mm PETG looks the most impressive.</p><p class="check">✅ Visitors look for the hidden projector.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Cut plastic away from your hand and wear eye protection when snapping it: it can splinter.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Make a <strong>3D-rendered</strong> spinning object in Blender and render the four views.</li><li>Show the <strong>weather</strong> as a floating cloud.</li><li>Make a giant version with a monitor and a 40 cm pyramid.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Add a key so pressing an arrow key rotates the subject in all four views.</li><li>Make the subject slowly spin on its own.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=hologram-projector">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-hologram-projector";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

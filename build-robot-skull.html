@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Animatronic robot skull with roving eyes · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=robot-skull">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 📡 Sci-fi · side quest after Step 12</span></div>
+    <h1>Animatronic robot skull with roving eyes</h1>
+    <p class="lede-left">A metal-look robot skull whose glowing red eyes rove round the room on their own, then lock on to whoever walks in, follow them, and every so often the jaw chatters as it says something. Three servos (eyes left-right, eyes up-down, jaw), a radar and an MP3 player. Everything you've learnt so far, in one build.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Eyes rove randomly when nobody is there, dim red.</li><li>Locks on and follows the nearest person, eyes bright.</li><li>Talks every 20 seconds while someone is there (or on a button), jaw chattering in time.</li><li>Smooth, lifelike eye movement.</li></ul><p class="muted">Time: an evening online, 3–4 weekends for the skull. Cost: £35–60.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Open a new XIAO ESP32-S3 project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Add the libraries</strong></label><div class="sc-body"><p>Open the <strong>Library Manager</strong> tab and add <strong>ESP32Servo</strong>. A library is ready-made code that knows how to talk to a part, so you don't have to write that yourself.</p><p class="check">✅ A <code>libraries.txt</code> tab lists it.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-servo&quot;, &quot;id&quot;: &quot;ex&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-servo&quot;, &quot;id&quot;: &quot;ey&quot;, &quot;top&quot;: -120, &quot;left&quot;: 430, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-servo&quot;, &quot;id&quot;: &quot;jaw&quot;, &quot;top&quot;: -120, &quot;left&quot;: 600, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;eyes&quot;, &quot;top&quot;: 50, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;color&quot;: &quot;red&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r1&quot;, &quot;top&quot;: 50, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;talk&quot;, &quot;top&quot;: 50, &quot;left&quot;: 600, &quot;attrs&quot;: { &quot;color&quot;: &quot;black&quot;, &quot;label&quot;: &quot;TALK&quot; } },
+    { &quot;type&quot;: &quot;wokwi-potentiometer&quot;, &quot;id&quot;: &quot;kx&quot;, &quot;top&quot;: 220, &quot;left&quot;: 260, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-potentiometer&quot;, &quot;id&quot;: &quot;ky&quot;, &quot;top&quot;: 220, &quot;left&quot;: 430, &quot;attrs&quot;: {} }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;ex:PWM&quot;, &quot;xiao:D0&quot;, &quot;orange&quot;, [] ],
+    [ &quot;ex:V+&quot;, &quot;xiao:5V&quot;, &quot;red&quot;, [] ],
+    [ &quot;ex:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;ey:PWM&quot;, &quot;xiao:D1&quot;, &quot;orange&quot;, [] ],
+    [ &quot;ey:V+&quot;, &quot;xiao:5V&quot;, &quot;red&quot;, [] ],
+    [ &quot;ey:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;jaw:PWM&quot;, &quot;xiao:D2&quot;, &quot;orange&quot;, [] ],
+    [ &quot;jaw:V+&quot;, &quot;xiao:5V&quot;, &quot;red&quot;, [] ],
+    [ &quot;jaw:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;xiao:D3&quot;, &quot;r1:1&quot;, &quot;red&quot;, [] ],
+    [ &quot;r1:2&quot;, &quot;eyes:A&quot;, &quot;red&quot;, [] ],
+    [ &quot;eyes:C&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;talk:1.l&quot;, &quot;xiao:D6&quot;, &quot;blue&quot;, [] ],
+    [ &quot;talk:2.l&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;kx:SIG&quot;, &quot;xiao:D9&quot;, &quot;green&quot;, [] ],
+    [ &quot;kx:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;kx:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;ky:SIG&quot;, &quot;xiao:D10&quot;, &quot;blue&quot;, [] ],
+    [ &quot;ky:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;ky:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check">✅ The XIAO, three servos, a red LED, a TALK button and two knobs.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Animatronic robot skull with roving eyes: the eyes track the nearest person (left-right and up-down),
+// the jaw &quot;talks&quot; while a sound plays, and the eye LEDs glow red. When nobody&#x27;s there, the eyes rove about.
+// Board: XIAO ESP32-S3 or C6. Library: ESP32Servo (or a PCA9685 board for many servos).
+// Online two knobs are where you&#x27;re standing; the TALK button makes it speak.
+#define ONLINE_PROTOTYPE 1
+#include &lt;ESP32Servo.h&gt;
+
+const int EYE_X = D0, EYE_Y = D1, JAW = D2, EYE_LEDS = D3, TALK = D6, KNOB_X = D9, KNOB_Y = D10;
+Servo eyeX, eyeY, jaw;
+float ex = 90, ey = 90;
+const char *LINES[] = { &quot;I see you.&quot;, &quot;Come closer, human.&quot;, &quot;Scanning... threat level: adorable.&quot; };
+
+void dfPlay(int track) {
+#if !ONLINE_PROTOTYPE
+  uint8_t f[10] = { 0x7E, 0xFF, 0x06, 0x03, 0x00, 0x00, (uint8_t)track, 0, 0, 0xEF };
+  int16_t sum = 0; for (int i = 1; i &lt; 7; i++) sum -= f[i];
+  f[7] = sum &gt;&gt; 8; f[8] = sum &amp; 0xFF; Serial1.write(f, 10);
+#endif
+}
+
+// Where is the nearest person? x: -1 (left) .. 1 (right), y: -1 (low) .. 1 (high). False if nobody.
+bool target(float &amp;x, float &amp;y) {
+#if ONLINE_PROTOTYPE
+  x = analogRead(KNOB_X) / 2047.5 - 1;
+  y = analogRead(KNOB_Y) / 2047.5 - 1;
+  return fabs(x) &lt; 0.95;                       // knob turned fully to either end = nobody there
+#else
+  // Real: an LD2450 radar gives each person&#x27;s x/y on the floor in mm. Height isn&#x27;t measured, so the eyes
+  // look slightly up, at about face height. Frame: AA FF 03 00, 3 targets x 8 bytes, 55 CC.
+  static uint8_t f[30]; static int n = 0; static float lastX = 0; static unsigned long seenAt = 0;
+  const uint8_t HEAD[4] = { 0xAA, 0xFF, 0x03, 0x00 };
+  while (Serial2.available()) {
+    uint8_t b = Serial2.read();
+    if (n &lt; 4 &amp;&amp; b != HEAD[n]) { n = 0; continue; }
+    f[n++] = b;
+    if (n &lt; 30) continue;
+    n = 0;
+    if (f[28] != 0x55 || f[29] != 0xCC) continue;
+    float best = 1e9;
+    for (int i = 0; i &lt; 3; i++) {
+      uint8_t *d = f + 4 + i * 8;
+      int16_t tx = (d[1] &amp; 0x7F) &lt;&lt; 8 | d[0]; if (!(d[1] &amp; 0x80)) tx = -tx;   // top bit set = positive
+      int16_t ty = (d[3] &amp; 0x7F) &lt;&lt; 8 | d[2]; if (!(d[3] &amp; 0x80)) ty = -ty;
+      if (ty &gt; 0 &amp;&amp; ty &lt; best) { best = ty; lastX = constrain(atan2(tx, ty) / 0.8, -1, 1); seenAt = millis(); }
+    }
+  }
+  x = lastX; y = 0.3;
+  return millis() - seenAt &lt; 1500;               // forget someone 1.5 s after they vanish
+#endif
+}
+
+void speak(int line) {
+  Serial.printf(&quot;Skull says: %s\n&quot;, LINES[line]);
+  dfPlay(line + 1);
+  unsigned long start = millis();
+  while (millis() - start &lt; 1800) {            // chatter the jaw while the sound plays: random open amounts look like speech
+    jaw.write(90 + random(0, 35));
+    ledcWrite(EYE_LEDS, 150 + random(105));    // eyes flicker as it talks
+    delay(random(80, 160));
+  }
+  jaw.write(90);
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(TALK, INPUT_PULLUP);
+  eyeX.attach(EYE_X, 500, 2500); eyeY.attach(EYE_Y, 500, 2500); jaw.attach(JAW, 500, 2500);
+  ledcAttach(EYE_LEDS, 5000, 8);
+#if !ONLINE_PROTOTYPE
+  Serial1.begin(9600, SERIAL_8N1, D7, D8);      // DFPlayer
+  Serial2.begin(256000, SERIAL_8N1, D9, D10);    // LD2450 radar (its TX to D9), on the pins the knobs used
+#endif
+}
+
+unsigned long nextRove = 0, lastSpoke = 0;
+void loop() {
+  float x, y;
+  bool seen = target(x, y);
+  float wantX, wantY;
+  if (seen) { wantX = 90 + x * 35; wantY = 90 + y * 20; ledcWrite(EYE_LEDS, 255); }
+  else {
+    ledcWrite(EYE_LEDS, 60);
+    if (millis() &gt; nextRove) { nextRove = millis() + random(700, 2500); ex = 90 + random(-30, 31); ey = 90 + random(-15, 16); }
+    wantX = ex; wantY = ey;
+  }
+  // Eyes: move quickly but not instantly (&quot;saccades&quot; are fast; robots that snap look wrong)
+  static float cx = 90, cy = 90;
+  cx += (wantX - cx) * 0.25; cy += (wantY - cy) * 0.25;
+  eyeX.write(cx); eyeY.write(cy);
+
+  if (digitalRead(TALK) == LOW || (seen &amp;&amp; millis() - lastSpoke &gt; 20000)) { speak(random(3)); lastSpoke = millis(); }
+  delay(20);
+}</code></pre></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Nobody home</strong></label><div class="sc-body"><p>Press ▶. Turn the X knob fully to one end.</p><p class="check">✅ The LED is dim and the two eye servos jump to a new random spot every 1–2 seconds, gliding there quickly.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Someone walks in</strong></label><div class="sc-body"><p>Turn the X knob to the middle, then slowly left and right. Move the Y knob too.</p><p class="check">✅ The LED goes bright and the eye servos follow the knobs. Within 20 s (or when you click TALK) "Skull says: ..." and the jaw servo chatters for about 2 seconds.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Easing towards a target</summary><pre class="snip"><code>cx += (wantX - cx) * 0.25;</code></pre><p>Every 20 ms the eyes move a quarter of the way to where they want to be. Fast at first, then settling: real eyes dart and settle like this. Jumping straight there looks robotic in the wrong way.</p></details><details class="sc-why"><summary>Roving needs randomness in time too</summary><pre class="snip"><code>nextRove = millis() + random(700, 2500);</code></pre><p>Random places at a steady beat still look mechanical. Random gaps between glances make it look like it's thinking.</p></details><details class="sc-why"><summary>Fake lip sync</summary><pre class="snip"><code>jaw.write(90 + random(0, 35)); delay(random(80, 160));</code></pre><p>Speech opens and closes the mouth 6–12 times a second by different amounts. Random openings at that speed read as talking. (For true sync, measure the loudness of the audio and open the jaw by that much.)</p></details><details class="sc-why"><summary>From radar to an eye angle</summary><pre class="snip"><code>lastX = constrain(atan2(tx, ty) / 0.8, -1, 1);</code></pre><p>The radar gives each person's x (sideways) and y (distance) in millimetres. <code>atan2</code> turns that into an angle; dividing by 0.8 radians (about 45°) scales it to the eyes' −1 to 1 range.</p></details><details class="sc-why"><summary>Send a DFPlayer a command</summary><pre class="snip"><code>uint8_t f[10] = { 0x7E, 0xFF, 0x06, 0x03, 0x00, 0x00, (uint8_t)track, 0, 0, 0xEF };
+int16_t sum = 0; for (int i = 1; i &lt; 7; i++) sum -= f[i];</code></pre><p>Every DFPlayer command is 10 bytes: start (7E), version, length, the command (03 = play track N), whether to reply, the track number (2 bytes), a 2-byte checksum and end (EF). The checksum is minus the sum of bytes 1 to 6, so the player can spot a garbled message. No library needed.</p></details><p class="check">✅ Test yourself: how would you make the eyes slower and more sinister? (Lower 0.25 to 0.08.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 XIAO ESP32-S3 or C6</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🦾 3 × MG90S metal-gear micro servos</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> Metal gears survive being knocked.</p></details><details class="sc-why"><summary>📡 HLK-LD2450 radar</summary><p><strong>What it is:</strong> Tracks up to three people's positions.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔴 2 red 5 mm LEDs + 100 Ω</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔊 DFPlayer Mini + microSD card (any size up to 32 GB) + 3 W 4–8 Ω speaker</summary><p><strong>What it is:</strong> A tiny MP3 player with its own amplifier. The board sends it a 10-byte command over serial and it plays a file from the card.</p><p><strong>Why it's here:</strong> Real sound effects, much louder and richer than a buzzer.</p></details><details class="sc-why"><summary>🔌 5 V 3 A supply (or a UBEC from a battery)</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>💀 Printed skull, eye mechanism and jaw hinge (your own design or a free model)</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>XIAO ESP32-S3 or C6</td><td>1</td><td>you have one</td></tr><tr><td>3 × MG90S metal-gear micro servos</td><td>3</td><td>£10</td></tr><tr><td>HLK-LD2450 radar</td><td>1</td><td>£10–15</td></tr><tr><td>2 red 5 mm LEDs + 100 Ω</td><td>2</td><td>50p</td></tr><tr><td>DFPlayer Mini + microSD card (any size up to 32 GB) + 3 W 4–8 Ω speaker</td><td>1</td><td>£4–6</td></tr><tr><td>5 V 3 A supply (or a UBEC from a battery)</td><td>1</td><td>£8</td></tr><tr><td>Printed skull, eye mechanism and jaw hinge (your own design or a free model)</td><td>1</td><td>filament + metallic paint</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Upload the code from your computer</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li><strong>File → Preferences → Additional boards manager URLs</strong>: paste <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code>. Then <strong>Tools → Board → Boards Manager</strong>, search <strong>esp32</strong> (by Espressif Systems) and install version 3.x.</li><li><strong>Tools → Manage Libraries</strong>: install <strong>ESP32Servo</strong>. Plug the XIAO in by USB-C. Choose <strong>Tools → Board → esp32 → XIAO_ESP32S3</strong> and pick its port. Set <strong>Tools → USB CDC On Boot → Enabled</strong> so the Serial Monitor works.</li><li>Paste the same code you ran in Wokwi and click Upload (→). If it won't connect: hold the <strong>B</strong> (boot) button, tap <strong>R</strong> (reset), let go of B, then upload again.</li><li>Open <strong>Tools → Serial Monitor</strong> at <strong>115200</strong> baud.</li></ol><p class="check">✅ Set <code>ONLINE_PROTOTYPE</code> to 0, upload.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Wire it on a breadboard</strong></label><div class="sc-body"><p>Unplug USB first. Make these connections; they match the Wokwi circuit exactly.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>XIAO ESP32-S3 <strong>D0</strong></td><td>Eyes left-right servo <strong>PWM</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>5V</strong></td><td>Eyes left-right servo <strong>V+</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Eyes left-right servo <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D1</strong></td><td>Eyes up-down servo <strong>PWM</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>5V</strong></td><td>Eyes up-down servo <strong>V+</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Eyes up-down servo <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D2</strong></td><td>Jaw servo <strong>PWM</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>5V</strong></td><td>Jaw servo <strong>V+</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Jaw servo <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D3</strong></td><td>220 Ω resistor <strong>1</strong></td></tr><tr><td>220 Ω resistor <strong>2</strong></td><td>Red eye LED <strong>A</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Red eye LED <strong>C</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D6</strong></td><td>TALK button <strong>1</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>TALK button <strong>2</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D9</strong></td><td>Knob X (online only) <strong>SIG</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>Knob X (online only) <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Knob X (online only) <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D10</strong></td><td>Knob Y (online only) <strong>SIG</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>Knob Y (online only) <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Knob Y (online only) <strong>GND</strong></td></tr></table><p class="hint">💡 The knobs come out; the radar takes their pins: LD2450 <strong>5V</strong>, <strong>GND</strong>, its <strong>TX → D9</strong>, its <strong>RX → D10</strong>. DFPlayer on <strong>D7</strong>/<strong>D8</strong>.</p><p class="check">✅ Plugged back in by USB, it behaves exactly like the simulation.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Power the servos properly</strong></label><div class="sc-body"><p>Big servos pull 1–2 A each when they start or strain. Power them from a <strong>5–6 V UBEC</strong> (a small switching regulator) fed from the battery pack, never from the board's 5V pin. Join the UBEC's GND to the board's GND, and put a <strong>1000 µF capacitor</strong> across the servo power near the servos.</p><p class="check">✅ The board doesn't reset when the servos move, and the servos don't twitch. Twitching usually means a missing shared ground or a weak supply.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Prepare the sound card</strong></label><div class="sc-body"><p>Format the microSD card as <strong>FAT32</strong>. Make a folder called <code>mp3</code> and put your sounds in it with exactly these names:</p><table class="sc-table"><tr><th>File</th><th>Sound</th></tr><tr><td><code>/mp3/0001.mp3</code></td><td>"I see you."</td></tr><tr><td><code>/mp3/0002.mp3</code></td><td>"Come closer, human."</td></tr><tr><td><code>/mp3/0003.mp3</code></td><td>"Scanning... threat level: adorable."</td></tr></table><p>Find free sound effects on freesound.org (check each one's licence) or record your own. Trim them in Audacity and export as MP3.</p><p>Wire the DFPlayer: <strong>VCC</strong> → 5V, <strong>GND</strong> → GND, its <strong>TX</strong> → the board's RX pin, its <strong>RX</strong> → the board's TX pin <strong>through a 1 kΩ resistor</strong> (cuts the hiss), <strong>SPK1/SPK2</strong> → the speaker.</p><p class="check">✅ Each action plays its sound. Nothing? Check TX/RX aren't swapped and the files are in <code>/mp3</code> with four-digit names.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="14"><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Build the skull</strong></label><div class="sc-body"><ol><li>Both eyes on one frame: a left-right servo turns a bar linking both eyeballs, and an up-down servo tilts the frame (search "3D printed eye mechanism" for designs to learn from).</li><li>The jaw on a hinge pin each side, pulled by the jaw servo with a short pushrod.</li><li>LEDs inside translucent red eyeballs.</li><li>Radar in the base, facing the room, nothing metal in front of it.</li></ol><p class="check">✅ Walk across the room: the eyes lock on and follow you, and it greets you.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Keep fingers out of the jaw when it's powered: even small servos pinch.</li><li>USB or low-voltage supply only.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Add a <strong>neck</strong> servo so the head turns as well.</li><li>Give it a real voice with the <strong>local AI assistant</strong>.</li><li>Make it recognise faces with the <strong>vision</strong> build.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Make the jaw follow the real loudness of the sound (measure the DFPlayer's speaker output with an analog pin).</li><li>Blink: dim the eyes for 100 ms at random moments.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=robot-skull">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-robot-skull";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

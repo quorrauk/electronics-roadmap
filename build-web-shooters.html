@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wrist web-shooter gadgets · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=web-shooters">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 📡 Sci-fi · side quest after Step 16</span></div>
+    <h1>Wrist web-shooter gadgets</h1>
+    <p class="lede-left">Wrist gadgets you fire with a pressure pad in your palm: a quick press sends a streak of light along your wrist with a "thwip", holding it fires a stream, and firing both wrists within half a second does a combo burst. A shot counter keeps score. Sound and light only, nothing leaves your hand.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Tap: a single thwip and light streak.</li><li>Hold: a continuous stream.</li><li>Both wrists together: a triple white combo.</li><li>Counts your shots.</li><li>The two wrists talk over ESP-NOW.</li></ul><p class="muted">Time: an evening online, 2 weekends for a pair. Cost: £20–30 for two.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Open a new XIAO ESP32-S3 project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Add the libraries</strong></label><div class="sc-body"><p>Open the <strong>Library Manager</strong> tab and add <strong>Adafruit NeoPixel</strong>. A library is ready-made code that knows how to talk to a part, so you don't have to write that yourself.</p><p class="check">✅ A <code>libraries.txt</code> tab lists it.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-potentiometer&quot;, &quot;id&quot;: &quot;pad&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-led-ring&quot;, &quot;id&quot;: &quot;streak&quot;, &quot;top&quot;: -120, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;pixels&quot;: &quot;10&quot; } },
+    { &quot;type&quot;: &quot;wokwi-buzzer&quot;, &quot;id&quot;: &quot;bz&quot;, &quot;top&quot;: -120, &quot;left&quot;: 600, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;other&quot;, &quot;top&quot;: 50, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;color&quot;: &quot;blue&quot;, &quot;label&quot;: &quot;OTHER WRIST&quot; } }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;pad:SIG&quot;, &quot;xiao:D0&quot;, &quot;orange&quot;, [] ],
+    [ &quot;pad:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;pad:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;streak:DIN&quot;, &quot;xiao:D1&quot;, &quot;green&quot;, [] ],
+    [ &quot;streak:VCC&quot;, &quot;xiao:5V&quot;, &quot;red&quot;, [] ],
+    [ &quot;streak:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;bz:1&quot;, &quot;xiao:D2&quot;, &quot;purple&quot;, [] ],
+    [ &quot;bz:2&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;other:1.l&quot;, &quot;xiao:D3&quot;, &quot;blue&quot;, [] ],
+    [ &quot;other:2.l&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check">✅ The XIAO, a knob (the pad), 10 LEDs, a buzzer and a button (the other wrist).</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Wrist web shooters: press the pad in your palm with two fingers to &quot;fire&quot;. A quick tap fires a single
+// shot (LED streak and thwip), a long hold fires a stream, and firing both wrists within half a second
+// does a combo burst. The two wrists talk over ESP-NOW.
+// Board: XIAO ESP32-C6 (or S3) per wrist. Library: Adafruit NeoPixel. Sensor: a force-sensitive resistor (FSR).
+// Online: one wrist, a knob instead of the FSR, and the button pretends the other wrist fired.
+#define ONLINE_PROTOTYPE 1
+#include &lt;WiFi.h&gt;
+#include &lt;esp_now.h&gt;
+#include &lt;Adafruit_NeoPixel.h&gt;
+
+const int PAD = D0, STREAK = D1, BUZZ = D2, OTHER_BTN = D3;
+const int LEDS = 10;
+Adafruit_NeoPixel streak(LEDS, STREAK, NEO_GRB + NEO_KHZ800);
+const int PRESS = 1800;             // pad reading that counts as pressed (calibrate: see the page)
+const uint8_t BROADCAST[6] = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };
+volatile unsigned long otherFired = 0;
+unsigned long iFired = 0;
+int shots = 0;                      // the shot counter
+
+void onRecv(const esp_now_recv_info_t *info, const uint8_t *d, int len) { if (len == 1 &amp;&amp; d[0] == 0x5A) otherFired = millis(); }
+
+void thwip(int r, int g, int b) {           // a dot races along the strip with a quick falling chirp
+  for (int i = 0; i &lt; LEDS; i++) {
+    streak.clear(); streak.setPixelColor(i, streak.Color(r, g, b));
+    if (i &gt; 0) streak.setPixelColor(i - 1, streak.Color(r / 4, g / 4, b / 4));
+    streak.show(); tone(BUZZ, 2500 - i * 150); delay(12);
+  }
+  noTone(BUZZ); streak.clear(); streak.show();
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(OTHER_BTN, INPUT_PULLUP);
+  streak.begin(); streak.setBrightness(150);
+  WiFi.mode(WIFI_STA);
+  esp_now_init();
+  esp_now_peer_info_t p = {}; memcpy(p.peer_addr, BROADCAST, 6); esp_now_add_peer(&amp;p);
+  esp_now_register_recv_cb(onRecv);
+}
+
+void loop() {
+#if ONLINE_PROTOTYPE
+  if (digitalRead(OTHER_BTN) == LOW) { otherFired = millis(); Serial.println(&quot;(other wrist fired)&quot;); delay(200); }
+#endif
+  if (analogRead(PAD) &gt; PRESS) {
+    unsigned long start = millis();
+    uint8_t msg = 0x5A; esp_now_send(BROADCAST, &amp;msg, 1);     // tell the other wrist
+    iFired = start;
+    shots++; Serial.printf(&quot;Shots fired: %d\n&quot;, shots);
+    if (millis() - otherFired &lt; 500) {                         // both wrists within half a second: COMBO
+      Serial.println(&quot;COMBO!&quot;);
+      for (int k = 0; k &lt; 3; k++) thwip(255, 255, 255);
+    } else {
+      thwip(200, 220, 255);                                    // single shot
+    }
+    while (analogRead(PAD) &gt; PRESS) {                          // still holding: a continuous stream
+      if (millis() - start &gt; 400) { Serial.println(&quot;stream...&quot;); thwip(120, 140, 255); }
+      delay(5);
+    }
+  }
+  delay(5);
+}</code></pre></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Fire</strong></label><div class="sc-body"><p>Press ▶. Turn the knob past halfway and straight back.</p><p class="check">✅ A dot races round the LEDs with a falling chirp, and "Shots fired: 1".</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Stream and combo</strong></label><div class="sc-body"><p>Turn the knob up and leave it for 2 seconds, then back. Then click OTHER WRIST and within half a second turn the knob up.</p><p class="check">✅ Holding: "stream..." with repeated streaks. The combo: "COMBO!" and three fast white streaks.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>A pressure pad is a resistor</summary><pre class="snip"><code>if (analogRead(PAD) &gt; PRESS)</code></pre><p>A force-sensitive resistor (FSR) drops from millions of ohms to a few thousand as you press. Paired with a fixed 10 kΩ resistor it makes a voltage that rises with pressure. Press it at the strength you want to count, note the number, and set <code>PRESS</code> a little below.</p></details><details class="sc-why"><summary>Tap or hold</summary><pre class="snip"><code>if (millis() - start &gt; 400) { ... stream ... }</code></pre><p>Every press fires once. If you're still pressing 400 ms later, it keeps streaming until you let go. One input, two actions.</p></details><details class="sc-why"><summary>A combo window</summary><pre class="snip"><code>if (millis() - otherFired &lt; 500)</code></pre><p>Each wrist tells the other when it fires. If yours fires within half a second of the other one, that's a combo. Timing windows like this are how fighting games spot special moves.</p></details><details class="sc-why"><summary>ESP-NOW: radio with no router</summary><pre class="snip"><code>esp_now_send(BROADCAST, (uint8_t *)&amp;p, sizeof(p));</code></pre><p>ESP-NOW sends small packets (up to 250 bytes) straight from one ESP32 to another, with no Wi-Fi network. Sending to FF:FF:FF:FF:FF:FF reaches every ESP32 on the same channel in range, so you never need to type in addresses. Range is 50–100 m in the open.</p></details><p class="check">✅ Test yourself: make the combo window a quarter of a second. (Change 500 to 250.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 2 × XIAO ESP32-C6</summary><p><strong>What it is:</strong> One per wrist.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>✋ 2 × FSR (FSR402 round, 12 mm) + 2 × 10 kΩ</summary><p><strong>What it is:</strong> The pads in your palms.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🌈 10-LED WS2812 strip per wrist (60/m, thin)</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔊 Small buzzers or speakers</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔋 2 × 300 mAh LiPo</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🧤 Printed wrist shells with straps (your own design), fingerless gloves</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>2 × XIAO ESP32-C6</td><td>2</td><td>£10</td></tr><tr><td>2 × FSR (FSR402 round, 12 mm) + 2 × 10 kΩ</td><td>2</td><td>£8</td></tr><tr><td>10-LED WS2812 strip per wrist (60/m, thin)</td><td>2</td><td>£4</td></tr><tr><td>Small buzzers or speakers</td><td>2</td><td>£2</td></tr><tr><td>2 × 300 mAh LiPo</td><td>2</td><td>£8</td></tr><tr><td>Printed wrist shells with straps (your own design), fingerless gloves</td><td>1</td><td>filament</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Upload the code from your computer</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li><strong>File → Preferences → Additional boards manager URLs</strong>: paste <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code>. Then <strong>Tools → Board → Boards Manager</strong>, search <strong>esp32</strong> (by Espressif Systems) and install version 3.x.</li><li><strong>Tools → Manage Libraries</strong>: install <strong>Adafruit NeoPixel</strong>. Plug the XIAO in by USB-C. Choose <strong>Tools → Board → esp32 → XIAO_ESP32S3</strong> and pick its port. Set <strong>Tools → USB CDC On Boot → Enabled</strong> so the Serial Monitor works.</li><li>Paste the same code you ran in Wokwi and click Upload (→). If it won't connect: hold the <strong>B</strong> (boot) button, tap <strong>R</strong> (reset), let go of B, then upload again.</li><li>Open <strong>Tools → Serial Monitor</strong> at <strong>115200</strong> baud.</li></ol><p class="check">✅ Set <code>ONLINE_PROTOTYPE</code> to 0, upload to both wrists.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Wire it on a breadboard</strong></label><div class="sc-body"><p>Unplug USB first. Make these connections; they match the Wokwi circuit exactly.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>XIAO ESP32-S3 <strong>D0</strong></td><td>Knob (online only) <strong>SIG</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>Knob (online only) <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Knob (online only) <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D1</strong></td><td>Light streak LEDs <strong>DIN</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>5V</strong></td><td>Light streak LEDs <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Light streak LEDs <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D2</strong></td><td>Buzzer <strong>1</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Buzzer <strong>2</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D3</strong></td><td>Button (online only) <strong>1</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Button (online only) <strong>2</strong></td></tr></table><p class="hint">💡 Real pad: FSR from <strong>3V3</strong> to <strong>D0</strong>, and 10 kΩ from <strong>D0</strong> to GND. Leave out the OTHER WRIST button: the real other wrist sends the message.</p><p class="check">✅ Plugged back in by USB, it behaves exactly like the simulation.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Calibrate the pad</strong></label><div class="sc-body"><p>Temporarily print <code>analogRead(PAD)</code> in the loop. Press with two fingers the way you will when "firing". Set <code>PRESS</code> just below that number.</p><p class="check">✅ A deliberate press fires every time; gripping a bag handle gently doesn't.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="13"><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Build the wrists</strong></label><div class="sc-body"><ol><li>The FSR goes inside a fingerless glove, in the palm, with its tail running to the wrist.</li><li>The LED strip runs along the top of a printed wrist shell under a frosted window, pointing toward your fingers.</li><li>Board, buzzer and battery inside the shell; a charging port at the elbow end.</li></ol><p class="check">✅ The classic two-finger press fires, and the light streaks off your wrist.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Light and sound only: never add anything that shoots or sprays.</li><li>Use a lithium battery <strong>with a protection circuit</strong> and charge it with a proper charger board, never directly from USB.</li><li>Never puncture, bend, crush or short a lithium battery. If one swells, gets hot or smells sweet, stop using it and take it to a battery recycling point.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Show the <strong>shot counter</strong> on a tiny OLED.</li><li>Add a <strong>vibration motor</strong> for recoil.</li><li>Make a target that lights up when you "hit" it (IR).</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Make a quick double tap fire a "split shot" (two streaks).</li><li>Save the total shot count in flash across restarts.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=web-shooters">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-web-shooters";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>
