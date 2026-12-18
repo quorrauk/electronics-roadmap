@@ -36,6 +36,88 @@ window.PART_CATS = [
   ["pcb", "🟩", "PCB order", "From JLCPCB, PCBWay or Aisler", /PCBs? from|PCBA|flex PCB|JLC|PCBWay|Aisler|stencil|solder paste/i]
 ];
 
+// Common components for the wishlist, grouped like a shop's aisles.
+// Each item: [id, name, quantity to suggest, parts-inventory category (or ""), note].
+// When you tick an item as bought, its category is ticked in your parts inventory too.
+window.COMMON_PARTS = [
+  ["🍞 Prototyping", [
+    ["bb830", "Full-size breadboard (830 holes)", 2, "bread", "One for the build, one for trying things"],
+    ["bb400", "Half-size breadboard (400 holes)", 2, "bread", "Small enough for wearables tests"],
+    ["jmm", "Jumper wires, male to male (pack of 65)", 1, "bread", ""],
+    ["jmf", "Dupont jumpers, male to female (pack of 40)", 1, "bread", "For sensor boards with pins"],
+    ["wire22", "Solid-core hookup wire, 22 AWG, 6 colours", 1, "bread", "Cuts to length for tidy breadboards"],
+    ["wiresil", "Stranded silicone wire, 26 AWG, 6 colours", 1, "", "Flexible, for wearables and props"],
+    ["perf", "Solder boards (perfboard / stripboard), assorted sizes", 5, "", "Where a breadboard build goes to live"],
+    ["headers", "Pin headers, male and female, 2.54 mm strips", 10, "", "Snap to length"],
+    ["jst", "JST-PH 2-pin battery leads", 10, "", "Plug batteries in and out"],
+    ["bbpsu", "Breadboard power module (5 V / 3.3 V)", 1, "power", ""]
+  ]],
+  ["🟫 Passives", [
+    ["reskit", "Resistor kit, 1/4 W, 10 Ω to 1 MΩ", 1, "passives", "600 or more pieces"],
+    ["r220", "220 Ω resistors", 20, "passives", "The everyday LED resistor"],
+    ["r10k", "10 kΩ resistors", 20, "passives", "Pull-ups and pull-downs"],
+    ["capcer", "Ceramic capacitor kit (10 pF to 100 nF)", 1, "passives", "Includes the 100 nF decoupling caps"],
+    ["capel", "Electrolytic capacitor kit (1 µF to 1000 µF)", 1, "passives", "1000 µF goes across every LED strip"],
+    ["diodes", "Diode kit (1N4007, 1N5819, 1N4148)", 1, "passives", "Flyback and reverse-polarity protection"],
+    ["pots", "10 kΩ potentiometers", 5, "input", ""]
+  ]],
+  ["💡 Lights", [
+    ["led5", "Assorted 5 mm LEDs", 1, "leds", "A kit of 5 colours"],
+    ["led3", "Assorted 3 mm LEDs", 1, "leds", "Smaller, for props and badges"],
+    ["rgbcc", "RGB LEDs, common cathode, 5 mm", 10, "leds", "Check it says common cathode"],
+    ["ws1m", "WS2812B strip, 1 m, 60 LEDs/m", 2, "pixels", "IP30 for indoors, IP65 if it might get wet"],
+    ["ws832", "WS2812B 8x32 flexible matrix", 1, "pixels", "Scrolling text and pixel art. Needs a 5 V 4 A+ supply"],
+    ["ring16", "WS2812B ring, 16 or 24 LEDs", 2, "pixels", "Arc reactor, eyes, lenses"],
+    ["jewel", "WS2812B 7-LED jewel", 2, "pixels", "Tiny and bright, for small props"]
+  ]],
+  ["🔘 Inputs and outputs", [
+    ["btn", "Tactile push buttons, 6 mm, assorted caps", 20, "input", ""],
+    ["slide", "Slide switches (SPDT)", 5, "input", "On/off for battery builds"],
+    ["enc", "Rotary encoder with push button", 2, "input", ""],
+    ["buzz", "Active buzzers, 5 V", 3, "audio", ""],
+    ["vib", "Coin vibration motors", 3, "motor", "Wearables and the team communicator"],
+    ["sg90", "SG90 micro servos", 4, "servo", ""],
+    ["oled", "0.96\" SSD1306 OLED, I²C", 2, "display", ""]
+  ]],
+  ["🧠 Boards", [
+    ["c6", "ESP32-C6 Super Mini", 2, "mcu", "Cheap Wi-Fi brain for most builds"],
+    ["xiaos3", "Seeed XIAO ESP32-S3", 1, "mcu", "Small enough for wearables"],
+    ["pico", "Raspberry Pi Pico 2", 1, "mcu", "Great for servos and robots"],
+    ["uno", "Arduino Uno R4 Minima (or a Nano clone)", 1, "mcu", "Easiest board to start on"]
+  ]],
+  ["📡 Sensors", [
+    ["bme", "BME280 temperature / humidity / pressure", 1, "env", ""],
+    ["mpu", "MPU6050 motion sensor", 2, "imu", "Tilt and gesture builds"],
+    ["hcsr", "HC-SR04 ultrasonic distance sensor", 1, "range", ""],
+    ["pir", "PIR motion sensor", 1, "range", "Halloween scares and alarms"],
+    ["ldr", "LDRs (light-dependent resistors)", 5, "light", ""]
+  ]],
+  ["⚡ Power", [
+    ["tp4056", "TP4056 USB-C charger boards with protection", 3, "charger", "Get the version with DW01 protection"],
+    ["lipo500", "1S LiPo, 500 mAh, with protection", 2, "lipo", "Check the plug polarity"],
+    ["holder18", "18650 battery holders", 2, "lipo", ""],
+    ["buck", "MP1584 buck converter modules", 3, "power", ""],
+    ["psu5v4", "5 V 4 A power supply with barrel jack", 1, "power", "For LED strips and the 8x32 matrix"],
+    ["usbmeter", "USB-C power meter", 1, "power", "Shows volts and amps your build really draws"]
+  ]],
+  ["🚦 Chips", [
+    ["irlz", "IRLZ44N logic-level MOSFETs", 5, "fet", "Switch strips and motors from a 3.3 V pin"],
+    ["npn", "BC547 / 2N2222 NPN transistors", 10, "fet", ""],
+    ["ne555", "NE555 timers", 5, "ic555", ""],
+    ["ahct", "74AHCT125 level shifters", 3, "ic555", "3.3 V data to 5 V NeoPixels"]
+  ]],
+  ["🧰 Tools", [
+    ["meter", "Digital multimeter with continuity beep", 1, "meter", "Auto-ranging is easiest"],
+    ["iron", "Temperature-controlled soldering iron (e.g. Pinecil)", 1, "iron", ""],
+    ["solder", "Solder, 0.8 mm, with flux core", 1, "iron", ""],
+    ["flux", "Flux pen or paste", 1, "", ""],
+    ["cutters", "Side cutters and wire strippers", 1, "", ""],
+    ["hands", "Helping hands with magnifier", 1, "", ""],
+    ["shrink", "Heat-shrink tube kit", 1, "", ""],
+    ["tweez", "Fine tweezers", 1, "", ""]
+  ]]
+];
+
 // Fault finder. Each node is a question with answers, or a leaf with a fix.
 // Leaf fields: t (title), likely, test (how to check with a multimeter), fix, why.
 window.FAULTS = {
