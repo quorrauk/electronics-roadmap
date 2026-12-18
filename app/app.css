@@ -426,3 +426,14 @@ kbd { background: var(--panel-2); border: 1px solid var(--line); border-bottom-w
 /* ---- Pop-out whiteboard window ---- */
 html.popout .top, html.popout .tabs, html.popout #wb-fab, html.popout #wb-x, html.popout #wb-pop, html.popout main { display: none !important; }
 html.popout body { padding: 0; }
+/* Exact step-by-step builds */
+.bprog { height: 8px; background: rgba(255,255,255,.08); border-radius: 99px; overflow: hidden; }
+.bprog i { display: block; height: 100%; background: var(--accent, #4fd1ff); }
+.bpart summary { cursor: pointer; }
+.bsteps { padding-left: 0; list-style: none; }
+.course-body pre code { background: none; padding: 0; }
+.bsteps > li { margin: 12px 0; padding-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,.06); }
+.bsteps > li.done > .course-body { opacity: .6; }
+.bsteps .tick { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
+.course-body .warn { background: rgba(255,90,60,.1); border-left: 3px solid #ff5a3c; padding: 6px 10px; border-radius: 6px; }
+.course-body .muted { opacity: .75; }

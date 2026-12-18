@@ -149,7 +149,7 @@
         <p>${esc(p.summary)}</p>
         ${p.skills ? `<p><b>You'll learn:</b> ${p.skills.map(esc).join(", ")}</p>` : ""}
         ${p.parts ? `<p><b>Parts:</b> ${p.parts.map(esc).join(", ")} <small class="hint">(${EB.partsCheck(p.parts).have}/${p.parts.length} in your parts box)</small></p>` : ""}
-        <div class="row"><a class="btn small" href="${EB.guideUrl(p.id)}" data-ext>Open the step-by-step guide</a>
+        <div class="row">${EB.buildLink(p.id, "small")}<a class="btn small${EB.hasBuild(p.id) ? " ghost" : ""}" href="${EB.guideUrl(p.id)}" data-ext>Hints-only guide ↗</a>
         <label class="btn small ghost"><input type="checkbox" data-id="${p.id}"${b.has(p.id) ? " checked" : ""}> Built it</label>
         ${p.parts ? `<button class="btn small ghost" data-wish-proj="${p.id}">🛒 Wishlist its parts</button>` : ""}</div></details>`;
     }

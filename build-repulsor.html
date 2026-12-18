@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Repulsor glove with sound · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=repulsor">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🦾 Armour & props · Step 16</span></div>
+    <h1>Repulsor glove with sound</h1>
+    <p class="lede-left">A glove with a light in the palm. Open your hand and it charges up with a rising hum; push your palm forward and it fires a white blast with a sound effect, then cools down glowing orange. A state machine runs it all. Prototype every step in Wokwi, then build it into a real glove.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Open hand: charges up over a second (light and hum rise).</li><li>Palm pushed forward: fires a blast (flash + sound).</li><li>Fist: powers down. Can't fire again until it has cooled down.</li><li>Real sound effects from a DFPlayer Mini.</li></ul><p class="muted">Time: an evening online, 2 weekends with parts. Cost: £25–45.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Open a new XIAO ESP32-S3 project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Add the libraries</strong></label><div class="sc-body"><p>Open the <strong>Library Manager</strong> tab and add <strong>Adafruit NeoPixel</strong>, <strong>Adafruit MPU6050</strong>. A library is ready-made code that knows how to talk to a part, so you don't have to write that yourself.</p><p class="check">✅ A <code>libraries.txt</code> tab lists them.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-led-ring&quot;, &quot;id&quot;: &quot;ring&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;pixels&quot;: &quot;7&quot; } },
+    { &quot;type&quot;: &quot;wokwi-potentiometer&quot;, &quot;id&quot;: &quot;flex&quot;, &quot;top&quot;: -120, &quot;left&quot;: 430, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-mpu6050&quot;, &quot;id&quot;: &quot;imu&quot;, &quot;top&quot;: -120, &quot;left&quot;: 600, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-buzzer&quot;, &quot;id&quot;: &quot;bz&quot;, &quot;top&quot;: 50, &quot;left&quot;: 260, &quot;attrs&quot;: {} }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;ring:DIN&quot;, &quot;xiao:D1&quot;, &quot;green&quot;, [] ],
+    [ &quot;ring:VCC&quot;, &quot;xiao:5V&quot;, &quot;red&quot;, [] ],
+    [ &quot;ring:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;flex:SIG&quot;, &quot;xiao:D0&quot;, &quot;orange&quot;, [] ],
+    [ &quot;flex:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;flex:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;imu:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;imu:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;imu:SDA&quot;, &quot;xiao:D4&quot;, &quot;blue&quot;, [] ],
+    [ &quot;imu:SCL&quot;, &quot;xiao:D5&quot;, &quot;yellow&quot;, [] ],
+    [ &quot;bz:1&quot;, &quot;xiao:D2&quot;, &quot;purple&quot;, [] ],
+    [ &quot;bz:2&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check">✅ The XIAO, a 7-LED jewel, a knob for the finger sensor, an MPU6050 and a buzzer.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Repulsor glove: open your hand to charge up (light rises, hum), flatten your palm forward to fire a blast.
+// Board: XIAO ESP32-S3. Libraries: Adafruit NeoPixel, Adafruit MPU6050.
+// Real sound comes from a DFPlayer Mini; online a buzzer stands in. The flex sensor is a knob online.
+#define ONLINE_PROTOTYPE 1
+
+#include &lt;Adafruit_NeoPixel.h&gt;
+#include &lt;Adafruit_MPU6050.h&gt;
+#include &lt;Wire.h&gt;
+
+const int FLEX = D0;          // flex sensor on a finger (voltage divider), or the knob online
+const int LED_PIN = D1;       // 7-LED jewel in the palm
+const int BUZZ = D2;          // online only
+const int NUM = 7;
+Adafruit_NeoPixel palm(NUM, LED_PIN, NEO_GRB + NEO_KHZ800);
+Adafruit_MPU6050 imu;
+
+// ---- DFPlayer Mini: a tiny MP3 player that takes commands over serial ----
+// Every command is 10 bytes: start, version, length, command, feedback, 2 data bytes, 2 checksum bytes, end.
+void dfCommand(uint8_t cmd, uint16_t arg) {
+#if !ONLINE_PROTOTYPE
+  uint8_t f[10] = { 0x7E, 0xFF, 0x06, cmd, 0x00, (uint8_t)(arg &gt;&gt; 8), (uint8_t)arg, 0, 0, 0xEF };
+  int16_t sum = 0;
+  for (int i = 1; i &lt; 7; i++) sum -= f[i];          // checksum = minus the sum of bytes 1..6
+  f[7] = sum &gt;&gt; 8; f[8] = sum &amp; 0xFF;
+  Serial1.write(f, 10);
+#endif
+}
+void playTrack(int n) { dfCommand(0x03, n); }       // plays /mp3/0001.mp3 etc. on the SD card
+// Tracks: 1 = charge hum, 2 = blast, 3 = power down
+
+enum State { IDLE, CHARGING, READY, FIRING, COOLDOWN };
+State state = IDLE;
+unsigned long since = 0;
+void go(State s) { state = s; since = millis(); const char *n[] = { &quot;IDLE&quot;, &quot;CHARGING&quot;, &quot;READY&quot;, &quot;FIRING&quot;, &quot;COOLDOWN&quot; }; Serial.println(n[s]); }
+
+float handOpen() {              // 0 = fist, 1 = fully open
+  int raw = analogRead(FLEX);
+  return constrain(map(raw, 1200, 3000, 0, 1000) / 1000.0, 0, 1);   // calibrate these two numbers for your sensor
+}
+
+float palmForward() {           // degrees: 0 = palm down, 90 = palm facing forward
+  sensors_event_t a, g, t;
+  imu.getEvent(&amp;a, &amp;g, &amp;t);
+  return atan2(a.acceleration.x, sqrt(a.acceleration.y * a.acceleration.y + a.acceleration.z * a.acceleration.z)) * 57.3;
+}
+
+void fill(uint8_t r, uint8_t g, uint8_t b) { for (int i = 0; i &lt; NUM; i++) palm.setPixelColor(i, r, g, b); palm.show(); }
+
+void setup() {
+  Serial.begin(115200);
+  palm.begin();
+  Wire.begin();
+  if (!imu.begin()) Serial.println(&quot;No MPU6050 found&quot;);
+#if !ONLINE_PROTOTYPE
+  Serial1.begin(9600, SERIAL_8N1, D7, D6);           // DFPlayer TX -&gt; D7, DFPlayer RX -&gt; D6 (through 1k)
+  delay(500);
+  dfCommand(0x06, 25);                               // volume 0..30
+#endif
+  go(IDLE);
+}
+
+void loop() {
+  float open = handOpen();
+  float tilt = palmForward();
+  unsigned long t = millis() - since;
+
+  switch (state) {
+    case IDLE:
+      fill(0, 2, 4);                                  // faint standby glow
+      if (open &gt; 0.8) { go(CHARGING); playTrack(1); }
+      break;
+    case CHARGING: {                                  // 1 second ramp up
+      float k = min(t / 1000.0, 1.0);
+      fill(40 * k, 120 * k, 255 * k);
+#if ONLINE_PROTOTYPE
+      tone(BUZZ, 200 + 400 * k);                      // rising whine
+#endif
+      if (open &lt; 0.5) { go(IDLE); noTone(BUZZ); }     // closed hand: cancel
+      else if (k &gt;= 1) go(READY);
+      break; }
+    case READY:
+      fill(60, 160, 255);
+      if (open &lt; 0.5) { go(IDLE); noTone(BUZZ); playTrack(3); }
+      else if (tilt &gt; 60) { go(FIRING); playTrack(2); }   // palm pushed forward: fire!
+      break;
+    case FIRING:                                      // 300 ms of full white, then fade
+      if (t &lt; 300) { fill(255, 255, 255);
+#if ONLINE_PROTOTYPE
+        tone(BUZZ, 1500 - t * 4);                     // falling &quot;pew&quot;
+#endif
+      } else { noTone(BUZZ); go(COOLDOWN); }
+      break;
+    case COOLDOWN: {                                  // glow fades over 1.5 s; can&#x27;t fire again until it&#x27;s done
+      float k = 1 - min(t / 1500.0, 1.0);
+      fill(255 * k, 120 * k, 40 * k);                 // orange: hot
+      if (k &lt;= 0) go(IDLE);
+      break; }
+  }
+  delay(10);
+}</code></pre></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Charge it</strong></label><div class="sc-body"><p>Press ▶. Turn the knob fully clockwise (hand open).</p><p class="check">✅ CHARGING: the light rises from dim to bright blue over a second with a rising whine, then READY. Turn the knob back down: IDLE.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Fire</strong></label><div class="sc-body"><p>Charge to READY, then click the MPU6050 and set <strong>acceleration X</strong> to about 9 (palm tipped forward).</p><p class="check">✅ FIRING: a white flash and a falling "pew", then COOLDOWN: an orange glow fading over 1.5 s, then IDLE. Set X back to 0 before charging again.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>A state machine</summary><pre class="snip"><code>enum State { IDLE, CHARGING, READY, FIRING, COOLDOWN };</code></pre><p>A prop that "does things in order" is easiest as a list of states. Each state knows what to show and which events move it on. It's impossible to fire from IDLE or fire twice during COOLDOWN, because those states simply don't check for it. Draw it as circles and arrows before you change it.</p></details><details class="sc-why"><summary>Time in the current state</summary><pre class="snip"><code>unsigned long t = millis() - since;</code></pre><p><code>go()</code> remembers when each state started. Every animation is then a simple function of <code>t</code>: the charge is <code>t / 1000</code> (0 to 1 over a second). No <code>delay()</code>, so the sensors are read all the time.</p></details><details class="sc-why"><summary>Reading a flex sensor</summary><pre class="snip"><code>map(raw, 1200, 3000, 0, 1000) / 1000.0</code></pre><p>A flex sensor's resistance rises as it bends. In a divider with a fixed resistor it gives a voltage that changes with how bent your finger is. The two numbers are your fist and open-hand readings: print <code>raw</code> and change them for your glove.</p></details><details class="sc-why"><summary>Palm direction from gravity</summary><pre class="snip"><code>atan2(a.x, sqrt(a.y*a.y + a.z*a.z)) * 57.3</code></pre><p>Standing still, the accelerometer only feels gravity. How much of it is along X tells you how far the palm is tipped: 0° palm down, 90° palm forward. atan2 turns the two parts into an angle.</p></details><details class="sc-why"><summary>Talking to the DFPlayer</summary><pre class="snip"><code>uint8_t f[10] = { 0x7E, 0xFF, 0x06, cmd, ... 0xEF };</code></pre><p>The MP3 player takes 10-byte commands: a start byte, the command (0x03 = play track), the track number, a checksum so it can spot damaged commands, and an end byte. Writing it yourself (instead of a library) shows how simple most serial gadgets really are.</p></details><p class="check">✅ Test yourself: which state can the glove reach directly from IDLE? (Only CHARGING. That's why it can never fire by accident.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 XIAO ESP32-S3</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>💡 7-LED WS2812 jewel</summary><p><strong>What it is:</strong> A small round board with 7 bright RGB LEDs.</p><p><strong>Why it's here:</strong> The palm light.</p></details><details class="sc-why"><summary>🖐️ 2.2" or 4.5" flex sensor + 47 kΩ resistor</summary><p><strong>What it is:</strong> Resistance goes up as it bends.</p><p><strong>Why it's here:</strong> Senses open hand vs fist.</p></details><details class="sc-why"><summary>🧭 MPU6050</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> Senses palm direction.</p></details><details class="sc-why"><summary>🔊 DFPlayer Mini + microSD card (any size up to 32 GB) + 3 W 4–8 Ω speaker</summary><p><strong>What it is:</strong> A tiny MP3 player with its own amplifier. The board sends it a 10-byte command over serial and it plays a file from the card.</p><p><strong>Why it's here:</strong> Real sound effects, much louder and richer than a buzzer.</p></details><details class="sc-why"><summary>🔋 LiPo with protection (500–1000 mAh), slide switch</summary><p><strong>What it is:</strong> Solder to the XIAO's BAT+ / BAT− pads: it charges from USB-C.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🧤 A glove, frosted acrylic disc (35 mm), printed palm housing</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>XIAO ESP32-S3</td><td>1</td><td>you have one</td></tr><tr><td>7-LED WS2812 jewel</td><td>1</td><td>£3</td></tr><tr><td>2.2" or 4.5" flex sensor + 47 kΩ resistor</td><td>1</td><td>£5–8</td></tr><tr><td>MPU6050</td><td>1</td><td>£2</td></tr><tr><td>DFPlayer Mini + microSD card (any size up to 32 GB) + 3 W 4–8 Ω speaker</td><td>1</td><td>£4–6</td></tr><tr><td>LiPo with protection (500–1000 mAh), slide switch</td><td>1</td><td>£6</td></tr><tr><td>A glove, frosted acrylic disc (35 mm), printed palm housing</td><td>1</td><td>£5</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Upload the code from your computer</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li><strong>File → Preferences → Additional boards manager URLs</strong>: paste <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code>. Then <strong>Tools → Board → Boards Manager</strong>, search <strong>esp32</strong> (by Espressif Systems) and install version 3.x.</li><li><strong>Tools → Manage Libraries</strong>: install <strong>Adafruit NeoPixel</strong>, <strong>Adafruit MPU6050</strong>. Plug the XIAO in by USB-C. Choose <strong>Tools → Board → esp32 → XIAO_ESP32S3</strong> and pick its port. Set <strong>Tools → USB CDC On Boot → Enabled</strong> so the Serial Monitor works.</li><li>Paste the same code you ran in Wokwi and click Upload (→). If it won't connect: hold the <strong>B</strong> (boot) button, tap <strong>R</strong> (reset), let go of B, then upload again.</li><li>Open <strong>Tools → Serial Monitor</strong> at <strong>115200</strong> baud.</li></ol><p class="check">✅ Set <code>ONLINE_PROTOTYPE</code> to 0. Print <code>analogRead(FLEX)</code> once to find your fist and open numbers.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Wire it on a breadboard</strong></label><div class="sc-body"><p>Unplug USB first. Make these connections; they match the Wokwi circuit exactly.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>XIAO ESP32-S3 <strong>D1</strong></td><td>Palm LEDs (7-LED jewel) <strong>DIN</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>5V</strong></td><td>Palm LEDs (7-LED jewel) <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Palm LEDs (7-LED jewel) <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D0</strong></td><td>Knob (online: the flex sensor) <strong>SIG</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>Knob (online: the flex sensor) <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Knob (online: the flex sensor) <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>MPU6050 motion sensor <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>MPU6050 motion sensor <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D4</strong></td><td>MPU6050 motion sensor <strong>SDA</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D5</strong></td><td>MPU6050 motion sensor <strong>SCL</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D2</strong></td><td>Buzzer (online only) <strong>1</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Buzzer (online only) <strong>2</strong></td></tr></table><p class="hint">💡 Real flex sensor: one end to 3V3, the other end to <strong>D0</strong>, and a 47 kΩ resistor from D0 to GND. Leave the buzzer out and wire the DFPlayer to <strong>D7</strong> (its TX) and <strong>D6</strong> (its RX, through 1 kΩ).</p><p class="check">✅ Plugged back in by USB, it behaves exactly like the simulation.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Prepare the sound card</strong></label><div class="sc-body"><p>Format the microSD card as <strong>FAT32</strong>. Make a folder called <code>mp3</code> and put your sounds in it with exactly these names:</p><table class="sc-table"><tr><th>File</th><th>Sound</th></tr><tr><td><code>/mp3/0001.mp3</code></td><td>charge-up hum (1–2 s)</td></tr><tr><td><code>/mp3/0002.mp3</code></td><td>blast</td></tr><tr><td><code>/mp3/0003.mp3</code></td><td>power down</td></tr></table><p>Find free sound effects on freesound.org (check each one's licence) or record your own. Trim them in Audacity and export as MP3.</p><p>Wire the DFPlayer: <strong>VCC</strong> → 5V, <strong>GND</strong> → GND, its <strong>TX</strong> → the board's RX pin, its <strong>RX</strong> → the board's TX pin <strong>through a 1 kΩ resistor</strong> (cuts the hiss), <strong>SPK1/SPK2</strong> → the speaker.</p><p class="check">✅ Each action plays its sound. Nothing? Check TX/RX aren't swapped and the files are in <code>/mp3</code> with four-digit names.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="13"><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Build it into the glove</strong></label><div class="sc-body"><ol><li>Print a palm housing: a 40 mm disc with a 35 mm frosted window. Jewel inside, 5 mm behind the acrylic so the light spreads.</li><li>Sew or glue the flex sensor along the back of your index finger in a fabric sleeve, so it can slide as the finger bends.</li><li>MPU6050 flat on the back of the hand. XIAO, battery and DFPlayer in a wrist pod, speaker facing out.</li><li>Run thin silicone wire along the glove in loops (so it stretches) and strain-relieve every joint with hot glue.</li></ol><p class="check">✅ It fires reliably with your hand moving naturally, and survives 50 open-close cycles without a wire breaking.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Use a lithium battery <strong>with a protection circuit</strong> and charge it with a proper charger board, never directly from USB.</li><li>Never puncture, bend, crush or short a lithium battery. If one swells, gets hot or smells sweet, stop using it and take it to a battery recycling point.</li><li>Don't leave it charging unattended or overnight, and don't charge it while you're wearing it.</li><li>Don't shine the full-white blast into anyone's eyes at close range.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Add a <strong>second glove</strong> that fires together over ESP-NOW.</li><li>Send each blast to the <strong>suit network</strong> brain.</li><li>Use a brighter <strong>1 W LED</strong> with a MOSFET for the blast.</li><li>Add <strong>haptics</strong>: a vibration motor that kicks when you fire.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Add a "double charge": hold READY for 3 seconds for a bigger, longer blast.</li><li>Make the flex calibration automatic: the first 5 seconds after power-on record your fist and open hand.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=repulsor">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-repulsor";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

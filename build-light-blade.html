@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Light-blade with swing sounds · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=light-blade">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 📡 Sci-fi · side quest after Step 19</span></div>
+    <h1>Light-blade with swing sounds</h1>
+    <p class="lede-left">A glowing blade prop that ignites from the hilt with a rising sound, hums, gets louder and higher as you swing it, flashes white on a hit and retracts tip-first. A motion sensor feels every swing and clash. The blade and sound logic run in Wokwi; the real one uses an LED strip in a polycarbonate tube and a proper speaker.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Ignite and retract animations with sound.</li><li>Hum that rises with swing speed.</li><li>Clash: a white flash and crackle on impact.</li><li>Any colour, chosen with a knob.</li><li>A gentle shimmer along the blade.</li></ul><p class="muted">Time: an evening online, about a month for the hilt and blade. Cost: £40–70.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Open a new XIAO ESP32-S3 project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Add the libraries</strong></label><div class="sc-body"><p>Open the <strong>Library Manager</strong> tab and add <strong>Adafruit NeoPixel</strong>, <strong>Adafruit MPU6050</strong>. A library is ready-made code that knows how to talk to a part, so you don't have to write that yourself.</p><p class="check">✅ A <code>libraries.txt</code> tab lists them.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-led-ring&quot;, &quot;id&quot;: &quot;blade&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;pixels&quot;: &quot;16&quot; } },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;btn&quot;, &quot;top&quot;: -120, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;color&quot;: &quot;red&quot;, &quot;label&quot;: &quot;IGNITE&quot; } },
+    { &quot;type&quot;: &quot;wokwi-potentiometer&quot;, &quot;id&quot;: &quot;knob&quot;, &quot;top&quot;: -120, &quot;left&quot;: 600, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-buzzer&quot;, &quot;id&quot;: &quot;bz&quot;, &quot;top&quot;: 50, &quot;left&quot;: 260, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-mpu6050&quot;, &quot;id&quot;: &quot;imu&quot;, &quot;top&quot;: 50, &quot;left&quot;: 430, &quot;attrs&quot;: {} }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;blade:DIN&quot;, &quot;xiao:D0&quot;, &quot;green&quot;, [] ],
+    [ &quot;blade:VCC&quot;, &quot;xiao:5V&quot;, &quot;red&quot;, [] ],
+    [ &quot;blade:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;btn:1.l&quot;, &quot;xiao:D1&quot;, &quot;blue&quot;, [] ],
+    [ &quot;btn:2.l&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;knob:SIG&quot;, &quot;xiao:D2&quot;, &quot;orange&quot;, [] ],
+    [ &quot;knob:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;knob:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;bz:1&quot;, &quot;xiao:D3&quot;, &quot;purple&quot;, [] ],
+    [ &quot;bz:2&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;imu:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;imu:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;imu:SDA&quot;, &quot;xiao:D4&quot;, &quot;blue&quot;, [] ],
+    [ &quot;imu:SCL&quot;, &quot;xiao:D5&quot;, &quot;yellow&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check">✅ The XIAO, 16 blade LEDs, an IGNITE button, a colour knob, a buzzer and an MPU6050.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Light blade: an LED blade that ignites with a rising hum, hums louder and higher as you swing it, flashes
+// white on a hit (&quot;clash&quot;), and retracts tip-first when you press the button again.
+// Board: XIAO ESP32-S3. Libraries: Adafruit NeoPixel, Adafruit MPU6050. Sound: a buzzer online, an I2S amp
+// (MAX98357A) and speaker for real.
+// Online the blade is a short strip; the knob picks the colour.
+#define ONLINE_PROTOTYPE 1
+#include &lt;Adafruit_NeoPixel.h&gt;
+#include &lt;Adafruit_MPU6050.h&gt;
+#include &lt;Wire.h&gt;
+#if !ONLINE_PROTOTYPE
+  #include &lt;ESP_I2S.h&gt;
+  I2SClass amp;
+#endif
+
+const int BLADE_PIN = D0, BTN = D1, KNOB = D2, BUZZ = D3;
+#if ONLINE_PROTOTYPE
+const int LEN = 16;
+const float CLASH_G = 1.8;          // Wokwi&#x27;s sliders only go to 2 G
+#else
+const int LEN = 120;                // e.g. two 60-LED strips back to back in a 1 m polycarbonate tube
+const float CLASH_G = 6;            // a real hit is a sudden spike of 6 G or more
+#endif
+Adafruit_NeoPixel blade(LEN, BLADE_PIN, NEO_GRB + NEO_KHZ800);
+Adafruit_MPU6050 imu;
+bool lit = false;
+uint8_t R, G, B;
+float hum = 0;                      // how hard you&#x27;re swinging, smoothed
+
+void pickColour() {                 // the knob sweeps round the colour wheel
+  uint32_t c = blade.ColorHSV(analogRead(KNOB) * 16, 255, 255);
+  R = c &gt;&gt; 16; G = c &gt;&gt; 8; B = c;
+}
+
+// Sound: a low base hum (about 90 Hz) that rises in pitch and volume with swing speed
+void sound(float swing, bool clash) {
+#if ONLINE_PROTOTYPE
+  if (!lit) { noTone(BUZZ); return; }
+  tone(BUZZ, clash ? 1500 : 110 + swing * 60);
+#else
+  static float phase = 0;
+  int16_t buf[128];
+  float f = clash ? 900 : 90 + swing * 40, vol = lit ? 2000 + swing * 1500 : 0;
+  for (int i = 0; i &lt; 128; i++) {
+    phase += 2 * PI * f / 16000;
+    buf[i] = vol * (sin(phase) + 0.3 * sin(phase * 2.01)) + (clash ? random(-4000, 4000) : 0);
+  }
+  amp.write((uint8_t *)buf, sizeof(buf));
+#endif
+}
+
+void ignite(bool on) {
+  pickColour();
+  Serial.println(on ? &quot;Ignite&quot; : &quot;Retract&quot;);
+  for (int i = 0; i &lt; LEN; i++) {
+    int n = on ? i : LEN - 1 - i;                     // out from the hilt, back from the tip
+    blade.setPixelColor(n, on ? blade.Color(R, G, B) : 0);
+    blade.show();
+#if ONLINE_PROTOTYPE
+    tone(BUZZ, on ? 200 + i * 40 : 800 - i * 40);
+#endif
+    delay(on ? 400 / LEN : 300 / LEN);
+  }
+  noTone(BUZZ);
+  lit = on;
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(BTN, INPUT_PULLUP);
+  blade.begin(); blade.setBrightness(ONLINE_PROTOTYPE ? 200 : 90);   // 120 LEDs at full white would pull 7 A!
+  Wire.begin(); imu.begin();
+  imu.setAccelerometerRange(MPU6050_RANGE_16_G);      // hits are big: don&#x27;t let them max out
+#if !ONLINE_PROTOTYPE
+  amp.setPins(D7, D8, D9);      // BCLK, LRC, DIN: D4/D5 are taken by the motion sensor&#x27;s I2C
+  amp.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO);
+#endif
+}
+
+bool was = false;
+void loop() {
+  bool down = digitalRead(BTN) == LOW;
+  if (down &amp;&amp; !was) ignite(!lit);
+  was = down;
+
+  sensors_event_t a, g, t; imu.getEvent(&amp;a, &amp;g, &amp;t);
+  float spin = sqrt(g.gyro.x * g.gyro.x + g.gyro.y * g.gyro.y + g.gyro.z * g.gyro.z);   // rad/s
+  float jolt = sqrt(a.acceleration.x * a.acceleration.x + a.acceleration.y * a.acceleration.y + a.acceleration.z * a.acceleration.z) / 9.81;
+  hum += (spin - hum) * 0.2;                          // smooth it so the hum doesn&#x27;t jitter
+  bool clash = lit &amp;&amp; jolt &gt; CLASH_G;                 // a sudden spike = it hit something
+
+  if (lit) {
+    if (clash) { blade.fill(blade.Color(255, 255, 255)); Serial.println(&quot;CLASH&quot;); }
+    else {
+      for (int i = 0; i &lt; LEN; i++) {                 // a gentle shimmer, brighter while swinging
+        float k = 0.75 + 0.25 * sin(millis() / 60.0 + i * 0.5) + min(hum * 0.05f, 0.25f);
+        k = min(k, 1.0f);
+        blade.setPixelColor(i, blade.Color(R * k, G * k, B * k));
+      }
+    }
+    blade.show();
+  }
+  sound(min(hum, 10.0f), clash);
+  delay(clash ? 60 : 8);
+}</code></pre></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Ignite</strong></label><div class="sc-body"><p>Press ▶. Set the knob anywhere and click IGNITE.</p><p class="check">✅ "Ignite": the LEDs light one by one from the first with a rising tone, then shimmer with a low hum. Click again: they go out from the far end with a falling tone.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Swing and clash</strong></label><div class="sc-body"><p>With it lit, click the MPU6050 and drag a <strong>rotation</strong> slider up, then back. Then drag <strong>acceleration X</strong> to 2 g.</p><p class="check">✅ Rotation: the hum rises in pitch and the blade brightens. 2 g: "CLASH", a white flash and a high tone.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Swing speed from the gyro</summary><pre class="snip"><code>float spin = sqrt(g.gyro.x * g.gyro.x + g.gyro.y * g.gyro.y + g.gyro.z * g.gyro.z);</code></pre><p>The gyro measures turning speed round three axes. Their combined size (like Pythagoras in 3D) is how fast you're swinging, whichever way.</p></details><details class="sc-why"><summary>A clash is a spike</summary><pre class="snip"><code>bool clash = lit &amp;&amp; jolt &gt; CLASH_G;</code></pre><p>Swinging makes smooth changes; hitting something stops the blade in a few milliseconds, which shows up as a sharp spike in acceleration. Real hits are 6 G or more, so the sensor is set to its 16 G range.</p></details><details class="sc-why"><summary>Making a hum</summary><pre class="snip"><code>buf[i] = vol * (sin(phase) + 0.3 * sin(phase * 2.01));</code></pre><p>A plain sine wave sounds like a beep. Adding a quieter second tone at just over twice the frequency makes them beat against each other, which gives the wobbly, electric hum. Pitch and volume follow the swing.</p></details><details class="sc-why"><summary>Power budget</summary><pre class="snip"><code>blade.setBrightness(ONLINE_PROTOTYPE ? 200 : 90);</code></pre><p>Each LED can draw 60 mA at full white, so 120 of them could need 7 A, too much for a small battery and the strip's thin copper. Capping brightness keeps it safe and still bright.</p></details><p class="check">✅ Test yourself: make the blade ignite twice as slowly. (Change <code>400 / LEN</code> to <code>800 / LEN</code>.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 XIAO ESP32-S3</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🧭 MPU6050</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🌈 2 × 1 m WS2812B strips (60/m), back to back</summary><p><strong>What it is:</strong> The blade.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🧪 1" (25 mm) polycarbonate tube with a diffusion film and an end cap</summary><p><strong>What it is:</strong> Polycarbonate survives hits; acrylic shatters.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔊 MAX98357A I²S amp + 28–40 mm speaker</summary><p><strong>What it is:</strong> Real hum and clash sounds.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔋 18650 Li-ion cell (protected) + holder, or a 2S pack with a 5 V regulator</summary><p><strong>What it is:</strong> The strip needs several amps.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔘 Momentary button, a hilt (printed, or plumbing parts)</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>XIAO ESP32-S3</td><td>1</td><td>you have one</td></tr><tr><td>MPU6050</td><td>1</td><td>£2</td></tr><tr><td>2 × 1 m WS2812B strips (60/m), back to back</td><td>2</td><td>£12</td></tr><tr><td>1" (25 mm) polycarbonate tube with a diffusion film and an end cap</td><td>1</td><td>£15–20</td></tr><tr><td>MAX98357A I²S amp + 28–40 mm speaker</td><td>1</td><td>£5</td></tr><tr><td>18650 Li-ion cell (protected) + holder, or a 2S pack with a 5 V regulator</td><td>1</td><td>£8–12</td></tr><tr><td>Momentary button, a hilt (printed, or plumbing parts)</td><td>1</td><td>£10</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Upload the code from your computer</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li><strong>File → Preferences → Additional boards manager URLs</strong>: paste <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code>. Then <strong>Tools → Board → Boards Manager</strong>, search <strong>esp32</strong> (by Espressif Systems) and install version 3.x.</li><li><strong>Tools → Manage Libraries</strong>: install <strong>Adafruit NeoPixel</strong>, <strong>Adafruit MPU6050</strong>. Plug the XIAO in by USB-C. Choose <strong>Tools → Board → esp32 → XIAO_ESP32S3</strong> and pick its port. Set <strong>Tools → USB CDC On Boot → Enabled</strong> so the Serial Monitor works.</li><li>Paste the same code you ran in Wokwi and click Upload (→). If it won't connect: hold the <strong>B</strong> (boot) button, tap <strong>R</strong> (reset), let go of B, then upload again.</li><li>Open <strong>Tools → Serial Monitor</strong> at <strong>115200</strong> baud.</li></ol><p class="check">✅ Set <code>ONLINE_PROTOTYPE</code> to 0, upload, and try it with the strip lying on the bench first.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Wire it on a breadboard</strong></label><div class="sc-body"><p>Unplug USB first. Make these connections; they match the Wokwi circuit exactly.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>XIAO ESP32-S3 <strong>D0</strong></td><td>Blade LEDs (16 online) <strong>DIN</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>5V</strong></td><td>Blade LEDs (16 online) <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Blade LEDs (16 online) <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D1</strong></td><td>IGNITE button <strong>1</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>IGNITE button <strong>2</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D2</strong></td><td>Colour knob <strong>SIG</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>Colour knob <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Colour knob <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D3</strong></td><td>Buzzer (online only) <strong>1</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Buzzer (online only) <strong>2</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>MPU6050 motion sensor <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>MPU6050 motion sensor <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D4</strong></td><td>MPU6050 motion sensor <strong>SDA</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D5</strong></td><td>MPU6050 motion sensor <strong>SCL</strong></td></tr></table><p class="hint">💡 Real sound: MAX98357A <strong>BCLK → D7</strong>, <strong>LRC → D8</strong>, <strong>DIN → D9</strong>, power from 5 V. Leave the buzzer out. Strip: 330 Ω in the data wire, 1000 µF across its supply, power wires as thick as you can fit (20 AWG).</p><p class="check">✅ Plugged back in by USB, it behaves exactly like the simulation.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="12"><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Build the hilt and blade</strong></label><div class="sc-body"><ol><li>Stick the two strips back to back so the blade glows on every side; wrap them in diffusion film inside the tube.</li><li>The tube slides into the hilt and is held by a grub screw; the strip's connector is inside the hilt.</li><li>Battery, board, amp and speaker in the hilt, button on the side, a charge port at the pommel.</li><li>Mount the MPU6050 firmly to the hilt's frame, not loose on wires, or it will miss clashes.</li></ol><p class="check">✅ It ignites smoothly, hums with every swing and flashes on a gentle tap against a padded object.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Light duelling only, with an agreed partner; never hit people's heads or hands.</li><li>Use a protected cell and a proper charger; the hilt must not get hot.</li><li>Check each convention's prop rules before you go.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Add <strong>lock-up</strong>: hold the button during a clash for a flickering lock.</li><li>Add <strong>blaster deflect</strong>: tap the button for a quick flash.</li><li>Add a <strong>colour change</strong> by twisting the hilt (the gyro).</li><li>Play real sound fonts from a microSD.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Make the clash flash only the part of the blade nearest the tip.</li><li>Make the retract leave a fading afterglow.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=light-blade">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-light-blade";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

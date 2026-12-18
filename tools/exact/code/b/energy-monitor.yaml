@@ -1,0 +1,59 @@
+# ESPHome whole-home energy monitor: an SCT-013 clamp on the meter tail, read by an ESP32's analog pin.
+# The clamp goes AROUND the insulated live tail: nothing is unscrewed or opened. See the safety step first.
+# Board: XIAO ESP32-S3 (any ESP32 works). Interface: burden resistor + 2.5 V mid-point (see the wiring table),
+# or skip all of that with an SCT-013-030 (it has the burden built in: 1 V = 30 A).
+esphome:
+  name: energy-monitor
+  friendly_name: Energy monitor
+
+esp32:
+  board: seeed_xiao_esp32s3
+  framework:
+    type: arduino
+
+logger:
+api:
+ota:
+  - platform: esphome
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+sensor:
+  - platform: adc                    # the raw voltage on the clamp's pin
+    pin: GPIO1                       # XIAO D0
+    id: clamp_adc
+    attenuation: 12db                # lets the pin read up to ~3.1 V
+    update_interval: never           # ct_clamp below takes the readings itself
+
+  - platform: ct_clamp               # samples the wave fast and works out the RMS current
+    sensor: clamp_adc
+    id: mains_current
+    name: Mains current
+    sample_duration: 200ms           # 10 whole cycles of 50 Hz
+    update_interval: 10s
+    filters:
+      - calibrate_linear:            # measure two known loads and put the numbers here (the calibration step)
+          - 0.0 -> 0.0
+          - 0.040 -> 9.1             # example: 0.040 V read when a 2 kW kettle (9.1 A) was on
+      - lambda: 'return x < 0.05 ? 0 : x;'   # ignore tiny noise when nothing is on
+
+  - platform: template               # power = voltage x current. UK nominal voltage is 230 V.
+    name: Mains power
+    id: mains_power
+    unit_of_measurement: W
+    device_class: power
+    state_class: measurement
+    accuracy_decimals: 0
+    update_interval: 10s
+    lambda: 'return id(mains_current).state * 230.0 * 0.95;'   # 0.95 is a typical house power factor
+
+  - platform: total_daily_energy     # adds power up over time into kWh: what the Energy dashboard needs
+    name: Energy today
+    power_id: mains_power
+    unit_of_measurement: kWh
+    filters:
+      - multiply: 0.001
+
+time:
+  - platform: homeassistant          # so "today" resets at midnight

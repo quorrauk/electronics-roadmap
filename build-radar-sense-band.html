@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Radar-sense haptic band · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=radar-sense-band">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 📡 Sci-fi · side quest after Step 5</span></div>
+    <h1>Radar-sense haptic band</h1>
+    <p class="lede-left">A headband with a distance sensor on the back and a vibration motor that buzzes harder the closer something is behind you, so you can "feel" people approaching. A fun sixth-sense experiment, not a safety or mobility aid. In Wokwi an ultrasonic sensor stands in, and an LED shows the motor's strength.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Nothing within 2.5 m: still.</li><li>Closer: stronger buzz, ramping up sharply near you.</li><li>Under 30 cm: an urgent pulsing buzz.</li><li>Quiet mode: only reacts within 1 m.</li></ul><p class="muted">Time: an evening online, a weekend with parts. Cost: £15–20.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Open a new XIAO ESP32-S3 project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-hc-sr04&quot;, &quot;id&quot;: &quot;sonar&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;motor&quot;, &quot;top&quot;: -120, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;color&quot;: &quot;orange&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r1&quot;, &quot;top&quot;: -120, &quot;left&quot;: 600, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;mode&quot;, &quot;top&quot;: 50, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;color&quot;: &quot;black&quot;, &quot;label&quot;: &quot;MODE&quot; } }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;xiao:D0&quot;, &quot;r1:1&quot;, &quot;orange&quot;, [] ],
+    [ &quot;r1:2&quot;, &quot;motor:A&quot;, &quot;orange&quot;, [] ],
+    [ &quot;motor:C&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;sonar:VCC&quot;, &quot;xiao:5V&quot;, &quot;red&quot;, [] ],
+    [ &quot;sonar:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;sonar:TRIG&quot;, &quot;xiao:D1&quot;, &quot;blue&quot;, [] ],
+    [ &quot;sonar:ECHO&quot;, &quot;xiao:D2&quot;, &quot;purple&quot;, [] ],
+    [ &quot;mode:1.l&quot;, &quot;xiao:D3&quot;, &quot;green&quot;, [] ],
+    [ &quot;mode:2.l&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check">✅ The XIAO, an HC-SR04, an LED (the motor) and a MODE button.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Radar-sense headband: a distance sensor on the back of your head buzzes a vibration motor harder the
+// closer something is behind you, so you &quot;feel&quot; people approaching. A sixth sense you can wear.
+// Board: XIAO ESP32-S3 or C6. Library: VL53L1X by Pololu (real only).
+// Online an HC-SR04 ultrasonic sensor stands in (Wokwi has no VL53L1X) and an LED shows the motor&#x27;s strength.
+#define ONLINE_PROTOTYPE 1
+#include &lt;Wire.h&gt;
+#if !ONLINE_PROTOTYPE
+  #include &lt;VL53L1X.h&gt;
+  VL53L1X tof;
+#endif
+
+const int MOTOR = D0, TRIG = D1, ECHO = D2, MODE_BTN = D3;
+const int NEAR_MM = 300, FAR_MM = 2500;        // full buzz at 30 cm, nothing past 2.5 m
+bool quiet = false;                             // quiet mode: only buzz for close things
+
+int distanceMm() {
+#if ONLINE_PROTOTYPE
+  digitalWrite(TRIG, LOW); delayMicroseconds(2);
+  digitalWrite(TRIG, HIGH); delayMicroseconds(10); digitalWrite(TRIG, LOW);
+  long us = pulseIn(ECHO, HIGH, 25000);
+  return us ? us * 343 / 2000 : 9999;
+#else
+  int d = tof.read();                          // light time-of-flight: a laser pulse, timed in picoseconds
+  return tof.timeoutOccurred() || tof.ranging_data.range_status != VL53L1X::RangeValid ? 9999 : d;
+#endif
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(TRIG, OUTPUT); pinMode(ECHO, INPUT); pinMode(MODE_BTN, INPUT_PULLUP);
+  ledcAttach(MOTOR, 20000, 8);                  // 20 kHz PWM: above hearing, so the motor doesn&#x27;t whine
+#if !ONLINE_PROTOTYPE
+  Wire.begin();
+  tof.setTimeout(100);
+  if (!tof.init()) Serial.println(&quot;No VL53L1X found&quot;);
+  tof.setDistanceMode(VL53L1X::Long);           // up to about 4 m in the dark, less in sunlight
+  tof.setMeasurementTimingBudget(50000);
+  tof.startContinuous(50);
+#endif
+}
+
+float smooth = FAR_MM;
+bool was = false;
+void loop() {
+  bool b = digitalRead(MODE_BTN) == LOW;
+  if (b &amp;&amp; !was) { quiet = !quiet; Serial.println(quiet ? &quot;Quiet mode&quot; : &quot;Full mode&quot;); }
+  was = b;
+
+  int d = distanceMm();
+  smooth += (min(d, FAR_MM) - smooth) * 0.4;     // smooth out single bad readings
+  int far = quiet ? 1000 : FAR_MM;
+  // Closer = stronger. Squared, so it ramps up sharply at close range where it matters.
+  float k = constrain((far - smooth) / (float)(far - NEAR_MM), 0, 1);
+  int duty = k &gt; 0.02 ? 60 + 195 * k * k : 0;   // small motors don&#x27;t start below about 25 %, so jump to 60
+  // Very close: pulse it so it feels urgent, not just strong
+  if (smooth &lt; NEAR_MM &amp;&amp; (millis() / 120) % 2) duty = 0;
+  ledcWrite(MOTOR, duty);
+  static unsigned long lastPrint = 0;
+  if (millis() - lastPrint &gt; 300) { lastPrint = millis(); Serial.printf(&quot;%4d mm  motor %3d\n&quot;, (int)smooth, duty); }
+  delay(30);
+}</code></pre></details></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Something approaches</strong></label><div class="sc-body"><p>Press ▶. Click the HC-SR04 and slide the distance from 400 cm down to 10 cm.</p><p class="check">✅ The LED stays off until about 250 cm, then brightens faster and faster as it gets closer; under 30 cm it flashes. The Serial Monitor shows the distance and motor value.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Quiet mode</strong></label><div class="sc-body"><p>Click MODE, then try 150 cm and 80 cm.</p><p class="check">✅ "Quiet mode": nothing at 150 cm, a buzz at 80 cm.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Squared for urgency</summary><pre class="snip"><code>int duty = k &gt; 0.02 ? 60 + 195 * k * k : 0;</code></pre><p>k goes from 0 (far) to 1 (near). Squaring it keeps the buzz gentle at a distance and ramps it up sharply close by, where it matters. Small motors won't spin below about a quarter power, so it starts at 60.</p></details><details class="sc-why"><summary>Light time-of-flight</summary><pre class="snip"><code>tof.setDistanceMode(VL53L1X::Long);</code></pre><p>The VL53L1X fires an invisible laser pulse and times its return, in picoseconds. It's tiny, works on soft clothes that absorb ultrasound, and reaches about 4 m indoors.</p></details><details class="sc-why"><summary>Smoothing</summary><pre class="snip"><code>smooth += (min(d, FAR_MM) - smooth) * 0.4;</code></pre><p>One bad reading would make the motor twitch. Moving 40 % towards each new reading smooths those out but still follows a person within a few readings.</p></details><details class="sc-why"><summary>Silent PWM</summary><pre class="snip"><code>ledcAttach(MOTOR, 20000, 8);</code></pre><p>Driving a motor with slow PWM makes it whine. At 20 kHz the pulses are above human hearing.</p></details><p class="check">✅ Test yourself: at 1 m, in full mode, what is k? ((2500 − 1000) ÷ (2500 − 300) ≈ 0.68.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="7"><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 XIAO ESP32-C6 or S3</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>📏 VL53L1X time-of-flight sensor</summary><p><strong>What it is:</strong> Light-based distance, up to about 4 m.</p><p><strong>Why it's here:</strong> Tiny and light enough for a headband.</p></details><details class="sc-why"><summary>📳 10 mm coin vibration motor + AO3400 MOSFET (or 2N2222) + 1N4148 diode</summary><p><strong>What it is:</strong> The buzz you feel. The MOSFET lets the pin control the motor's current; the diode protects it.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔘 Button, 150–300 mAh LiPo</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🎽 Headband or wristband, printed sensor pod</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>XIAO ESP32-C6 or S3</td><td>1</td><td>you have one</td></tr><tr><td>VL53L1X time-of-flight sensor</td><td>1</td><td>£8</td></tr><tr><td>10 mm coin vibration motor + AO3400 MOSFET (or 2N2222) + 1N4148 diode</td><td>1</td><td>£2</td></tr><tr><td>Button, 150–300 mAh LiPo</td><td>1</td><td>£5</td></tr><tr><td>Headband or wristband, printed sensor pod</td><td>1</td><td>£3</td></tr></table></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Upload the code from your computer</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li><strong>File → Preferences → Additional boards manager URLs</strong>: paste <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code>. Then <strong>Tools → Board → Boards Manager</strong>, search <strong>esp32</strong> (by Espressif Systems) and install version 3.x.</li><li>Plug the XIAO in by USB-C. Choose <strong>Tools → Board → esp32 → XIAO_ESP32S3</strong> and pick its port. Set <strong>Tools → USB CDC On Boot → Enabled</strong> so the Serial Monitor works.</li><li>Paste the same code you ran in Wokwi and click Upload (→). If it won't connect: hold the <strong>B</strong> (boot) button, tap <strong>R</strong> (reset), let go of B, then upload again.</li><li>Open <strong>Tools → Serial Monitor</strong> at <strong>115200</strong> baud.</li></ol><p class="check">✅ Install the <strong>VL53L1X by Pololu</strong> library, set <code>ONLINE_PROTOTYPE</code> to 0, upload.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Wire it on a breadboard</strong></label><div class="sc-body"><p>Unplug USB first. Make these connections; they match the Wokwi circuit exactly.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>XIAO ESP32-S3 <strong>D0</strong></td><td>220 Ω resistor <strong>1</strong></td></tr><tr><td>220 Ω resistor <strong>2</strong></td><td>LED (real: motor) <strong>A</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>LED (real: motor) <strong>C</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>5V</strong></td><td>HC-SR04 (online only) <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>HC-SR04 (online only) <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D1</strong></td><td>HC-SR04 (online only) <strong>TRIG</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D2</strong></td><td>HC-SR04 (online only) <strong>ECHO</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D3</strong></td><td>MODE button <strong>1</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>MODE button <strong>2</strong></td></tr></table><p class="hint">💡 Replace the HC-SR04 with the VL53L1X: <strong>SDA → D4</strong>, <strong>SCL → D5</strong>, VIN 3V3, GND. Replace the LED with the motor driver: D0 → 1 kΩ → MOSFET gate (100 kΩ to GND); motor + to 3V3, motor − to the drain, diode across the motor (stripe to +).</p><p class="check">✅ Plugged back in by USB, it behaves exactly like the simulation.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="11"><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Make the band</strong></label><div class="sc-body"><ol><li>The sensor in a small pod at the back of the head, facing backwards, its window clear of hair.</li><li>The motor against the back of your neck or head, in a soft pocket so it buzzes your skin not the band.</li><li>Board and battery at the side.</li></ol><p class="check">✅ With your eyes closed, you can tell when someone walks up behind you.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>A fun experiment, not a safety or mobility aid: never rely on it.</li><li>The VL53L1X laser is Class 1 (eye-safe), but don't stare into the sensor.</li><li>Use a lithium battery <strong>with a protection circuit</strong> and charge it with a proper charger board, never directly from USB.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Add <strong>more sensors and motors</strong> round the band so you feel direction.</li><li>Wear it on your wrist and "feel" walls in the dark.</li><li>Make it a <strong>parking aid</strong> for a bike.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Pulse speed for distance instead of strength (like a parking sensor).</li><li>Turn the motor off after 30 s of the same distance, so a wall doesn't buzz forever.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=radar-sense-band">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-radar-sense-band";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

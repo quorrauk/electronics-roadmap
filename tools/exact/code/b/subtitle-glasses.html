@@ -1,0 +1,58 @@
+<!doctype html>
+<!-- Live subtitles: your phone listens, turns speech into text, and sends it to your HUD glasses over Bluetooth.
+     Open it in Chrome on Android or a computer (Web Speech and Web Bluetooth are Chrome features).
+     Save it as subtitles.html. To use it on a phone, host it on https (for example GitHub Pages). -->
+<html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live subtitles</title>
+<style>
+  body { font: 20px system-ui; background: #000; color: #0ff; margin: 16px; }
+  button { font-size: 18px; padding: 10px 16px; margin: 4px 4px 12px 0; }
+  #live { color: #888; } #final { white-space: pre-wrap; }
+</style>
+<button id="listen">🎙️ Start listening</button><button id="connect">🕶️ Connect glasses</button>
+<p id="status">Not listening.</p><p id="final"></p><p id="live"></p>
+<script>
+const UART = "6e400001-b5a3-f393-e0a9-e50e24dcca9e", RX = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
+let glasses = null;                               // the Bluetooth characteristic we write to
+
+// --- Speech to text: Chrome's built-in recogniser (it uses Google's servers unless on-device is available) ---
+const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+const rec = new Rec();
+rec.lang = "en-GB";
+rec.continuous = true;                            // keep listening instead of stopping after one sentence
+rec.interimResults = true;                        // give us words as they're heard, not just at the end
+
+rec.onresult = (e) => {
+  let interim = "";
+  for (let i = e.resultIndex; i < e.results.length; i++) {
+    const text = e.results[i][0].transcript;
+    if (e.results[i].isFinal) { document.getElementById("final").textContent += text + "\n"; send(text); }
+    else interim += text;
+  }
+  document.getElementById("live").textContent = interim;
+};
+rec.onend = () => { if (listening) rec.start(); };   // Chrome stops after a silence: start again
+
+let listening = false;
+document.getElementById("listen").onclick = () => {
+  listening = !listening;
+  listening ? rec.start() : rec.stop();
+  document.getElementById("status").textContent = listening ? "Listening..." : "Not listening.";
+};
+
+// --- Bluetooth: send each finished sentence to the glasses ---
+document.getElementById("connect").onclick = async () => {
+  const device = await navigator.bluetooth.requestDevice({ filters: [{ services: [UART] }] });
+  const server = await device.gatt.connect();
+  glasses = await (await server.getPrimaryService(UART)).getCharacteristic(RX);
+  document.getElementById("status").textContent = "Glasses connected.";
+};
+
+async function send(text) {
+  if (!glasses) return;
+  // A BLE write carries about 20 bytes safely, so long sentences go as the last 120 characters in chunks...
+  // but the HUD shows one message at a time, so we send only the end of the sentence.
+  const bytes = new TextEncoder().encode(text.slice(-120));
+  await glasses.writeValueWithoutResponse(bytes);
+}
+</script>

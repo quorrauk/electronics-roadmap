@@ -15,6 +15,16 @@
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+  // Every project with an exact step-by-step build, grouped by track (from data/exact-builds.js).
+  (function allBuilds() {
+    const box = document.getElementById("all-builds");
+    if (!box) return;
+    const have = PROJECTS.filter((p) => p.exact);
+    const groups = Object.entries(TRACKS).map(([id, t]) => [t, have.filter((p) => p.track === id)]).filter(([, ps]) => ps.length);
+    box.innerHTML = `<details class="card all-builds"><summary><strong>📚 Every exact build (${have.length})</strong>: every project, spelled out step by step</summary>` +
+      groups.map(([t, ps]) => `<h3>${t.icon} ${esc(t.name)}</h3><ul>${ps.map((p) => `<li><a href="${p.exact}">${esc(p.title)}</a>${window.EXACT_BUILDS && EXACT_BUILDS[p.id] ? ` <span class="muted">· ${EXACT_BUILDS[p.id].steps} steps</span>` : ""}</li>`).join("")}</ul>`).join("") + `</details>`;
+  })();
+
   function renderChips() {
     const all = [["all", { name: "All", icon: "✨" }], ...Object.entries(TRACKS)];
     chips.innerHTML = all.map(([id, t]) => {

@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Thermal vision camera · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=thermal-vision">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🦾 Armour & props · side quest after Step 9</span></div>
+    <h1>Thermal vision camera</h1>
+    <p class="lede-left">See heat. The MLX90640 is a 32 × 24 thermal camera: each pixel is a temperature. Turn the numbers into "iron" colours on a screen, auto-ranged to the scene, with a crosshair on the hottest spot. Prototype with a pretend room in Wokwi, then point the real one at your kettle, your pets and your windows.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Live thermal picture at about 8 frames a second.</li><li>Colours stretch to fit the scene, so small differences show up.</li><li>Hottest and coldest temperatures shown, with a crosshair on the hottest spot.</li><li>Button to freeze the picture.</li></ul><p class="muted">Time: an evening online, 2–3 weekends with parts. Cost: £50–70.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Open a new XIAO ESP32-S3 project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Add the libraries</strong></label><div class="sc-body"><p>Open the <strong>Library Manager</strong> tab and add <strong>Adafruit GFX Library</strong>, <strong>Adafruit ILI9341</strong>. A library is ready-made code that knows how to talk to a part, so you don't have to write that yourself.</p><p class="check">✅ A <code>libraries.txt</code> tab lists them.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-ili9341&quot;, &quot;id&quot;: &quot;tft&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;btn&quot;, &quot;top&quot;: -120, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;color&quot;: &quot;blue&quot;, &quot;label&quot;: &quot;FREEZE&quot; } }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;tft:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;tft:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;tft:CS&quot;, &quot;xiao:D3&quot;, &quot;orange&quot;, [] ],
+    [ &quot;tft:D/C&quot;, &quot;xiao:D2&quot;, &quot;purple&quot;, [] ],
+    [ &quot;tft:RST&quot;, &quot;xiao:D1&quot;, &quot;gray&quot;, [] ],
+    [ &quot;tft:MOSI&quot;, &quot;xiao:D10&quot;, &quot;green&quot;, [] ],
+    [ &quot;tft:SCK&quot;, &quot;xiao:D8&quot;, &quot;yellow&quot;, [] ],
+    [ &quot;tft:LED&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;btn:1.l&quot;, &quot;xiao:D0&quot;, &quot;blue&quot;, [] ],
+    [ &quot;btn:2.l&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check">✅ The XIAO, a screen and a FREEZE button.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Thermal vision camera: an MLX90640 sees heat as a 32 x 24 grid and the screen shows it in &quot;iron&quot; colours.
+// Board: XIAO ESP32-S3. Libraries: Adafruit GFX, Adafruit ILI9341, Adafruit MLX90640 (real).
+// Online there&#x27;s no thermal sensor, so a warm &quot;person&quot; and a hot &quot;mug&quot; move about in a cool room.
+#define ONLINE_PROTOTYPE 1
+
+#include &lt;SPI.h&gt;
+#include &lt;Wire.h&gt;
+#include &lt;Adafruit_GFX.h&gt;
+#include &lt;Adafruit_ILI9341.h&gt;
+#if !ONLINE_PROTOTYPE
+  #include &lt;Adafruit_MLX90640.h&gt;
+  Adafruit_MLX90640 mlx;
+#endif
+
+Adafruit_ILI9341 tft(D3, D2, D1);           // CS, DC, RST. SCK = D8, MOSI = D10
+const int COLS = 32, ROWS = 24, PX = 7;     // each sensor pixel becomes a 7 x 7 block: 224 x 168 on screen
+float frame[COLS * ROWS];
+const int BUTTON = D0;                      // press to freeze the picture
+bool frozen = false;
+
+// Iron palette: black -&gt; purple -&gt; red -&gt; orange -&gt; yellow -&gt; white, as heat goes up.
+uint16_t iron(float k) {                    // k = 0..1
+  k = constrain(k, 0, 1);
+  uint8_t r = constrain(k * 3 * 255, 0, 255);
+  uint8_t g = constrain((k - 0.4) * 2.5 * 255, 0, 255);
+  uint8_t b = k &lt; 0.25 ? k * 4 * 180 : constrain((0.5 - k) * 4 * 180, 0, 180);
+  if (k &gt; 0.85) b = (k - 0.85) * 6.6 * 255;
+  return tft.color565(r, g, b);
+}
+
+void fakeFrame() {
+  float t = millis() / 1000.0;
+  float px = 16 + 10 * sin(t * 0.6), mx = 26, my = 18 + 2 * sin(t);
+  for (int y = 0; y &lt; ROWS; y++)
+    for (int x = 0; x &lt; COLS; x++) {
+      float temp = 20 + 0.05 * y;                                         // room, slightly warmer near the floor
+      float dp = pow((x - px) / 4.0, 2) + pow((y - 10) / 7.0, 2);
+      temp += 14 * exp(-dp);                                             // a person: about 34 C at the centre
+      temp += 35 * exp(-(pow(x - mx, 2) + pow(y - my, 2)) / 3.0);         // a hot mug
+      frame[y * COLS + x] = temp + random(-20, 20) / 100.0;               // sensor noise
+    }
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(BUTTON, INPUT_PULLUP);
+  tft.begin();
+  tft.setRotation(1);                        // landscape 320 x 240
+  tft.fillScreen(0);
+#if !ONLINE_PROTOTYPE
+  Wire.begin(); Wire.setClock(1000000);      // fast I2C: a frame is 1,664 bytes
+  if (!mlx.begin(MLX90640_I2CADDR_DEFAULT, &amp;Wire)) Serial.println(&quot;No MLX90640 found&quot;);
+  mlx.setMode(MLX90640_CHESS);
+  mlx.setResolution(MLX90640_ADC_18BIT);
+  mlx.setRefreshRate(MLX90640_8_HZ);
+#endif
+}
+
+bool was = false;
+void loop() {
+  bool down = digitalRead(BUTTON) == LOW;
+  if (down &amp;&amp; !was) frozen = !frozen;
+  was = down;
+  if (frozen) { delay(20); return; }
+
+#if ONLINE_PROTOTYPE
+  fakeFrame();
+#else
+  if (mlx.getFrame(frame) != 0) return;      // not ready yet
+#endif
+
+  // Auto-range: stretch the colours between the coldest and hottest thing in view
+  float lo = 1000, hi = -1000; int hot = 0;
+  for (int i = 0; i &lt; COLS * ROWS; i++) {
+    if (frame[i] &lt; lo) lo = frame[i];
+    if (frame[i] &gt; hi) { hi = frame[i]; hot = i; }
+  }
+  if (hi - lo &lt; 5) hi = lo + 5;              // don&#x27;t stretch noise into a rainbow when everything&#x27;s the same
+
+  for (int y = 0; y &lt; ROWS; y++)
+    for (int x = 0; x &lt; COLS; x++) {
+      int sx = (COLS - 1 - x);               // mirror left/right so it works like a mirror (flip for a camera view)
+      tft.fillRect(8 + sx * PX, 8 + y * PX, PX, PX, iron((frame[y * COLS + x] - lo) / (hi - lo)));
+    }
+  // Crosshair on the hottest spot, and the numbers
+  int hx = 8 + (COLS - 1 - hot % COLS) * PX + PX / 2, hy = 8 + (hot / COLS) * PX + PX / 2;
+  tft.drawCircle(hx, hy, 6, 0xFFFF);
+  tft.fillRect(240, 8, 80, 60, 0);
+  tft.setTextColor(0xFFFF); tft.setTextSize(2);
+  tft.setCursor(240, 8);  tft.printf(&quot;%.0fC&quot;, hi);
+  tft.setTextColor(0x07FF);
+  tft.setCursor(240, 40); tft.printf(&quot;%.0fC&quot;, lo);
+}</code></pre></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>See the pretend room</strong></label><div class="sc-body"><p>Press ▶.</p><p class="check">✅ A dark purple room with a warm orange "person" drifting left and right and a white-hot "mug" bottom right with the crosshair on it. The numbers show about 55 °C and 20 °C.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Freeze</strong></label><div class="sc-body"><p>Click FREEZE, then again.</p><p class="check">✅ The picture stops, then carries on.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>A picture made of temperatures</summary><pre class="snip"><code>float frame[32 * 24];</code></pre><p>The sensor gives 768 numbers, each the temperature in °C of one small patch of the scene. Row y, column x is <code>frame[y * 32 + x]</code>: a 2D picture stored as one long list.</p></details><details class="sc-why"><summary>Auto-ranging</summary><pre class="snip"><code>iron((frame[i] - lo) / (hi - lo))</code></pre><p>Find the coldest and hottest pixels, then turn each temperature into 0 (coldest) to 1 (hottest). The palette always uses its full range, so a 2 °C difference on a wall shows as clearly as a 50 °C kettle. The minimum 5 °C span stops plain noise turning into a rainbow.</p></details><details class="sc-why"><summary>The iron palette</summary><pre class="snip"><code>uint8_t r = constrain(k * 3 * 255, 0, 255); ...</code></pre><p>Red rises first, then green (making orange and yellow), and blue appears at the very top (making white). Our eyes read "black → purple → orange → white" as cold to hot naturally.</p></details><details class="sc-why"><summary>Big pixels</summary><pre class="snip"><code>tft.fillRect(8 + sx * PX, 8 + y * PX, PX, PX, ...)</code></pre><p>Each sensor pixel is drawn as a 7 × 7 block. Interpolating (blending between neighbours) looks smoother; try it as a challenge.</p></details><details class="sc-why"><summary>Fast I²C</summary><pre class="snip"><code>Wire.setClock(1000000);</code></pre><p>A full frame is 1,664 bytes. At the normal 100 kHz that takes too long for 8 frames a second, so I²C runs at 1 MHz. Keep the wires short.</p></details><p class="check">✅ Test yourself: point the real camera at a window on a cold night. What colour is the glass? (Dark: glass is cold, and it also reflects heat like a mirror, so you may see yourself!)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 XIAO ESP32-S3</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🌡️ MLX90640 breakout (55° or 110° field of view)</summary><p><strong>What it is:</strong> 32 × 24 thermal sensor, −40 to 300 °C, I²C address 0x33.</p><p><strong>Why it's here:</strong> 55° for things further away, 110° for a wide view of a room.</p></details><details class="sc-why"><summary>🖥️ 2.8" ILI9341 SPI screen</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔘 Button, LiPo, printed handheld case</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>XIAO ESP32-S3</td><td>1</td><td>you have one</td></tr><tr><td>MLX90640 breakout (55° or 110° field of view)</td><td>1</td><td>£40–55</td></tr><tr><td>2.8" ILI9341 SPI screen</td><td>1</td><td>£8</td></tr><tr><td>Button, LiPo, printed handheld case</td><td>1</td><td>£8</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Upload the code from your computer</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li><strong>File → Preferences → Additional boards manager URLs</strong>: paste <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code>. Then <strong>Tools → Board → Boards Manager</strong>, search <strong>esp32</strong> (by Espressif Systems) and install version 3.x.</li><li><strong>Tools → Manage Libraries</strong>: install <strong>Adafruit GFX Library</strong>, <strong>Adafruit ILI9341</strong>. Plug the XIAO in by USB-C. Choose <strong>Tools → Board → esp32 → XIAO_ESP32S3</strong> and pick its port. Set <strong>Tools → USB CDC On Boot → Enabled</strong> so the Serial Monitor works.</li><li>Paste the same code you ran in Wokwi and click Upload (→). If it won't connect: hold the <strong>B</strong> (boot) button, tap <strong>R</strong> (reset), let go of B, then upload again.</li><li>Open <strong>Tools → Serial Monitor</strong> at <strong>115200</strong> baud.</li></ol><p class="check">✅ Set <code>ONLINE_PROTOTYPE</code> to 0 with the Adafruit MLX90640 library installed. Hold your hand in front: an orange hand on purple.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Wire it on a breadboard</strong></label><div class="sc-body"><p>Unplug USB first. Make these connections; they match the Wokwi circuit exactly.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>2.8" ILI9341 screen <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>2.8" ILI9341 screen <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D3</strong></td><td>2.8" ILI9341 screen <strong>CS</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D2</strong></td><td>2.8" ILI9341 screen <strong>D/C</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D1</strong></td><td>2.8" ILI9341 screen <strong>RST</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D10</strong></td><td>2.8" ILI9341 screen <strong>MOSI</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D8</strong></td><td>2.8" ILI9341 screen <strong>SCK</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>2.8" ILI9341 screen <strong>LED</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D0</strong></td><td>FREEZE button <strong>1</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>FREEZE button <strong>2</strong></td></tr></table><p class="hint">💡 Add the MLX90640: <strong>VIN</strong> → 3V3, <strong>GND</strong> → GND, <strong>SDA</strong> → <strong>D4</strong>, <strong>SCL</strong> → <strong>D5</strong>. Keep these wires under 10 cm (fast I²C).</p><p class="check">✅ Plugged back in by USB, it behaves exactly like the simulation.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Explore</strong></label><div class="sc-body"><ul><li>Your hand, then your face (noses are cold!).</li><li>A cup of tea, the fridge door, a radiator.</li><li>Windows and doors on a cold day: draughts show as cold streaks.</li><li>A pet (from a distance).</li></ul><p class="check">✅ You can find a draught or a warm spot in your home you didn't know about.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="13"><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Make it a handheld</strong></label><div class="sc-body"><p>Print a pistol-grip or phone-shaped case: screen on the back, sensor on the front at the top, button under your thumb, LiPo in the handle.</p><p class="check">✅ It runs for an hour on a charge and you can use it one-handed.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Use a lithium battery <strong>with a protection circuit</strong> and charge it with a proper charger board, never directly from USB.</li><li>Never puncture, bend, crush or short a lithium battery. If one swells, gets hot or smells sweet, stop using it and take it to a battery recycling point.</li><li>It's a fun tool, not a certified instrument: don't use it to judge safety (such as whether something electrical is safe to touch).</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Add it to the <strong>helmet HUD</strong> or the <strong>smart visor</strong>.</li><li>Show a <strong>blended view</strong> with the XIAO Sense camera.</li><li>Add a <strong>temperature at the centre</strong> readout like a real thermal gun.</li><li>Detect <strong>people</strong> as warm blobs and count them.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Interpolate between pixels to make the picture smooth (bilinear interpolation).</li><li>Add a "fixed range" mode (for example 15–40 °C) for comparing two scenes fairly.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=thermal-vision">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-thermal-vision";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

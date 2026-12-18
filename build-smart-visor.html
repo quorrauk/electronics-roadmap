@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart helmet visor · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=smart-visor">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🦾 Armour & props · side quest after Step 29</span></div>
+    <h1>Smart helmet visor</h1>
+    <p class="lede-left">Upgrade your helmet HUD (Step 29) into a smart visor: a rear-view camera in the corner of your view, voice commands that work with no internet, and live battery readouts from every part of your suit. It's one Python program on the helmet's Raspberry Pi. Build and test all of it on your computer first with a webcam and your voice.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Everything the helmet HUD does (reticle, night mode).</li><li>Rear view: a mirrored picture-in-picture from a small camera on the back of the helmet.</li><li>Offline voice commands: "rear view", "night mode", "status", "clear".</li><li>A suit panel with every limb's battery, turning red when low or lost.</li></ul><p class="muted">Time: a weekend on your computer, 2–4 weekends in the helmet. Cost: £15–30 on top of the helmet HUD.</p></section>
+    <h2>💻 Part A: Build it on your computer</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Install the tools</strong></label><div class="sc-body"><p>You need Python 3 and the HUD from Step 29 working. Then:</p><details class="g-code" open><summary>Terminal</summary><button type="button" class="copy">Copy</button><pre><code>pip install opencv-python numpy pyserial vosk sounddevice</code></pre></details><p>Download the small British English Vosk model (<code>vosk-model-small-en-gb-0.15</code>, about 40 MB) from the Vosk website's models page and unzip it next to your program.</p><p class="check">✅ A folder called <code>vosk-model-small-en-gb-0.15</code> sits next to where you'll save the program.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run it with your webcam</strong></label><div class="sc-body"><p>Save this as <code>visor.py</code> and run <code>python visor.py</code>.</p><details class="g-code" open><summary>⌨️ visor.py</summary><button type="button" class="copy">Copy</button><pre><code>#!/usr/bin/env python3
+&quot;&quot;&quot;Smart helmet visor: the helmet HUD (Step 29) plus a rear-view camera, offline voice commands and live
+status from every part of the suit.
+
+  - Front camera: the Pi camera (or your webcam on a computer).
+  - Rear view: any MJPEG stream, such as an ESP32-S3 camera on the back of the helmet (scout-cam.ino).
+  - Suit status: lines from the suit network&#x27;s brain board, plugged into a USB port.
+  - Voice: Vosk listens offline for a few fixed phrases (&quot;rear view&quot;, &quot;night mode&quot;, &quot;status&quot;, &quot;clear&quot;).
+
+Needs: pip install opencv-python numpy pyserial vosk sounddevice
+and a small Vosk model folder (vosk-model-small-en-gb-0.15) next to this file.
+Keys (on a computer): r = rear view, n = night, s = status panel, q = quit.
+&quot;&quot;&quot;
+import json
+import queue
+import re
+import threading
+import time
+
+import cv2
+import numpy as np
+
+REAR_URL = &quot;http://192.168.4.1/stream&quot;     # the rear camera&#x27;s stream address
+SUIT_PORT = &quot;/dev/ttyACM0&quot;                  # the suit brain&#x27;s USB serial port (COM3 or similar on Windows)
+CYAN, RED, GREEN = (255, 220, 0), (40, 40, 255), (0, 255, 0)
+COMMANDS = [&quot;rear view&quot;, &quot;night mode&quot;, &quot;status&quot;, &quot;clear&quot;]
+
+# ---------------------------------------------------------------- front camera
+try:
+    from picamera2 import Picamera2
+    cam = Picamera2()
+    cam.configure(cam.create_preview_configuration(main={&quot;size&quot;: (640, 480), &quot;format&quot;: &quot;RGB888&quot;}))
+    cam.start()
+
+    def grab():
+        return cv2.cvtColor(cam.capture_array(), cv2.COLOR_RGB2BGR)
+except ImportError:
+    webcam = cv2.VideoCapture(0)
+
+    def grab():
+        ok, frame = webcam.read()
+        return cv2.resize(frame, (640, 480)) if ok else np.zeros((480, 640, 3), np.uint8)
+
+# ---------------------------------------------------------------- shared state
+state = {&quot;rear&quot;: False, &quot;night&quot;: False, &quot;status&quot;: True, &quot;heard&quot;: &quot;&quot;, &quot;heard_at&quot;: 0.0}
+limbs = {}                                   # limb number -&gt; (volts, time last heard)
+lost = set()
+rear_frame = None
+lock = threading.Lock()
+
+
+def rear_camera():
+    &quot;&quot;&quot;Keep reading the rear stream in the background, reconnecting if it drops.&quot;&quot;&quot;
+    global rear_frame
+    while True:
+        stream = cv2.VideoCapture(REAR_URL)
+        while stream.isOpened():
+            ok, frame = stream.read()
+            if not ok:
+                break
+            with lock:
+                rear_frame = frame
+        time.sleep(2)
+
+
+def suit_status():
+    &quot;&quot;&quot;Read the brain&#x27;s lines: &#x27;[brain] limb 2 ok, battery 3.85 V&#x27; and &#x27;[brain] WARNING: lost limb 2&#x27;.&quot;&quot;&quot;
+    try:
+        import serial
+        port = serial.Serial(SUIT_PORT, 115200, timeout=1)
+    except Exception as e:                   # no suit plugged in: the panel shows &quot;no suit&quot;
+        print(&quot;Suit link:&quot;, e)
+        return
+    ok_line = re.compile(r&quot;limb (\d+) ok, battery ([\d.]+) V&quot;)
+    lost_line = re.compile(r&quot;lost limb (\d+)&quot;)
+    while True:
+        line = port.readline().decode(errors=&quot;ignore&quot;)
+        if m := ok_line.search(line):
+            limbs[int(m[1])] = (float(m[2]), time.time())
+            lost.discard(int(m[1]))
+        elif m := lost_line.search(line):
+            lost.add(int(m[1]))
+
+
+def voice():
+    &quot;&quot;&quot;Offline speech recognition limited to our few phrases, so it&#x27;s fast and rarely wrong.&quot;&quot;&quot;
+    try:
+        import sounddevice as sd
+        from vosk import KaldiRecognizer, Model
+    except ImportError:
+        print(&quot;Voice off: pip install vosk sounddevice&quot;)
+        return
+    rec = KaldiRecognizer(Model(&quot;vosk-model-small-en-gb-0.15&quot;), 16000, json.dumps(COMMANDS + [&quot;[unk]&quot;]))
+    audio = queue.Queue()
+    with sd.RawInputStream(samplerate=16000, blocksize=8000, dtype=&quot;int16&quot;, channels=1,
+                           callback=lambda data, frames, t, status: audio.put(bytes(data))):
+        while True:
+            if rec.AcceptWaveform(audio.get()):
+                said = json.loads(rec.Result()).get(&quot;text&quot;, &quot;&quot;)
+                if said in COMMANDS:
+                    act(said)
+
+
+def act(command):
+    state[&quot;heard&quot;], state[&quot;heard_at&quot;] = command, time.time()
+    if command == &quot;rear view&quot;:
+        state[&quot;rear&quot;] = not state[&quot;rear&quot;]
+    elif command == &quot;night mode&quot;:
+        state[&quot;night&quot;] = not state[&quot;night&quot;]
+    elif command == &quot;status&quot;:
+        state[&quot;status&quot;] = not state[&quot;status&quot;]
+    elif command == &quot;clear&quot;:
+        state.update(rear=False, night=False, status=False)
+
+
+def text(img, s, x, y, colour=CYAN, size=0.5):
+    cv2.putText(img, s, (x, y), cv2.FONT_HERSHEY_SIMPLEX, size, colour, 1, cv2.LINE_AA)
+
+
+def draw(img):
+    h, w = img.shape[:2]
+    overlay = img.copy()
+    cx, cy = w // 2, h // 2
+    for a in range(0, 360, 90):              # the reticle from the helmet HUD
+        cv2.ellipse(overlay, (cx, cy), (40, 40), 0, a + 15, a + 75, CYAN, 2)
+    if state[&quot;rear&quot;]:                        # rear view: picture-in-picture, top right, mirrored like a mirror
+        with lock:
+            rear = None if rear_frame is None else cv2.flip(cv2.resize(rear_frame, (200, 150)), 1)
+        x0, y0 = w - 215, 15
+        if rear is None:
+            cv2.rectangle(overlay, (x0, y0), (x0 + 200, y0 + 150), RED, 1)
+            text(overlay, &quot;REAR: NO SIGNAL&quot;, x0 + 20, y0 + 80, RED)
+        else:
+            overlay[y0:y0 + 150, x0:x0 + 200] = rear
+            cv2.rectangle(overlay, (x0, y0), (x0 + 200, y0 + 150), CYAN, 1)
+    if state[&quot;status&quot;]:                      # suit panel, bottom left
+        text(overlay, &quot;SUIT&quot;, 20, h - 110)
+        if not limbs:
+            text(overlay, &quot;no suit link&quot;, 20, h - 90, RED)
+        for i, (limb, (volts, seen)) in enumerate(sorted(limbs.items())):
+            gone = limb in lost or time.time() - seen &gt; 6
+            pct = int(max(0, min(100, (volts - 3.3) / 0.9 * 100)))
+            colour = RED if gone or pct &lt; 20 else CYAN
+            text(overlay, f&quot;LIMB {limb}  {&#x27;LOST&#x27; if gone else f&#x27;{pct:3d}%&#x27;}&quot;, 20, h - 90 + i * 18, colour)
+    if time.time() - state[&quot;heard_at&quot;] &lt; 2:  # show what it heard for 2 seconds
+        text(overlay, f&#x27;&quot;{state[&quot;heard&quot;]}&quot;&#x27;, cx - 60, h - 20, GREEN, 0.6)
+    if state[&quot;night&quot;]:
+        text(overlay, &quot;NIGHT&quot;, 20, 30, GREEN)
+    return cv2.addWeighted(overlay, 0.75, img, 0.25, 0)
+
+
+def main():
+    for job in (rear_camera, suit_status, voice):
+        threading.Thread(target=job, daemon=True).start()
+    cv2.namedWindow(&quot;Visor&quot;, cv2.WINDOW_NORMAL)
+    cv2.setWindowProperty(&quot;Visor&quot;, cv2.WND_PROP_FULLSCREEN, cv2.WINDOW_FULLSCREEN)
+    keys = {ord(&quot;r&quot;): &quot;rear view&quot;, ord(&quot;n&quot;): &quot;night mode&quot;, ord(&quot;s&quot;): &quot;status&quot;}
+    while True:
+        frame = grab()
+        if state[&quot;night&quot;]:
+            grey = cv2.equalizeHist(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY))
+            frame = cv2.merge([grey * 0, grey, grey * 0])
+        cv2.imshow(&quot;Visor&quot;, draw(frame))
+        k = cv2.waitKey(1) &amp; 0xFF
+        if k == ord(&quot;q&quot;):
+            break
+        if k in keys:
+            act(keys[k])
+
+
+if __name__ == &quot;__main__&quot;:
+    main()</code></pre></details><p class="check">✅ Your webcam full screen with the reticle, and "SUIT / no suit link" bottom left (nothing is plugged in yet). Press <strong>r</strong>: a "REAR: NO SIGNAL" box top right. Press <strong>n</strong> for night mode, <strong>q</strong> to quit.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Talk to it</strong></label><div class="sc-body"><p>Say clearly: "rear view", then "night mode", then "clear".</p><p class="check">✅ Each command appears in green at the bottom for 2 seconds and does its job. If nothing happens, check your microphone is the default one; if it mishears, speak a little slower.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Add a rear camera</strong></label><div class="sc-body"><p>Flash the <strong>scout drone camera</strong> program onto a spare XIAO ESP32-S3 Sense (change the hotspot name to <code>Rear-Cam</code>). Join that Wi-Fi from your computer and check <code>REAR_URL</code> matches the address it prints.</p><p class="check">✅ Say "rear view": a live, mirrored picture in the corner, like a car mirror.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Add the suit</strong></label><div class="sc-body"><p>Plug the <strong>suit network</strong> brain board into a USB port and set <code>SUIT_PORT</code> (Windows: the COM port from the Arduino IDE; Linux and the Pi: usually <code>/dev/ttyACM0</code>).</p><p class="check">✅ The panel lists each limb with its battery %. Switch a limb off: after a few seconds it shows LOST in red.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Understand it</strong></label><div class="sc-body"><details class="sc-why"><summary>Threads: doing several things at once</summary><pre class="snip"><code>for job in (rear_camera, suit_status, voice):
+    threading.Thread(target=job, daemon=True).start()</code></pre><p>Reading a network camera, a serial port and a microphone all involve waiting. Each gets its own thread so the HUD keeps drawing smoothly while they wait. <code>daemon=True</code> means they stop when the program does.</p></details><details class="sc-why"><summary>A lock round shared data</summary><pre class="snip"><code>with lock:
+    rear_frame = frame</code></pre><p>The camera thread writes the picture while the drawing loop reads it. The lock makes sure the drawing never gets half of an old picture and half of a new one.</p></details><details class="sc-why"><summary>Voice with a short list</summary><pre class="snip"><code>KaldiRecognizer(Model(...), 16000, json.dumps(COMMANDS + [&quot;[unk]&quot;]))</code></pre><p>Giving the recogniser only our four phrases (and "[unk]" for anything else) makes it fast enough for a Pi and much less likely to mishear. It runs entirely offline: nothing you say leaves the helmet.</p></details><details class="sc-why"><summary>Reading the suit's messages</summary><pre class="snip"><code>ok_line = re.compile(r&quot;limb (\d+) ok, battery ([\d.]+) V&quot;)</code></pre><p>The brain already prints a line for each limb. A regular expression picks the numbers out of the text, so the two programs work together without changing the suit's code.</p></details><details class="sc-why"><summary>Mirrored rear view</summary><pre class="snip"><code>cv2.flip(cv2.resize(rear_frame, (200, 150)), 1)</code></pre><p>A rear camera sees the world the right way round, but we expect a mirror. Flipping it left to right makes "something on my left" appear on the left.</p></details></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="7"><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🍓 Your helmet HUD (Step 29): Raspberry Pi Zero 2 W, camera and screen</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>📷 XIAO ESP32-S3 Sense for the rear camera</summary><p><strong>What it is:</strong> Streams over Wi-Fi.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🎙️ USB microphone (a small lavalier or "mini USB mic")</summary><p><strong>What it is:</strong> For voice commands inside the helmet.</p><p><strong>Why it's here:</strong> Close to your mouth, so it hears you over fans.</p></details><details class="sc-why"><summary>🔌 USB OTG hub for the Pi Zero (mic + suit brain)</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔋 Power for the rear camera (from the helmet's 5 V supply)</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Your helmet HUD (Step 29): Raspberry Pi Zero 2 W, camera and screen</td><td>1</td><td>you have it</td></tr><tr><td>XIAO ESP32-S3 Sense for the rear camera</td><td>1</td><td>£14</td></tr><tr><td>USB microphone (a small lavalier or "mini USB mic")</td><td>1</td><td>£5–10</td></tr><tr><td>USB OTG hub for the Pi Zero (mic + suit brain)</td><td>1</td><td>£6</td></tr><tr><td>Power for the rear camera (from the helmet's 5 V supply)</td><td>1</td><td>£2</td></tr></table></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Move it to the Pi</strong></label><div class="sc-body"><p>On the Pi: <code>sudo apt install python3-opencv python3-picamera2 python3-serial</code> and <code>pip install vosk sounddevice --break-system-packages</code>. Copy <code>visor.py</code> and the model folder across.</p><p class="check">✅ <code>python3 visor.py</code> shows the Pi camera with the HUD on the helmet screen.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Connect the rear camera</strong></label><div class="sc-body"><p>Have the Pi join the <strong>Rear-Cam</strong> Wi-Fi (or put both on your phone's hotspot and set <code>REAR_URL</code> to the camera's address there).</p><p class="check">✅ "Rear view" shows the camera on the back of the helmet.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Start it with the helmet</strong></label><div class="sc-body"><p>Make it run at start-up (for example a systemd service or an autostart entry), so switching the helmet on brings up the visor.</p><p class="check">✅ Power on, wait about 30 s: the smart visor is running and listening.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="12"><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Fit it</strong></label><div class="sc-body"><ol><li>The rear camera in a small pod on the back of the helmet, facing backwards, powered from the helmet's 5 V.</li><li>The microphone near your mouth, away from any fan.</li><li>The suit brain's USB cable runs to the Pi through the neck seal.</li><li>Leave air gaps and a fan: the Pi, camera and screen together get warm in a sealed helmet.</li></ol><p class="check">✅ Walking around, you can check behind you and your suit's batteries just by asking.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Keep enough real vision to move safely; never wear a camera-only view on stairs, in traffic or in crowds.</li><li>Heat builds up fast in a sealed helmet: add ventilation and take breaks.</li><li>Tell people nearby that the helmet has cameras.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Add the <strong>thermal camera</strong> as a voice-selected view.</li><li>Add the <strong>people radar</strong> (LD2450) as blips at the edge of the view.</li><li>Ask the <strong>AI server</strong> about what you're looking at by voice.</li><li>Use a wake word so it only listens after "visor".</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Add a "battery" command that reads out the lowest limb with text-to-speech.</li><li>Make the rear view pop up by itself when the rear camera sees movement.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=smart-visor">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-smart-visor";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

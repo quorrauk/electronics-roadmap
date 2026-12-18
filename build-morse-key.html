@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Morse code signal lamp · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=morse-key">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · ⚡ Foundations · side quest after Step 1</span></div>
+    <h1>Morse code signal lamp</h1>
+    <p class="lede-left">A button-operated signal lamp and buzzer. Tap the key and it flashes and beeps; the board even decodes your taps into letters. Type a message and it sends it back in Morse. Then build two and signal across a room.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Flashes a lamp and beeps a buzzer while you hold the key.</li><li>Decodes your taps into letters on the Serial Monitor.</li><li>Sends any message you type, in correctly-timed Morse.</li></ul><p class="muted">Time: one evening. Cost: free online, £2–4 with parts.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Open a new Arduino Uno project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/arduino-uno" target="_blank" rel="noopener">wokwi.com/projects/new/arduino-uno</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;wokwi-arduino-uno&quot;, &quot;id&quot;: &quot;uno&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;key&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;color&quot;: &quot;black&quot;, &quot;label&quot;: &quot;KEY&quot; } },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;lamp&quot;, &quot;top&quot;: -120, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;color&quot;: &quot;yellow&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r1&quot;, &quot;top&quot;: -120, &quot;left&quot;: 600, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } },
+    { &quot;type&quot;: &quot;wokwi-buzzer&quot;, &quot;id&quot;: &quot;bz&quot;, &quot;top&quot;: 50, &quot;left&quot;: 260, &quot;attrs&quot;: {} }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;key:1.l&quot;, &quot;uno:2&quot;, &quot;blue&quot;, [] ],
+    [ &quot;key:2.l&quot;, &quot;uno:GND.1&quot;, &quot;black&quot;, [] ],
+    [ &quot;uno:8&quot;, &quot;r1:1&quot;, &quot;yellow&quot;, [] ],
+    [ &quot;r1:2&quot;, &quot;lamp:A&quot;, &quot;yellow&quot;, [] ],
+    [ &quot;lamp:C&quot;, &quot;uno:GND.2&quot;, &quot;black&quot;, [] ],
+    [ &quot;bz:2&quot;, &quot;uno:7&quot;, &quot;orange&quot;, [] ],
+    [ &quot;bz:1&quot;, &quot;uno:GND.2&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check">✅ The Uno, a black KEY button, a yellow LED with its resistor, and a buzzer.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Morse code signal lamp: tap the key to flash and beep, and the board decodes your taps into letters.
+// Type a message into the Serial Monitor and it flashes it back in Morse.
+// Board: Arduino Uno. No libraries needed.
+
+const int KEY_PIN = 2;      // the Morse key (a push button to GND)
+const int LAMP_PIN = 8;     // the signal lamp LED (through a resistor)
+const int BUZZER_PIN = 7;   // a buzzer: beeps while the lamp is on
+const int TONE_HZ = 700;    // the classic Morse note
+
+const int UNIT = 150;       // one &quot;dit&quot; in milliseconds. Dah = 3 units, gaps: 1 (inside a letter), 3 (letters), 7 (words)
+
+// Letters A-Z then digits 0-9, as dots and dashes.
+const char *CODES[] = {
+  &quot;.-&quot;, &quot;-...&quot;, &quot;-.-.&quot;, &quot;-..&quot;, &quot;.&quot;, &quot;..-.&quot;, &quot;--.&quot;, &quot;....&quot;, &quot;..&quot;, &quot;.---&quot;, &quot;-.-&quot;, &quot;.-..&quot;, &quot;--&quot;,
+  &quot;-.&quot;, &quot;---&quot;, &quot;.--.&quot;, &quot;--.-&quot;, &quot;.-.&quot;, &quot;...&quot;, &quot;-&quot;, &quot;..-&quot;, &quot;...-&quot;, &quot;.--&quot;, &quot;-..-&quot;, &quot;-.--&quot;, &quot;--..&quot;,
+  &quot;-----&quot;, &quot;.----&quot;, &quot;..---&quot;, &quot;...--&quot;, &quot;....-&quot;, &quot;.....&quot;, &quot;-....&quot;, &quot;--...&quot;, &quot;---..&quot;, &quot;----.&quot;
+};
+
+bool wasDown = false;
+unsigned long downAt = 0, upAt = 0;
+char symbol[8];             // the dots and dashes of the letter being tapped
+int len = 0;
+bool spaced = true;
+
+void signal(bool on) {
+  digitalWrite(LAMP_PIN, on ? HIGH : LOW);
+  if (on) tone(BUZZER_PIN, TONE_HZ); else noTone(BUZZER_PIN);
+}
+
+char decode(const char *s) {
+  for (int i = 0; i &lt; 36; i++)
+    if (strcmp(s, CODES[i]) == 0) return i &lt; 26 ? &#x27;A&#x27; + i : &#x27;0&#x27; + (i - 26);
+  return &#x27;?&#x27;;
+}
+
+void finishLetter() {
+  if (len == 0) return;
+  symbol[len] = 0;
+  Serial.print(decode(symbol));
+  len = 0;
+  spaced = false;
+}
+
+void sendText(String text) {
+  text.toUpperCase();
+  for (unsigned int i = 0; i &lt; text.length(); i++) {
+    char c = text[i];
+    if (c == &#x27; &#x27;) { delay(UNIT * 4); continue; }          // 7 units between words (3 already waited)
+    int idx = (c &gt;= &#x27;A&#x27; &amp;&amp; c &lt;= &#x27;Z&#x27;) ? c - &#x27;A&#x27; : (c &gt;= &#x27;0&#x27; &amp;&amp; c &lt;= &#x27;9&#x27;) ? 26 + c - &#x27;0&#x27; : -1;
+    if (idx &lt; 0) continue;                                // skip anything Morse can&#x27;t send
+    for (const char *p = CODES[idx]; *p; p++) {
+      signal(true);
+      delay(*p == &#x27;.&#x27; ? UNIT : UNIT * 3);
+      signal(false);
+      delay(UNIT);                                        // 1-unit gap inside a letter
+    }
+    delay(UNIT * 2);                                      // makes 3 units between letters
+  }
+}
+
+void setup() {
+  Serial.begin(9600);
+  pinMode(KEY_PIN, INPUT_PULLUP);
+  pinMode(LAMP_PIN, OUTPUT);
+  Serial.println(&quot;Tap the key, or type a message and press Enter.&quot;);
+}
+
+void loop() {
+  unsigned long now = millis();
+  bool down = digitalRead(KEY_PIN) == LOW;
+
+  if (down &amp;&amp; !wasDown &amp;&amp; now - upAt &gt; 20) {   // key pressed (20 ms ignores contact bounce)
+    downAt = now;
+    signal(true);
+  }
+  if (!down &amp;&amp; wasDown &amp;&amp; now - downAt &gt; 20) { // key released: was it a dot or a dash?
+    upAt = now;
+    signal(false);
+    if (len &lt; 7) symbol[len++] = (now - downAt &lt; UNIT * 2) ? &#x27;.&#x27; : &#x27;-&#x27;;
+  }
+  wasDown = down;
+
+  if (!down &amp;&amp; len &gt; 0 &amp;&amp; now - upAt &gt; UNIT * 3) finishLetter();          // a pause ends the letter
+  if (!down &amp;&amp; !spaced &amp;&amp; now - upAt &gt; UNIT * 7) { Serial.print(&#x27; &#x27;); spaced = true; }  // a longer one ends the word
+
+  if (Serial.available()) {
+    String msg = Serial.readStringUntil(&#x27;\n&#x27;);
+    Serial.print(&quot;\nSending: &quot;); Serial.println(msg);
+    sendText(msg);
+    Serial.println(&quot;Done.&quot;);
+  }
+}</code></pre></details></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Tap out SOS</strong></label><div class="sc-body"><p>Press ▶. Click the key quickly 3 times (S), hold it 3 times (O: about half a second each), quickly 3 times again (S).</p><p class="check">✅ The lamp flashes and the buzzer beeps with every press, and the Serial Monitor prints <code>SOS</code>. Too slow and dots become dashes: the timing is the skill.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Send a message</strong></label><div class="sc-body"><p>Click in the Serial Monitor's input box, type <code>hello world</code> and press Enter.</p><p class="check">✅ The lamp and buzzer send it in Morse, at an even speed with the right gaps, then print <code>Done.</code></p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>One unit of time</summary><pre class="snip"><code>const int UNIT = 150;</code></pre><p>All Morse timing is in "units". A dot is 1 unit, a dash is 3, the gap inside a letter 1, between letters 3, between words 7. 150 ms per unit is about 8 words per minute: slow enough to learn. Change one number and everything speeds up or slows down together.</p></details><details class="sc-why"><summary>The code table</summary><pre class="snip"><code>const char *CODES[] = { &quot;.-&quot;, &quot;-...&quot;, ... };</code></pre><p>An array of text, one entry per letter in order: A is entry 0, B is 1, and so on, then 0–9 from entry 26. So <code>CODES[c - 'A']</code> finds a letter's code: characters are numbers inside the computer, and 'C' − 'A' = 2.</p></details><details class="sc-why"><summary>Dot or dash?</summary><pre class="snip"><code>symbol[len++] = (now - downAt &lt; UNIT * 2) ? &#x27;.&#x27; : &#x27;-&#x27;;</code></pre><p>When the key is released, the code checks how long it was held. Under 2 units is a dot, longer is a dash. The midpoint (2 units, between 1 and 3) gives the most room for human wobble. <code>? :</code> is a one-line if/else.</p></details><details class="sc-why"><summary>When a letter ends</summary><pre class="snip"><code>if (!down &amp;&amp; len &gt; 0 &amp;&amp; now - upAt &gt; UNIT * 3) finishLetter();</code></pre><p>The code can't know a letter has finished until you've paused. After 3 units of silence it looks the dots and dashes up in the table; after 7 it adds a space. That's exactly how a human operator listens.</p></details><details class="sc-why"><summary>Sending text</summary><pre class="snip"><code>text.toUpperCase();
+for (...) { signal(true); delay(...); signal(false); delay(UNIT); }</code></pre><p>Typed text is made upper case so 'h' and 'H' both work, then each character is looked up and played. Sending uses <code>delay()</code> because nothing else needs to happen at the same time; listening uses <code>millis()</code> because it must watch the key continuously.</p></details><details class="sc-why"><summary>Debouncing</summary><pre class="snip"><code>if (down &amp;&amp; !wasDown &amp;&amp; now - upAt &gt; 20)</code></pre><p>Button contacts bounce for a few milliseconds when pressed or released, which would look like several super-fast taps. Ignoring changes within 20 ms of the last one removes that.</p></details><p class="check">✅ Test yourself: change <code>UNIT</code> to 80. Will your taps still decode? (Only if you tap faster: the dot/dash cut-off is now 160 ms.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="7"><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🔘 Push button (or a real Morse key)</summary><p><strong>What it is:</strong> Your key. A 12 mm button with a cap is comfortable.</p><p><strong>Why it's here:</strong> Connects pin 2 to GND when pressed. The code turns on the chip's internal pull-up so no resistor is needed.</p></details><details class="sc-why"><summary>💡 Bright 5 mm LED + 220 Ω resistor</summary><p><strong>What it is:</strong> The signal lamp. A "superbright" white or yellow LED is visible across a room.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔊 Passive buzzer</summary><p><strong>What it is:</strong> A small speaker that plays whatever note you send it. (An "active" buzzer only does one fixed beep; it works too.)</p><p><strong>Why it's here:</strong> The classic Morse tone.</p></details><details class="sc-why"><summary>🧠 Arduino Uno or Nano</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Push button (or a real Morse key)</td><td>1</td><td>pennies</td></tr><tr><td>Bright 5 mm LED + 220 Ω resistor</td><td>1</td><td>pennies</td></tr><tr><td>Passive buzzer</td><td>1</td><td>50p</td></tr><tr><td>Arduino Uno or Nano</td><td>1</td><td>£5–20</td></tr></table></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Upload the code from your computer</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the same code you ran in Wokwi into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>9600</strong> baud.</li></ol><p class="check">✅ The Serial Monitor shows the same messages as in Wokwi.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Wire it on a breadboard</strong></label><div class="sc-body"><p>Unplug USB first. Make these connections; they match the Wokwi circuit exactly.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Arduino Uno <strong>pin 2</strong></td><td>Morse key (button) <strong>1</strong></td></tr><tr><td>Arduino Uno <strong>GND</strong></td><td>Morse key (button) <strong>2</strong></td></tr><tr><td>Arduino Uno <strong>pin 8</strong></td><td>220 Ω resistor <strong>1</strong></td></tr><tr><td>220 Ω resistor <strong>2</strong></td><td>Signal lamp (LED) <strong>A</strong></td></tr><tr><td>Arduino Uno <strong>GND</strong></td><td>Signal lamp (LED) <strong>C</strong></td></tr><tr><td>Arduino Uno <strong>pin 7</strong></td><td>Buzzer <strong>2</strong></td></tr><tr><td>Arduino Uno <strong>GND</strong></td><td>Buzzer <strong>1</strong></td></tr></table><p class="check">✅ Plugged back in by USB, it behaves exactly like the simulation.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="11"><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Build a signal station</strong></label><div class="sc-body"><p>Mount the button on a wooden block (a strip of springy metal over a screw head makes a great DIY key). Put the LED inside a bottle top lined with foil as a reflector. Wire it to the Uno in a small box.</p><p class="check">✅ You can send your name without looking at a chart.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Two stations across a room</strong></label><div class="sc-body"><p>Build a second station. Join them with a 3-core cable (GND and each station's lamp pin to the other's), or simpler: point each lamp at the other person and read the flashes by eye.</p><p class="check">✅ Send a 5-letter word to a friend and have them write it down.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Low voltage throughout. Keep the buzzer volume reasonable for people nearby.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Add a <strong>light sensor</strong> so a station reads the other's lamp automatically.</li><li>Use an <strong>IR LED and IR receiver</strong> for invisible signalling.</li><li>Show decoded text on a small OLED screen.</li><li>Add a speed knob that changes <code>UNIT</code> while it runs.</li><li>Use two ESP32s and send Morse over Wi-Fi (ESP-NOW) between rooms.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Add punctuation (. , ?) to the code table.</li><li>Make the decoder adapt to your speed by measuring your average dot length.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=morse-key">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-morse-key";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

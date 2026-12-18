@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Local AI home assistant · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=local-assistant">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🤖 AI & edge ML · Step 30</span></div>
+    <h1>Local AI home assistant</h1>
+    <p class="lede-left">Give Home Assistant a brain that runs entirely in your house: a local language model (through Ollama) that understands natural speech, plus local speech-to-text and text-to-speech. Say "it's a bit dark in here" and it turns the lights up. Try the model on your computer first, then wire it into your voice satellites.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Understands natural requests, not just fixed commands.</li><li>Controls the devices you expose to it.</li><li>Answers questions about your home ("is the back door open?").</li><li>Nothing leaves your home.</li></ul><p class="muted">Time: a weekend to set up, a month to tune. Cost: £80–300 depending on the computer.</p></section>
+    <h2>💻 Part A: Run a local model (free)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Run a language model on your computer</strong></label><div class="sc-body"><ol><li>Install <strong>Ollama</strong> from ollama.com.</li><li>In a terminal: <code>ollama run llama3.2</code> (3B, needs about 4 GB of memory) or <code>ollama run qwen2.5:7b</code> (better at controlling devices, needs about 8 GB).</li><li>Chat with it.</li></ol><p class="check">✅ It answers in a few seconds. Ask it "what's 17 times 23?" and "write a haiku about soldering": notice it's good at language, less good at maths.</p><p class="why">🤔 The model is a big file of numbers. Bigger models are smarter but need more memory and are slower. A graphics card with 8 GB+ makes them much faster.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Let other devices use it</strong></label><div class="sc-body"><p>Ollama listens on port 11434. To let Home Assistant reach it, set the environment variable <code>OLLAMA_HOST=0.0.0.0</code> and restart Ollama (on Windows: System settings → Environment variables).</p><p class="check">✅ From another device, <code>http://&lt;your PC IP&gt;:11434</code> says "Ollama is running".</p></div></li></ol><h2>🔧 Part B: Connect it to your home</h2><ol class="sc-steps" start="3"><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🖥️ A computer for the model: a mini PC with 16 GB+ RAM, or a PC with a graphics card (8 GB+ VRAM), or a Pi 5 8 GB (slow, small models only)</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> The model needs to stay loaded in memory to answer quickly.</p></details><details class="sc-why"><summary>🎙️ Your voice satellite (Step 22)</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A computer for the model: a mini PC with 16 GB+ RAM, or a PC with a graphics card (8 GB+ VRAM), or a Pi 5 8 GB (slow, small models only)</td><td>1</td><td>£0–300</td></tr><tr><td>Your voice satellite (Step 22)</td><td>1</td><td>you have it</td></tr></table></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Connect Ollama to Home Assistant</strong></label><div class="sc-body"><ol><li><strong>Settings → Devices &amp; services → Add integration → Ollama</strong>, enter <code>http://&lt;PC IP&gt;:11434</code> and pick the model.</li><li>In its options, tick <strong>Control Home Assistant</strong> (Assist) and set the context window to about 8000.</li><li><strong>Settings → Voice assistants</strong>: edit your assistant, set <strong>Conversation agent</strong> to the Ollama one, and tick <strong>Prefer handling commands locally</strong> (simple commands stay fast, the model handles the rest).</li></ol><p class="check">✅ Type in Assist: "it's a bit dark in the living room". The living room lights come on.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Give it a personality and rules</strong></label><div class="sc-body"><p>In the Ollama integration options, edit the <strong>instructions</strong>:</p><details class="g-code" open><summary>Instructions</summary><button type="button" class="copy">Copy</button><pre><code>You are Spark, the voice of this house. Answer in one or two short sentences, in British English.
+Only control devices when asked. Never unlock doors or disarm alarms.
+If you are not sure which device the person means, ask.</code></pre></details><p class="check">✅ "Unlock the front door" gets a polite refusal (and don't expose locks to it at all, to be sure).</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Use it by voice</strong></label><div class="sc-body"><p>Make sure your assistant uses local <strong>Whisper</strong> and <strong>Piper</strong>, then talk to your satellite.</p><p class="check">✅ "Okay Nabu, I'm off to bed" turns things off and says goodnight, with no internet (unplug your router to prove it).</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Run it all day</strong></label><div class="sc-body"><p>Set Ollama to start with the computer and keep the model loaded (<code>OLLAMA_KEEP_ALIVE=-1</code>). Put the computer somewhere ventilated; a GPU under load is warm and can be noisy.</p><p class="check">✅ Replies arrive in 1–3 seconds, any time of day.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Only expose devices that are safe to control by voice: no locks, alarms, ovens or heaters.</li><li>Language models can misunderstand: keep important things on buttons and automations too.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Let it read your <strong>calendar</strong> and the <strong>weather</strong>.</li><li>Give the <strong>desk companion</strong> a local brain.</li><li>Try a vision model (<code>llava</code>) for local image questions.</li><li>Make different personalities for different rooms.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Measure how fast different models answer on your computer and pick the best trade-off.</li><li>Make an automation that asks the model to summarise the day's events at 9 pm.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=local-assistant">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-local-assistant";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

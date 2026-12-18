@@ -312,8 +312,8 @@ EB.screen("learn", function (root) {
       <div class="card"><p>${esc(p.summary)}</p>
         ${p.skills ? `<p><b>You'll learn:</b> ${p.skills.map(esc).join(", ")}</p>` : ""}
         <p class="hint">${"●".repeat(p.level)}${"○".repeat(Math.max(0, 5 - p.level))} · ${esc(p.cost || "")} · ${esc(p.time || "")}</p>
-        <div class="row"><a class="btn" href="${EB.guideUrl(p.id)}" data-ext>Open the step-by-step build guide ↗</a></div>
-        <p class="hint">Most builds can be prototyped online first; the guide shows which steps.</p></div>
+        <div class="row">${EB.buildLink(p.id)}<a class="btn${EB.hasBuild(p.id) ? " ghost" : ""}" href="${EB.guideUrl(p.id)}" data-ext>${EB.hasBuild(p.id) ? "Hints-only guide ↗" : "Open the step-by-step build guide ↗"}</a></div>
+        <p class="hint">${EB.hasBuild(p.id) ? "The step-by-step build starts with an online prototype you can do for free, then the real parts, wiring, code and assembly." : "Most builds can be prototyped online first; the guide shows which steps."}</p></div>
       ${EB.safetyHtml(p.title + " " + p.summary + " " + (p.parts || []).join(" "))}
       ${EB.partsHtml(p.parts, p)}
       ${EB.stuckHtml(st)}

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flip-open communicator (classic style) · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=flip-communicator">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 📡 Sci-fi · side quest after Step 11</span></div>
+    <h1>Flip-open communicator (classic style)</h1>
+    <p class="lede-left">A handheld communicator you flip open to talk: the lid opens the channel with the signature chirp, you hold TALK and speak, and your voice comes out of every other communicator in range. Closing the lid ends the call. Get the states and chirps right in Wokwi, then add the real microphone and speaker.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Flip open: rising chirp, channel open, dim blue lights.</li><li>Hold TALK: your voice goes to every other communicator over ESP-NOW (no Wi-Fi or phone needed).</li><li>Someone else talks: green pulsing lights and their voice from the speaker.</li><li>Flip shut: falling chirp, channel closed.</li><li>Says hello to the home hub (if you build one) when opened.</li></ul><p class="muted">Time: an evening online, 2–3 weekends with parts and a case. Cost: £20–30 each (you need two).</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Open a new XIAO ESP32-S3 project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Add the libraries</strong></label><div class="sc-body"><p>Open the <strong>Library Manager</strong> tab and add <strong>Adafruit NeoPixel</strong>. A library is ready-made code that knows how to talk to a part, so you don't have to write that yourself.</p><p class="check">✅ A <code>libraries.txt</code> tab lists it.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;talk&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;color&quot;: &quot;red&quot;, &quot;label&quot;: &quot;TALK&quot; } },
+    { &quot;type&quot;: &quot;wokwi-slide-switch&quot;, &quot;id&quot;: &quot;lid&quot;, &quot;top&quot;: -120, &quot;left&quot;: 430, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-led-ring&quot;, &quot;id&quot;: &quot;ring&quot;, &quot;top&quot;: -120, &quot;left&quot;: 600, &quot;attrs&quot;: { &quot;pixels&quot;: &quot;3&quot; } },
+    { &quot;type&quot;: &quot;wokwi-buzzer&quot;, &quot;id&quot;: &quot;bz&quot;, &quot;top&quot;: 50, &quot;left&quot;: 260, &quot;attrs&quot;: {} }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;talk:1.l&quot;, &quot;xiao:D0&quot;, &quot;blue&quot;, [] ],
+    [ &quot;talk:2.l&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;lid:2&quot;, &quot;xiao:D1&quot;, &quot;orange&quot;, [] ],
+    [ &quot;lid:1&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;ring:DIN&quot;, &quot;xiao:D2&quot;, &quot;green&quot;, [] ],
+    [ &quot;ring:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;ring:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;bz:1&quot;, &quot;xiao:D3&quot;, &quot;purple&quot;, [] ],
+    [ &quot;bz:2&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check">✅ The XIAO, a TALK button, a slide switch (the lid), three LEDs and a buzzer.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Communicator: talk to other communicators by radio (ESP-NOW), walkie-talkie style, with the classic chirps.
+// One program, two styles:
+//   STYLE_FLIP 1: flip-open communicator. Opening the lid (a reed switch) opens the channel; hold TALK to speak.
+//   STYLE_FLIP 0: tap badge. Tap the badge (a touch pad) to start talking, tap again to stop.
+// Board: XIAO ESP32-S3 Sense (built-in mic). Library: Adafruit NeoPixel. Speaker through a MAX98357A amp.
+// Online there&#x27;s no radio partner or audio: the program runs the same states with a buzzer for the chirps.
+#define ONLINE_PROTOTYPE 1
+#define STYLE_FLIP 1
+
+#include &lt;WiFi.h&gt;
+#include &lt;esp_now.h&gt;
+#include &lt;esp_wifi.h&gt;
+#include &lt;Adafruit_NeoPixel.h&gt;
+#if !ONLINE_PROTOTYPE
+  #include &lt;ESP_I2S.h&gt;
+  I2SClass mic, speaker;
+#endif
+
+const int TALK_PIN = D0;      // flip: TALK button. badge: touch pad (a copper or metal emblem)
+const int LID_PIN = D1;       // flip only: reed switch, closed (LOW) when the lid is shut
+const int LED_PIN = D2;
+const int BUZZ = D3;          // online chirps
+const int I2S_LRC = D4, I2S_BCLK = D5, I2S_DOUT = D6, AMP_SD = D7;
+Adafruit_NeoPixel leds(3, LED_PIN, NEO_GRB + NEO_KHZ800);
+
+const uint8_t CHANNEL = 1, MAGIC = 0xC0;
+const int RATE = 8000, SAMPLES = 200;          // 8 kHz phone-quality voice, 25 ms per packet
+struct __attribute__((packed)) Packet { uint8_t magic, sender, seq; int8_t audio[SAMPLES]; };
+const uint8_t BROADCAST[6] = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };
+uint8_t myId = 0, seq = 0;
+QueueHandle_t rx;
+
+enum State { CLOSED, OPEN, TALKING, LISTENING };
+State state = CLOSED;
+const char *NAMES[] = { &quot;closed&quot;, &quot;open (listening for calls)&quot;, &quot;TALKING&quot;, &quot;receiving&quot; };
+void go(State s) { state = s; Serial.printf(&quot;State: %s\n&quot;, NAMES[s]); }
+unsigned long lastRx = 0;
+
+// ---- Sound ----
+void chirp(bool up) {                   // the signature two-tone chirp: rising to open, falling to close
+#if ONLINE_PROTOTYPE
+  for (int i = 0; i &lt; 2; i++) { tone(BUZZ, up ? 1400 + i * 700 : 2100 - i * 700); delay(70); }
+  noTone(BUZZ);
+#else
+  digitalWrite(AMP_SD, HIGH);
+  int16_t buf[RATE / 14];
+  for (int n = 0; n &lt; 2; n++) {
+    int f = up ? 1400 + n * 700 : 2100 - n * 700;
+    for (int i = 0; i &lt; RATE / 14; i++) buf[i] = 4000 * sin(2 * PI * f * i / RATE);
+    speaker.write((uint8_t *)buf, sizeof(buf));
+  }
+  delay(40);
+  if (state != LISTENING) digitalWrite(AMP_SD, LOW);
+#endif
+}
+
+// The home hub (optional): we say hello to it when opened, and it can send announcements to every badge
+struct __attribute__((packed)) Ping { uint8_t magic, sender, kind; };
+const uint8_t PING_MAGIC = 0xC1, ANN_MAGIC = 0xC2;
+char announcement[40]; volatile bool newAnnouncement = false;
+void sayHello() { Ping p = { PING_MAGIC, myId, 1 }; esp_now_send(BROADCAST, (uint8_t *)&amp;p, sizeof(p)); }
+
+void onRecv(const esp_now_recv_info_t *info, const uint8_t *data, int len) {
+  if (len == 41 &amp;&amp; data[0] == ANN_MAGIC) { memcpy(announcement, data + 1, 40); announcement[39] = 0; newAnnouncement = true; return; }
+  if (len != sizeof(Packet) || data[0] != MAGIC || data[1] == myId) return;
+  if (state == OPEN || state == LISTENING) xQueueSend(rx, data, 0);
+}
+
+void sendVoice() {
+#if ONLINE_PROTOTYPE
+  static unsigned long last = 0;
+  if (millis() - last &gt; 1000) { last = millis(); Serial.println(&quot;  ...sending voice packets (40 a second)&quot;); }
+  delay(25);
+#else
+  static int16_t raw[SAMPLES * 2]; static int32_t dc = 0;
+  if (mic.readBytes((char *)raw, sizeof(raw)) != sizeof(raw)) return;
+  Packet p; p.magic = MAGIC; p.sender = myId; p.seq = seq++;
+  for (int i = 0; i &lt; SAMPLES; i++) {
+    int32_t s = (raw[2 * i] + raw[2 * i + 1]) / 2;      // 16 kHz -&gt; 8 kHz
+    dc += (s - dc) / 64; s = (s - dc) * 4;               // remove offset, amplify
+    p.audio[i] = constrain(s &gt;&gt; 8, -128, 127);           // 16 bits -&gt; 8 bits
+  }
+  esp_now_send(BROADCAST, (uint8_t *)&amp;p, sizeof(p));
+#endif
+}
+
+void play(const Packet &amp;p) {
+#if !ONLINE_PROTOTYPE
+  static int16_t out[SAMPLES];
+  for (int i = 0; i &lt; SAMPLES; i++) out[i] = p.audio[i] * 64;
+  speaker.write((uint8_t *)out, sizeof(out));
+#endif
+}
+
+// ---- Inputs ----
+bool lidOpen() {
+#if STYLE_FLIP
+  return digitalRead(LID_PIN) == HIGH;        // magnet away from the reed switch = open
+#else
+  return true;                                // a badge is always &quot;open&quot;
+#endif
+}
+bool talkInput() {
+#if STYLE_FLIP || ONLINE_PROTOTYPE
+  return digitalRead(TALK_PIN) == LOW;
+#else
+  return touchRead(TALK_PIN) &gt; 60000;         // the S3&#x27;s touch reading rises when a finger is on the pad: calibrate
+#endif
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(TALK_PIN, INPUT_PULLUP); pinMode(LID_PIN, INPUT_PULLUP); pinMode(AMP_SD, OUTPUT);
+  leds.begin();
+#if !ONLINE_PROTOTYPE
+  mic.setPinsPdmRx(42, 41);
+  mic.begin(I2S_MODE_PDM_RX, RATE * 2, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO);
+  speaker.setPins(I2S_BCLK, I2S_LRC, I2S_DOUT);
+  speaker.begin(I2S_MODE_STD, RATE, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO);
+#endif
+  rx = xQueueCreate(12, sizeof(Packet));
+  WiFi.mode(WIFI_STA);
+  esp_wifi_set_channel(CHANNEL, WIFI_SECOND_CHAN_NONE);
+  uint8_t mac[6]; WiFi.macAddress(mac); myId = mac[5];
+  esp_now_init();
+  esp_now_peer_info_t peer = {}; memcpy(peer.peer_addr, BROADCAST, 6); peer.channel = CHANNEL; esp_now_add_peer(&amp;peer);
+  esp_now_register_recv_cb(onRecv);
+  go(lidOpen() ? OPEN : CLOSED);
+}
+
+bool talkWas = false, talking = false;
+void loop() {
+  bool open = lidOpen();
+  if (!open &amp;&amp; state != CLOSED) { chirp(false); go(CLOSED); }
+  if (open &amp;&amp; state == CLOSED) { chirp(true); go(OPEN); sayHello(); }
+  if (newAnnouncement) { newAnnouncement = false; Serial.printf(&quot;Hub says: %s\n&quot;, announcement); chirp(true); chirp(true); }
+
+  bool t = talkInput();
+#if STYLE_FLIP
+  talking = t;                                // flip: hold to talk
+#else
+  if (t &amp;&amp; !talkWas) talking = !talking;      // badge: tap to start, tap to stop
+#endif
+  talkWas = t;
+
+  if (talking &amp;&amp; state == OPEN) { chirp(true); go(TALKING); }
+  if (!talking &amp;&amp; state == TALKING) { chirp(false); go(OPEN); }
+
+  Packet p;
+  if (state == TALKING) sendVoice();
+  else if (state == OPEN &amp;&amp; xQueueReceive(rx, &amp;p, 0)) { digitalWrite(AMP_SD, HIGH); go(LISTENING); play(p); lastRx = millis(); }
+  else if (state == LISTENING) {
+    if (xQueueReceive(rx, &amp;p, 30 / portTICK_PERIOD_MS)) { play(p); lastRx = millis(); }
+    else if (millis() - lastRx &gt; 400) { go(OPEN); chirp(false); }   // they&#x27;ve stopped talking
+  }
+
+  // LEDs: dim blue when open, bright while talking, pulsing green while receiving
+  uint32_t c = 0;
+  if (state == OPEN) c = leds.Color(0, 10, 40);
+  if (state == TALKING) c = leds.Color(0, 80, 255);
+  if (state == LISTENING) c = leds.Color(0, 120 + 100 * sin(millis() / 80.0), 40);
+  leds.fill(c); leds.show();
+  if (state != TALKING) delay(5);
+}</code></pre></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Open and close the lid</strong></label><div class="sc-body"><p>Press ▶. Slide the switch one way, then the other.</p><p class="check">✅ One way: "State: closed", LEDs off. The other: a rising chirp, "State: open (listening for calls)" and dim blue LEDs. Back again: a falling chirp and closed.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Talk</strong></label><div class="sc-body"><p>With the lid open, hold TALK for a few seconds, then let go.</p><p class="check">✅ A chirp, "State: TALKING", bright blue LEDs and "...sending voice packets" every second. Let go: a falling chirp and back to open. Press TALK with the lid shut: nothing happens.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>One program, two props</summary><pre class="snip"><code>#define STYLE_FLIP 1</code></pre><p>The flip communicator and the tap badge share everything except how you start talking. One line picks which. Keeping one program means a fix in one is a fix in both.</p></details><details class="sc-why"><summary>The lid is a magnet and a reed switch</summary><pre class="snip"><code>return digitalRead(LID_PIN) == HIGH;</code></pre><p>A reed switch is two thin metal strips in a glass tube that touch when a magnet is near. With the magnet in the lid, a shut lid closes the switch and pulls the pin LOW. Opening it lets the pull-up resistor take the pin HIGH. No mechanical switch to wear out or line up.</p></details><details class="sc-why"><summary>A state machine</summary><pre class="snip"><code>enum State { CLOSED, OPEN, TALKING, LISTENING };</code></pre><p>The communicator is always in exactly one state, and each state decides what the lights and speaker do. Changes only happen in one place (<code>go()</code>), which also prints them, so you can always see what it thinks it's doing.</p></details><details class="sc-why"><summary>ESP-NOW: radio with no router</summary><pre class="snip"><code>esp_now_send(BROADCAST, (uint8_t *)&amp;p, sizeof(p));</code></pre><p>ESP-NOW sends small packets (up to 250 bytes) straight from one ESP32 to another, with no Wi-Fi network. Sending to FF:FF:FF:FF:FF:FF reaches every ESP32 on the same channel in range, so you never need to type in addresses. Range is 50–100 m in the open.</p></details><details class="sc-why"><summary>Voice as small packets</summary><pre class="snip"><code>const int RATE = 8000, SAMPLES = 200;</code></pre><p>Voice is sampled 8,000 times a second (phone quality: plenty to understand speech). 200 samples is 25 ms of sound, small enough for one ESP-NOW packet, so 40 packets a second carry your voice.</p></details><details class="sc-why"><summary>16 bits down to 8</summary><pre class="snip"><code>p.audio[i] = constrain(s &gt;&gt; 8, -128, 127);</code></pre><p>The microphone gives 16-bit samples. Shifting right by 8 keeps the loudest 8 bits, halving the data. You lose some quality, but voice stays clear.</p></details><p class="check">✅ Test yourself: what happens if two people hold TALK at the same time? (Both send, neither listens: each only hears silence. Real radios have the same problem; that's why people say "over".)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 XIAO ESP32-S3 Sense</summary><p><strong>What it is:</strong> Its expansion board has a digital (PDM) microphone.</p><p><strong>Why it's here:</strong> Voice in with no extra parts.</p></details><details class="sc-why"><summary>🔊 MAX98357A I²S amplifier + 28–40 mm 8 Ω speaker</summary><p><strong>What it is:</strong> Turns the digital audio into sound, loud enough to hear across a room.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🌈 3 small WS2812 LEDs (or a 3-LED strip offcut)</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔋 400–600 mAh LiPo + small slide switch</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🧲 Reed switch + small magnet</summary><p><strong>What it is:</strong> Detects the lid being open.</p><p><strong>Why it's here:</strong> Hidden, silent and never wears out.</p></details><details class="sc-why"><summary>🔘 TALK button (a 12 mm tactile or a nice metal one)</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>📦 A printed flip case with a hinge (your own design)</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>XIAO ESP32-S3 Sense</td><td>1</td><td>you have one</td></tr><tr><td>MAX98357A I²S amplifier + 28–40 mm 8 Ω speaker</td><td>1</td><td>£5</td></tr><tr><td>3 small WS2812 LEDs (or a 3-LED strip offcut)</td><td>3</td><td>£1</td></tr><tr><td>400–600 mAh LiPo + small slide switch</td><td>1</td><td>£6</td></tr><tr><td>Reed switch + small magnet</td><td>1</td><td>£1</td></tr><tr><td>TALK button (a 12 mm tactile or a nice metal one)</td><td>1</td><td>£1</td></tr><tr><td>A printed flip case with a hinge (your own design)</td><td>1</td><td>filament</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Upload the code from your computer</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li><strong>File → Preferences → Additional boards manager URLs</strong>: paste <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code>. Then <strong>Tools → Board → Boards Manager</strong>, search <strong>esp32</strong> (by Espressif Systems) and install version 3.x.</li><li><strong>Tools → Manage Libraries</strong>: install <strong>Adafruit NeoPixel</strong>. Plug the XIAO in by USB-C. Choose <strong>Tools → Board → esp32 → XIAO_ESP32S3</strong> and pick its port. Set <strong>Tools → USB CDC On Boot → Enabled</strong> so the Serial Monitor works.</li><li>Paste the same code you ran in Wokwi and click Upload (→). If it won't connect: hold the <strong>B</strong> (boot) button, tap <strong>R</strong> (reset), let go of B, then upload again.</li><li>Open <strong>Tools → Serial Monitor</strong> at <strong>115200</strong> baud.</li></ol><p class="check">✅ Set <code>ONLINE_PROTOTYPE</code> to 0, board <strong>XIAO_ESP32S3</strong>, upload to both communicators.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Wire it on a breadboard</strong></label><div class="sc-body"><p>Unplug USB first. Make these connections; they match the Wokwi circuit exactly.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>XIAO ESP32-S3 <strong>D0</strong></td><td>TALK button <strong>1</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>TALK button <strong>2</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D1</strong></td><td>Slide switch (online only) <strong>2</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Slide switch (online only) <strong>1</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D2</strong></td><td>3 status LEDs <strong>DIN</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>3 status LEDs <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>3 status LEDs <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D3</strong></td><td>Buzzer (online only) <strong>1</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Buzzer (online only) <strong>2</strong></td></tr></table><p class="hint">💡 The real lid: the reed switch goes in place of the slide switch (between D1 and GND), in the body under where the magnet sits when the lid is shut.</p><p class="check">✅ Plugged back in by USB, it behaves exactly like the simulation.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Wire the speaker</strong></label><div class="sc-body"><table class="sc-table"><tr><th>MAX98357A</th><th>XIAO</th></tr><tr><td>VIN / GND</td><td>5V / GND</td></tr><tr><td>LRC</td><td><strong>D4</strong></td></tr><tr><td>BCLK</td><td><strong>D5</strong></td></tr><tr><td>DIN</td><td><strong>D6</strong></td></tr><tr><td>SD</td><td><strong>D7</strong> (on = playing, off = silent, saving power)</td></tr><tr><td>+ / −</td><td>the speaker</td></tr></table><p>The microphone is already on the Sense board. Leave the buzzer out.</p><p class="check">✅ Open it: a real two-tone chirp from the speaker.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Make a second one and talk</strong></label><div class="sc-body"><p>Build two (or more), all with the same <code>CHANNEL</code>. Stand in different rooms. Hold TALK on one and speak.</p><p class="check">✅ Your voice comes out of the other one, a fraction of a second late, a little crunchy like a real radio. If it's too quiet, raise <code>* 64</code> in <code>play()</code>; if it distorts, lower <code>* 4</code> in <code>sendVoice()</code>.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="14"><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Build the case</strong></label><div class="sc-body"><ol><li>Design a two-part case with a hinge in Fusion. The lid holds the magnet (and a grille for the speaker in classic style); the body holds the board, battery, button and LEDs.</li><li>Glue the reed switch in the body just under where the magnet lands. Test it opens and closes the channel before gluing.</li><li>Put the microphone (the Sense board's end) behind a small hole facing your mouth.</li></ol><p class="check">✅ Flip it open one-handed: chirp. Speak, flip shut: chirp, and your friend heard you.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Use a lithium battery <strong>with a protection circuit</strong> and charge it with a proper charger board, never directly from USB.</li><li>Never puncture, bend, crush or short a lithium battery. If one swells, gets hot or smells sweet, stop using it and take it to a battery recycling point.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Build the <strong>home hub</strong> to see who's online and send announcements.</li><li>Add <strong>channels</strong>: a dial that changes <code>CHANNEL</code> so groups can talk privately.</li><li>Add a <strong>vibration motor</strong> for silent calls.</li><li>Make the lid flip open with a spring when you press a catch.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Add a "roger beep": a short tone at the end of every message.</li><li>Show who is talking: put the sender's ID on a tiny OLED inside the lid.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=flip-communicator">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-flip-communicator";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

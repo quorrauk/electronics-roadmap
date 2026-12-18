@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Custom smartwatch on your own PCB · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=smartwatch">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · ⌚ Wearables · Step 25</span></div>
+    <h1>Custom smartwatch on your own PCB</h1>
+    <p class="lede-left">Put your fitness band on a custom round PCB with a 1.28" round display, a vibration motor and charging, running your own watch firmware: an analogue face with the real time from the internet, battery level, and notifications that buzz your wrist. Build the face online first.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>An analogue watch face with hour, minute and second hands and the date.</li><li>Sets its own time from the internet (UK time, with summer time).</li><li>Notifications appear full-screen and buzz twice.</li><li>Battery percentage on the face.</li></ul><p class="muted">Time: 1–2 months. Cost: £50–100. Builds on Steps 13 and 16.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Open a new XIAO ESP32-S3 project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Add the libraries</strong></label><div class="sc-body"><p>Open the <strong>Library Manager</strong> tab and add <strong>Adafruit ILI9341</strong>, <strong>Adafruit GFX Library</strong>. A library is ready-made code that knows how to talk to a part, so you don't have to write that yourself.</p><p class="check">✅ A <code>libraries.txt</code> tab lists them.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-ili9341&quot;, &quot;id&quot;: &quot;tft&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;btn&quot;, &quot;top&quot;: -120, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;color&quot;: &quot;black&quot;, &quot;label&quot;: &quot;BTN&quot; } },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;motor&quot;, &quot;top&quot;: -120, &quot;left&quot;: 600, &quot;attrs&quot;: { &quot;color&quot;: &quot;blue&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r1&quot;, &quot;top&quot;: 50, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;tft:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;tft:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;tft:CS&quot;, &quot;xiao:D1&quot;, &quot;orange&quot;, [] ],
+    [ &quot;tft:D/C&quot;, &quot;xiao:D2&quot;, &quot;purple&quot;, [] ],
+    [ &quot;tft:RST&quot;, &quot;xiao:D3&quot;, &quot;gray&quot;, [] ],
+    [ &quot;tft:MOSI&quot;, &quot;xiao:D10&quot;, &quot;green&quot;, [] ],
+    [ &quot;tft:SCK&quot;, &quot;xiao:D8&quot;, &quot;yellow&quot;, [] ],
+    [ &quot;tft:MISO&quot;, &quot;xiao:D9&quot;, &quot;blue&quot;, [] ],
+    [ &quot;tft:LED&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;btn:1.l&quot;, &quot;xiao:D0&quot;, &quot;blue&quot;, [] ],
+    [ &quot;btn:2.l&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;xiao:D6&quot;, &quot;r1:1&quot;, &quot;blue&quot;, [] ],
+    [ &quot;r1:2&quot;, &quot;motor:A&quot;, &quot;blue&quot;, [] ],
+    [ &quot;motor:C&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check">✅ The XIAO, a colour screen, a button and a blue LED standing in for the vibration motor.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Smartwatch firmware: a round watch face with the time, steps, battery, and notifications that buzz.
+// Board: XIAO ESP32-S3 in Wokwi with an ILI9341 screen standing in for the round 240x240 GC9A01.
+// Real: your watch PCB (or a XIAO) with a GC9A01 round display. Libraries: Adafruit GFX Library,
+// Adafruit ILI9341 (online) or Adafruit GC9A01A (real). Time comes from the internet (NTP) over Wi-Fi.
+#define ONLINE_PROTOTYPE 1
+#include &lt;SPI.h&gt;
+#include &lt;Adafruit_GFX.h&gt;
+#include &lt;WiFi.h&gt;
+#include &lt;time.h&gt;
+#if ONLINE_PROTOTYPE
+  #include &lt;Adafruit_ILI9341.h&gt;
+  Adafruit_ILI9341 tft(D1, D2, D3);          // CS, DC, RST
+#else
+  #include &lt;Adafruit_GC9A01A.h&gt;
+  Adafruit_GC9A01A tft(D1, D2, D3);
+#endif
+
+const char *WIFI_NAME = &quot;Wokwi-GUEST&quot;, *WIFI_PASS = &quot;&quot;;
+const char *TZ_UK = &quot;GMT0BST,M3.5.0/1,M10.5.0&quot;;  // UK time with summer time rules
+const int BTN = D0, MOTOR = D6, VBAT = D7;       // button, vibration motor (through a transistor), battery divider
+const int CX = 120, CY = 120;                     // centre of the round face
+
+GFXcanvas16 *frame;                               // draw into memory first, then copy to the screen: no flicker
+int page = 0;                                     // 0 = clock, 1 = notification
+String note = &quot;&quot;;
+unsigned long noteAt = 0;
+
+void buzz(int ms) { digitalWrite(MOTOR, HIGH); delay(ms); digitalWrite(MOTOR, LOW); }
+
+void hand(float frac, int len, int w, uint16_t col) {
+  float a = frac * 2 * PI - PI / 2;               // 0 = 12 o&#x27;clock; angles go clockwise on screen
+  int x = CX + cos(a) * len, y = CY + sin(a) * len;
+  for (int d = -w / 2; d &lt;= w / 2; d++) frame-&gt;drawLine(CX + d, CY, x + d, y, col);
+}
+
+void drawClock(struct tm &amp;t) {
+  frame-&gt;fillScreen(0x0000);
+  for (int i = 0; i &lt; 12; i++) {                  // hour ticks round the edge
+    float a = i * PI / 6;
+    frame-&gt;drawLine(CX + cos(a) * 105, CY + sin(a) * 105, CX + cos(a) * 115, CY + sin(a) * 115, i % 3 ? 0x7BEF : 0xFFFF);
+  }
+  hand((t.tm_hour % 12 + t.tm_min / 60.0) / 12, 55, 5, 0xFFFF);
+  hand((t.tm_min + t.tm_sec / 60.0) / 60, 85, 3, 0xFFFF);
+  hand(t.tm_sec / 60.0, 95, 1, 0xF800);
+  frame-&gt;fillCircle(CX, CY, 5, 0xF800);
+  char buf[16];
+  strftime(buf, sizeof(buf), &quot;%a %d&quot;, &amp;t);
+  frame-&gt;setTextColor(0x07FF); frame-&gt;setTextSize(2);
+  frame-&gt;setCursor(CX - 36, 160); frame-&gt;print(buf);
+  float v = analogReadMilliVolts(VBAT) * 2 / 1000.0;
+  int pct = constrain((int)((v - 3.3) / 0.9 * 100), 0, 100);
+  frame-&gt;setTextSize(1); frame-&gt;setTextColor(pct &lt; 20 ? 0xF800 : 0x07E0);
+  frame-&gt;setCursor(CX - 12, 60); frame-&gt;print(pct); frame-&gt;print(&quot;%&quot;);
+}
+
+void drawNote() {
+  frame-&gt;fillScreen(0x0010);
+  frame-&gt;setTextColor(0xFFFF); frame-&gt;setTextSize(2);
+  frame-&gt;setCursor(40, 70); frame-&gt;print(&quot;Message&quot;);
+  frame-&gt;setTextSize(1);
+  for (int i = 0, line = 0; i &lt; (int)note.length() &amp;&amp; line &lt; 8; i += 26, line++) {   // simple wrap at 26 characters
+    frame-&gt;setCursor(30, 100 + line * 12);
+    frame-&gt;print(note.substring(i, i + 26));
+  }
+}
+
+void notify(String text) {
+  note = text; noteAt = millis(); page = 1;
+  buzz(120); delay(80); buzz(120);               // two short buzzes = message
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(BTN, INPUT_PULLUP);
+  pinMode(MOTOR, OUTPUT);
+  tft.begin();
+  frame = new GFXcanvas16(240, 240);             // 240 x 240 x 2 bytes = 115 KB: needs the S3&#x27;s memory
+  WiFi.begin(WIFI_NAME, WIFI_PASS);
+  configTzTime(TZ_UK, &quot;pool.ntp.org&quot;);           // sets the clock from the internet as soon as Wi-Fi connects
+  Serial.println(&quot;Type a message into the Serial Monitor to send a notification.&quot;);
+}
+
+bool was = false;
+void loop() {
+  bool down = digitalRead(BTN) == LOW;
+  if (down &amp;&amp; !was) page = 0;                     // button dismisses a notification
+  was = down;
+  if (page == 1 &amp;&amp; millis() - noteAt &gt; 8000) page = 0;
+  if (Serial.available()) { String s = Serial.readStringUntil(&#x27;\n&#x27;); s.trim(); if (s.length()) notify(s); }
+
+  struct tm t;
+  if (!getLocalTime(&amp;t, 10)) { t = {}; }          // before NTP answers, show 00:00
+  if (page == 0) drawClock(t); else drawNote();
+  tft.drawRGBBitmap(0, 0, frame-&gt;getBuffer(), 240, 240);
+  delay(200);
+}</code></pre></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>See the face</strong></label><div class="sc-body"><p>Press ▶ and wait a few seconds for Wi-Fi and the time.</p><p class="check">✅ A round face in the top-left 240 × 240 of the screen: white ticks, hour and minute hands, a red second hand that moves every second, and today's day and date.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Send a notification</strong></label><div class="sc-body"><p>Type <code>Pizza is here!</code> into the Serial Monitor and press Enter.</p><p class="check">✅ The blue LED blinks twice (the buzz) and the message fills the screen. Press the button (or wait 8 seconds) to go back to the face.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Drawing without flicker</summary><pre class="snip"><code>GFXcanvas16 *frame = new GFXcanvas16(240, 240);
+...
+tft.drawRGBBitmap(0, 0, frame-&gt;getBuffer(), 240, 240);</code></pre><p>Clearing and redrawing straight on the screen makes it flash. Instead everything is drawn into a picture in memory (a "canvas"), then the whole picture is sent at once. 240 × 240 pixels × 2 bytes = 115 KB, which is why this needs the S3's extra memory.</p></details><details class="sc-why"><summary>Clock hands with trigonometry</summary><pre class="snip"><code>float a = frac * 2 * PI - PI / 2;
+int x = CX + cos(a) * len, y = CY + sin(a) * len;</code></pre><p><code>frac</code> is how far round the face the hand is (0 to 1). Times 2π turns it into an angle in radians. cos and sin give the x and y of a point on a circle. Subtracting π/2 moves 0 from "3 o'clock" (where maths starts) to 12 o'clock.</p></details><details class="sc-why"><summary>The hour hand creeps</summary><pre class="snip"><code>(t.tm_hour % 12 + t.tm_min / 60.0) / 12</code></pre><p>A real hour hand moves smoothly, not in jumps. At 3:30 it's halfway between 3 and 4, so the minutes are added as a fraction of an hour.</p></details><details class="sc-why"><summary>Time from the internet</summary><pre class="snip"><code>configTzTime(&quot;GMT0BST,M3.5.0/1,M10.5.0&quot;, &quot;pool.ntp.org&quot;);</code></pre><p>NTP servers tell any device the exact time. The time zone string says: GMT normally, BST (one hour ahead) from 1 am on the last Sunday in March (M3.5.0/1) to the last Sunday in October. The ESP32 then handles summer time by itself.</p></details><details class="sc-why"><summary>Battery percentage</summary><pre class="snip"><code>(v - 3.3) / 0.9 * 100</code></pre><p>A LiPo is about 4.2 V full and 3.3 V nearly empty; the 0.9 V between maps to 0–100%. It's only roughly linear, but good enough for a watch face. A fuel-gauge chip (MAX17048) is the accurate way.</p></details><p class="check">✅ Test yourself: how would you draw a 24-hour face instead of a 12-hour one?</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🖥️ 1.28" round GC9A01 display (240 × 240), with CST816 touch if you can</summary><p><strong>What it is:</strong> A round colour IPS screen, SPI.</p><p><strong>Why it's here:</strong> The face of the watch. Same drawing code as the ILI9341 (both use Adafruit GFX).</p></details><details class="sc-why"><summary>📳 Coin vibration motor (8–10 mm) + 2N7002 MOSFET + 1N4148 diode</summary><p><strong>What it is:</strong> A tiny motor with an off-centre weight.</p><p><strong>Why it's here:</strong> The buzz. The MOSFET switches it; the diode catches its kick-back, like the motor in Step 3.</p></details><details class="sc-why"><summary>🧠 Your watch PCB (from your Step 13 design) or a XIAO ESP32-S3</summary><p><strong>What it is:</strong> An S3 module, charger, LDO, IMU and heart sensor on a round 32–38 mm board.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔋 200–300 mAh LiPo (e.g. 402535)</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>⌚ Printed or resin case, 22 mm strap</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>1.28" round GC9A01 display (240 × 240), with CST816 touch if you can</td><td>1</td><td>£5–8</td></tr><tr><td>Coin vibration motor (8–10 mm) + 2N7002 MOSFET + 1N4148 diode</td><td>1 set</td><td>£1</td></tr><tr><td>Your watch PCB (from your Step 13 design) or a XIAO ESP32-S3</td><td>1</td><td>£30–60</td></tr><tr><td>200–300 mAh LiPo (e.g. 402535)</td><td>1</td><td>£5</td></tr><tr><td>Printed or resin case, 22 mm strap</td><td>1</td><td>£5–10</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Upload the code from your computer</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li><strong>File → Preferences → Additional boards manager URLs</strong>: paste <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code>. Then <strong>Tools → Board → Boards Manager</strong>, search <strong>esp32</strong> (by Espressif Systems) and install version 3.x.</li><li><strong>Tools → Manage Libraries</strong>: install <strong>Adafruit ILI9341</strong>, <strong>Adafruit GFX Library</strong>. Plug the XIAO in by USB-C. Choose <strong>Tools → Board → esp32 → XIAO_ESP32S3</strong> and pick its port. Set <strong>Tools → USB CDC On Boot → Enabled</strong> so the Serial Monitor works.</li><li>Paste the same code you ran in Wokwi and click Upload (→). If it won't connect: hold the <strong>B</strong> (boot) button, tap <strong>R</strong> (reset), let go of B, then upload again.</li><li>Open <strong>Tools → Serial Monitor</strong> at <strong>115200</strong> baud.</li></ol><p class="check">✅ With <code>ONLINE_PROTOTYPE</code> 0, the <strong>Adafruit GC9A01A</strong> library, and your Wi-Fi details, the round screen shows the face.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Wire it on a breadboard</strong></label><div class="sc-body"><p>Unplug USB first. Make these connections; they match the Wokwi circuit exactly.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>Screen (ILI9341, stands in for the round GC9A01) <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Screen (ILI9341, stands in for the round GC9A01) <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D1</strong></td><td>Screen (ILI9341, stands in for the round GC9A01) <strong>CS</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D2</strong></td><td>Screen (ILI9341, stands in for the round GC9A01) <strong>D/C</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D3</strong></td><td>Screen (ILI9341, stands in for the round GC9A01) <strong>RST</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D10</strong></td><td>Screen (ILI9341, stands in for the round GC9A01) <strong>MOSI</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D8</strong></td><td>Screen (ILI9341, stands in for the round GC9A01) <strong>SCK</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D9</strong></td><td>Screen (ILI9341, stands in for the round GC9A01) <strong>MISO</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>Screen (ILI9341, stands in for the round GC9A01) <strong>LED</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D0</strong></td><td>Button <strong>1</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Button <strong>2</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D6</strong></td><td>220 Ω resistor <strong>1</strong></td></tr><tr><td>220 Ω resistor <strong>2</strong></td><td>LED (stands in for the motor) <strong>A</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>LED (stands in for the motor) <strong>C</strong></td></tr></table><p class="hint">💡 The GC9A01 has the same pins with different names: SDA = MOSI, SCL = SCK, DC = D/C, BL (backlight) = LED. It has no MISO.</p><p class="check">✅ Plugged back in by USB, it behaves exactly like the simulation.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Set requirements and a power budget</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>Typical current</th></tr><tr><td>S3, screen on, Wi-Fi off</td><td>45 mA</td></tr><tr><td>Screen backlight at 50%</td><td>10 mA</td></tr><tr><td>S3 in light sleep, screen off</td><td>2 mA</td></tr><tr><td>Wi-Fi time sync for 3 s an hour</td><td>negligible on average</td></tr></table><p>Screen on 10% of the time: 0.1 × 55 + 0.9 × 2 ≈ 7.3 mA → 250 mAh ÷ 7.3 ≈ <strong>34 hours</strong>.</p><p class="check">✅ Your budget says at least one day. The secret: the screen is off most of the time.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Design the round PCB</strong></label><div class="sc-body"><ol><li>Start from your Step 13 board: copy USB-C, charger, LDO and battery sense.</li><li>Use an <strong>ESP32-S3-MINI-1</strong> module, an IMU (LSM6DS3) and the MAX30102 on the back.</li><li>Board outline: a 34 mm circle. Display FPC connector on the top side, battery under the board.</li><li>4 layers makes it far easier at this size.</li></ol><p class="check">✅ DRC clean; the 3D model fits inside your case model in Fusion.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Live with it</strong></label><div class="sc-body"><p>Wear it for a week. Note what annoys you (too dim outside? buzz too weak?) and fix one thing each evening.</p><p class="check">✅ It's on your wrist for a full week.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="15"><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Make the case</strong></label><div class="sc-body"><p>Model the case in Fusion around the PCB's STEP file: a 42 mm round body, a 1 mm lip holding the screen, lugs for a 22 mm strap, a slot for USB-C. Print in PETG or order it in resin.</p><p class="check">✅ The screen sits flush and the button is easy to press.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Use a lithium battery <strong>with a protection circuit</strong> and charge it with a proper charger board, never directly from USB.</li><li>Never puncture, bend, crush or short a lithium battery. If one swells, gets hot or smells sweet, stop using it and take it to a battery recycling point.</li><li>Don't leave it charging unattended or overnight, and don't charge it while you're wearing it.</li><li>Keep the battery from being squeezed by the case: leave 0.5 mm of space and pad it.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Phone notifications over <strong>BLE</strong> (Android: Gadgetbridge; iPhone: the ANCS service).</li><li>Use <strong>LVGL</strong> for swipeable, animated menus (it has a PC simulator).</li><li>Add <strong>raise to wake</strong> with the IMU.</li><li>Try open-source firmware like <strong>InfiniTime</strong> on an nRF52840 version.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Get standby to 2+ days.</li><li>Add a stopwatch and a timer with alarms.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=smartwatch">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-smartwatch";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

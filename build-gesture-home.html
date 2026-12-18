@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gesture-controlled home · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=gesture-home">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🏠 Home automation · side quest after Step 19</span></div>
+    <h1>Gesture-controlled home</h1>
+    <p class="lede-left">Wear a small motion sensor as a ring or wristband, flick your hand left, right, up or down, and Home Assistant switches lights, skips music or opens the blinds. Get the gesture detection right in Wokwi, then connect it to your home with a webhook.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Recognises four gestures: flick left, right, up and down.</li><li>Sends each one to Home Assistant, where you choose what it does.</li><li>Ignores normal arm movement and the "bounce back" after a flick.</li></ul><p class="muted">Time: an evening online, 2–3 weekends with parts. Cost: £15–30.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Open a new XIAO ESP32-S3 project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Add the libraries</strong></label><div class="sc-body"><p>Open the <strong>Library Manager</strong> tab and add <strong>Adafruit MPU6050</strong>. A library is ready-made code that knows how to talk to a part, so you don't have to write that yourself.</p><p class="check">✅ A <code>libraries.txt</code> tab lists it.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-mpu6050&quot;, &quot;id&quot;: &quot;imu&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;led&quot;, &quot;top&quot;: -120, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;color&quot;: &quot;green&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r1&quot;, &quot;top&quot;: -120, &quot;left&quot;: 600, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;imu:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;imu:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;imu:SDA&quot;, &quot;xiao:D4&quot;, &quot;blue&quot;, [] ],
+    [ &quot;imu:SCL&quot;, &quot;xiao:D5&quot;, &quot;yellow&quot;, [] ],
+    [ &quot;xiao:D2&quot;, &quot;r1:1&quot;, &quot;green&quot;, [] ],
+    [ &quot;r1:2&quot;, &quot;led:A&quot;, &quot;green&quot;, [] ],
+    [ &quot;led:C&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check">✅ The XIAO, an MPU6050 and a green LED.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Gesture ring: flick your hand left, right, up or down and Home Assistant does something.
+// Board: XIAO ESP32-S3 (or C6). Library: Adafruit MPU6050. Sends each gesture to a Home Assistant webhook.
+// Online, Wokwi can&#x27;t reach your Home Assistant, so it just prints the gesture.
+#define ONLINE_PROTOTYPE 1
+
+#include &lt;Adafruit_MPU6050.h&gt;
+#include &lt;Wire.h&gt;
+#if !ONLINE_PROTOTYPE
+  #include &lt;WiFi.h&gt;
+  #include &lt;HTTPClient.h&gt;
+  const char *WIFI_NAME = &quot;your-wifi&quot;;
+  const char *WIFI_PASS = &quot;your-password&quot;;
+  const char *HA_URL = &quot;http://homeassistant.local:8123/api/webhook/gesture-ring-7f3k&quot;;  // make the id hard to guess
+#endif
+
+Adafruit_MPU6050 imu;
+const int LED = D2;          // a small LED that blinks when a gesture is recognised
+
+// A flick is a short, sharp turn of the wrist. The gyroscope measures how fast you&#x27;re turning (degrees per second)
+// round each axis, so a flick is a big spike on one axis.
+const float FLICK = 200;     // deg/s: how hard a flick must be. Normal arm movement stays under about 100.
+const int QUIET_MS = 600;    // after a gesture, ignore the &quot;bounce back&quot; movement for this long
+
+void sendGesture(const char *g) {
+  Serial.printf(&quot;Gesture: %s\n&quot;, g);
+  digitalWrite(LED, HIGH);
+#if !ONLINE_PROTOTYPE
+  if (WiFi.status() == WL_CONNECTED) {
+    HTTPClient http;
+    http.begin(HA_URL);
+    http.addHeader(&quot;Content-Type&quot;, &quot;application/json&quot;);
+    int code = http.POST(String(&quot;{\&quot;gesture\&quot;:\&quot;&quot;) + g + &quot;\&quot;}&quot;);
+    Serial.printf(&quot;Home Assistant answered %d\n&quot;, code);   // 200 = it got it
+    http.end();
+  }
+#endif
+  delay(80);
+  digitalWrite(LED, LOW);
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(LED, OUTPUT);
+  Wire.begin();                                // SDA = D4, SCL = D5
+  if (!imu.begin()) { Serial.println(&quot;No MPU6050: check SDA/SCL&quot;); while (true) delay(1000); }
+  imu.setGyroRange(MPU6050_RANGE_1000_DEG);    // flicks are fast: the default 250 deg/s range would clip
+  imu.setFilterBandwidth(MPU6050_BAND_44_HZ);  // smooth out tiny shakes
+#if !ONLINE_PROTOTYPE
+  WiFi.begin(WIFI_NAME, WIFI_PASS);
+  while (WiFi.status() != WL_CONNECTED) { delay(300); Serial.print(&quot;.&quot;); }
+  Serial.println(&quot; Wi-Fi connected&quot;);
+#endif
+  Serial.println(&quot;Ready: flick left, right, up or down.&quot;);
+}
+
+unsigned long quietUntil = 0;
+void loop() {
+  sensors_event_t a, g, t;
+  imu.getEvent(&amp;a, &amp;g, &amp;t);
+  float yaw = g.gyro.z * 57.3;     // rad/s -&gt; deg/s. Turning your hand left/right (like waving) is round Z
+  float pitch = g.gyro.x * 57.3;   // tipping your hand up/down is round X (ring on a finger, chip facing up)
+
+  if (millis() &gt; quietUntil) {
+    // The biggest axis wins, so a diagonal flick counts as whichever way it went most.
+    if (abs(yaw) &gt; FLICK &amp;&amp; abs(yaw) &gt; abs(pitch)) { sendGesture(yaw &gt; 0 ? &quot;left&quot; : &quot;right&quot;); quietUntil = millis() + QUIET_MS; }
+    else if (abs(pitch) &gt; FLICK) { sendGesture(pitch &gt; 0 ? &quot;up&quot; : &quot;down&quot;); quietUntil = millis() + QUIET_MS; }
+  }
+  delay(10);                       // 100 readings a second: fast enough to catch a 100 ms flick
+}</code></pre></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Flick left and right</strong></label><div class="sc-body"><p>Press ▶. Click the MPU6050 and set <strong>rotation Z</strong> to 300 °/s, then back to 0. Then to −300, then 0.</p><p class="check">✅ "Gesture: left" and the LED blinks; then "Gesture: right". Set it to 80 °/s: nothing happens (that's normal arm movement).</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Flick up and down</strong></label><div class="sc-body"><p>Do the same with <strong>rotation X</strong>.</p><p class="check">✅ "up" and "down". Set Z to 300 and X to 250 at once: you get "left", because Z is bigger.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Gestures from the gyroscope</summary><pre class="snip"><code>float yaw = g.gyro.z * 57.3;</code></pre><p>The gyroscope measures how fast you're turning, in radians per second (× 57.3 = degrees per second). A flick is a short burst of fast turning, which is easy to spot. The accelerometer (used for steps) would mix gravity in.</p></details><details class="sc-why"><summary>A threshold, then the biggest axis wins</summary><pre class="snip"><code>if (abs(yaw) &gt; FLICK &amp;&amp; abs(yaw) &gt; abs(pitch))</code></pre><p>Only spikes over 200 °/s count. Real flicks are never perfectly in one direction, so whichever axis moved most decides the gesture.</p></details><details class="sc-why"><summary>Ignoring the bounce-back</summary><pre class="snip"><code>quietUntil = millis() + QUIET_MS;</code></pre><p>When you flick left, your hand stops and swings back right. Without a quiet time, every left would be followed by a right. 600 ms is long enough to settle, short enough to do the next gesture.</p></details><details class="sc-why"><summary>Fast enough to catch it</summary><pre class="snip"><code>imu.setGyroRange(MPU6050_RANGE_1000_DEG);
+delay(10);</code></pre><p>A flick can hit 500 °/s; the default range stops at 250 and would clip it. Reading 100 times a second means a 100 ms flick gives about 10 readings: plenty to catch the peak.</p></details><details class="sc-why"><summary>Webhooks: the simplest way into Home Assistant</summary><pre class="snip"><code>http.POST(&quot;{\&quot;gesture\&quot;:\&quot;left\&quot;}&quot;);</code></pre><p>A webhook is a secret web address that triggers an automation. No token needed, so the ring can't control anything except that one automation. The automation reads <code>trigger.json.gesture</code> and decides what to do.</p></details><p class="check">✅ Test yourself: change <code>QUIET_MS</code> to <code>100</code>. What happens with a real flick? (You get the gesture and then its opposite.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 XIAO ESP32-S3 or ESP32-C6</summary><p><strong>What it is:</strong> Tiny with Wi-Fi.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🧭 MPU6050 (or the smaller LSM6DS3 / BMI270) breakout</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> The motion sensor. A small breakout fits a ring or band better.</p></details><details class="sc-why"><summary>🔋 150–250 mAh LiPo, slide switch</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>💍 Printed ring or wrist band</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>XIAO ESP32-S3 or ESP32-C6</td><td>1</td><td>you have one</td></tr><tr><td>MPU6050 (or the smaller LSM6DS3 / BMI270) breakout</td><td>1</td><td>£2–5</td></tr><tr><td>150–250 mAh LiPo, slide switch</td><td>1</td><td>£5</td></tr><tr><td>Printed ring or wrist band</td><td>1</td><td>£2</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Upload the code from your computer</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li><strong>File → Preferences → Additional boards manager URLs</strong>: paste <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code>. Then <strong>Tools → Board → Boards Manager</strong>, search <strong>esp32</strong> (by Espressif Systems) and install version 3.x.</li><li><strong>Tools → Manage Libraries</strong>: install <strong>Adafruit MPU6050</strong>. Plug the XIAO in by USB-C. Choose <strong>Tools → Board → esp32 → XIAO_ESP32S3</strong> and pick its port. Set <strong>Tools → USB CDC On Boot → Enabled</strong> so the Serial Monitor works.</li><li>Paste the same code you ran in Wokwi and click Upload (→). If it won't connect: hold the <strong>B</strong> (boot) button, tap <strong>R</strong> (reset), let go of B, then upload again.</li><li>Open <strong>Tools → Serial Monitor</strong> at <strong>115200</strong> baud.</li></ol><p class="check">✅ Fill in your Wi-Fi and the webhook URL, set <code>ONLINE_PROTOTYPE</code> to 0: "Wi-Fi connected", then flicks print "Home Assistant answered 200".</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Wire it on a breadboard</strong></label><div class="sc-body"><p>Unplug USB first. Make these connections; they match the Wokwi circuit exactly.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>MPU6050 motion sensor <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>MPU6050 motion sensor <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D4</strong></td><td>MPU6050 motion sensor <strong>SDA</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D5</strong></td><td>MPU6050 motion sensor <strong>SCL</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D2</strong></td><td>220 Ω resistor <strong>1</strong></td></tr><tr><td>220 Ω resistor <strong>2</strong></td><td>Gesture LED <strong>A</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Gesture LED <strong>C</strong></td></tr></table><p class="hint">💡 Wear the sensor flat on the back of your hand or finger, chip facing up. If gestures come out the wrong way, swap the words in the code rather than turning the sensor.</p><p class="check">✅ Plugged back in by USB, it behaves exactly like the simulation.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Make the webhook automation</strong></label><div class="sc-body"><p>In Home Assistant, <strong>Settings → Automations → Create new → ⋮ → Edit in YAML</strong>, paste this, change the entity IDs to yours, and save:</p><details class="g-code" open><summary>Gesture automation</summary><button type="button" class="copy">Copy</button><pre><code>alias: Gesture ring
+triggers:
+  - trigger: webhook
+    webhook_id: gesture-ring-7f3k        # must match the end of HA_URL
+    allowed_methods: [POST]
+    local_only: true                     # only accept it from your home network
+actions:
+  - choose:
+      - conditions: &quot;{{ trigger.json.gesture == &#x27;left&#x27; }}&quot;
+        sequence: [{ action: light.toggle, target: { entity_id: light.living_room } }]
+      - conditions: &quot;{{ trigger.json.gesture == &#x27;right&#x27; }}&quot;
+        sequence: [{ action: media_player.media_next_track, target: { entity_id: media_player.speaker } }]
+      - conditions: &quot;{{ trigger.json.gesture == &#x27;up&#x27; }}&quot;
+        sequence: [{ action: light.turn_on, target: { entity_id: light.living_room }, data: { brightness_step_pct: 20 } }]
+      - conditions: &quot;{{ trigger.json.gesture == &#x27;down&#x27; }}&quot;
+        sequence: [{ action: light.turn_on, target: { entity_id: light.living_room }, data: { brightness_step_pct: -20 } }]</code></pre></details><p class="check">✅ Flick left: the living room light toggles. Up and down: brighter and dimmer.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Option B: no wearable, use the radar</strong></label><div class="sc-body"><p>Have an LD2450 from the radar screen? A person moving quickly left or right in front of it is a "swipe". Set up ESPHome's <code>ld2450</code> component, then make an automation that triggers when Target 1's X speed is over 100 cm/s for less than a second.</p><p class="check">✅ Swiping your arm across the room in front of the radar toggles a light, with nothing worn.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="14"><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Make the ring</strong></label><div class="sc-body"><p>Print a ring band with a 20 × 25 mm flat top. Glue the sensor on top, and the XIAO and battery in a small pod on a wristband, joined by 4 thin silicone wires (or fit everything on a 30 mm wristband). Add a slide switch.</p><p class="check">✅ It works for an evening on a charge. Turn it off when it's not in use: Wi-Fi takes most of the power.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Use a lithium battery <strong>with a protection circuit</strong> and charge it with a proper charger board, never directly from USB.</li><li>Never puncture, bend, crush or short a lithium battery. If one swells, gets hot or smells sweet, stop using it and take it to a battery recycling point.</li><li>Don't leave it charging unattended or overnight, and don't charge it while you're wearing it.</li><li>No bare metal or solder joints against skin: cover the back with felt, fabric or Kapton tape.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Add <strong>double flicks</strong> and <strong>circles</strong> as more gestures.</li><li>Train real gestures with <strong>machine learning</strong> (the gesture-ML step) for things a threshold can't catch.</li><li>Use <strong>ESP-NOW</strong> to a hub board instead of Wi-Fi for instant response and longer battery life.</li><li>Pair it with the <strong>spell gloves</strong> for a full "magic" home.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Add a "lock" gesture (hold your hand upside down for 2 s) so it ignores everything until you unlock it.</li><li>Measure and print how long each gesture takes from flick to light change.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=gesture-home">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-gesture-home";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>
