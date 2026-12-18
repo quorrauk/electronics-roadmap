@@ -420,4 +420,3 @@ kbd { background: var(--panel-2); border: 1px solid var(--line); border-bottom-w
 /* ---- Pop-out whiteboard window ---- */
 html.popout .top, html.popout .tabs, html.popout #wb-fab, html.popout #wb-x, html.popout #wb-pop, html.popout main { display: none !important; }
 html.popout body { padding: 0; }
-
