@@ -260,6 +260,57 @@
     doneWhen: "A room that notices people and answers with knocks and whispers from somewhere else."
   };
 
+  GUIDES["laser-harp"] = {
+    intro: "Start with infrared break-beams: they're invisible and eye-safe. If you add visible laser beams later, use only low-power Class 2 (under 1 mW) modules, point them straight up at the ceiling, and never at eye height or at people.",
+    steps: [
+      S("One string", "Wire one IR break-beam pair (an emitter and a receiver facing each other). Print 'broken' when your hand goes through, and play a tone.", "Your hand in the beam plays a note; out of the beam, silence.", "The receiver's output goes LOW when the beam is broken. Use INPUT_PULLUP."),
+      S("Eight strings, a real scale", "Add more beams and give each a note of a scale (for example C major: C D E F G A B C). Play the note while the beam is broken.", "You can play a simple tune.", "Store the frequencies in an array. Note n of an equal-tempered scale is 440 × 2^((n − 69) ÷ 12) Hz, where n is the MIDI note number."),
+      S("Better sound", "Swap the buzzer for a MAX98357A amp and speaker, and generate a softer tone (a sine wave with a gentle fade in and out) so it sounds like an instrument.", "Notes start and stop smoothly, with no clicks.", "Clicks come from a sound starting or stopping suddenly. A 10–20 ms fade (an 'envelope') removes them."),
+      S("Become a USB MIDI instrument", "Use the XIAO S3's native USB to appear as a MIDI device. Send note-on when a beam breaks and note-off when it's whole again, and play any instrument in a free synth app on your computer.", "Your computer sees a MIDI keyboard, and the harp plays real instrument sounds.", "Look up the Adafruit TinyUSB MIDI examples. Set USB Mode to TinyUSB in the Tools menu."),
+      S("Height control (stretch)", "Replace one beam with a VL53L0X distance sensor pointing up: the height of your hand bends the pitch or changes the volume.", "Raising your hand changes the sound smoothly.", "The sensor gives millimetres. map() a comfortable range, like 50–400 mm, onto your effect."),
+      S("Build the frame and the beam effect", "Build a frame that holds the beams in line. For visible beams, add your low-power laser modules pointing up beside each IR beam, and a little haze (a fog machine) so the light shows.", "A frame you can play standing up, with glowing strings in the haze.", "Keep every visible beam pointing upwards, above the frame, so no one can look down it.", "Never look into a laser module, even a low-power one, and keep them away from children.")
+    ],
+    doneWhen: "A light-beam harp that plays notes through a speaker or as a USB MIDI instrument."
+  };
+
+  GUIDES["haunted-portrait"] = {
+    intro: "Use a portrait you've made or one that's out of copyright (very old paintings are), and print it yourself. The eyes are cut out and replaced by moving eyeballs behind the canvas.",
+    steps: [
+      S("The eye mechanism", "Print or buy two eyeballs and link them with a bar so they always look the same way. One micro servo turns them left and right; a second tilts them up and down (optional).", "Moving the servo makes both eyes look the same way, smoothly.", "Find each servo's safe limits before fixing it, so it never strains against the frame."),
+      S("Find the person", "Add the LD2450 radar under the frame, facing the room. Read each person's x and y position and work out the angle to them.", "The Serial Monitor shows your angle as you walk across the room.", "angle = atan2(x, y). The robot skull and smart visor builds read this radar the same way."),
+      S("Follow them", "Turn the angle into a servo position and smooth it, so the eyes glide after you instead of jumping.", "The eyes follow you across the room.", "Smoothing: each frame, move the servo 10% of the way from where it is to where it should be."),
+      S("Be creepy", "If someone stands still and stares for 5 seconds, blink (a printed eyelid on a third servo, or fade the eyes dark) and let red LEDs glow in the pupils. When nobody's there, let the eyes slowly drift.", "People jump when it blinks.", "Use a state machine: IDLE, FOLLOWING, STARING. Rare events are scarier."),
+      S("Hide it", "Mount the mechanism behind the canvas in a deep frame, with the radar hidden in the bottom moulding.", "From the front, nothing gives it away.", "Radar sees through thin wood and fabric, so it can hide completely. A camera can't.")
+    ],
+    doneWhen: "A portrait whose eyes follow people around the room, and blink if they stare back."
+  };
+
+  GUIDES["pet-tether"] = {
+    intro: "A big one. Your pet comes first: the whole tag must be light (under about 3% of your pet's weight; for a cat, under 15 g is a good target), on a break-away collar, and the alert is a gentle buzz or light, never a shock. Get your pet used to it slowly with treats. The 'see through walls' part works like a real tracker: the glasses know the tag's distance and direction, and draw a marker where it is.",
+    steps: [
+      S("Rough distance with Bluetooth", "Make the collar tag send a Bluetooth beacon every second. On your phone or a second board, read its signal strength (RSSI) and print it while you walk away from the tag.", "The number falls as you walk away, even if it jumps about.", "RSSI is in dBm: −40 is very close, −90 is far. Walls, bodies and even your pet lying on the tag change it a lot, so smooth it (average the last few readings)."),
+      S("Set a distance and alert", "Pick a threshold (for example 'further than about 20 m'). When the tag is past it for more than 10 seconds, light the tag's LED, buzz your phone or wristband, and (optional) give the tag a short, gentle buzz.", "Walk away from the tag: you both get an alert, and it stops when you come back.", "Use two thresholds (hysteresis), e.g. alert at −85 dBm, clear at −75 dBm, so it doesn't flicker on and off at the edge."),
+      S("Accurate distance with UWB", "Swap Bluetooth for a pair of UWB (ultra-wideband) boards, one in the tag and one on you. UWB measures how long radio takes to travel, so it gives distance to within about 10 cm.", "The distance on screen matches a tape measure to within about 10–20 cm.", "Look up 'two-way ranging'. Radio travels 30 cm in a nanosecond, which is why UWB needs very precise timing chips."),
+      S("Which way? Direction", "Get a direction to the tag. Either use a UWB board with two antennas (it measures the 'angle of arrival'), or, for far away, use GPS on both ends and work out the compass bearing.", "Your board prints 'pet: 14 m, 40° right'.", "Bearing between two GPS points uses atan2 on the differences in latitude and longitude. For short distances you can treat the Earth as flat."),
+      S("Far mode: send its location", "Add a small GPS module and LoRa radio to the tag (or use a ready-made phone tracker tag). When it's beyond Bluetooth range, it wakes the GPS and sends its position every minute; a map page or Home Assistant shows where it is.", "Its position appears on a map when it's out of range.", "GPS is the biggest battery drain. Only turn it on when the pet is out of range, and sleep in between."),
+      S("See it through walls in your glasses", "On your HUD glasses or visor, add a magnetometer (compass) so the glasses know which way you're facing. Draw a marker where the tag is: subtract your heading from the tag's bearing, and if it's in front of you, place a dot at that position on the HUD with the distance. If it's behind you, show an arrow at the edge.", "Turn your head and the marker stays over where your pet is, even behind a hedge or a wall.", "This is what 'see-through' modes in games do: they don't see through anything, they draw a marker where the radio says it is. Calibrate the compass by turning it in a figure of eight."),
+      S("A radar-style view", "Add a top-down radar view to the HUD: you in the middle, your pet as a dot, with distance rings, like the smart visor's people radar.", "You can switch between the marker view and the radar view.", "Reuse the smart visor's radar drawing code: it already turns a distance and direction into a dot."),
+      S("Make the tag tiny and tough", "Fit the tag into a small, rounded, splash-proof case on a break-away collar. Measure the battery life, and aim for at least a few days.", "It weighs what you planned, survives a walk in the rain, and the collar snaps open if it gets caught.", "Sleep between beacons (deep sleep on the ESP32-C6, or use the nRF52840, which sips far less power).", "Check your pet's neck regularly for rubbing, and never leave a collar on a pet that could get it stuck on something.")
+    ],
+    doneWhen: "A collar tag that alerts you when your pet wanders too far, sends its location when it's further away, and shows up as a marker in your glasses wherever it is."
+  };
+
+  GUIDES["pet-translator"] = {
+    intro: "Just for fun: it guesses from movement, not your pet's thoughts. The speaker lives on a base near you or on your phone, not on the collar, so your pet isn't startled by a voice right by its ear.",
+    steps: [
+      S("Record movement", "Fit the motion sensor tag to the collar and log the accelerometer while your pet walks, runs, sits, lies down, shakes and scratches. Note down what it was doing and when.", "You have a few minutes of labelled movement for each activity.", "Film your pet at the same time so you can match the data to what really happened."),
+      S("Simple rules first", "Write rules: a big burst of shaking = 'shake', steady fast bouncing = 'running', almost no movement = 'resting'.", "At least three activities are recognised most of the time.", "Use the total acceleration √(x² + y² + z²). Shaking has very high values for a second; resting stays close to 1 g."),
+      S("Teach a small model (stretch)", "Upload your labelled data to Edge Impulse and train a small motion model (like the gesture build in Step 19), then run it on the tag.", "The model gets more activities right than your rules did.", "More varied examples beat more of the same. Record on different days."),
+      S("Say something silly", "Send the activity over Bluetooth to a base with a DFPlayer and speaker (or your phone). Play a random line for each: zoomies = 'I HAVE NO BRAKES', sitting = 'I am a very good dog, treat please'.", "Your pet's antics get funny commentary.", "Record several lines per activity and pick at random, so it stays funny.")
+    ],
+    doneWhen: "A collar tag that recognises what your pet is up to and makes a speaker nearby say something silly about it."
+  };
+
   // Extra steps for builds that already existed
   GUIDES["repulsor"].steps.push({
     t: "Bonus: fire with an open palm",
@@ -285,6 +336,10 @@
     "gem-gauntlet": { mode: "mixed", parts: [3, 4, 6], note: `The gem lights, the surge and the fist-clench trigger (steps 1, 2 and 5) work in ${WK} with NeoPixels, a button and a potentiometer for the flex sensor.` },
     "weather-cloud": { mode: "mixed", parts: [4, 5], note: `The five weather animations, the forecast download and choosing the mood (steps 1–3) all work in ${WK}, which has Wi-Fi and NeoPixels.` },
     "wall-ghost": { mode: "mixed", parts: [2, 3, 4, 6], note: `Sensing someone and the random 'alive' logic (steps 1 and 5) work in ${WK} with a PIR sensor and an LED standing in for each effect. Linking boards needs real ones.` },
+    "laser-harp": { mode: "mixed", parts: [4, 6], note: `Use buttons in place of beams in ${WK} to build the notes, scale and smooth sound logic (steps 1–3); the distance sensor (step 5) is in Wokwi too.` },
+    "haunted-portrait": { mode: "mixed", parts: [1, 5], note: `The follow-and-stare logic (steps 2–4) works in ${WK} with servos and a potentiometer standing in for the person's position.` },
+    "pet-tether": { mode: "mixed", parts: [1, 2, 3, 4, 5, 8], note: `The HUD marker and radar views (steps 6–7) work in ${WK} with an OLED, an MPU6050-style sensor and potentiometers standing in for the pet's distance and direction. Radio and GPS need real parts.` },
+    "pet-translator": { mode: "mixed", parts: [1, 3, 4], note: `Practise the activity rules (step 2) in ${WK} with an MPU6050, shaking and tilting it with the sliders.` },
     "storm-hammer": { mode: "mixed", parts: [3, 4, 5, 6], note: `The lightning effect and the raise and strike detection (steps 1–2) work in ${WK} with a NeoPixel strip and an MPU6050.` }
   });
   ONLINE["servo-helmet"].parts.push(7);
