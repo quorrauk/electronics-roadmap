@@ -107,13 +107,78 @@
   // ---------- Notebook ----------
   const notes = () => EB.get("notes", {});
   const noteKey = () => (location.hash === "#wb" ? (EB.get("resume", {}).hash || "#home") : location.hash || "#home");
+  const picHtml = (k, pics, del) => (pics || []).length ? `<div class="nb-pics">${pics.map((p, i) => `<figure><a href="${p.img}" target="_blank" rel="noopener" data-nbpic><img src="${p.img}" alt="Picture in your notes"></a>${del ? `<button class="btn small ghost" data-delpic="${esc(k)}|${i}" aria-label="Remove picture">✕</button>` : ""}</figure>`).join("")}</div>` : "";
   EB.notesHtml = function () {
     const k = noteKey(), n = notes()[k] || {};
-    return `<details class="card notebook"${n.text || (n.boards || []).length ? " open" : ""}><summary>📓 My notes for this step</summary>
-      <textarea data-note="${esc(k)}" rows="3" maxlength="4000" placeholder="Anything worth remembering: values you used, what went wrong, what you'd change…">${esc(n.text || "")}</textarea>
+    return `<details class="card notebook"${n.text || (n.boards || []).length || (n.pics || []).length ? " open" : ""}><summary>📓 My notes for this step</summary>
+      <textarea data-note="${esc(k)}" rows="3" maxlength="4000" placeholder="Anything worth remembering: values you used, what went wrong, what you'd change… Paste a screenshot here too (Ctrl+V).">${esc(n.text || "")}</textarea>
+      ${picHtml(k, n.pics, true)}
+      <label class="btn small ghost nb-addpic">📷 Add a picture<input type="file" accept="image/*" data-notepic="${esc(k)}" hidden></label>
       ${(n.boards || []).map((b, i) => `<div class="nb-board">${b.img ? `<img src="${b.img}" alt="Whiteboard working">` : ""}${(b.calc || []).length ? `<pre>${esc(b.calc.join("\n"))}</pre>` : ""}<small class="hint">${esc(b.at)}</small></div>`).join("")}
-      <p class="hint">Saved automatically. Use 📓 Save in the whiteboard to keep your working here too. <a href="#notebook">All notes</a></p></details>`;
+      <p class="hint">Saved automatically. Paste, drop or add pictures (screenshots, photos of your build). Use 📓 Save in the whiteboard to keep your working here too. <a href="#notebook">All notes</a></p></details>`;
   };
+  // Pictures are shrunk (longest side 1200 px, JPEG) so lots of them fit in the app's storage.
+  const PIC_MAX = 8;
+  function shrink(file) {
+    return new Promise((ok, bad) => {
+      const url = URL.createObjectURL(file), im = new Image();
+      im.onload = () => {
+        const sc = Math.min(1, 1200 / Math.max(im.naturalWidth, im.naturalHeight));
+        const c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(im.naturalWidth * sc)); c.height = Math.max(1, Math.round(im.naturalHeight * sc));
+        const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url); ok(c.toDataURL("image/jpeg", 0.8));
+      };
+      im.onerror = () => { URL.revokeObjectURL(url); bad(new Error("That file isn't a picture I can read.")); };
+      im.src = url;
+    });
+  }
+  function refreshNotes(k) {
+    $$(".notebook").forEach((d) => { const t = d.querySelector("textarea[data-note]"); if (t && t.dataset.note === k) { const w = document.createElement("div"); w.innerHTML = EB.notesHtml(); const nd = w.firstElementChild; nd.open = true; d.replaceWith(nd); } });
+    if (location.hash === "#notebook" && EB.renderNotebook) EB.renderNotebook();
+  }
+  EB.notePic = async function (k, files) {
+    const imgs = [...files].filter((f) => /^image\//.test(f.type)); if (!imgs.length) return;
+    let added = 0;
+    for (const f of imgs) {
+      let img; try { img = await shrink(f); } catch (e) { EB.toast(esc(e.message)); continue; }
+      const all = notes(), n = all[k] || { text: "", boards: [] };
+      n.pics = n.pics || [];
+      if (n.pics.length >= PIC_MAX) { EB.toast(`Up to ${PIC_MAX} pictures per step. Remove one to add another.`); break; }
+      n.pics.push({ img, at: today() }); n.title = n.title || pageTitle() || "General notes"; n.at = today(); all[k] = n;
+      EB.set("notes", all);
+      if (((notes()[k] || {}).pics || []).length !== n.pics.length) break; // storage full (set() already said so)
+      added++;
+    }
+    if (added) { EB.toast(added > 1 ? `📷 ${added} pictures added to your notes` : "📷 Picture added to your notes"); EB.bump("notebook"); }
+    refreshNotes(k);
+  };
+  document.addEventListener("change", (e) => { const t = e.target; if (t.matches && t.matches("input[data-notepic]") && t.files.length) { EB.notePic(t.dataset.notepic, t.files); t.value = ""; } });
+  document.addEventListener("paste", (e) => {
+    const t = e.target; if (!t.matches || !t.matches("textarea[data-note]")) return;
+    const files = [...(e.clipboardData ? e.clipboardData.items : [])].filter((i) => i.kind === "file" && /^image\//.test(i.type)).map((i) => i.getAsFile());
+    if (files.length) { e.preventDefault(); EB.notePic(t.dataset.note, files); }
+  });
+  document.addEventListener("dragover", (e) => { if (e.target.closest && e.target.closest(".notebook")) e.preventDefault(); });
+  document.addEventListener("drop", (e) => {
+    const d = e.target.closest && e.target.closest(".notebook"); if (!d || !e.dataTransfer || !e.dataTransfer.files.length) return;
+    e.preventDefault(); const t = d.querySelector("textarea[data-note]"); if (t) EB.notePic(t.dataset.note, e.dataTransfer.files);
+  });
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("[data-delpic]"); if (!b) return;
+    const [k, i] = [b.dataset.delpic.slice(0, b.dataset.delpic.lastIndexOf("|")), +b.dataset.delpic.split("|").pop()];
+    const all = notes(), n = all[k]; if (!n || !n.pics) return;
+    n.pics.splice(i, 1);
+    if (!n.text && !(n.boards || []).length && !n.pics.length) delete all[k];
+    EB.set("notes", all); refreshNotes(k);
+  });
+  // Open a picture full size inside the app instead of a new window.
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest && e.target.closest("[data-nbpic]"); if (!a) return;
+    e.preventDefault(); e.stopPropagation();
+    const v = document.createElement("div"); v.className = "nb-view"; v.innerHTML = `<img src="${a.getAttribute("href")}" alt="Picture from your notes"><button class="btn small" aria-label="Close">✕ Close</button>`;
+    v.onclick = () => v.remove(); document.body.appendChild(v);
+  }, true);
   let noteTimer = 0;
   document.addEventListener("input", (e) => {
     const t = e.target; if (!t.matches || !t.matches("textarea[data-note]")) return;
@@ -121,7 +186,7 @@
     noteTimer = setTimeout(() => {
       const all = notes(), k = t.dataset.note, n = all[k] || { boards: [] };
       n.text = t.value.slice(0, 4000); n.title = n.title || pageTitle(); n.at = today();
-      if (!n.text && !(n.boards || []).length) delete all[k]; else all[k] = n;
+      if (!n.text && !(n.boards || []).length && !(n.pics || []).length) delete all[k]; else all[k] = n;
       EB.set("notes", all);
     }, 400);
   });
@@ -137,10 +202,12 @@
   };
   EB.screen("notebook", function (root) {
     function render() {
+      EB.renderNotebook = render;
       const all = Object.entries(notes()).sort((a, b) => (a[1].at < b[1].at ? 1 : -1));
-      root.innerHTML = `<h1>📓 Notebook</h1><p class="lead">Your notes and whiteboard working, kept with the step they belong to.</p>
+      root.innerHTML = `<h1>📓 Notebook</h1><p class="lead">Your notes, pictures and whiteboard working, kept with the step they belong to.</p>
         ${all.length ? all.map(([k, n]) => `<div class="card nb"><h3><a href="${esc(k)}">${esc(n.title || k)}</a> <small>${esc(n.at || "")}</small></h3>
           ${n.text ? `<p class="nb-text">${esc(n.text).replace(/\n/g, "<br>")}</p>` : ""}
+          ${picHtml(k, n.pics, false)}
           ${(n.boards || []).map((b) => `<div class="nb-board">${b.img ? `<img src="${b.img}" alt="Whiteboard working">` : ""}${(b.calc || []).length ? `<pre>${esc(b.calc.join("\n"))}</pre>` : ""}</div>`).join("")}
           <button class="btn small ghost" data-delnote="${esc(k)}">🗑 Delete</button></div>`).join("") : `<p class="hint">No notes yet. Every guide step has a 📓 notes box, and the whiteboard has a 📓 Save button.</p>`}`;
       $$("[data-delnote]", root).forEach((b) => b.onclick = () => { const a = notes(); delete a[b.dataset.delnote]; EB.set("notes", a); render(); });
