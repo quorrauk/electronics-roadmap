@@ -76,6 +76,20 @@
     quiz: [Q("Which way must the beam LEDs face?", ["Towards your eyes", "Outwards, away from your eyes", "Upwards"], 1, "Never shine bright LEDs into your own eyes.")],
     challenge: "Add a power meter on the side of the visor that drains with each blast and recharges slowly."
   });
+  enrich("charge-card", {
+    steps: {
+      1: { why: "PWM (analogWrite) switches the LED on and off very fast. The longer it's on in each blink, the brighter it looks. A ramp plus random noise is how most fire, spark and energy effects are made.", lookup: ["Arduino analogWrite fade", "Arduino random flicker LED"], code: "const int LED = 9;   // must be a PWM pin (marked ~ on an Uno)\nconst int BTN = 2;\nunsigned long start = 0;\nbool charging = false;\n\nvoid setup() {\n  pinMode(LED, OUTPUT);\n  pinMode(BTN, INPUT_PULLUP);   // pressed reads LOW\n}\n\nvoid loop() {\n  if (digitalRead(BTN) == LOW && !charging) {\n    charging = true;\n    start = millis();\n  }\n  if (charging) {\n    unsigned long t = millis() - start;   // how long we've been charging\n    int base = 0;      // TODO: rise from 0 to 255 over 1500 ms (hint: map, then constrain)\n    int wobble = 0;    // TODO: a random wobble that grows as base grows\n    analogWrite(LED, constrain(base + wobble, 0, 255));\n    // TODO: when should charging stop?\n  }\n}" },
+      2: { why: "A state machine means each part of the effect only has to worry about itself, and adding a new stage never breaks the others.", lookup: ["Arduino state machine enum switch", "Arduino blink without delay"] },
+      3: { lookup: ["SW-200D tilt switch Arduino", "TTP223 touch sensor Arduino"], quiz: Q("Why count several tilt-switch changes before starting?", ["To save power", "A single change happens just by carrying it; a flick makes several quickly", "The switch needs it"], 1, "You're telling a deliberate flick from everyday movement.") },
+      4: { why: "Light travels along inside clear acrylic, bouncing off the smooth faces. A scratch or engraving breaks that, so light escapes there and the pattern glows.", lookup: ["edge lit acrylic LED how it works", "LED filament flexible 3V"] },
+      5: { why: "Battery life is just capacity divided by current: a 220 mAh coin cell at 10 mA lasts about 22 hours of glowing, if it can supply the current at all.", lookup: ["CR2032 internal resistance pulse current", "ATtiny85 sleep wake on pin change", "ATtiny412 UPDI programming"], quiz: Q("Why can a CR2032 struggle with a long LED filament?", ["It's the wrong colour", "Its internal resistance makes the voltage sag under high current", "It's AC"], 1, "Coin cells are made for small, steady currents.") }
+    },
+    quiz: [
+      Q("Why drive the LEDs through a MOSFET instead of straight from the chip's pin?", ["It looks neater", "A pin can only supply a small current; the MOSFET switches the bigger LED current", "It makes the LEDs a different colour"], 1, "The pin just tells the MOSFET when to switch."),
+      Q("Which battery would you NOT put inside a card you might bend or throw?", ["A LiPo", "Nothing; any battery is fine", "A capacitor"], 0, "A damaged LiPo can swell or catch fire.")
+    ],
+    challenge: "Design the card's LEDs, chip and tilt switch as a flex PCB in KiCad (Step 25), so the whole circuit is one thin sheet that fits in the core."
+  });
   enrich("comm-hub", {
     steps: { 2: { why: "Sending audio as small packets is how every digital radio, phone and video call works.", lookup: ["ESP-NOW audio streaming", "audio sample rate explained"], quiz: Q("8-bit audio at 8 kHz is how many bytes per second?", ["800", "8,000", "64,000"], 1, "8,000 samples per second × 1 byte each.") }, 3: { why: "A hub gives you features like direct calls and groups, like a phone exchange.", lookup: ["message relay hub architecture"] } },
     quiz: [Q("Why can't LoRa carry live voice?", ["It's too short range", "Its data rate is too low", "It's illegal"], 1, "LoRa trades speed for range.")],
