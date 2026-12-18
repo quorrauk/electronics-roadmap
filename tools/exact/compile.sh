@@ -32,4 +32,13 @@ for p in *.py; do
   [ -z "$*" ] || echo " $* " | grep -q " ${p%.py} " || continue
   python3 -c "import ast,sys; ast.parse(open(sys.argv[1]).read())" "$p" && echo "OK   $p (syntax)" || { echo "FAIL $p"; fail=1; }
 done
+for y in *.yaml; do
+  [ -f "$y" ] || continue
+  [ -z "$*" ] || echo " $* " | grep -q " ${y%.yaml} " || continue
+  python3 -c "
+import sys, yaml
+class L(yaml.SafeLoader): pass
+L.add_multi_constructor('!', lambda l, s, n: None)   # ESPHome tags like !secret
+yaml.load(open(sys.argv[1]), Loader=L)" "$y" && echo "OK   $y (YAML)" || { echo "FAIL $y"; fail=1; }
+done
 exit $fail

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Custom multi-sensor PCB · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=custom-ha-pcb">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🏠 Home automation · Step 21</span></div>
+    <h1>Custom multi-sensor PCB</h1>
+    <p class="lede-left">Combine your room sensors into one tidy board of your own: an ESP32-C6 with CO₂, temperature and humidity, mmWave presence and a status LED, in a printed wall case. Design it in KiCad and Fusion, then configure it with ESPHome in a few lines.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Measures CO₂, temperature and humidity, and detects people even when they sit still.</li><li>Appears in Home Assistant automatically with ESPHome.</li><li>A status LED you can use for alerts (like "open a window").</li></ul><p class="muted">Time: about a month. Cost: £50–100 for 5 boards (the CO₂ sensor is the expensive part). Do the SMD breakout (Step 11) and your own ESP32 board (Step 13) first.</p></section>
+    <h2>💻 Part A: Design it (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Write a requirements list</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Requirement</th><th>Decision</th></tr><tr><td>Power</td><td>USB-C 5 V, always on (no battery: the CO₂ sensor and radar draw too much)</td></tr><tr><td>Brain</td><td>ESP32-C6-MINI-1 (Wi-Fi 6, plus Zigbee/Thread for later)</td></tr><tr><td>CO₂</td><td>SCD40 (I²C, 0x62), needs fresh air and up to 175 mA in bursts</td></tr><tr><td>Temp/humidity</td><td>SHT40 (I²C, 0x44), away from heat sources</td></tr><tr><td>Presence</td><td>LD2410C mmWave radar module (UART 256000 baud)</td></tr><tr><td>Indicator</td><td>1 WS2812B LED</td></tr><tr><td>Size</td><td>fits an 80 × 80 mm wall box</td></tr></table><p class="check">✅ Every requirement has a decision and a reason. Pin it above your desk.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Design the schematic</strong></label><div class="sc-body"><p>Start from your Step 13 power blocks (USB-C with 5.1 kΩ CC resistors, polyfuse, 3.3 V LDO rated 600 mA+). Then:</p><p>Every connection on the schematic. A "net" is one wire, however many pins it joins.</p><table class="sc-table"><tr><th>Net</th><th>Joins these pins</th></tr><tr><td>I2C SDA</td><td>C6 GPIO6, SCD40 SDA, SHT40 SDA, 4.7 kΩ to 3V3</td></tr><tr><td>I2C SCL</td><td>C6 GPIO7, SCD40 SCL, SHT40 SCL, 4.7 kΩ to 3V3</td></tr><tr><td>UART</td><td>C6 GPIO16 (TX) → LD2410 RX; LD2410 TX → C6 GPIO17 (RX)</td></tr><tr><td>LD2410 power</td><td>5 V (VBUS after the fuse) and GND</td></tr><tr><td>LED</td><td>C6 GPIO8 → WS2812B DIN (3.3 V data is usually fine for one LED at 3.3–5 V; power it from 3V3)</td></tr><tr><td>SCD40 power</td><td>3V3 with 10 µF + 100 nF right at the sensor</td></tr></table><p class="check">✅ ERC passes. The pins match the ESPHome config below (or change the config to match your choice).</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Lay out the board and case together</strong></label><div class="sc-body"><ol><li>In Fusion, model the wall case first: 80 × 80 × 25 mm with vent slots top and bottom (air moves up through it).</li><li>Export the inside outline as DXF and import it into KiCad's Edge.Cuts.</li><li>Put the <strong>SHT40 at the bottom</strong> on a "peninsula" with routed slots round it, the ESP32 and LDO at the <strong>top</strong> (heat rises away from the sensor), the SCD40 near the vents, the radar facing out of the front, the LED on the front edge.</li><li>Antenna at the edge of the board, away from the radar.</li></ol><p class="check">✅ Export the 3D model from KiCad (File → Export → STEP) into Fusion: it fits the case with the sensors at their openings.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Write the ESPHome config</strong></label><div class="sc-body"><p>This is the whole program. ESPHome turns it into firmware for you.</p><details class="g-code" open><summary>📄 room-sensor.yaml</summary><button type="button" class="copy">Copy</button><pre><code># ESPHome config for your custom multi-sensor board (ESP32-C6-MINI-1 + SCD40 + SHT40 + LD2410 + status LED).
+# In Home Assistant: ESPHome Device Builder -&gt; New device -&gt; paste this, change the pins to YOUR schematic.
+esphome:
+  name: room-sensor
+  friendly_name: Room sensor
+
+esp32:
+  board: esp32-c6-devkitc-1
+  framework:
+    type: esp-idf          # the C6 needs ESP-IDF in ESPHome
+
+logger:
+api:                       # Home Assistant connects here
+ota:
+  - platform: esphome
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+i2c:                       # SCD40 and SHT40 share these two wires
+  sda: GPIO6
+  scl: GPIO7
+  scan: true
+
+uart:                      # the LD2410 radar talks serial at 256000 baud
+  tx_pin: GPIO16
+  rx_pin: GPIO17
+  baud_rate: 256000
+  parity: NONE
+  stop_bits: 1
+
+ld2410:
+
+sensor:
+  - platform: scd4x
+    co2:
+      name: CO2
+    update_interval: 30s
+  - platform: sht4x
+    temperature:
+      name: Temperature
+      filters:
+        - offset: -0.5     # measure against a trusted thermometer and adjust: the board warms it a little
+    humidity:
+      name: Humidity
+    update_interval: 30s
+  - platform: ld2410
+    moving_distance:
+      name: Moving distance
+  - platform: wifi_signal
+    name: Wi-Fi signal
+    update_interval: 60s
+
+binary_sensor:
+  - platform: ld2410
+    has_target:
+      name: Presence
+    has_moving_target:
+      name: Moving
+    has_still_target:
+      name: Still
+
+light:
+  - platform: esp32_rmt_led_strip   # the WS2812 status LED
+    rgb_order: GRB
+    pin: GPIO8
+    num_leds: 1
+    chipset: ws2812
+    name: Status LED
+    id: status_led</code></pre></details><p class="check">✅ You can say what each block does: <code>i2c</code> and <code>uart</code> describe the wires; each <code>sensor</code> is one reading that appears in Home Assistant.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Check the rules and make the files</strong></label><div class="sc-body"><p>Before you order, check the board against what the factory can make. <strong>File → Board Setup → Design Rules → Constraints</strong>: set minimum track width <strong>0.15 mm</strong>, minimum clearance <strong>0.15 mm</strong>, minimum via hole <strong>0.3 mm</strong> and via diameter <strong>0.6 mm</strong> (safe values for JLCPCB, PCBWay and Aisler). Then <strong>Inspect → Design Rules Checker → Run DRC</strong>.</p><p class="check">✅ 0 errors and 0 unconnected items. Warnings about silkscreen overlapping pads are worth fixing too: the factory will clip the text.</p><ol><li><strong>File → Fabrication Outputs → Gerbers (.gbr)</strong>. Choose an empty folder, tick the layers F.Cu, B.Cu, F.Paste, B.Paste, F.Silkscreen, B.Silkscreen, F.Mask, B.Mask and Edge.Cuts, and click <strong>Plot</strong>.</li><li>In the same window click <strong>Generate Drill Files…</strong> → <strong>Generate Drill File</strong> (Excellon, millimetres).</li><li>Zip that whole folder.</li><li>Open the zip in a free Gerber viewer (KiCad's own <strong>Gerber Viewer</strong>, or the fab's upload preview) and look at every layer.</li></ol><p class="check">✅ The preview shows your board shape, every pad and track, and readable silkscreen text.</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="6"><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 ESP32-C6-MINI-1 module</summary><p><strong>What it is:</strong> Wi-Fi 6, Bluetooth LE and 802.15.4 (Zigbee/Thread) in a small module.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🌫️ SCD40 CO₂ sensor</summary><p><strong>What it is:</strong> A real CO₂ sensor (photoacoustic), 400–2000 ppm.</p><p><strong>Why it's here:</strong> CO₂ is the best sign a room needs fresh air. Avoid cheap "eCO₂" sensors: they guess.</p></details><details class="sc-why"><summary>🌡️ SHT40</summary><p><strong>What it is:</strong> Accurate temperature and humidity (your Step 11 sensor).</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>📡 LD2410C mmWave radar module</summary><p><strong>What it is:</strong> A 24 GHz radar that senses people moving <em>and</em> breathing.</p><p><strong>Why it's here:</strong> Unlike PIR sensors, it knows you're still in the room while you sit at a desk.</p></details><details class="sc-why"><summary>🔌 USB-C, LDO, WS2812B, passives</summary><p><strong>What it is:</strong> From your Step 13 design.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🏭 Assembled boards + a printed case</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>ESP32-C6-MINI-1 module</td><td>1</td><td>£3</td></tr><tr><td>SCD40 CO₂ sensor</td><td>1</td><td>£20–30</td></tr><tr><td>SHT40</td><td>1</td><td>£2</td></tr><tr><td>LD2410C mmWave radar module</td><td>1</td><td>£4</td></tr><tr><td>USB-C, LDO, WS2812B, passives</td><td>1 set</td><td>£2</td></tr><tr><td>Assembled boards + a printed case</td><td>5</td><td>£30–60</td></tr></table></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Order, assemble and flash</strong></label><div class="sc-body"><p>Go to <a href="https://jlcpcb.com" target="_blank" rel="noopener">JLCPCB</a> (or PCBWay or Aisler), click <strong>Order now</strong> and upload the zip. Leave the defaults except:</p><table class="sc-table"><tr><th>Setting</th><th>Choose</th></tr><tr><td>Quantity</td><td>5</td></tr><tr><td>Layers</td><td>2 (unless stated)</td></tr><tr><td>PCB thickness</td><td>1.6 mm</td></tr><tr><td>Surface finish</td><td>HASL lead-free (or ENIG for fine pads)</td></tr><tr><td>Solder mask colour</td><td>Any: black or purple look great for wearables (some colours cost more)</td></tr><tr><td>Remove order number</td><td>"Specify a location" and add <code>JLCJLCJLCJLC</code> as silkscreen text somewhere hidden, or pay to remove it</td></tr></table><p>Have the fab place the small parts; solder the LD2410C module and SCD40 yourself if they're not in stock for assembly.</p><p class="check">✅ The online preview matches your design. Boards usually arrive in 1–2 weeks.</p><p>In Home Assistant: <strong>Settings → Add-ons → ESPHome Device Builder</strong> → <strong>New device</strong>, paste the config, then <strong>Install → Plug into this computer</strong> for the first flash. After that it updates over Wi-Fi.</p><p class="check">✅ Home Assistant finds "Room sensor" with CO₂, temperature, humidity, presence and the LED.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Validate and improve</strong></label><div class="sc-body"><ol><li>Put it next to a trusted thermometer for an hour and set the <code>offset</code> filter.</li><li>Open a window: CO₂ should fall towards 420 ppm.</li><li>Sit still at your desk for 10 minutes: Presence should stay on.</li><li>Use the LD2410 app (HLKRadarTool) to tune its sensitivity gates if it sees through walls.</li></ol><p class="check">✅ All four pass. Note anything for rev B.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="10"><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Make an automation</strong></label><div class="sc-body"><p>In Home Assistant: when CO₂ is above 1000 ppm for 5 minutes, set the Status LED to orange; when someone is present and it's dark, turn on the room light.</p><p class="check">✅ Both automations fire.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>USB powered: no mains inside the case.</li><li>Leave vents uncovered: the sensors need airflow and the board needs to stay cool.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Add a <strong>light sensor</strong> (BH1750) and a <strong>pressure sensor</strong>.</li><li>Use <strong>Thread/Matter</strong> instead of Wi-Fi with the C6.</li><li>Add a small <strong>e-paper</strong> screen showing CO₂.</li><li>Make a <strong>battery-powered</strong> version without the radar.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Reduce the self-heating error under 0.3 °C.</li><li>Make the LED fade green → amber → red with CO₂ level in ESPHome.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=custom-ha-pcb">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-custom-ha-pcb";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

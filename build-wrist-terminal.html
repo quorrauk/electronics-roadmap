@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wrist terminal (your own wrist computer) · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=wrist-terminal">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · ⌚ Wearables · side quest after Step 20</span></div>
+    <h1>Wrist terminal (your own wrist computer)</h1>
+    <p class="lede-left">A retro-futuristic computer for your forearm: a 2.8" amber-on-black screen, a dial and buttons, and tabs for vitals, sensors, a GPS map, a radio that talks to other terminals, and home control. The whole interface runs in Wokwi first. Your own name, look and style.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Five tabs you turn through with a dial: VITALS, SENSE, MAP, RADIO, HOME.</li><li>RADIO sends and receives messages with other terminals (ESP-NOW, no Wi-Fi needed).</li><li>MAP shows your GPS position and satellites.</li><li>Classic amber terminal look, easy to restyle.</li></ul><p class="muted">Time: an evening online, 1–2 months for the full build. Cost: £50–90.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Open a new XIAO ESP32-S3 project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Add the libraries</strong></label><div class="sc-body"><p>Open the <strong>Library Manager</strong> tab and add <strong>Adafruit ILI9341</strong>, <strong>Adafruit GFX Library</strong>, <strong>TinyGPSPlus</strong>. A library is ready-made code that knows how to talk to a part, so you don't have to write that yourself.</p><p class="check">✅ A <code>libraries.txt</code> tab lists them.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-ili9341&quot;, &quot;id&quot;: &quot;tft&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-ky-040&quot;, &quot;id&quot;: &quot;enc&quot;, &quot;top&quot;: -120, &quot;left&quot;: 430, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;act&quot;, &quot;top&quot;: -120, &quot;left&quot;: 600, &quot;attrs&quot;: { &quot;color&quot;: &quot;green&quot;, &quot;label&quot;: &quot;ACTION&quot; } },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;back&quot;, &quot;top&quot;: 50, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;color&quot;: &quot;red&quot;, &quot;label&quot;: &quot;BACK&quot; } }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;tft:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;tft:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;tft:CS&quot;, &quot;xiao:D1&quot;, &quot;orange&quot;, [] ],
+    [ &quot;tft:D/C&quot;, &quot;xiao:D2&quot;, &quot;purple&quot;, [] ],
+    [ &quot;tft:RST&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;tft:MOSI&quot;, &quot;xiao:D10&quot;, &quot;green&quot;, [] ],
+    [ &quot;tft:SCK&quot;, &quot;xiao:D8&quot;, &quot;yellow&quot;, [] ],
+    [ &quot;tft:MISO&quot;, &quot;xiao:D9&quot;, &quot;blue&quot;, [] ],
+    [ &quot;tft:LED&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;enc:CLK&quot;, &quot;xiao:D0&quot;, &quot;blue&quot;, [] ],
+    [ &quot;enc:DT&quot;, &quot;xiao:D4&quot;, &quot;blue&quot;, [] ],
+    [ &quot;enc:SW&quot;, &quot;xiao:D5&quot;, &quot;gray&quot;, [] ],
+    [ &quot;enc:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;enc:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;act:1.l&quot;, &quot;xiao:D6&quot;, &quot;green&quot;, [] ],
+    [ &quot;act:2.l&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;back:1.l&quot;, &quot;xiao:D7&quot;, &quot;red&quot;, [] ],
+    [ &quot;back:2.l&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check">✅ The XIAO, a colour screen, a rotary encoder and two buttons.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Wrist terminal: a retro-futuristic forearm computer with tabs, turned with a dial.
+// VITALS (battery, uptime), SENSE (temperature), MAP (GPS), RADIO (messages to other terminals) and HOME.
+// Board: XIAO ESP32-S3. Screen: 2.8&quot; ILI9341 (320 x 240, SPI). Libraries: Adafruit ILI9341, Adafruit GFX Library, TinyGPSPlus.
+// Online (Wokwi): everything works except GPS, which shows a pretend position.
+#define ONLINE_PROTOTYPE 1
+#include &lt;SPI.h&gt;
+#include &lt;Adafruit_GFX.h&gt;
+#include &lt;Adafruit_ILI9341.h&gt;
+#include &lt;WiFi.h&gt;
+#include &lt;esp_now.h&gt;
+#include &lt;TinyGPSPlus.h&gt;
+
+const int TFT_CS = D1, TFT_DC = D2;             // SPI uses D8 (SCK), D9 (MISO), D10 (MOSI); screen RST goes to 3V3
+const int ENC_A = D0, ENC_B = D4, ENC_SW = D5;  // the dial: two pulse pins and its push switch
+const int BTN_ACT = D6, BTN_BACK = D7;          // ACTION and BACK buttons
+const int GPS_RX = D3;                          // the GPS module&#x27;s TX goes here (we only listen)
+const char *MY_NAME = &quot;UNIT-7&quot;;                 // your terminal&#x27;s name
+
+Adafruit_ILI9341 tft(TFT_CS, TFT_DC);
+TinyGPSPlus gps;
+const uint16_t AMBER = 0xFD20, DIM = 0x7A00, BG = 0x0000;   // the classic amber-on-black look
+const char *TABS[] = { &quot;VITALS&quot;, &quot;SENSE&quot;, &quot;MAP&quot;, &quot;RADIO&quot;, &quot;HOME&quot; };
+const int NUM_TABS = 5;
+int tab = 0;
+bool dirty = true;                              // only redraw the screen when something changed
+String inbox[4];                                // the last 4 radio messages
+uint8_t BROADCAST[6] = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };
+bool lightOn = false;
+
+void onRadio(const esp_now_recv_info_t *info, const uint8_t *data, int len) {
+  String m = String((const char *)data).substring(0, min(len, 40));
+  for (int i = 3; i &gt; 0; i--) inbox[i] = inbox[i - 1];
+  inbox[0] = m;
+  if (tab == 3) dirty = true;
+}
+
+void header() {
+  tft.fillRect(0, 0, 320, 28, BG);
+  for (int i = 0; i &lt; NUM_TABS; i++) {          // tab strip: the current tab is filled in
+    int x = i * 64;
+    if (i == tab) tft.fillRect(x + 2, 2, 60, 22, AMBER); else tft.drawRect(x + 2, 2, 60, 22, DIM);
+    tft.setTextColor(i == tab ? BG : AMBER); tft.setTextSize(1);
+    tft.setCursor(x + 32 - strlen(TABS[i]) * 3, 9); tft.print(TABS[i]);
+  }
+}
+
+void line(int row, const char *label, String value) {
+  tft.setTextSize(2); tft.setTextColor(DIM); tft.setCursor(12, 44 + row * 30); tft.print(label);
+  tft.setTextColor(AMBER); tft.setCursor(150, 44 + row * 30); tft.print(value);
+}
+
+void body() {
+  tft.fillRect(0, 30, 320, 210, BG);
+  tft.drawRect(4, 32, 312, 204, DIM);
+  if (tab == 0) {
+    float v = analogReadMilliVolts(D9) * 2 / 1000.0;     // no battery online: reads ~0
+    line(0, &quot;UNIT&quot;, MY_NAME);
+    line(1, &quot;UPTIME&quot;, String(millis() / 60000) + &quot; min&quot;);
+    line(2, &quot;BATTERY&quot;, v &gt; 0.5 ? String(v, 2) + &quot; V&quot; : String(&quot;USB&quot;));
+    line(3, &quot;MEMORY&quot;, String(ESP.getFreeHeap() / 1024) + &quot; KB&quot;);
+    line(4, &quot;SIGNAL&quot;, WiFi.status() == WL_CONNECTED ? String(WiFi.RSSI()) + &quot; dBm&quot; : String(&quot;--&quot;));
+  } else if (tab == 1) {
+    line(0, &quot;CORE&quot;, String(temperatureRead(), 1) + &quot; C&quot;);   // the chip&#x27;s own temperature sensor
+    line(1, &quot;CPU&quot;, String(getCpuFrequencyMhz()) + &quot; MHz&quot;);   // add your own sensors as new lines here
+    line(3, &quot;ADD&quot;, &quot;your sensors&quot;);
+  } else if (tab == 2) {
+#if ONLINE_PROTOTYPE
+    double lat = 51.5007, lon = -0.1246; int sats = 7;     // pretend position (Westminster)
+#else
+    double lat = gps.location.lat(), lon = gps.location.lng(); int sats = gps.satellites.value();
+#endif
+    line(0, &quot;LAT&quot;, String(lat, 5));
+    line(1, &quot;LON&quot;, String(lon, 5));
+    line(2, &quot;SATS&quot;, String(sats));
+    // A little radar-style plot: we&#x27;re the dot in the middle, crosshairs every 50 px.
+    tft.drawCircle(250, 170, 50, DIM); tft.drawCircle(250, 170, 25, DIM); tft.fillCircle(250, 170, 3, AMBER);
+  } else if (tab == 3) {
+    tft.setTextSize(1); tft.setTextColor(DIM); tft.setCursor(12, 40); tft.print(&quot;INCOMING  (ACTION = send PING)&quot;);
+    for (int i = 0; i &lt; 4; i++) { tft.setTextSize(2); tft.setTextColor(i ? DIM : AMBER); tft.setCursor(12, 60 + i * 30); tft.print(inbox[i].length() ? inbox[i] : String(&quot;...&quot;)); }
+  } else {
+    line(0, &quot;LIGHTS&quot;, lightOn ? &quot;ON&quot; : &quot;OFF&quot;);
+    line(2, &quot;ACTION&quot;, &quot;toggle&quot;);
+  }
+}
+
+void action() {
+  if (tab == 3) {
+    String m = String(MY_NAME) + &quot;: PING&quot;;
+    esp_now_send(BROADCAST, (const uint8_t *)m.c_str(), m.length() + 1);
+    inbox[3] = inbox[2]; inbox[2] = inbox[1]; inbox[1] = inbox[0]; inbox[0] = &quot;(sent) &quot; + m;
+  }
+  if (tab == 4) lightOn = !lightOn;     // swap for a Home Assistant call, as in the spell gloves
+  dirty = true;
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(ENC_A, INPUT_PULLUP); pinMode(ENC_B, INPUT_PULLUP); pinMode(ENC_SW, INPUT_PULLUP);
+  pinMode(BTN_ACT, INPUT_PULLUP); pinMode(BTN_BACK, INPUT_PULLUP);
+  tft.begin();
+  tft.setRotation(1);                   // landscape, 320 x 240
+  tft.fillScreen(BG);
+  Serial1.begin(9600, SERIAL_8N1, GPS_RX, -1);   // GPS modules talk at 9600 baud by default
+  WiFi.mode(WIFI_STA);
+  if (esp_now_init() == ESP_OK) {
+    esp_now_register_recv_cb(onRadio);
+    esp_now_peer_info_t p = {}; memcpy(p.peer_addr, BROADCAST, 6); esp_now_add_peer(&amp;p);
+  }
+  header();
+}
+
+int lastA = HIGH;
+bool actWas = false, backWas = false;
+unsigned long lastBody = 0;
+
+void loop() {
+  while (Serial1.available()) gps.encode(Serial1.read());   // feed GPS sentences to the decoder as they arrive
+
+  int a = digitalRead(ENC_A);
+  if (a != lastA &amp;&amp; a == LOW) {                             // one click of the dial
+    tab = (digitalRead(ENC_B) != a) ? (tab + 1) % NUM_TABS : (tab + NUM_TABS - 1) % NUM_TABS;   // B tells us which way
+    header(); dirty = true;
+  }
+  lastA = a;
+  bool act = digitalRead(BTN_ACT) == LOW || digitalRead(ENC_SW) == LOW;
+  if (act &amp;&amp; !actWas) action();
+  actWas = act;
+  bool back = digitalRead(BTN_BACK) == LOW;
+  if (back &amp;&amp; !backWas) { tab = 0; header(); dirty = true; }
+  backWas = back;
+
+  if (dirty || millis() - lastBody &gt; 2000) { body(); dirty = false; lastBody = millis(); }   // live values refresh every 2 s
+  delay(2);
+}</code></pre></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Boot the terminal</strong></label><div class="sc-body"><p>Press ▶.</p><p class="check">✅ An amber tab strip across the top with VITALS highlighted, and your unit name, uptime, "USB" for battery, free memory and signal below.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Turn the dial</strong></label><div class="sc-body"><p>Click the encoder's arrows (or drag its knob) to turn it. Visit every tab. On RADIO, press ACTION; on HOME, press ACTION.</p><p class="check">✅ Tabs change one per click in the right direction. RADIO shows "(sent) UNIT-7: PING". HOME toggles LIGHTS on and off. BACK jumps to VITALS.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Reading a rotary encoder</summary><pre class="snip"><code>if (a != lastA &amp;&amp; a == LOW) {
+  tab = (digitalRead(ENC_B) != a) ? next : previous;
+}</code></pre><p>The dial has two switches, A and B, that click on and off slightly out of step. When A falls, look at B: if B is different from A you're turning one way, if the same, the other. That's called <strong>quadrature</strong>. It's how every volume knob and mouse wheel knows direction.</p></details><details class="sc-why"><summary>Only redrawing when needed</summary><pre class="snip"><code>bool dirty = true;
+...
+if (dirty || millis() - lastBody &gt; 2000) { body(); ... }</code></pre><p>Redrawing a 320 × 240 screen takes time and flickers. The code sets <code>dirty</code> when something changes (a new tab, a message) and otherwise only refreshes live values every 2 seconds. The dial stays snappy.</p></details><details class="sc-why"><summary>ESP-NOW radio</summary><pre class="snip"><code>esp_now_send(BROADCAST, (const uint8_t *)m.c_str(), m.length() + 1);</code></pre><p>ESP-NOW sends short messages (up to 250 bytes) straight between ESP32s, over 100 m+ outdoors, no router needed. Sending to FF:FF:FF:FF:FF:FF means "everyone listening". <code>+ 1</code> includes the text's ending zero so the receiver knows where it stops.</p></details><details class="sc-why"><summary>Messages arrive at any time</summary><pre class="snip"><code>void onRadio(...) { ... inbox[0] = m; if (tab == 3) dirty = true; }</code></pre><p>Received messages call <code>onRadio</code> in the background. It shifts the inbox down one place, puts the new one at the top, and only asks for a redraw if you're looking at the RADIO tab.</p></details><details class="sc-why"><summary>GPS sentences</summary><pre class="snip"><code>while (Serial1.available()) gps.encode(Serial1.read());</code></pre><p>A GPS module sends lines of text ("NMEA sentences") once a second, like <code>$GPGGA,123519,4807.038,N,...</code>. TinyGPSPlus decodes them as each character arrives. Feeding it every loop means none are missed.</p></details><details class="sc-why"><summary>The amber look</summary><pre class="snip"><code>const uint16_t AMBER = 0xFD20, DIM = 0x7A00;</code></pre><p>Colours on this screen are 16-bit "RGB565": 5 bits red, 6 green, 5 blue. 0xFD20 is a warm amber. Using just a bright and a dim version of one colour gives that retro terminal style. Change these two numbers for green, cyan or red.</p></details><p class="check">✅ Test yourself: what would you change to add a sixth tab called "LOG"?</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 XIAO ESP32-S3 (with PSRAM)</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🖥️ 2.8" ILI9341 SPI TFT (320 × 240)</summary><p><strong>What it is:</strong> A colour screen. 3.5" ST7796 versions also work with the Adafruit ST7796 library.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🎛️ KY-040 rotary encoder + 2 tactile buttons</summary><p><strong>What it is:</strong> The dial and buttons.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🛰️ GPS module (u-blox NEO-6M/M8N or ATGM336H) with antenna</summary><p><strong>What it is:</strong> Gives your position, speed and the exact time from satellites.</p><p><strong>Why it's here:</strong> Talks serial at 9600 baud.</p></details><details class="sc-why"><summary>🔋 2000 mAh LiPo (flat, e.g. 103450) + slide switch</summary><p><strong>What it is:</strong> Solders to the XIAO's BAT pads.</p><p><strong>Why it's here:</strong> About 10 hours with the screen on.</p></details><details class="sc-why"><summary>🦾 Printed forearm shell + straps</summary><p><strong>What it is:</strong> Your own design in Fusion.</p><p><strong>Why it's here:</strong> </p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>XIAO ESP32-S3 (with PSRAM)</td><td>1</td><td>you have one</td></tr><tr><td>2.8" ILI9341 SPI TFT (320 × 240)</td><td>1</td><td>£8–12</td></tr><tr><td>KY-040 rotary encoder + 2 tactile buttons</td><td>1 set</td><td>£2</td></tr><tr><td>GPS module (u-blox NEO-6M/M8N or ATGM336H) with antenna</td><td>1</td><td>£6–10</td></tr><tr><td>2000 mAh LiPo (flat, e.g. 103450) + slide switch</td><td>1</td><td>£8</td></tr><tr><td>Printed forearm shell + straps</td><td>1</td><td>£5–10</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Upload the code from your computer</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li><strong>File → Preferences → Additional boards manager URLs</strong>: paste <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code>. Then <strong>Tools → Board → Boards Manager</strong>, search <strong>esp32</strong> (by Espressif Systems) and install version 3.x.</li><li><strong>Tools → Manage Libraries</strong>: install <strong>Adafruit ILI9341</strong>, <strong>Adafruit GFX Library</strong>, <strong>TinyGPSPlus</strong>. Plug the XIAO in by USB-C. Choose <strong>Tools → Board → esp32 → XIAO_ESP32S3</strong> and pick its port. Set <strong>Tools → USB CDC On Boot → Enabled</strong> so the Serial Monitor works.</li><li>Paste the same code you ran in Wokwi and click Upload (→). If it won't connect: hold the <strong>B</strong> (boot) button, tap <strong>R</strong> (reset), let go of B, then upload again.</li><li>Open <strong>Tools → Serial Monitor</strong> at <strong>115200</strong> baud.</li></ol><p class="check">✅ Set <code>ONLINE_PROTOTYPE</code> to 0 and upload: the same terminal, with real GPS once it gets a fix outdoors.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Wire it on a breadboard</strong></label><div class="sc-body"><p>Unplug USB first. Make these connections; they match the Wokwi circuit exactly.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>2.8" ILI9341 screen <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>2.8" ILI9341 screen <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D1</strong></td><td>2.8" ILI9341 screen <strong>CS</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D2</strong></td><td>2.8" ILI9341 screen <strong>D/C</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>2.8" ILI9341 screen <strong>RST</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D10</strong></td><td>2.8" ILI9341 screen <strong>MOSI</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D8</strong></td><td>2.8" ILI9341 screen <strong>SCK</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D9</strong></td><td>2.8" ILI9341 screen <strong>MISO</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>2.8" ILI9341 screen <strong>LED</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D0</strong></td><td>Rotary encoder (the dial) <strong>CLK</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D4</strong></td><td>Rotary encoder (the dial) <strong>DT</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D5</strong></td><td>Rotary encoder (the dial) <strong>SW</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>3V3</strong></td><td>Rotary encoder (the dial) <strong>VCC</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>Rotary encoder (the dial) <strong>GND</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D6</strong></td><td>ACTION button <strong>1</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>ACTION button <strong>2</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>D7</strong></td><td>BACK button <strong>1</strong></td></tr><tr><td>XIAO ESP32-S3 <strong>GND</strong></td><td>BACK button <strong>2</strong></td></tr></table><p class="hint">💡 Add the GPS: its <strong>TX</strong> to XIAO <strong>D3</strong>, VCC to 3V3, GND to GND (its RX isn't needed). For the battery reading, leave the screen's MISO unconnected (the screen works without it) and put a 100 kΩ + 100 kΩ divider from BAT+ to GND with the middle to <strong>D9</strong>.</p><p class="check">✅ Plugged back in by USB, it behaves exactly like the simulation.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Get a GPS fix</strong></label><div class="sc-body"><p>Take it outside (or by a window) with the GPS antenna facing the sky. A cold start takes 30 s to a few minutes.</p><p class="check">✅ MAP shows SATS 4 or more and your real latitude and longitude (check them in a map app).</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Talk to a second terminal</strong></label><div class="sc-body"><p>Flash the same code to another ESP32 with a different <code>MY_NAME</code> (any board: it doesn't need a screen to receive and print messages).</p><p class="check">✅ PING on one appears on the other's RADIO tab.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="14"><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Write a design brief</strong></label><div class="sc-body"><p>One page: name, colour scheme, what each tab shows, where the dial and buttons go for your <em>other</em> hand to reach, maximum size and weight (aim under 250 g).</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Design and print the shell</strong></label><div class="sc-body"><p>In Fusion: scan or measure your forearm (a cylinder 70–90 mm across). Make a curved base shell 100 × 80 mm, a bezel for the screen angled 15° towards you, recesses for the encoder and buttons, and slots for two 25 mm straps. Print in PETG; sand and paint with a metallic finish and some weathering.</p><p class="check">✅ It sits comfortably and you can turn the dial without looking.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Assemble</strong></label><div class="sc-body"><p>Screen in the bezel, electronics on a perfboard behind it, battery underneath on foam, GPS antenna near the top surface (not under metal paint: metallic paint can block GPS).</p><p class="check">✅ Runs on battery, gets a GPS fix while worn.</p></div></li><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Use a lithium battery <strong>with a protection circuit</strong> and charge it with a proper charger board, never directly from USB.</li><li>Never puncture, bend, crush or short a lithium battery. If one swells, gets hot or smells sweet, stop using it and take it to a battery recycling point.</li><li>Don't leave it charging unattended or overnight, and don't charge it while you're wearing it.</li><li>Never look at the screen while crossing roads or driving.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Add the <strong>MAX98357A</strong> speaker for beeps and voice lines.</li><li>Show <strong>Home Assistant</strong> entities on the HOME tab with its REST API (see the spell gloves).</li><li>A <strong>Geiger-style</strong> sensor tab with any sensor you have.</li><li>Draw a real <strong>map</strong> from OpenStreetMap tiles stored on a microSD card.</li><li>Design a <strong>custom PCB</strong> that fits the curve of the shell.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Show the RADIO senders on the MAP using signal strength as distance.</li><li>Add a text-entry screen using the dial to pick letters.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=wrist-terminal">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-wrist-terminal";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Custom KiCad badge v2 · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=badge-v2">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🟩 PCB design · side quest after Step 17</span></div>
+    <h1>Custom KiCad badge v2</h1>
+    <p class="lede-left">Your own emblem as a PCB: custom shape, artwork in copper and silkscreen, a ring of addressable LEDs, USB-C charging, two buttons and deep sleep. Prototype the firmware in Wokwi, design the board in KiCad using your ESP32 board as the template, then have it assembled.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Five modes: spinning comet, breathing pulse, sparkle, rainbow and battery gauge.</li><li>Brightness button, remembers your settings, and sleeps after 30 minutes (or when the battery is low).</li><li>USB-C charging from the circuit you designed in Step 13.</li></ul><p class="muted">Time: about a month. Cost: £30–60 for 5 assembled boards.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Open a new XIAO ESP32-S3 project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Add the libraries</strong></label><div class="sc-body"><p>Open the <strong>Library Manager</strong> tab and add <strong>Adafruit NeoPixel</strong>. A library is ready-made code that knows how to talk to a part, so you don't have to write that yourself.</p><p class="check">✅ A <code>libraries.txt</code> tab lists it.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-led-ring&quot;, &quot;id&quot;: &quot;ring&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;pixels&quot;: &quot;12&quot; } },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;mode&quot;, &quot;top&quot;: -120, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;color&quot;: &quot;blue&quot;, &quot;label&quot;: &quot;MODE&quot; } },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;brt&quot;, &quot;top&quot;: -120, &quot;left&quot;: 600, &quot;attrs&quot;: { &quot;color&quot;: &quot;white&quot;, &quot;label&quot;: &quot;BRIGHT&quot; } },
+    { &quot;type&quot;: &quot;wokwi-potentiometer&quot;, &quot;id&quot;: &quot;bat&quot;, &quot;top&quot;: 50, &quot;left&quot;: 260, &quot;attrs&quot;: {} }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;ring:DIN&quot;, &quot;xiao:D2&quot;, &quot;green&quot;, [] ],
+    [ &quot;ring:VCC&quot;, &quot;xiao:5V&quot;, &quot;red&quot;, [] ],
+    [ &quot;ring:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;mode:1.l&quot;, &quot;xiao:D0&quot;, &quot;blue&quot;, [] ],
+    [ &quot;mode:2.l&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;brt:1.l&quot;, &quot;xiao:D1&quot;, &quot;gray&quot;, [] ],
+    [ &quot;brt:2.l&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;bat:SIG&quot;, &quot;xiao:D3&quot;, &quot;orange&quot;, [] ],
+    [ &quot;bat:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ],
+    [ &quot;bat:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check">✅ The XIAO, a 12-LED ring (your emblem's edge), MODE and BRIGHT buttons, and a knob that pretends to be the battery.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Badge v2 firmware: animations on a ring of addressable LEDs round your emblem, two buttons,
+// a battery gauge and deep sleep. Board: XIAO ESP32-S3 in Wokwi; on your own badge PCB, change the pins.
+// Library: Adafruit NeoPixel.
+#include &lt;Adafruit_NeoPixel.h&gt;
+#include &lt;Preferences.h&gt;
+
+const int LED_PIN = D2, NUM_LEDS = 12;
+const int BTN_MODE = D0, BTN_BRIGHT = D1;   // both to GND. BTN_MODE also wakes the badge from sleep.
+const int VBAT_PIN = D3;                    // battery through a 100k/100k divider
+const unsigned long SLEEP_AFTER_MS = 30UL * 60 * 1000;   // auto-off after 30 minutes without a press
+
+Adafruit_NeoPixel ring(NUM_LEDS, LED_PIN, NEO_GRB + NEO_KHZ800);
+Preferences prefs;
+const char *MODES[] = { &quot;spin&quot;, &quot;pulse&quot;, &quot;sparkle&quot;, &quot;rainbow&quot;, &quot;battery&quot; };
+const int NUM_MODES = 5;
+int mode = 0, bright = 1;
+const uint8_t LEVELS[] = { 10, 30, 80 };
+uint32_t colour = 0;                         // your emblem&#x27;s colour, set in setup()
+unsigned long lastPress = 0;
+
+void save() { prefs.putInt(&quot;mode&quot;, mode); prefs.putInt(&quot;bright&quot;, bright); }
+
+float battery() { return analogReadMilliVolts(VBAT_PIN) * 2 / 1000.0; }
+
+void goToSleep() {
+  ring.clear(); ring.show();
+  Serial.println(&quot;Sleeping. Press MODE to wake.&quot;);
+  esp_sleep_enable_ext0_wakeup((gpio_num_t)BTN_MODE, 0);   // wake when MODE goes LOW
+  esp_deep_sleep_start();                                  // uses about 10 uA instead of 30+ mA
+}
+
+void draw(unsigned long t) {
+  ring.clear();
+  switch (mode) {
+    case 0: {                                    // spin: a comet with a fading tail
+      int head = t / 80 % NUM_LEDS;
+      for (int i = 0; i &lt; 4; i++) {
+        uint8_t r = (colour &gt;&gt; 16) &amp; 0xFF, g = (colour &gt;&gt; 8) &amp; 0xFF, b = colour &amp; 0xFF;
+        ring.setPixelColor((head - i + NUM_LEDS) % NUM_LEDS, ring.Color(r &gt;&gt; i, g &gt;&gt; i, b &gt;&gt; i));  // &gt;&gt; i halves it each step
+      }
+      break;
+    }
+    case 1: {                                    // pulse: the whole emblem breathes
+      float k = 0.15 + 0.85 * (0.5 + 0.5 * sin(t / 500.0));
+      ring.fill(ring.Color(((colour &gt;&gt; 16) &amp; 0xFF) * k, ((colour &gt;&gt; 8) &amp; 0xFF) * k, (colour &amp; 0xFF) * k));
+      break;
+    }
+    case 2:                                      // sparkle: random LEDs flash white
+      for (int i = 0; i &lt; NUM_LEDS; i++) ring.setPixelColor(i, random(0, 10) == 0 ? ring.Color(255, 255, 255) : colour &amp; 0x1F1F1F);
+      break;
+    case 3:                                      // rainbow round the ring
+      for (int i = 0; i &lt; NUM_LEDS; i++) ring.setPixelColor(i, ring.gamma32(ring.ColorHSV(i * 65536L / NUM_LEDS + t * 30)));
+      break;
+    case 4: {                                    // battery gauge: green bar, red when low
+      float v = battery();
+      int lit = constrain((int)((v - 3.3) / (4.2 - 3.3) * NUM_LEDS + 0.5), 1, NUM_LEDS);
+      for (int i = 0; i &lt; lit; i++) ring.setPixelColor(i, v &lt; 3.5 ? ring.Color(255, 0, 0) : ring.Color(0, 255, 0));
+      break;
+    }
+  }
+  ring.show();
+}
+
+bool pressed(int pin, bool &amp;was) {               // true once per press
+  bool down = digitalRead(pin) == LOW, hit = down &amp;&amp; !was;
+  was = down;
+  return hit;
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(BTN_MODE, INPUT_PULLUP);
+  pinMode(BTN_BRIGHT, INPUT_PULLUP);
+  prefs.begin(&quot;badge&quot;);
+  mode = prefs.getInt(&quot;mode&quot;, 0) % NUM_MODES;
+  bright = prefs.getInt(&quot;bright&quot;, 1) % 3;
+  ring.begin();
+  colour = ring.Color(0, 140, 255);              // change to your emblem&#x27;s colour
+  ring.setBrightness(LEVELS[bright]);
+  lastPress = millis();
+  Serial.printf(&quot;Badge on. Mode %s, battery %.2f V\n&quot;, MODES[mode], battery());
+}
+
+bool wasM = false, wasB = false;
+void loop() {
+  unsigned long now = millis();
+  if (pressed(BTN_MODE, wasM)) { mode = (mode + 1) % NUM_MODES; save(); lastPress = now; Serial.printf(&quot;Mode: %s\n&quot;, MODES[mode]); }
+  if (pressed(BTN_BRIGHT, wasB)) { bright = (bright + 1) % 3; ring.setBrightness(LEVELS[bright]); save(); lastPress = now; Serial.printf(&quot;Brightness %d\n&quot;, LEVELS[bright]); }
+  if (now - lastPress &gt; SLEEP_AFTER_MS || battery() &gt; 0.5 &amp;&amp; battery() &lt; 3.3) goToSleep();   // also protects a flat battery
+  draw(now);
+  delay(20);
+}</code></pre></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Run it</strong></label><div class="sc-body"><p>Press ▶. Turn the knob to the far right first (a full "battery").</p><p class="check">✅ A blue comet spins round the ring, and the Serial Monitor prints the mode and battery voltage.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Try the buttons and the gauge</strong></label><div class="sc-body"><p>Click MODE to go through pulse, sparkle, rainbow and battery; click BRIGHT to change brightness. In battery mode, turn the knob down.</p><p class="check">✅ The gauge shrinks and turns red. Turn it below about a quarter (3.3 V "battery"): the badge goes to sleep. Click MODE to wake it.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>A comet tail with bit shifts</summary><pre class="snip"><code>ring.Color(r &gt;&gt; i, g &gt;&gt; i, b &gt;&gt; i)</code></pre><p><code>&gt;&gt; i</code> shifts the bits right, which halves the value i times: full, half, quarter, eighth. Four LEDs each half as bright as the one in front look like a glowing tail. Shifting is much faster than dividing, which matters on small chips.</p></details><details class="sc-why"><summary>Splitting a colour</summary><pre class="snip"><code>(colour &gt;&gt; 16) &amp; 0xFF</code></pre><p>The library packs red, green and blue into one 32-bit number: 0x00RRGGBB. Shifting by 16 brings red to the bottom; <code>&amp; 0xFF</code> keeps just those 8 bits. Same trick as the web colours in Step 6.</p></details><details class="sc-why"><summary>Remembering settings</summary><pre class="snip"><code>prefs.putInt(&quot;mode&quot;, mode);</code></pre><p><code>Preferences</code> saves small values in flash, so the badge wakes up in the same mode and brightness. It only writes when you press a button, so the flash won't wear out.</p></details><details class="sc-why"><summary>Deep sleep</summary><pre class="snip"><code>esp_sleep_enable_ext0_wakeup((gpio_num_t)BTN_MODE, 0);
+esp_deep_sleep_start();</code></pre><p>In deep sleep almost the whole chip switches off and uses about 10 µA instead of 30+ mA. "ext0" wakeup watches one pin; when MODE is pressed (LOW), the chip restarts from <code>setup()</code>. This is how a badge survives a weekend in a bag.</p></details><details class="sc-why"><summary>Protecting the battery</summary><pre class="snip"><code>battery() &gt; 0.5 &amp;&amp; battery() &lt; 3.3</code></pre><p>Below 3.3 V a LiPo is nearly empty; draining it further harms it. The badge sleeps instead. The <code>&gt; 0.5</code> part ignores the reading when there's no battery at all (running on USB).</p></details><details class="sc-why"><summary>The battery gauge maths</summary><pre class="snip"><code>(v - 3.3) / (4.2 - 3.3) * NUM_LEDS + 0.5</code></pre><p>Maps 3.3–4.2 V onto 0–12 LEDs. + 0.5 then cutting to a whole number rounds to the nearest LED. <code>constrain</code> keeps it between 1 and 12 so you always see something.</p></details><p class="check">✅ Test yourself: what does the comet look like if you change <code>i &lt; 4</code> to <code>i &lt; 8</code>?</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 ESP32-C3-MINI-1 or ESP32-S3-MINI-1 module</summary><p><strong>What it is:</strong> A smaller module than the WROOM.</p><p><strong>Why it's here:</strong> Fits behind an emblem. Change the pin numbers in the code to match your board.</p></details><details class="sc-why"><summary>💡 12× WS2812B-2020 (or SK6805-EC15) LEDs</summary><p><strong>What it is:</strong> Tiny addressable LEDs round the edge.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔌 USB-C, MCP73831 charger, LDO, buttons</summary><p><strong>What it is:</strong> Copied from your Step 13 board.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔋 300–500 mAh LiPo, JST-PH</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> About 8–15 hours at medium brightness.</p></details><details class="sc-why"><summary>🏭 Assembled boards</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>ESP32-C3-MINI-1 or ESP32-S3-MINI-1 module</td><td>1 per badge</td><td>£2–3</td></tr><tr><td>12× WS2812B-2020 (or SK6805-EC15) LEDs</td><td>12</td><td>assembled</td></tr><tr><td>USB-C, MCP73831 charger, LDO, buttons</td><td>1 set</td><td>assembled</td></tr><tr><td>300–500 mAh LiPo, JST-PH</td><td>1</td><td>£5</td></tr><tr><td>Assembled boards</td><td>5</td><td>£30–60</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Design your emblem</strong></label><div class="sc-body"><p>Draw your emblem as a simple black-and-white image (Inkscape, free): one SVG for the board outline, one for copper artwork, one for silkscreen. Keep lines at least 0.2 mm wide.</p><p class="check">✅ Three clean SVGs the same size, e.g. 50 mm across.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Import the artwork into KiCad</strong></label><div class="sc-body"><p>In KiCad: <strong>File → Import → Graphics</strong> the outline SVG onto <strong>Edge.Cuts</strong>. Use the <strong>Image Converter</strong> (from the KiCad project window) to turn the artwork PNG into a footprint on F.Cu (with F.Mask so it's exposed gold) or F.Silkscreen.</p><p class="check">✅ The 3D view shows your emblem with its artwork.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Design the electronics</strong></label><div class="sc-body"><p>Start from your Step 13 schematic: copy the USB-C, charger and regulator blocks. Swap in the MINI module and add the LED ring (DIN from one GPIO, each LED's DOUT to the next one's DIN, a 100 nF per LED), two buttons and the battery divider. Put the LEDs round the edge of the outline, the battery on the back.</p><p class="check">✅ ERC and DRC pass; antenna keep-out respected.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Order assembled boards</strong></label><div class="sc-body"><p>Go to <a href="https://jlcpcb.com" target="_blank" rel="noopener">JLCPCB</a> (or PCBWay or Aisler), click <strong>Order now</strong> and upload the zip. Leave the defaults except:</p><table class="sc-table"><tr><th>Setting</th><th>Choose</th></tr><tr><td>Quantity</td><td>5</td></tr><tr><td>Layers</td><td>2 (unless stated)</td></tr><tr><td>PCB thickness</td><td>1.6 mm</td></tr><tr><td>Surface finish</td><td>HASL lead-free (or ENIG for fine pads)</td></tr><tr><td>Solder mask colour</td><td>Any: black or purple look great for wearables (some colours cost more)</td></tr><tr><td>Remove order number</td><td>"Specify a location" and add <code>JLCJLCJLCJLC</code> as silkscreen text somewhere hidden, or pay to remove it</td></tr></table><p class="check">✅ The online preview matches your design. Boards usually arrive in 1–2 weeks.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Program it</strong></label><div class="sc-body"><p>Change <code>LED_PIN</code>, the button pins, <code>VBAT_PIN</code> and <code>NUM_LEDS</code> to your board, choose the right board in the Arduino IDE (<strong>ESP32C3 Dev Module</strong> or <strong>ESP32S3 Dev Module</strong>, USB CDC On Boot: Enabled), and upload the Wokwi code.</p><p class="check">✅ The emblem comes alive, and sleeps and wakes as in the simulation.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="15"><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Wear it</strong></label><div class="sc-body"><p>Add a clear acrylic or resin cover over the LEDs for a glossy finish. A magnetic name-badge back avoids pin holes in clothes.</p><p class="check">✅ It lasts a full day at a con on one charge.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Use a lithium battery <strong>with a protection circuit</strong> and charge it with a proper charger board, never directly from USB.</li><li>Never puncture, bend, crush or short a lithium battery. If one swells, gets hot or smells sweet, stop using it and take it to a battery recycling point.</li><li>Don't leave it charging unattended or overnight, and don't charge it while you're wearing it.</li><li>No bare metal or solder joints against skin: cover the back with felt, fabric or Kapton tape.</li><li>Keep LEDs dim enough not to dazzle people (and to save battery).</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Make badges <strong>talk to each other</strong> over ESP-NOW: they flash when another badge comes near.</li><li>Add a <strong>touch slider</strong> made of copper pads for brightness.</li><li>Use <strong>BLE</strong> so a phone can change the colour.</li><li>Add a <strong>microphone</strong> for a sound-reactive mode.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Get deep-sleep current under 20 µA and prove it with a meter.</li><li>Design a 6-badge panel with mouse-bite tabs.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=badge-v2">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-badge-v2";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

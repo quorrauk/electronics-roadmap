@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your own ESP32 board · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=esp32-devboard">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🟩 PCB design · Step 13</span></div>
+    <h1>Your own ESP32 board</h1>
+    <p class="lede-left">Design a custom ESP32-S3 board with USB-C, LiPo charging, a regulator, buttons and LEDs, have the factory assemble it, then bring it to life with a test program that checks each part of your design. Once you can do this, you can design the brain of any project.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>An ESP32-S3-WROOM-1 module with native USB-C (no separate USB chip needed).</li><li>A LiPo charger (MCP73831) and a 3.3 V regulator, with power from USB or battery.</li><li>BOOT and RESET buttons, a status LED and a charge LED, and a battery-voltage sense line.</li></ul><p class="muted">Time: 3–5 weekends. Cost: £30–60 for 5 assembled boards. Do Steps 10 and 11 first.</p></section>
+    <h2>💻 Part A: Design it in KiCad (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Study reference designs</strong></label><div class="sc-body"><p>Download the <strong>ESP32-S3 Hardware Design Guidelines</strong> (Espressif) and look at two open-source boards: the Espressif <strong>ESP32-S3-DevKitC-1</strong> schematic and Adafruit's <strong>QT Py ESP32-S3</strong>. Note what every one of them has round the module.</p><p class="check">✅ Your list includes: 10 µF + 100 nF on 3V3 at the module, a 10 kΩ pull-up and 1 µF on EN (the reset delay), GPIO0 with a BOOT button to GND, USB D+/D− straight to GPIO20/19, and the antenna area kept clear of copper.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Design the USB-C input</strong></label><div class="sc-body"><p>Place a <strong>USB_C_Receptacle_USB2.0_16P</strong> symbol (footprint: Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12, a common JLCPCB part).</p><p>Every connection on the schematic. A "net" is one wire, however many pins it joins.</p><table class="sc-table"><tr><th>Net</th><th>Joins these pins</th></tr><tr><td>VBUS</td><td>J1 VBUS pins (A4, A9, B4, B9) → a 500 mA polyfuse F1 → +5V</td></tr><tr><td>CC1, CC2</td><td>each through its <strong>own 5.1 kΩ</strong> resistor to GND (this tells the charger "I'm a device, give me 5 V")</td></tr><tr><td>D+</td><td>J1 A6 and B6 → U1 GPIO20</td></tr><tr><td>D−</td><td>J1 A7 and B7 → U1 GPIO19</td></tr><tr><td>GND</td><td>J1 GND pins and shield (shield through 1 MΩ ∥ 4.7 nF, or straight to GND)</td></tr></table><p class="check">✅ Both CC pins have separate 5.1 kΩ resistors. Sharing one resistor is the most famous USB-C mistake: phone chargers then won't give power.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Design the power path</strong></label><div class="sc-body"><p>Every connection on the schematic. A "net" is one wire, however many pins it joins.</p><table class="sc-table"><tr><th>Net</th><th>Joins these pins</th></tr><tr><td>+5V</td><td>MCP73831 (U2) VDD pin 4, 4.7 µF to GND, a Schottky diode D1 (e.g. B5819W) anode</td></tr><tr><td>VBAT</td><td>U2 VBAT pin 3, 4.7 µF to GND, the JST-PH 2-pin battery connector +, the MOSFET's Drain</td></tr><tr><td>PROG</td><td>U2 pin 5 → 2 kΩ → GND (charge current = 1000 ÷ R in kΩ = 500 mA)</td></tr><tr><td>STAT</td><td>U2 pin 1 → 1 kΩ → red LED → +5V (lights while charging)</td></tr><tr><td>VSYS</td><td>D1 cathode (from +5V) and a P-channel MOSFET (DMG2305) from VBAT: the "load sharing" switch</td></tr><tr><td>+3V3</td><td>LDO U3 (e.g. AP2112K-3.3 or ME6211) output, 10 µF + 100 nF at the module</td></tr></table><p><strong>Load sharing:</strong> when USB is plugged in, the board runs from USB through D1 and the MOSFET switches the battery off the load so it can charge properly; when USB is unplugged, the MOSFET turns on and the battery runs the board. Wire the MOSFET: Gate to +5V (with 100 kΩ to GND), Source to VSYS, Drain to VBAT. Copy this block from the Adafruit or SparkFun schematics: it's a standard circuit.</p><p class="check">✅ You can trace power from USB to the module, and from the battery to the module, and from USB to the battery.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Complete the schematic</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Block</th><th>Parts</th></tr><tr><td>Module</td><td>ESP32-S3-WROOM-1-N8R8 (8 MB flash, 8 MB PSRAM)</td></tr><tr><td>Reset</td><td>EN: 10 kΩ to 3V3, 1 µF to GND, RESET button to GND</td></tr><tr><td>Boot</td><td>GPIO0: BOOT button to GND (internal pull-up is enough)</td></tr><tr><td>Status LED</td><td>GPIO2 → 1 kΩ → LED → GND</td></tr><tr><td>Battery sense</td><td>VBAT → 100 kΩ → GPIO4 → 100 kΩ → GND (half the battery voltage)</td></tr><tr><td>Headers</td><td>two 2.54 mm rows with the GPIOs you want, plus 3V3, GND, VSYS</td></tr></table><p>Give every part an LCSC part number in a field called <code>LCSC</code> (search jlcpcb.com/parts; "Basic" parts are cheaper to assemble).</p><p class="check">✅ ERC passes and every part has a footprint and an LCSC number.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Lay it out</strong></label><div class="sc-body"><ol><li>4 layers if you can (signal, GND, power, signal); 2 layers is fine with care.</li><li>Module at one edge with its <strong>antenna hanging over the board edge</strong> or over an area with no copper on any layer.</li><li>USB-C at the opposite edge. Route D+ and D− as a pair, side by side, equal length, short, 0.25 mm tracks.</li><li>Capacitors as close to their pins as possible.</li><li>Ground pour on every layer, stitched with plenty of vias.</li><li>Wide tracks (0.5 mm+) for VBUS, VBAT and VSYS.</li></ol><p class="check">✅ DRC clean, the antenna keep-out has no copper, and the 3D view shows nothing sitting over the antenna.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Check the rules and make the files</strong></label><div class="sc-body"><p>Before you order, check the board against what the factory can make. <strong>File → Board Setup → Design Rules → Constraints</strong>: set minimum track width <strong>0.15 mm</strong>, minimum clearance <strong>0.15 mm</strong>, minimum via hole <strong>0.3 mm</strong> and via diameter <strong>0.6 mm</strong> (safe values for JLCPCB, PCBWay and Aisler). Then <strong>Inspect → Design Rules Checker → Run DRC</strong>.</p><p class="check">✅ 0 errors and 0 unconnected items. Warnings about silkscreen overlapping pads are worth fixing too: the factory will clip the text.</p><ol><li><strong>File → Fabrication Outputs → Gerbers (.gbr)</strong>. Choose an empty folder, tick the layers F.Cu, B.Cu, F.Paste, B.Paste, F.Silkscreen, B.Silkscreen, F.Mask, B.Mask and Edge.Cuts, and click <strong>Plot</strong>.</li><li>In the same window click <strong>Generate Drill Files…</strong> → <strong>Generate Drill File</strong> (Excellon, millimetres).</li><li>Zip that whole folder.</li><li>Open the zip in a free Gerber viewer (KiCad's own <strong>Gerber Viewer</strong>, or the fab's upload preview) and look at every layer.</li></ol><p class="check">✅ The preview shows your board shape, every pad and track, and readable silkscreen text.</p><p>For assembly you also need: <strong>File → Fabrication Outputs → Component Placement (.pos)</strong> (CSV, millimetres, one file for both sides) and a <strong>BOM</strong> (Tools → Generate BOM, with the LCSC field). The free "JLC2KiCad" or "Fabrication Toolkit" plugins make all three in one click.</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="7"><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 ESP32-S3-WROOM-1-N8R8 module</summary><p><strong>What it is:</strong> The ESP32-S3 chip, flash, PSRAM and antenna in one certified can.</p><p><strong>Why it's here:</strong> Using a module means the radio part is already designed and tested; you design everything round it.</p></details><details class="sc-why"><summary>🔌 USB-C 16-pin receptacle</summary><p><strong>What it is:</strong> Power and native USB (the S3 has USB built in, no CH340 chip needed).</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔋 MCP73831 LiPo charger (SOT-23-5)</summary><p><strong>What it is:</strong> A single-chip charger with a status pin.</p><p><strong>Why it's here:</strong> Charge current set by one resistor.</p></details><details class="sc-why"><summary>📉 AP2112K-3.3 or ME6211 LDO</summary><p><strong>What it is:</strong> 3.3 V regulator, 600 mA.</p><p><strong>Why it's here:</strong> The S3 needs up to 500 mA in Wi-Fi bursts: don't use a 150 mA one.</p></details><details class="sc-why"><summary>⚡ DMG2305 P-MOSFET + B5819W Schottky diode</summary><p><strong>What it is:</strong> The load-sharing pair.</p><p><strong>Why it's here:</strong> Lets it run from USB while charging, and from battery otherwise.</p></details><details class="sc-why"><summary>🔘 2 tactile buttons, 2 LEDs, 0402/0603 resistors and capacitors</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🏭 Assembled boards (PCBA) from your fab</summary><p><strong>What it is:</strong> The factory places and solders the parts for you.</p><p><strong>Why it's here:</strong> Fine-pitch parts and the module pads are far easier done by machine.</p></details></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>ESP32-S3-WROOM-1-N8R8 module</td><td>1 per board</td><td>£3–4</td></tr><tr><td>USB-C 16-pin receptacle</td><td>1</td><td>30p</td></tr><tr><td>MCP73831 LiPo charger (SOT-23-5)</td><td>1</td><td>40p</td></tr><tr><td>AP2112K-3.3 or ME6211 LDO</td><td>1</td><td>30p</td></tr><tr><td>DMG2305 P-MOSFET + B5819W Schottky diode</td><td>1 each</td><td>20p</td></tr><tr><td>2 tactile buttons, 2 LEDs, 0402/0603 resistors and capacitors</td><td>1 set</td><td>£1</td></tr><tr><td>Assembled boards (PCBA) from your fab</td><td>5</td><td>£30–60</td></tr></table></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Order assembled boards</strong></label><div class="sc-body"><p>Go to <a href="https://jlcpcb.com" target="_blank" rel="noopener">JLCPCB</a> (or PCBWay or Aisler), click <strong>Order now</strong> and upload the zip. Leave the defaults except:</p><table class="sc-table"><tr><th>Setting</th><th>Choose</th></tr><tr><td>Quantity</td><td>5</td></tr><tr><td>Layers</td><td>2 (unless stated)</td></tr><tr><td>PCB thickness</td><td>1.6 mm</td></tr><tr><td>Surface finish</td><td>HASL lead-free (or ENIG for fine pads)</td></tr><tr><td>Solder mask colour</td><td>Any: black or purple look great for wearables (some colours cost more)</td></tr><tr><td>Remove order number</td><td>"Specify a location" and add <code>JLCJLCJLCJLC</code> as silkscreen text somewhere hidden, or pay to remove it</td></tr></table><p>Turn on <strong>PCB Assembly</strong>, upload the BOM and placement file, and check every part on the preview: rotation mistakes show up as parts twisted 90° or 180° from their footprint. Fix them in the placement file (or the plugin's rotation field) until they all match.</p><p class="check">✅ The online preview matches your design. Boards usually arrive in 1–2 weeks.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Bring the board to life safely</strong></label><div class="sc-body"><ol><li>Before USB: beep-test VBUS–GND, +3V3–GND and VBAT–GND. None should beep (a short).</li><li>Power it from a bench supply set to 5 V with a <strong>100 mA current limit</strong> into the USB-C or VBUS. It should draw 20–60 mA. If it hits the limit, something's shorted: switch off and look.</li><li>Measure +3V3: 3.2–3.4 V.</li><li>Now plug into your computer. It should appear as a USB serial port (hold BOOT, tap RESET if it doesn't).</li></ol><p class="check">✅ The right voltages, and a port appears.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Run the bring-up test</strong></label><div class="sc-body"><p>In the Arduino IDE choose <strong>ESP32S3 Dev Module</strong>, set <strong>USB CDC On Boot: Enabled</strong>, <strong>Flash Size: 8MB</strong>, <strong>PSRAM: OPI PSRAM</strong> (for N8R8). Change the pins at the top to match your schematic and upload:</p><details class="g-code" open><summary>⌨️ bring-up.ino</summary><button type="button" class="copy">Copy</button><pre><code>// Bring-up test for your own ESP32-S3 board: run this first on every new board you make.
+// It reports the chip, flash and PSRAM, checks the battery voltage, the button and the LEDs,
+// and scans Wi-Fi, so you know each block of your design works.
+// Board: your board, as &quot;ESP32S3 Dev Module&quot; (set Flash Size and PSRAM to match your module).
+// Change the pins below to match YOUR schematic.
+#include &lt;WiFi.h&gt;
+
+const int LED_STATUS = 2;      // your status LED (through a resistor to GND)
+const int LED_CHARGE_SENSE = -1; // optional: a pin reading the charger&#x27;s STAT line, or -1 if you didn&#x27;t wire one
+const int BOOT_BTN = 0;        // GPIO0: the BOOT button on every ESP32-S3 design
+const int VBAT_SENSE = 4;      // battery through a 100k/100k divider (so the pin sees half the battery voltage)
+
+void check(const char *what, bool ok) {
+  Serial.printf(&quot;[%s] %s\n&quot;, ok ? &quot; OK &quot; : &quot;FAIL&quot;, what);
+}
+
+void setup() {
+  Serial.begin(115200);
+  delay(1500);                          // give USB time to appear on your computer
+  Serial.println(&quot;\n=== Board bring-up ===&quot;);
+  Serial.printf(&quot;Chip: %s rev %d, %d cores, %d MHz\n&quot;, ESP.getChipModel(), ESP.getChipRevision(), ESP.getChipCores(), ESP.getCpuFreqMHz());
+  Serial.printf(&quot;Flash: %u MB   PSRAM: %u KB\n&quot;, ESP.getFlashChipSize() / (1024 * 1024), ESP.getPsramSize() / 1024);
+  check(&quot;USB serial works (you&#x27;re reading this)&quot;, true);
+  check(&quot;PSRAM found (only if your module has it, e.g. N8R8)&quot;, ESP.getPsramSize() &gt; 0);
+
+  pinMode(LED_STATUS, OUTPUT);
+  pinMode(BOOT_BTN, INPUT_PULLUP);
+  if (LED_CHARGE_SENSE &gt;= 0) pinMode(LED_CHARGE_SENSE, INPUT_PULLUP);
+
+  // Battery: analogReadMilliVolts uses the chip&#x27;s factory calibration, so it&#x27;s accurate to about 1-2%.
+  float vbat = analogReadMilliVolts(VBAT_SENSE) * 2 / 1000.0;
+  Serial.printf(&quot;Battery: %.2f V\n&quot;, vbat);
+  check(&quot;Battery voltage looks like a LiPo (3.0-4.25 V), or ~0 V with no battery&quot;, vbat &lt; 0.3 || (vbat &gt; 3.0 &amp;&amp; vbat &lt; 4.25));
+  if (LED_CHARGE_SENSE &gt;= 0) Serial.printf(&quot;Charger says: %s\n&quot;, digitalRead(LED_CHARGE_SENSE) == LOW ? &quot;charging&quot; : &quot;not charging / full&quot;);
+
+  WiFi.mode(WIFI_STA);
+  int n = WiFi.scanNetworks();
+  Serial.printf(&quot;Wi-Fi networks seen: %d\n&quot;, n);
+  for (int i = 0; i &lt; n &amp;&amp; i &lt; 5; i++) Serial.printf(&quot;   %-24s %d dBm\n&quot;, WiFi.SSID(i).c_str(), WiFi.RSSI(i));
+  check(&quot;Antenna works (sees at least one network, strongest better than -75 dBm)&quot;, n &gt; 0 &amp;&amp; WiFi.RSSI(0) &gt; -75);
+  Serial.println(&quot;Now press BOOT: the LED should toggle.&quot;);
+}
+
+bool led = false, was = false;
+void loop() {
+  bool down = digitalRead(BOOT_BTN) == LOW;
+  if (down &amp;&amp; !was) {
+    led = !led;
+    digitalWrite(LED_STATUS, led);
+    Serial.printf(&quot;BOOT pressed: LED %s\n&quot;, led ? &quot;on&quot; : &quot;off&quot;);
+  }
+  was = down;
+  delay(20);
+}</code></pre></details><p class="check">✅ Every line says <code>[ OK ]</code>, and pressing BOOT toggles the LED. Plug in a LiPo: the charge LED lights and the battery voltage reads 3.5–4.2 V.</p><p class="hint">💡 A FAIL tells you which block to check: no PSRAM = wrong module or setting; low Wi-Fi signal = copper too near the antenna; battery 0 V = the divider or the sense pin.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Checking each block</summary><pre class="snip"><code>void check(const char *what, bool ok)</code></pre><p>A board is a set of blocks: USB, power, the chip, memory, radio, buttons, LEDs. The test checks each one separately and says which failed, so you know where to look. Professionals call this "bring-up" and do it for every new board.</p></details><details class="sc-why"><summary>Battery voltage, accurately</summary><pre class="snip"><code>analogReadMilliVolts(VBAT_SENSE) * 2 / 1000.0</code></pre><p>The divider halves the battery voltage (4.2 V becomes 2.1 V) so it's safe for the 3.3 V pin. <code>analogReadMilliVolts</code> applies the chip's factory calibration, which is far more accurate than raw <code>analogRead</code>. × 2 undoes the divider.</p></details><details class="sc-why"><summary>Testing the antenna</summary><pre class="snip"><code>WiFi.scanNetworks(); ... WiFi.RSSI(0) &gt; -75</code></pre><p>RSSI is signal strength in dBm: −40 is very strong, −90 is barely there. If your board sees networks your phone sees at a similar strength, the antenna and its keep-out area are good.</p></details></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="13"><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Use it</strong></label><div class="sc-body"><p>Solder headers on, and put it in a breadboard. Run any earlier project on it: the sensor dashboard, the LED strip, the Bluetooth remote.</p><p class="check">✅ Your own board runs your own projects. Write down any changes for "rev B" in your build log: everyone has some.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Use a lithium battery <strong>with a protection circuit</strong> and charge it with a proper charger board, never directly from USB.</li><li>Never puncture, bend, crush or short a lithium battery. If one swells, gets hot or smells sweet, stop using it and take it to a battery recycling point.</li><li>Bring up new boards with a current-limited supply, never straight from a battery.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Add a <strong>fuel gauge</strong> chip (MAX17048) for an accurate battery %.</li><li>Add a <strong>microSD</strong> slot and a <strong>Qwiic</strong> connector.</li><li>Make a <strong>tiny</strong> version (castellated, 20 × 30 mm) for wearables.</li><li>Add an <strong>IMU</strong> and <strong>WS2812</strong> on board: a ready-made prop brain.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Measure deep-sleep current and get it under 50 µA.</li><li>Design a version that runs from 2 × AA batteries through a boost converter.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=esp32-devboard">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-esp32-devboard";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>
