@@ -201,3 +201,93 @@
     "radar-sense-band": { mode: "mixed", parts: [4], note: `${WK} has distance sensors (e.g. the HC-SR04), so you can practise steps 1–3 there, using LEDs in place of motors. ${TK} works for the transistor and motor circuit.` }
   });
 })();
+
+// Hero armour props, plus extra steps for the repulsor, helmet, blaster and wrist terminal.
+(function () {
+  const WK = '<a href="https://wokwi.com/" target="_blank" rel="noopener">Wokwi</a>';
+  const S = (t, d, c, h, w) => ({ t, do: `<p>${d}</p>`, check: c, hint: h, warn: w });
+
+  GUIDES["arc-reactor"].intro += ' <strong>Want exact steps?</strong> The <a href="reactor.html">chest reactor build</a> has the full circuit, complete code with the why (power-up, heartbeat, spin, colour cores, chest blast and a battery guard), a Wokwi prototype, and how to build and wear it.';
+
+  GUIDES["gem-gauntlet"] = {
+    intro: "Fan-inspired, but design your own gauntlet and gems. The fun part is that it really does something: your snap is a smart-home trigger. Never use it to switch anything that matters for safety, such as heating or locks.",
+    steps: [
+      S("Six gems, one data line", "Chain six NeoPixels (one under each gem) from one pin. Give each gem its own colour and light them one at a time with a button press: 'collecting' the gems.", "Each press lights the next gem, in its own colour, with a short chime.", "Store the six colours in an array and keep a count of how many are collected. The gem number is the LED number."),
+      S("The full-power surge", "When all six are lit, play a surge: all gems brighten together, flicker, then pulse in a slow wave from the thumb gem to the little finger and back.", "The surge plays once, then settles into a gentle glow.", "A wave is just each gem using the same sine wave, shifted a little in time: sin((t / 300.0) − gem × 0.8)."),
+      S("Hear a snap", "Use the XIAO S3 Sense microphone. A snap is a short, very loud spike: louder than speech, and over in under 50 ms. Print the loudness and snap near it.", "Snaps are detected; talking, clapping far away and music mostly aren't.", "Look for a sudden jump above a threshold, then quiet again within 50 ms. Ignore anything for 1 second after a snap so one snap can't count twice."),
+      S("Make the snap do something", "When all six gems are lit and you snap, send a web request to a Home Assistant webhook. In Home Assistant, make an automation that dims half your lights, plays a sound or starts a scene.", "Snap, and half the room goes dark.", "Home Assistant webhook triggers need no password but have a secret, long ID in the URL: treat that URL like a password. Pick 'every other light' in the automation."),
+      S("A fist-clench backup", "Add a flex sensor along your middle finger as a second trigger, for noisy places where the mic can't hear a snap.", "Clenching your fist fires the same effect.", "A flex sensor is a variable resistor: use a voltage divider like the LDR in Step 5, and a threshold with a gap (hysteresis) so it doesn't flicker."),
+      S("Build the gauntlet", "Cast or print translucent gems, set them in your own gauntlet design over a glove, and fit the board and battery on the back of the hand.", "You can wear it, bend your fingers, and the gems glow evenly.", "Sand the back of each gem and add a dab of white paint or a paper disc behind it: it spreads the LED into the whole gem.")
+    ],
+    doneWhen: "A six-gem gauntlet that lights gem by gem, surges with power, and changes your home with a snap."
+  };
+
+  GUIDES["storm-hammer"] = {
+    intro: "A hammer prop must be light and soft enough to be safe: a hollow printed or foam head, never a real heavy hammer. Don't swing it near people. The optional electromagnet trick uses a 12 V magnet: low voltage, but read the safety notes.",
+    steps: [
+      S("Lightning in the head", "Line the inside of a translucent head with LEDs (a short NeoPixel strip, or white 'filament' LEDs). Write a lightning effect: random bright white flashes of random length, with a blue flicker between them.", "It looks like a storm inside the head, never like a regular pattern.", "Real lightning flashes 2–4 times in quick bursts. Use random() for the gap (50–150 ms), the number of flashes and which LEDs flash."),
+      S("Raise and strike", "Add an MPU6050 in the handle. Detect two gestures: raising the hammer overhead (it points up for half a second) and a strike (a sudden big jolt).", "Raising and striking are each detected, and walking around with it isn't.", "Raised: the accelerometer axis along the handle reads about +1 g. Strike: the total acceleration jumps above about 3 g for a moment."),
+      S("Thunder", "Add a DFPlayer and a speaker. Raising it plays a building rumble with a storm in the head; a strike plays a thunder crack with a huge flash.", "Light and sound feel like one effect.", "Start the flash and the sound in the same line of code. Sound travels slower than light, so a tiny 50 ms delay before the crack even feels more real."),
+      S("Power in the handle", "Fit a 2-cell or 1-cell Li-ion pack and a charge port in the handle, with a switch hidden in the pommel.", "It runs a whole event and charges without opening it.", "The speaker and flashes draw big bursts of current. Add a large capacitor by the LEDs, like the chest reactor."),
+      S("Optional: the 'only you can lift it' trick", "Put a 12 V electromagnet in the base of the head and a steel plate on a table. Switch the magnet with a logic-level MOSFET, with a diode across the magnet. A fingerprint sensor in the handle switches it off only for your finger.", "Nobody else can lift it off the plate. Your fingerprint releases it.", "A magnet is a coil: when you switch it off, it kicks back a high voltage spike, and the diode soaks it up (like the motor in Step 3). Make sure power failing <em>releases</em> the hammer, never traps a hand.", "Keep fingers out from between the magnet and the plate, and keep strong magnets away from anyone with a pacemaker."),
+      S("Build the hammer", "Design the head and handle in Fusion, in parts that screw together, with a translucent panel for the lightning and a grille for the speaker.", "A hammer that looks heavy but is light and safe to carry.", "Print the head hollow with thin walls, and wrap the handle in leather or grip tape.")
+    ],
+    doneWhen: "A storm hammer that crackles with lightning and thunder when you raise it or strike."
+  };
+
+  GUIDES["weather-cloud"] = {
+    intro: "Uses Open-Meteo, a free weather service that needs no account or key. Look up your town's latitude and longitude first.",
+    steps: [
+      S("Animate the weathers", "Hang the LED strip inside the lantern and write one animation for each weather: SUN (warm gold, slow glow), CLOUD (grey-white light drifting slowly), RAIN (blue drops running down the strands), STORM (dark blue with random lightning flashes), SNOW (white sparkles).", "A button cycles through all five, and each is obvious from across the room.", "Rain is a dot that moves down a strand and fades. Lightning is 2–4 quick random white flashes, then a pause of a few seconds."),
+      S("Get the forecast", "Connect to Wi-Fi and ask Open-Meteo for tomorrow's (or the next few hours') weather code. Print it in the Serial Monitor.", "You see a weather code number that matches the forecast on your phone.", "Ask for <code>hourly=weather_code</code> for your latitude and longitude. The reply is JSON: use the ArduinoJson library to pick out the number."),
+      S("Codes to moods", "Turn the weather code into one of your five animations, and fetch a fresh forecast every 30 minutes.", "The cloud shows the same weather your phone forecasts.", "Weather codes are grouped (0 clear, 1–3 cloudy, 51–67 rain, 71–77 snow, 95–99 thunderstorm). A switch statement with ranges keeps it short. Use millis() for the 30-minute timer."),
+      S("Thunder", "Add a DFPlayer and a small speaker, and play a quiet rumble a moment after each lightning flash. Add a 'night' setting so it stays silent and dim after 10 pm.", "Storms flash and rumble; at night the cloud just glows softly.", "Get the time from the internet (NTP) to know when it's night."),
+      S("Make it fluffy", "Glue pillow fibre fill all over a paper lantern, then hang the clear strands below for the rain.", "The light looks like it's coming from inside a real cloud.", "Pull the fibre thin in places so more light comes through: it gives the cloud depth.")
+    ],
+    doneWhen: "A cloud lamp that shows the real forecast: sun, cloud, rain, snow and thunderstorms."
+  };
+
+  GUIDES["wall-ghost"] = {
+    intro: "Keep it fun: only haunt people who'll enjoy it, never someone who might be really frightened, and don't hide anything where people could trip or bump into it.",
+    steps: [
+      S("Notice someone", "Wire a PIR or LD2410 presence sensor to an ESP32 and print 'someone's here' when a person walks past.", "It reliably notices you walking past, and doesn't trigger when the room is empty.", "PIR sensors need about a minute to settle after power-up, and only see movement. The LD2410 radar notices people standing still too."),
+      S("Build the knocker", "Mount a small push-pull solenoid so it taps the back of a door, a cupboard or a wall panel. Switch it with a MOSFET and put a diode across the solenoid.", "Three slow knocks, on command.", "Pulse it for about 30 ms per knock. The diode soaks up the spike when the coil switches off, like the motor in Step 3."),
+      S("Give it a voice", "Add a DFPlayer and a small speaker with some whispers, sighs and creaks you've recorded yourself.", "A whisper plays from a hidden corner on command.", "Quiet sounds are creepier than loud ones. Record them close to the mic and play them back quietly."),
+      S("Link the rooms", "Put each sensor and each effect on its own ESP32 and link them with ESP-NOW. When a sensor sees someone, a <em>different</em> spot answers: a knock behind them, or a whisper in the next room.", "Walking down the hall triggers something somewhere else.", "Give each board a name, and keep a list in the code of which sensor sets off which effect."),
+      S("Make it feel alive", "Don't react every time. Use random(): sometimes nothing, sometimes a knock, rarely a whisper, with random delays. Add a cool-down so it can't repeat for a few minutes.", "People can't predict it, and it doesn't get annoying.", "A rare effect is far scarier than a constant one."),
+      S("Hide it all", "Hide the boards in plug-in USB chargers' boxes, behind skirting boards or inside books, running from USB power banks.", "Visitors can't spot where any of it is.", "Make an 'off' switch on your phone (a web page on one of the boards) for when the fun is over.")
+    ],
+    doneWhen: "A room that notices people and answers with knocks and whispers from somewhere else."
+  };
+
+  // Extra steps for builds that already existed
+  GUIDES["repulsor"].steps.push({
+    t: "Bonus: fire with an open palm",
+    do: "<p>Make the blast fire when you snap your hand open, like pushing energy out of your palm. Put flex sensors along two fingers: a relaxed or closed hand reads 'bent', and flinging your fingers straight fires.</p>",
+    check: "Close your hand to charge, open it sharply to fire. Slowly opening your hand doesn't fire.",
+    hint: "Fire only if the fingers go from bent to straight <em>quickly</em> (within about 200 ms). Measure how fast the reading changes, not just its value. Combine it with your palm-forward tilt so waving doesn't fire it."
+  });
+  GUIDES["servo-helmet"].steps.push({
+    t: "Bonus: eyes that boot up and a moving visor",
+    do: "<p>Make the eyes power up like a machine: a flicker, a dim glow, then full brightness just as the faceplate locks closed. Then add a small second servo that slides or flips a tinted eye visor down over the eyes, with a click sound.</p>",
+    check: "Closing the faceplate plays the eye boot-up in time with the movement, and the visor moves smoothly on its own command.",
+    hint: "Let the faceplate's state machine start the eye animation, so they always match. A micro servo (SG90/MG90S) is enough for a light visor, but it needs the same pinch-safe design as the faceplate."
+  });
+  GUIDES["prop-blaster"].steps.push(S("Bonus: real recoil kick", "Swap the vibration buzz for a small push-pull solenoid that knocks a weight inside the grip on each shot, switched by a MOSFET with a diode across it.", "Each shot gives a short, sharp kick in your hand.", "Pulse the solenoid for only 20–40 ms: long pulses make it hot and drain the battery. The diode protects the MOSFET, just like the motor in Step 3."));
+  GUIDES["wrist-terminal"].steps.push({
+    t: "Bonus: make it talk",
+    do: "<p>Give your terminal a voice: it greets you on start-up, reads out alerts ('heart rate high', 'battery low'), and answers questions. Start with recorded phrases on the microSD card, then add an AI voice through a small server on your computer, like the <a href=\"guide.html?p=desk-companion\">desk companion</a>.</p>",
+    check: "It speaks at least three alerts at the right moments, and the screen shows what it said.",
+    hint: "Recorded phrases work anywhere with no internet. Keep any AI API key on the server, never on the wrist."
+  });
+
+  Object.assign(ONLINE, {
+    "gem-gauntlet": { mode: "mixed", parts: [3, 4, 6], note: `The gem lights, the surge and the fist-clench trigger (steps 1, 2 and 5) work in ${WK} with NeoPixels, a button and a potentiometer for the flex sensor.` },
+    "weather-cloud": { mode: "mixed", parts: [4, 5], note: `The five weather animations, the forecast download and choosing the mood (steps 1–3) all work in ${WK}, which has Wi-Fi and NeoPixels.` },
+    "wall-ghost": { mode: "mixed", parts: [2, 3, 4, 6], note: `Sensing someone and the random 'alive' logic (steps 1 and 5) work in ${WK} with a PIR sensor and an LED standing in for each effect. Linking boards needs real ones.` },
+    "storm-hammer": { mode: "mixed", parts: [3, 4, 5, 6], note: `The lightning effect and the raise and strike detection (steps 1–2) work in ${WK} with a NeoPixel strip and an MPU6050.` }
+  });
+  ONLINE["servo-helmet"].parts.push(7);
+  ONLINE["prop-blaster"].parts.push(5);
+  ONLINE["wrist-terminal"].parts.push(8);
+})();
