@@ -34,10 +34,29 @@ for (const size of SIZES) {
   page.on("pageerror", (e) => errors.push(`${tag} pageerror: ${e.message}`));
   page.on("console", (m) => { if (m.type() === "error") errors.push(`${tag} console: ${m.text()}`); });
   const shot = async (n) => { if (shots) await page.screenshot({ path: `${shots}/${tag}-${n}.png` }); };
-  for (const s of ["home", "howto", "howto/battery", "learn", "learn/b-ohm", "learn/mix", "scanner", "sandbox", "clinic", "scope", "trainer", "paths", "badges", "settings", "profiles", "workshop", "search", "bookmarks", "notebook", "wiring", "recap", "hunt", "teach", "encyclopedia", "datasheet", "symbols", "solder", "briefs", "challenges", "tutor", "map", "portfolio"]) {
+  for (const s of ["home", "howto", "howto/battery", "learn", "learn/b-ohm", "learn/mix", "scanner", "sandbox", "clinic", "scope", "trainer", "paths", "wishlist", "badges", "settings", "profiles", "workshop", "search", "bookmarks", "notebook", "wiring", "recap", "hunt", "teach", "encyclopedia", "datasheet", "symbols", "solder", "briefs", "challenges", "tutor", "map", "portfolio"]) {
     await page.goto(base + "#" + s);
     await page.waitForTimeout(200);
   }
+
+  // Wishlist: add the next builds' parts, a common component, change a quantity, tick one off.
+  await page.goto(base + "#wishlist"); await page.waitForTimeout(150);
+  expect((await page.locator("#s-wishlist").innerText()).includes("Your wishlist is empty"), `${tag}: wishlist not empty at the start`);
+  await page.click("#s-wishlist [data-wish-proj]"); await page.waitForTimeout(150);
+  const wn = await page.locator("#s-wishlist li.wish").count();
+  expect(wn >= 5, `${tag}: next builds added only ${wn} parts`);
+  await page.click("#s-wishlist details:nth-of-type(2) summary");
+  await page.click('#s-wishlist [data-add="ws832"]'); await page.waitForTimeout(100);
+  expect((await page.locator("#s-wishlist").innerText()).includes("8x32"), `${tag}: common component not added`);
+  const q0 = +(await page.locator("#s-wishlist li.wish .wish-qty > b").first().innerText());
+  await page.locator("#s-wishlist [data-uq]").first().click(); await page.waitForTimeout(50);
+  const q1 = +(await page.locator("#s-wishlist li.wish .wish-qty > b").first().innerText());
+  expect(q1 === q0 + 1, `${tag}: quantity didn't go up (${q0} → ${q1})`);
+  await page.locator("#s-wishlist li.wish input[data-got]").first().click(); await page.waitForTimeout(100);
+  expect((await page.locator("#s-wishlist li.wish").count()) === wn, `${tag}: ticking off didn't move the part to Bought`);
+  expect(await page.evaluate(() => EB.partsBox().size) >= 1, `${tag}: bought part not added to the parts box`);
+  await shot("wishlist");
+  await page.evaluate(() => { EB.set("wishlist", []); EB.set("parts", []); });
 
   // Guide: first visit asks where to start.
   await page.goto(base + "#learn"); await page.waitForTimeout(200);

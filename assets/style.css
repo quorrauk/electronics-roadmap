@@ -302,6 +302,34 @@ footer { text-align: center; color: var(--muted); padding: 3rem 1rem; font-size:
 .part small { display: block; color: var(--muted); font-size: .78rem; line-height: 1.3; }
 .p-icon { font-size: 1.3rem; }
 .can-list { columns: 2 16rem; }
+.wish-top p { margin: .2rem 0 .5rem; }
+.wish-views .btn, .wish-top .btn { padding: .35rem .75rem; }
+.wish-h { margin: 1rem 0 .4rem; font-size: 1rem; }
+.wish-list { list-style: none; padding: 0; margin: 0; display: grid; gap: .4rem; }
+.wish { display: flex; gap: .5rem; align-items: center; justify-content: space-between; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: .45rem .6rem; }
+.wish.got { opacity: .6; }
+.wish.got strong { text-decoration: line-through; }
+.wish-tick { display: flex; gap: .5rem; align-items: flex-start; flex: 1; min-width: 0; cursor: pointer; }
+.wish-tick input { margin-top: .25rem; width: 1.15rem; height: 1.15rem; flex: none; }
+.wish small { display: block; color: var(--muted); font-size: .78rem; line-height: 1.3; }
+.wish-qty { display: flex; align-items: center; gap: .25rem; flex: none; }
+.wish-qty b { min-width: 1.6rem; text-align: center; }
+.wish-qty .btn { padding: .2rem .55rem; line-height: 1.2; }
+.wish-add { display: flex; gap: .4rem; margin: 1rem 0; }
+.wish-add input { font: inherit; padding: .45rem .6rem; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--text); min-width: 0; }
+.wish-add input:first-child { flex: 1 1 0; width: 0; }
+.wish-add input[type=number] { width: 4.2rem; }
+.wish-more { margin: .8rem 0; }
+.wish-more summary { cursor: pointer; font-weight: 700; }
+.wish-more h4 { margin: .9rem 0 .4rem; }
+.wish-pick { display: flex; gap: .4rem; flex-wrap: wrap; }
+.wish-pick select { font: inherit; padding: .45rem; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--text); flex: 1 1 12rem; width: 100%; min-width: 0; }
+#hq-wish, .wish-more { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.wish-common { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: .4rem; }
+.wish-c { display: flex; gap: .5rem; align-items: flex-start; text-align: left; font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: .45rem .6rem; cursor: pointer; }
+.wish-c.on { border-color: var(--ok); }
+.wish-c small { display: block; color: var(--muted); font-size: .78rem; line-height: 1.3; }
+.wish-text { width: 100%; font: inherit; margin-top: .5rem; }
 .ff-leaf p { margin: .5rem 0; }
 .log-form { display: grid; gap: .6rem; margin-bottom: 1rem; }
 .log-form label { display: grid; gap: .25rem; font-size: .9rem; color: var(--muted); }

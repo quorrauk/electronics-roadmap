@@ -315,7 +315,7 @@ EB.screen("learn", function (root) {
         <div class="row"><a class="btn" href="${EB.guideUrl(p.id)}" data-ext>Open the step-by-step build guide ↗</a></div>
         <p class="hint">Most builds can be prototyped online first; the guide shows which steps.</p></div>
       ${EB.safetyHtml(p.title + " " + p.summary + " " + (p.parts || []).join(" "))}
-      ${EB.partsHtml(p.parts)}
+      ${EB.partsHtml(p.parts, p)}
       ${EB.stuckHtml(st)}
       ${EB.photoCheckHtml(["Match the build guide's wiring for the step you're on", "Have every + and − the right way round", "Share one ground between every board and power supply"])}
       ${EB.notesHtml ? EB.notesHtml() : ""}
@@ -557,7 +557,8 @@ EB.screen("learn", function (root) {
     const est = builds.reduce((a, b) => { const c = EB.costRange(b.p.cost); return [a[0] + c[0], a[1] + c[1]]; }, [0, 0]);
     root.innerHTML = `<a class="btn small ghost" href="#learn">← Guide</a><h1>🛒 Shopping list: ${esc(t.name)}</h1>
       <p class="lead">One basket for the ${builds.length} build${builds.length === 1 ? "" : "s"} left in this stage, minus what's already in your parts box.</p>
-      <div class="card"><p><b>Still to buy: about £${sum[0]}–${sum[1]}</b> · ${missing.length} kinds of part</p><p class="hint">The builds' own estimates add up to £${est[0]}–${est[1]}, as many parts are shared. Rough UK prices for planning: check before you buy.</p></div>
+      <div class="card"><p><b>Still to buy: about £${sum[0]}–${sum[1]}</b> · ${missing.length} kinds of part</p><p class="hint">The builds' own estimates add up to £${est[0]}–${est[1]}, as many parts are shared. Rough UK prices for planning: check before you buy.</p>
+        ${builds.length ? `<div class="row"><button class="btn small" data-wish-proj="${builds.map((b) => b.p.id).join(",")}">🛒 Put these builds' parts on my wishlist</button><a class="btn small ghost" href="#wishlist">Open wishlist</a></div>` : ""}</div>
       <div class="card shop"><ul>${rows.map(({ c, for: f }) => { const p = EB.PRICES[c.id] || [0, 0]; const have = box.has(c.id);
         return `<li class="${have ? "have" : ""}"><label><input type="checkbox" data-cat="${c.id}"${have ? " checked" : ""}> ${c.icon} <b>${esc(c.name)}</b>${c.hint ? ` <small>${esc(c.hint)}</small>` : ""}</label><span class="price">${have ? "have it" : `£${p[0]}–${p[1]}`}</span><small class="for">For: ${[...f].map(esc).join(", ")}</small></li>`; }).join("")}</ul></div>`;
     $$("[data-cat]", root).forEach((cb) => cb.onchange = () => { EB.setPart(cb.dataset.cat, cb.checked); shopView(tid); });

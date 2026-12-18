@@ -225,5 +225,6 @@
 
   function renderAll() { renderLevel(); renderUnlocks(); renderDaily(); renderParts(); renderFault(); renderLog(); renderBackup(); }
   renderAll();
+  document.addEventListener("parts-changed", renderParts); // the wishlist ticks parts you've bought
   window.addEventListener("storage", () => { renderLevel(); });
 })();
