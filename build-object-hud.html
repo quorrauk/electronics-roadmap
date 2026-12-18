@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Object-recognising HUD glasses · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=object-hud">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🕶️ Smart glasses · side quest after Step 28</span></div>
+    <h1>Object-recognising HUD glasses</h1>
+    <p class="lede-left">Your HUD names the main things in front of you every few seconds, as a short list. It uses the same home AI server as the AI glasses, in "objects" mode, and the XIAO Sense camera. Build the server on your computer first.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Every 5 seconds: a list of up to 4 objects in view.</li><li>Button pauses it (saving battery and API cost).</li><li>Swap in a free local object detector on your computer if you prefer.</li></ul><p class="muted">Time: an evening for the server, a month for the glasses. Cost: £10–20 extra plus a few pence per minute while running.</p></section>
+    <h2>💻 Part A: Build the AI server on your computer</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Sign in to the Claude API</strong></label><div class="sc-body"><p>The AI runs on Anthropic's servers and is paid per question (a fraction of a penny to a few pence each). It needs a <strong>Claude Console</strong> account, which is separate from a claude.ai account.</p><ol><li>Install Python 3 and then the SDK: <code>pip install anthropic</code>.</li><li>Easiest: install the <code>ant</code> command-line tool and run <code>ant auth login</code>: it signs you in through your browser and the program finds it by itself. Or create an API key in the <a href="https://platform.claude.com/" target="_blank" rel="noopener">Claude Console</a> and set it as <code>ANTHROPIC_API_KEY</code>.</li><li>In the Console, set a <strong>monthly spending limit</strong> (for example £5), so a bug can never run up a big bill.</li></ol><p class="check">✅ <code>python -c "import anthropic; print(anthropic.Anthropic().models.list().data[0].id)"</code> prints a model name.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run your home AI server</strong></label><div class="sc-body"><p>Save this as <code>ai-server.py</code> and run <code>python ai-server.py</code>. Your gadgets send it a photo; it asks Claude and sends back a short answer. The key stays on your computer, never on the gadget (anyone who has the gadget could read a key off it).</p><details class="g-code" open><summary>⌨️ ai-server.py</summary><button type="button" class="copy">Copy</button><pre><code>#!/usr/bin/env python3
+&quot;&quot;&quot;A small home server that lets your gadgets ask Claude about a photo.
+
+Your glasses or desk companion POST a JPEG to http://&lt;this computer&gt;:8000/ask?mode=describe
+and get back a short answer as plain text. The API key stays on this computer, never on the gadget.
+
+Setup:  pip install anthropic
+        ant auth login        (or set ANTHROPIC_API_KEY)
+Run:    python ai-server.py
+&quot;&quot;&quot;
+import base64
+import http.server
+import urllib.parse
+
+import anthropic
+
+client = anthropic.Anthropic()        # finds your sign-in or ANTHROPIC_API_KEY by itself
+MODEL = &quot;claude-opus-5-5&quot;
+
+# What to ask for each mode. Short answers: they have to fit on a tiny screen.
+PROMPTS = {
+    &quot;describe&quot;: &quot;Describe what is in front of me in one short sentence (under 20 words).&quot;,
+    &quot;objects&quot;: &quot;List up to 4 main objects you can see, as a comma-separated list of 1-2 word names. Nothing else.&quot;,
+    &quot;read&quot;: &quot;Read out any text you can see, as briefly as possible. If there is none, say &#x27;No text&#x27;.&quot;,
+    &quot;help&quot;: &quot;I&#x27;m looking at this. Give one short, practical tip about it (under 25 words).&quot;,
+    &quot;companion&quot;: (&quot;You are a cheerful little desk robot looking at your maker&#x27;s desk. Make one short, kind, &quot;
+                  &quot;specific comment or suggestion about what you see (under 15 words).&quot;),
+}
+SYSTEM = (&quot;You answer for a small head-up display worn by a hobbyist maker. &quot;
+          &quot;Plain text only, no markdown, as short as possible.&quot;)
+
+
+def ask(jpeg: bytes, mode: str, question: str | None) -&gt; str:
+    prompt = question or PROMPTS.get(mode, PROMPTS[&quot;describe&quot;])
+    response = client.beta.messages.create(
+        model=MODEL,
+        max_tokens=1024,
+        betas=[&quot;server-side-fallback-2026-07-01&quot;],
+        fallbacks=&quot;default&quot;,                  # if a request is declined, retry on a suitable fallback model
+        output_config={&quot;effort&quot;: &quot;low&quot;},       # quick answers for a gadget
+        system=SYSTEM,
+        messages=[{
+            &quot;role&quot;: &quot;user&quot;,
+            &quot;content&quot;: [
+                {&quot;type&quot;: &quot;image&quot;, &quot;source&quot;: {&quot;type&quot;: &quot;base64&quot;, &quot;media_type&quot;: &quot;image/jpeg&quot;,
+                                             &quot;data&quot;: base64.standard_b64encode(jpeg).decode()}},
+                {&quot;type&quot;: &quot;text&quot;, &quot;text&quot;: prompt},
+            ],
+        }],
+    )
+    if response.stop_reason == &quot;refusal&quot;:
+        return &quot;Sorry, I can&#x27;t help with that one.&quot;
+    for block in response.content:           # the answer is the first text block (thinking may come first)
+        if block.type == &quot;text&quot;:
+            return block.text.strip()
+    return &quot;No answer.&quot;
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    def do_POST(self):
+        url = urllib.parse.urlparse(self.path)
+        if url.path != &quot;/ask&quot;:
+            self.send_error(404)
+            return
+        query = urllib.parse.parse_qs(url.query)
+        length = int(self.headers.get(&quot;Content-Length&quot;, 0))
+        if not 0 &lt; length &lt; 5_000_000:        # refuse empty or silly-sized uploads
+            self.send_error(400, &quot;Send a JPEG&quot;)
+            return
+        jpeg = self.rfile.read(length)
+        try:
+            answer = ask(jpeg, query.get(&quot;mode&quot;, [&quot;describe&quot;])[0], query.get(&quot;q&quot;, [None])[0])
+        except anthropic.APIConnectionError:
+            answer = &quot;No internet connection.&quot;
+        except anthropic.RateLimitError:
+            answer = &quot;Too many questions: wait a moment.&quot;
+        except anthropic.APIStatusError as e:
+            answer = f&quot;AI error {e.status_code}.&quot;
+        print(f&quot;{self.client_address[0]} -&gt; {answer}&quot;)
+        body = answer.encode(&quot;utf-8&quot;)
+        self.send_response(200)
+        self.send_header(&quot;Content-Type&quot;, &quot;text/plain; charset=utf-8&quot;)
+        self.send_header(&quot;Content-Length&quot;, str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+if __name__ == &quot;__main__&quot;:
+    print(&quot;AI server on port 8000. Test: curl --data-binary @photo.jpg http://localhost:8000/ask?mode=describe&quot;)
+    http.server.ThreadingHTTPServer((&quot;0.0.0.0&quot;, 8000), Handler).serve_forever()</code></pre></details><p>Test it with any photo: <code>curl --data-binary @desk.jpg "http://localhost:8000/ask?mode=describe"</code></p><p class="check">✅ A one-sentence description of your photo. Try <code>mode=objects</code> and <code>mode=read</code> (with a photo of some text).</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Understand the server</strong></label><div class="sc-body"><p>What each part does:</p><details class="sc-why"><summary>A server in the middle</summary><pre class="snip"><code>http.server.ThreadingHTTPServer((&quot;0.0.0.0&quot;, 8000), Handler)</code></pre><p>A tiny web server on your computer. "0.0.0.0" means other devices on your home network can reach it. Find your computer's IP address (ipconfig / ifconfig) for the gadget.</p></details><details class="sc-why"><summary>Sending a photo to Claude</summary><pre class="snip"><code>{&quot;type&quot;: &quot;image&quot;, &quot;source&quot;: {&quot;type&quot;: &quot;base64&quot;, ...}}</code></pre><p>Images travel as base64 text inside the request, followed by the question. The model looks at both together.</p></details><details class="sc-why"><summary>Short answers for a tiny screen</summary><pre class="snip"><code>SYSTEM = (&quot;... Plain text only, no markdown, as short as possible.&quot;)
+output_config={&quot;effort&quot;: &quot;low&quot;}</code></pre><p>The system prompt sets the style for every answer. Low effort makes it answer quickly, which matters on a gadget.</p></details><details class="sc-why"><summary>When it says no</summary><pre class="snip"><code>if response.stop_reason == &quot;refusal&quot;: ...
+fallbacks=&quot;default&quot;</code></pre><p>Occasionally a request is declined. <code>fallbacks</code> lets the service retry on a suitable fallback model by itself; if it's still declined, the gadget gets a polite message instead of nothing.</p></details><details class="sc-why"><summary>Errors are normal</summary><pre class="snip"><code>except anthropic.RateLimitError: ...</code></pre><p>No internet, too many questions, a server problem: each gets a short message the gadget can show, instead of crashing.</p></details></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Try objects mode</strong></label><div class="sc-body"><p>Take a photo of your desk with your phone and run <code>curl --data-binary @desk.jpg "http://localhost:8000/ask?mode=objects"</code>.</p><p class="check">✅ Something like <code>laptop, mug, soldering iron, notebook</code>.</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="5"><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 XIAO ESP32-S3 Sense</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🖥️ Your HUD optics and OLED (Step 28)</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🔘 Button, 250–400 mAh LiPo</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>XIAO ESP32-S3 Sense</td><td>1</td><td>you have one</td></tr><tr><td>Your HUD optics and OLED (Step 28)</td><td>1</td><td>you have them</td></tr><tr><td>Button, 250–400 mAh LiPo</td><td>1</td><td>£5</td></tr></table></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Upload the HUD program</strong></label><div class="sc-body"><p>Board <strong>XIAO_ESP32S3</strong>, <strong>PSRAM → OPI PSRAM</strong>. Fill in Wi-Fi and your server's IP.</p><details class="g-code" open><summary>⌨️ object-hud.ino</summary><button type="button" class="copy">Copy</button><pre><code>// Object-recognising HUD: every few seconds the camera looks, your home server names the main objects,
+// and the HUD shows them as a list. Press the button to pause.
+// Board: XIAO ESP32-S3 Sense. Libraries: Adafruit SSD1306, Adafruit GFX. Tools -&gt; PSRAM: &quot;OPI PSRAM&quot;.
+// Uses the same ai-server.py as the AI glasses (mode=objects), or swap in a local YOLO server.
+#include &quot;esp_camera.h&quot;
+#include &lt;WiFi.h&gt;
+#include &lt;HTTPClient.h&gt;
+#include &lt;Adafruit_SSD1306.h&gt;
+#include &lt;Wire.h&gt;
+
+const char *WIFI_NAME = &quot;your-wifi&quot;;
+const char *WIFI_PASS = &quot;your-password&quot;;
+const char *SERVER = &quot;http://192.168.1.20:8000/ask?mode=objects&quot;;
+const unsigned long EVERY_MS = 5000;        // how often to look (each look costs a little API money)
+const int BUTTON = D1;
+Adafruit_SSD1306 oled(128, 64, &amp;Wire, -1);
+bool paused = false;
+
+bool startCamera() {
+  camera_config_t c = {};
+  c.pin_pwdn = -1; c.pin_reset = -1; c.pin_xclk = 10; c.pin_sccb_sda = 40; c.pin_sccb_scl = 39;
+  c.pin_d7 = 48; c.pin_d6 = 11; c.pin_d5 = 12; c.pin_d4 = 14; c.pin_d3 = 16; c.pin_d2 = 18; c.pin_d1 = 17; c.pin_d0 = 15;
+  c.pin_vsync = 38; c.pin_href = 47; c.pin_pclk = 13;
+  c.xclk_freq_hz = 20000000; c.ledc_channel = LEDC_CHANNEL_0; c.ledc_timer = LEDC_TIMER_0;
+  c.pixel_format = PIXFORMAT_JPEG;
+  c.frame_size = FRAMESIZE_VGA;             // 640 x 480 is plenty for naming objects
+  c.jpeg_quality = 14; c.fb_count = 1; c.fb_location = CAMERA_FB_IN_PSRAM; c.grab_mode = CAMERA_GRAB_LATEST;
+  return esp_camera_init(&amp;c) == ESP_OK;
+}
+
+// Show &quot;cup, keyboard, plant&quot; as a list, one per line, with a bullet
+void showList(const String &amp;csv) {
+  oled.clearDisplay();
+  oled.setTextColor(SSD1306_WHITE);
+  oled.setTextSize(1);
+  int y = 0, start = 0;
+  while (start &lt; (int)csv.length() &amp;&amp; y &lt; 64) {
+    int comma = csv.indexOf(&#x27;,&#x27;, start);
+    if (comma &lt; 0) comma = csv.length();
+    String item = csv.substring(start, comma); item.trim();
+    oled.fillCircle(3, y + 7, 2, SSD1306_WHITE);
+    oled.setCursor(10, y + 4); oled.print(item);
+    y += 15; start = comma + 1;
+  }
+  if (paused) { oled.setCursor(92, 56); oled.print(&quot;PAUSED&quot;); }
+  oled.display();
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(BUTTON, INPUT_PULLUP);
+  Wire.begin();
+  oled.begin(SSD1306_SWITCHCAPVCC, 0x3C);
+  oled.ssd1306_command(0xA0); oled.ssd1306_command(0xC8);   // mirrored for the beam-splitter
+  showList(startCamera() ? &quot;camera ok, wifi...&quot; : &quot;camera FAILED&quot;);
+  WiFi.begin(WIFI_NAME, WIFI_PASS);
+  while (WiFi.status() != WL_CONNECTED) delay(300);
+}
+
+unsigned long lastLook = 0;
+bool was = false;
+String lastList = &quot;&quot;;
+void loop() {
+  bool down = digitalRead(BUTTON) == LOW;
+  if (down &amp;&amp; !was) { paused = !paused; showList(lastList); }
+  was = down;
+  if (paused || millis() - lastLook &lt; EVERY_MS) { delay(20); return; }
+  lastLook = millis();
+  camera_fb_t *fb = esp_camera_fb_get();
+  if (!fb) return;
+  HTTPClient http;
+  http.begin(SERVER);
+  http.setTimeout(20000);
+  http.addHeader(&quot;Content-Type&quot;, &quot;image/jpeg&quot;);
+  int code = http.POST(fb-&gt;buf, fb-&gt;len);
+  esp_camera_fb_return(fb);
+  if (code == 200) { lastList = http.getString(); showList(lastList); Serial.println(lastList); }
+  http.end();
+}</code></pre></details><p>Wiring is the same as the AI glasses: OLED on D4/D5, button on D1.</p><p class="check">✅ Every 5 seconds the list updates with bullet points. Press the button: PAUSED.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Run it for free, locally (optional)</strong></label><div class="sc-body"><p>To avoid API costs, run a local detector instead: <code>pip install ultralytics</code> and change the server's <code>ask()</code> to run YOLO on the photo and return the names it finds (see the <strong>object-detecting camera</strong> build for the code).</p><p class="check">✅ The same list, with no internet needed (but only for the 80 everyday object types YOLO knows).</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Build it into the glasses</strong></label><div class="sc-body"><p>Same as the AI glasses: camera at the hinge, OLED and optics in the clip-on, board and battery on the arm.</p><p class="check">✅ Walking round your kitchen, the list keeps up with what you look at.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Pause it when you don't need it: it sends a photo every 5 seconds.</li><li>Tell people nearby that it has a camera.</li><li>Use a lithium battery <strong>with a protection circuit</strong> and charge it with a proper charger board, never directly from USB.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Highlight one thing you're <strong>looking for</strong> ("keys") and buzz when it's seen.</li><li>Count <strong>people</strong> in a room.</li><li>Combine with the <strong>thermal camera</strong>.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Only update the screen when the list actually changes.</li><li>Lower the cost: send a smaller photo and see how small it can be before answers get worse.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=object-hud">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-object-hud";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

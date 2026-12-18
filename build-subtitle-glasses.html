@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live subtitle glasses · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=subtitle-glasses">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🕶️ Smart glasses · side quest after Step 28</span></div>
+    <h1>Live subtitle glasses</h1>
+    <p class="lede-left">Your phone listens to people talking, turns their speech into text, and sends it to your HUD glasses, so you can read what people say. A small web page does it all with Chrome's built-in speech recognition and Web Bluetooth. Try it on your computer, then connect your glasses.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Live captions on the page and on your HUD glasses.</li><li>Shows words as they're heard, then sends each finished sentence to the glasses.</li><li>Restarts itself when Chrome pauses listening.</li></ul><p class="muted">Time: an evening on your computer, 2–3 weekends to perfect. Cost: £0–10 extra (needs your HUD glasses).</p></section>
+    <h2>💻 Part A: Captions on your computer (free)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Make the page</strong></label><div class="sc-body"><p>Save this as <code>subtitles.html</code>:</p><details class="g-code" open><summary>⌨️ subtitles.html</summary><button type="button" class="copy">Copy</button><pre><code>&lt;!doctype html&gt;
+&lt;!-- Live subtitles: your phone listens, turns speech into text, and sends it to your HUD glasses over Bluetooth.
+     Open it in Chrome on Android or a computer (Web Speech and Web Bluetooth are Chrome features).
+     Save it as subtitles.html. To use it on a phone, host it on https (for example GitHub Pages). --&gt;
+&lt;html lang=&quot;en-GB&quot;&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;
+&lt;title&gt;Live subtitles&lt;/title&gt;
+&lt;style&gt;
+  body { font: 20px system-ui; background: #000; color: #0ff; margin: 16px; }
+  button { font-size: 18px; padding: 10px 16px; margin: 4px 4px 12px 0; }
+  #live { color: #888; } #final { white-space: pre-wrap; }
+&lt;/style&gt;
+&lt;button id=&quot;listen&quot;&gt;🎙️ Start listening&lt;/button&gt;&lt;button id=&quot;connect&quot;&gt;🕶️ Connect glasses&lt;/button&gt;
+&lt;p id=&quot;status&quot;&gt;Not listening.&lt;/p&gt;&lt;p id=&quot;final&quot;&gt;&lt;/p&gt;&lt;p id=&quot;live&quot;&gt;&lt;/p&gt;
+&lt;script&gt;
+const UART = &quot;6e400001-b5a3-f393-e0a9-e50e24dcca9e&quot;, RX = &quot;6e400002-b5a3-f393-e0a9-e50e24dcca9e&quot;;
+let glasses = null;                               // the Bluetooth characteristic we write to
+
+// --- Speech to text: Chrome&#x27;s built-in recogniser (it uses Google&#x27;s servers unless on-device is available) ---
+const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+const rec = new Rec();
+rec.lang = &quot;en-GB&quot;;
+rec.continuous = true;                            // keep listening instead of stopping after one sentence
+rec.interimResults = true;                        // give us words as they&#x27;re heard, not just at the end
+
+rec.onresult = (e) =&gt; {
+  let interim = &quot;&quot;;
+  for (let i = e.resultIndex; i &lt; e.results.length; i++) {
+    const text = e.results[i][0].transcript;
+    if (e.results[i].isFinal) { document.getElementById(&quot;final&quot;).textContent += text + &quot;\n&quot;; send(text); }
+    else interim += text;
+  }
+  document.getElementById(&quot;live&quot;).textContent = interim;
+};
+rec.onend = () =&gt; { if (listening) rec.start(); };   // Chrome stops after a silence: start again
+
+let listening = false;
+document.getElementById(&quot;listen&quot;).onclick = () =&gt; {
+  listening = !listening;
+  listening ? rec.start() : rec.stop();
+  document.getElementById(&quot;status&quot;).textContent = listening ? &quot;Listening...&quot; : &quot;Not listening.&quot;;
+};
+
+// --- Bluetooth: send each finished sentence to the glasses ---
+document.getElementById(&quot;connect&quot;).onclick = async () =&gt; {
+  const device = await navigator.bluetooth.requestDevice({ filters: [{ services: [UART] }] });
+  const server = await device.gatt.connect();
+  glasses = await (await server.getPrimaryService(UART)).getCharacteristic(RX);
+  document.getElementById(&quot;status&quot;).textContent = &quot;Glasses connected.&quot;;
+};
+
+async function send(text) {
+  if (!glasses) return;
+  // A BLE write carries about 20 bytes safely, so long sentences go as the last 120 characters in chunks...
+  // but the HUD shows one message at a time, so we send only the end of the sentence.
+  const bytes = new TextEncoder().encode(text.slice(-120));
+  await glasses.writeValueWithoutResponse(bytes);
+}
+&lt;/script&gt;</code></pre></details></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Try the captions on your computer</strong></label><div class="sc-body"><p>Open the file in <strong>Chrome</strong> (or Edge). Click <strong>Start listening</strong> and allow the microphone. Talk.</p><p class="check">✅ Grey words appear as you speak, then each sentence turns cyan when you pause. Play a podcast or video near the microphone: it captions that too.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Understand it</strong></label><div class="sc-body"><p>What each part does:</p><details class="sc-why"><summary>Speech recognition built into Chrome</summary><pre class="snip"><code>const rec = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+rec.continuous = true;
+rec.interimResults = true;</code></pre><p>Chrome can turn speech into text. <code>continuous</code> keeps listening; <code>interimResults</code> gives the words as they're heard, so captions feel live. Most browsers send the audio to Google's servers to do this, so don't use it for private conversations without telling people.</p></details><details class="sc-why"><summary>Final vs interim</summary><pre class="snip"><code>if (e.results[i].isFinal) { ... send(text); }</code></pre><p>Interim words change as it hears more ("ice cream" might start as "I scream"). Only finished sentences go to the glasses, so they don't flicker.</p></details><details class="sc-why"><summary>Bluetooth from a web page</summary><pre class="snip"><code>navigator.bluetooth.requestDevice({ filters: [{ services: [UART] }] })</code></pre><p>Web Bluetooth lets a page talk to BLE gadgets after you pick one from a list. It only works on secure (https or local file) pages in Chrome-based browsers, and not on iPhones.</p></details><details class="sc-why"><summary>Keeping messages small</summary><pre class="snip"><code>text.slice(-120)</code></pre><p>A BLE write has a size limit. Sending the last 120 characters keeps it safe and is all the HUD can show anyway.</p></details></div></li></ol><h2>🔧 Part B: Use it with your glasses</h2><ol class="sc-steps" start="4"><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🕶️ Your HUD glasses (Step 28)</summary><p><strong>What it is:</strong> </p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>📱 An Android phone with Chrome (or a laptop)</summary><p><strong>What it is:</strong> Web Bluetooth doesn't work on iPhone browsers.</p><p><strong>Why it's here:</strong> </p></details><details class="sc-why"><summary>🎙️ Optional: a clip-on microphone for the phone</summary><p><strong>What it is:</strong> Picks up the person you're talking to better than the phone in your pocket.</p><p><strong>Why it's here:</strong> </p></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Your HUD glasses (Step 28)</td><td>1</td><td>you have them</td></tr><tr><td>An Android phone with Chrome (or a laptop)</td><td>1</td><td>you have one</td></tr><tr><td>Optional: a clip-on microphone for the phone</td><td>1</td><td>£10</td></tr></table></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Put the page on your phone</strong></label><div class="sc-body"><p>Web Bluetooth needs <strong>https</strong>. Easiest: put <code>subtitles.html</code> in a GitHub repository with GitHub Pages turned on (or in your roadmap site's repo) and open its https address in Chrome on your phone.</p><p class="check">✅ The page loads on your phone and captions work.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Connect the glasses</strong></label><div class="sc-body"><p>Switch on the HUD glasses. Tap <strong>Connect glasses</strong>, pick <strong>Spark HUD</strong>, then <strong>Start listening</strong>.</p><p class="check">✅ Each sentence appears on the HUD a moment after it's spoken. Keep the phone screen on (Chrome stops listening in the background).</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Make it practical</strong></label><div class="sc-body"><p>Clip a microphone near your collar pointing outwards, set the phone screen to stay on, and use the HUD clip-on. Practise in a quiet café first.</p><p class="check">✅ You can follow a one-to-one conversation from the HUD alone.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Tell people when you're captioning them; the audio goes to a cloud service. For private use, run Whisper on your own computer instead (see below).</li><li>Don't rely on it where mishearing could be dangerous.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Run <strong>Whisper</strong> (faster-whisper) on a laptop for private, offline captions.</li><li><strong>Translate</strong> as you go: send each sentence to a translation service.</li><li>Show who's speaking with a colour (needs two microphones or a smarter model).</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Add a "pause" button on the glasses that stops captions without touching the phone.</li><li>Save a transcript of the conversation with timestamps.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=subtitle-glasses">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-subtitle-glasses";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

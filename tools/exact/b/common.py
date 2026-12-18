@@ -1,5 +1,5 @@
 # Shared text for the build specs.
-from builds import codebox, src, ul, ol, esc, upload_html
+from builds import codebox, src, ul, ol, esc, upload_html, whys
 from lib import table, snip, explain
 
 TC = '<a href="https://www.tinkercad.com/circuits" target="_blank" rel="noopener">Tinkercad Circuits</a>'
@@ -34,3 +34,16 @@ WEARABLE = [
 ]
 
 MAINS = 'Nothing in this build touches mains (230 V) electricity. Never open a plug, socket or anything that plugs into the wall to "add" electronics to it.'
+
+# ---- Shared bits for prop builds ----
+DF_PART = ('🔊 DFPlayer Mini + microSD card (any size up to 32 GB) + 3 W 4–8 Ω speaker', 'A tiny MP3 player with its own amplifier. The board sends it a 10-byte command over serial and it plays a file from the card.', 'Real sound effects, much louder and richer than a buzzer.', '1', '£4–6')
+
+def df_step(tracks):
+    """tracks: list of (number, what)"""
+    rows = [[f'<code>/mp3/{n:04d}.mp3</code>', w] for n, w in tracks]
+    return ('Prepare the sound card', '<p>Format the microSD card as <strong>FAT32</strong>. Make a folder called <code>mp3</code> and put your sounds in it with exactly these names:</p>' + table(['File', 'Sound'], rows)
+            + '<p>Find free sound effects on freesound.org (check each one\'s licence) or record your own. Trim them in Audacity and export as MP3.</p>'
+            + '<p>Wire the DFPlayer: <strong>VCC</strong> → 5V, <strong>GND</strong> → GND, its <strong>TX</strong> → the board\'s RX pin, its <strong>RX</strong> → the board\'s TX pin <strong>through a 1 kΩ resistor</strong> (cuts the hiss), <strong>SPK1/SPK2</strong> → the speaker.</p>'
+            + '<p class="check">✅ Each action plays its sound. Nothing? Check TX/RX aren\'t swapped and the files are in <code>/mp3</code> with four-digit names.</p>')
+
+SERVO_POWER = ('Power the servos properly', '<p>Big servos pull 1–2 A each when they start or strain. Power them from a <strong>5–6 V UBEC</strong> (a small switching regulator) fed from the battery pack, never from the board\'s 5V pin. Join the UBEC\'s GND to the board\'s GND, and put a <strong>1000 µF capacitor</strong> across the servo power near the servos.</p><p class="check">✅ The board doesn\'t reset when the servos move, and the servos don\'t twitch. Twitching usually means a missing shared ground or a weak supply.</p>')
