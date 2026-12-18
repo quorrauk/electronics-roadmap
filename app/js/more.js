@@ -57,10 +57,12 @@
           <div class="xpbig"><i style="width:${Math.round(100 * (xp - L.from) / (L.to - L.from))}%"></i></div>
           <p class="hint">${xp} XP · ${L.to - xp} to level ${L.n + 1} · 🔥 ${streak}-day streak</p>
           <button class="btn" id="hm-install" hidden>⬇️ Install the app</button></div>
+        ${next ? `<a class="card nextstep big" href="#learn/${next.route}"><small>${EB.get("start", null) ? `Your next step · ${next.n} of ${next.total}` : "Start here"}</small><b>${next.icon} ${esc(next.title)}</b><span class="hint">${esc(next.kindName)}</span><span class="btn">${EB.get("start", null) ? "Continue →" : "Start the guide →"}</span></a>`
+          : `<a class="card nextstep big" href="#learn"><b>🧭 Step-by-step guide</b><span class="btn">Open →</span></a>`}
         ${EB.homeExtras ? EB.homeExtras() : ""}
-        ${next ? `<a class="card nextstep" href="#learn/${next.route}"><small>Your next step · ${next.n} of ${next.total}</small><b>${next.icon} ${esc(next.title)}</b><span class="hint">${esc(next.kindName)}</span></a>` : ""}
+        <details class="card moretools"><summary>🧰 More tools <small>practice, reference and extras, whenever you want them</small></summary>
         <div class="tiles">
-          <a href="#learn" class="tile wide"><span>🧭</span><b>Step-by-step guide</b><small>Zero to hero, one step at a time: learn it, try it in a simulator, then build it.</small></a>
+          <a href="#learn" class="tile wide"><span>🧭</span><b>The whole guide</b><small>Every stage and step, and how far you've got.</small></a>
           <a href="#search" class="tile"><span>🔎</span><b>Search</b><small>Steps, parts, formulas and words</small></a>
           <a href="#bookmarks" class="tile"><span>⭐</span><b>Bookmarks</b><small>Steps and formulas you starred</small></a>
           <a href="#notebook" class="tile"><span>📓</span><b>Notebook</b><small>Your notes and whiteboard working</small></a>
@@ -77,7 +79,7 @@
           <a href="#howto" class="tile"><span>🛟</span><b>How do I…?</b><small>Read resistor bands, pick a battery, and more</small></a>
           <a href="#badges" class="tile"><span>🏅</span><b>Badges</b><small>Everything you've earned</small></a>
           <button class="tile" id="hm-wb"><span>✏️</span><b>Whiteboard</b><small>Work it out, with formulas</small></button>
-        </div>
+        </div></details>
         <div class="card"><h3>Badges <a href="#badges" class="small">see all</a></h3>
           ${recent.length ? `<div class="badgerow">${recent.map((x) => `<span title="${esc(x.name)}">${x.icon}</span>`).join("")}</div>` : `<p class="hint">No badges yet. Scan your first resistor to earn one.</p>`}</div>
         <p class="hint center">Your progress is saved on this device. <a href="${EB.CONFIG.SITE_URL}" data-ext>Open the full roadmap website</a></p>`;

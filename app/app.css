@@ -405,3 +405,20 @@ kbd { background: var(--panel-2); border: 1px solid var(--line); border-bottom-w
 /* ---- Pop-out whiteboard window ---- */
 html.popout .top, html.popout .tabs, html.popout #wb-fab, html.popout #wb-x, html.popout #wb-pop, html.popout main { display: none !important; }
 html.popout body { padding: 0; }
+
+
+/* ---- Guided steps: one clear next action ---- */
+.stepbar { position: sticky; bottom: calc(66px + env(safe-area-inset-bottom)); z-index: 6; display: flex; align-items: center; gap: .5rem;
+  margin: 1.2rem -.4rem 0; padding: .55rem .6rem; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 -6px 24px #0006; }
+.stepbar .sb-n { color: var(--muted); font-size: .8rem; white-space: nowrap; }
+.stepbar .sb-r { margin-left: auto; display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; justify-content: flex-end; }
+.stepbar .sb-r .hint { font-size: .8rem; }
+@media (min-width: 900px) { .stepbar { bottom: 12px; } }
+.gstep.locked { opacity: .5; cursor: default; }
+.card.nextstep.big { border: 2px solid var(--accent); padding: 1.1rem 1.2rem; }
+.card.nextstep.big b { font-size: 1.2rem; }
+.card.nextstep.big .btn { align-self: flex-start; margin-top: .5rem; }
+.moretools > summary { cursor: pointer; font-weight: 600; }
+.moretools > summary small { display: block; font-weight: 400; }
+body:has(.screen:not([hidden]) .stepbar) #wb-fab { bottom: calc(140px + env(safe-area-inset-bottom)); }
+@media (min-width: 900px) { body:has(.screen:not([hidden]) .stepbar) #wb-fab { bottom: 90px; } }

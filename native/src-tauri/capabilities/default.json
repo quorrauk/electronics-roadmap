@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Least privilege: open https links to the roadmap website, its GitHub releases and the Anthropic console in the system browser, and open the pop-out whiteboard window.",
+  "description": "Least privilege: open https links in the system browser (never inside the app), and open the pop-out whiteboard window. No file, shell or other native access.",
   "windows": [
     "main",
     "board"
@@ -13,13 +13,7 @@
       "identifier": "opener:allow-open-url",
       "allow": [
         {
-          "url": "https://quorrauk.github.io/electronics-roadmap/*"
-        },
-        {
-          "url": "https://console.anthropic.com/*"
-        },
-        {
-          "url": "https://github.com/quorrauk/electronics-roadmap/releases*"
+          "url": "https://*"
         }
       ]
     }

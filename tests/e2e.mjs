@@ -33,6 +33,8 @@ for (const size of SIZES) {
   const tag = size.name;
   page.on("pageerror", (e) => errors.push(`${tag} pageerror: ${e.message}`));
   page.on("console", (m) => { if (m.type() === "error") errors.push(`${tag} console: ${m.text()}`); });
+  // Jump the guide to a step by marking every step before it as skipped.
+  const skipTo = (route) => page.evaluate((r) => { EB.ensure("learn"); const s = EB.guideSteps(), i = s.findIndex((x) => x.route === r); EB.set("skipped", Object.fromEntries(s.slice(0, i).map((x) => [x.route, "2026-01-01"]))); }, route);
   const shot = async (n) => { if (shots) await page.screenshot({ path: `${shots}/${tag}-${n}.png` }); };
   for (const s of ["home", "howto", "howto/battery", "learn", "learn/b-ohm", "learn/mix", "scanner", "sandbox", "clinic", "scope", "trainer", "paths", "badges", "settings", "profiles", "workshop", "search", "bookmarks", "notebook", "wiring", "recap", "hunt", "teach", "encyclopedia", "datasheet", "symbols", "solder", "briefs", "challenges", "tutor", "map", "portfolio"]) {
     await page.goto(base + "#" + s);
@@ -84,15 +86,32 @@ for (const size of SIZES) {
   await page.setInputFiles("#s-learn .pc-file", { name: "build.png", mimeType: "image/png", buffer: PNG });
   await page.waitForTimeout(300);
   expect(await page.locator("#s-learn .pc-img").isVisible(), `${tag}: photo check didn't show the photo`);
-  await page.click("#cs-done"); await page.waitForTimeout(100);
+  // Links to other websites inside a step open in the browser, not inside the app.
+  const ext = page.locator("#s-learn .course-body a[href^='https://']").first();
+  if (await ext.count()) {
+    const [tab] = await Promise.all([page.waitForEvent("popup"), ext.click()]);
+    expect(page.url().includes("#learn/c/tinkercad/2"), `${tag}: an outside link replaced the app`);
+    await tab.close();
+  }
+  // The step bar's Done button ticks the step and goes straight to the next one.
+  await page.click("#sb-done"); await page.waitForTimeout(200);
+  expect(!(await page.locator("#s-learn h1").innerText()).includes("Hello world"), `${tag}: Done didn't move to the next step`);
+  expect(await page.locator("#stepbar").isVisible(), `${tag}: no step bar on the next step`);
+  await page.goto(base + "#learn/c/tinkercad/2"); await page.waitForTimeout(150);
   expect(await page.locator("text=Done. Nice work").isVisible(), `${tag}: Tinkercad step not ticked`);
+  expect(await page.locator("#sb-next").isVisible(), `${tag}: no Next step button on a done step`);
+  // One step at a time: a step further on is locked until you reach it.
+  await page.goto(base + "#learn/b-power"); await page.waitForTimeout(150);
+  expect((await page.locator("#s-learn .card.lock").innerText()).includes("One step at a time"), `${tag}: could jump ahead`);
   // Mastery gates: microcontrollers stay locked until the earlier stage quizzes are passed.
   await page.goto(base + "#learn/c/wokwi/6"); await page.waitForTimeout(150);
   expect(await page.locator("#s-learn .card.lock").isVisible(), `${tag}: a later stage wasn't locked`);
   // The stage quiz runs 8 questions.
+  await skipTo("gate/basics");
   await page.goto(base + "#learn/gate/basics"); await page.waitForTimeout(150);
   expect((await page.locator("#gt-n").innerText()).includes("of 8"), `${tag}: stage quiz didn't start`);
   await page.evaluate(() => { EB.set("gates", { basics: "2026-12-17", parts: "2026-12-17" }); });
+  await skipTo("boss/mcu");
   await page.goto(base + "#learn/c/wokwi/6"); await page.waitForTimeout(150);
   expect((await page.locator("#s-learn h1").innerText()).includes("delay"), `${tag}: Wokwi step missing after unlocking`);
   // Certificate for a passed stage.
@@ -169,7 +188,8 @@ for (const size of SIZES) {
   const after = await page.locator("#s-learn .partsbox h3 small").innerText();
   expect(before !== after, `${tag}: parts box count didn't change (${before} → ${after})`);
   await shot("build-step");
-  await page.click("#bd-done"); await page.waitForTimeout(100);
+  await page.click("#sb-built"); await page.waitForTimeout(200);
+  await page.goto(base + "#learn/p/breadboard-basics"); await page.waitForTimeout(150);
   expect(await page.locator("text=Built. +100 XP").isVisible(), `${tag}: build not ticked`);
   // Projects list has the new sci-fi builds.
   await page.goto(base + "#paths"); await page.waitForTimeout(150);
