@@ -1,0 +1,212 @@
+{
+  "version": 1,
+  "author": "Electronics Roadmap",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-xiao-esp32-s3",
+      "id": "xiao",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-buzzer",
+      "id": "bz",
+      "top": -120,
+      "left": 160,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "s1",
+      "top": 180,
+      "left": -260,
+      "attrs": {
+        "color": "red",
+        "label": "S1"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "s2",
+      "top": 180,
+      "left": -190,
+      "attrs": {
+        "color": "yellow",
+        "label": "S2"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "s3",
+      "top": 180,
+      "left": -120,
+      "attrs": {
+        "color": "green",
+        "label": "S3"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "s4",
+      "top": 180,
+      "left": -50,
+      "attrs": {
+        "color": "blue",
+        "label": "S4"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "s5",
+      "top": 180,
+      "left": 20,
+      "attrs": {
+        "color": "red",
+        "label": "S5"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "s6",
+      "top": 180,
+      "left": 90,
+      "attrs": {
+        "color": "yellow",
+        "label": "S6"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "s7",
+      "top": 180,
+      "left": 160,
+      "attrs": {
+        "color": "green",
+        "label": "S7"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "s8",
+      "top": 180,
+      "left": 230,
+      "attrs": {
+        "color": "blue",
+        "label": "S8"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "bz:2",
+      "xiao:D8",
+      "orange",
+      []
+    ],
+    [
+      "bz:1",
+      "xiao:GND",
+      "black",
+      []
+    ],
+    [
+      "s1:1.r",
+      "xiao:D0",
+      "green",
+      []
+    ],
+    [
+      "s1:2.r",
+      "xiao:GND",
+      "black",
+      []
+    ],
+    [
+      "s2:1.r",
+      "xiao:D1",
+      "green",
+      []
+    ],
+    [
+      "s2:2.r",
+      "xiao:GND",
+      "black",
+      []
+    ],
+    [
+      "s3:1.r",
+      "xiao:D2",
+      "green",
+      []
+    ],
+    [
+      "s3:2.r",
+      "xiao:GND",
+      "black",
+      []
+    ],
+    [
+      "s4:1.r",
+      "xiao:D3",
+      "green",
+      []
+    ],
+    [
+      "s4:2.r",
+      "xiao:GND",
+      "black",
+      []
+    ],
+    [
+      "s5:1.r",
+      "xiao:D4",
+      "green",
+      []
+    ],
+    [
+      "s5:2.r",
+      "xiao:GND",
+      "black",
+      []
+    ],
+    [
+      "s6:1.r",
+      "xiao:D5",
+      "green",
+      []
+    ],
+    [
+      "s6:2.r",
+      "xiao:GND",
+      "black",
+      []
+    ],
+    [
+      "s7:1.r",
+      "xiao:D6",
+      "green",
+      []
+    ],
+    [
+      "s7:2.r",
+      "xiao:GND",
+      "black",
+      []
+    ],
+    [
+      "s8:1.r",
+      "xiao:D7",
+      "green",
+      []
+    ],
+    [
+      "s8:2.r",
+      "xiao:GND",
+      "black",
+      []
+    ]
+  ],
+  "dependencies": {}
+}

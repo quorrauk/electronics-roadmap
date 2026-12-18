@@ -2,7 +2,7 @@
 window.EB = (function () {
   // ---------- Config ----------
   const CONFIG = Object.freeze({
-    VERSION: "1.0.0",
+    VERSION: "1.1.0",
     SITE_URL: "https://quorrauk.github.io/electronics-roadmap/",
     // Set this to your deployed AI proxy (see server/ai-proxy) to turn on AI identify
     // for everyone without shipping an API key. Empty = learners can paste their own key.
@@ -227,6 +227,8 @@ window.EB = (function () {
     window.scrollTo(0, 0);
   }
   function onShow(name, fn) { screens[name].show = fn; }
+  // Set a screen up without showing it, so other screens can use what it provides (e.g. the guide's steps).
+  function ensure(name) { const sc = screens[name], el = $("#s-" + name); if (sc && !sc.ready && el) { sc.ready = true; sc.init(el); } }
 
   function start() {
     migrate();
@@ -255,5 +257,5 @@ window.EB = (function () {
     }
   }
 
-  return { CONFIG, PLATFORM, guideUrl, openExternal, exportData, importData, deleteAll, profiles, profile, addProfile, updateProfile, switchProfile, removeProfile, xpOf, del, migrate, get, set, $, $$, esc, levelOf, BADGES, stats, bump, setStat, addXP, toast, screen, onShow, start, dayStreak, renderBar };
+  return { CONFIG, PLATFORM, guideUrl, openExternal, exportData, importData, deleteAll, profiles, profile, addProfile, updateProfile, switchProfile, removeProfile, xpOf, del, migrate, get, set, $, $$, esc, levelOf, BADGES, stats, bump, setStat, addXP, toast, screen, onShow, ensure, start, dayStreak, renderBar };
 })();

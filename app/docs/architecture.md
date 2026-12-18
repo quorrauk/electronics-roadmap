@@ -27,6 +27,7 @@ then Android and Google Play from the same code.
 | Glossary (tap a word), "Stuck?" tips per step, parts box, photo check | `js/helpers.js` |
 | Boss fights, challenges, safety coach rules, UK part prices, KiCad netlist export | `js/missions.js` |
 | Workshop: encyclopedia, datasheet trainer, symbol to breadboard, soldering simulator, design briefs, challenges, AI tutor, skill map, portfolio and certificates | `js/workshop.js` |
+| Quality of life: theme, text size, easy-read, read aloud, resume, search, shortcuts, bookmarks, notebook, pop-out whiteboard, backup and transfer codes, update check, offline notice, Wokwi wiring checker, weekly recap, find-it-at-home tasks, teach mode | `js/qol.js` |
 | Shared AI access (proxy or own key; fixed "identify", "check" and "tutor" prompts; the tutor gives hints, never answers) | `js/ai.js` |
 | DC circuit solver and failure model (what burns, bursts or blows) | `js/sim.js` |
 | Screens | `js/scanner.js`, `sandbox.js`, `clinic.js`, `scope.js`, `colours.js`, `more.js`, `settings.js`, `profiles.js`, `board.js` |
@@ -71,6 +72,23 @@ Each profile's data is under `ebench.p.<id>.<key>`:
 | `predicted`, `review` | predict-first answers; spaced review queue (lesson id → due date and gap) |
 | `bosses`, `gates`, `challenges`, `briefs`, `sheets` | dates won or passed |
 | `safety` | safety rules acknowledged |
+| `prefs` | theme, text size, easy-read, read-aloud speed |
+| `resume`, `lastStep`, `bookmarks`, `fstars`, `notes` | last page, bookmarked pages and formulas, notebook (text plus up to 5 whiteboard snapshots per step) |
+| `xplog`, `recapSeen`, `hunt`, `lastBackup`, `updateChecked`, `updateInfo` | XP per day for the recap, home tasks, backup reminder, daily update check |
+
+Device-level `ebench.teach` holds teach-mode challenges (from one profile to another).
+
+## Updates
+The PC app checks GitHub's latest published release once a day and offers a download
+link when a newer version is out (needs `https://api.github.com` in the CSP). Fully silent
+self-updating would use Tauri's updater plugin, which needs a signing key pair: generate one
+with `npx tauri signer generate`, add the private key as the `TAURI_SIGNING_PRIVATE_KEY`
+repository secret and the public key to `tauri.conf.json`, then turn on `createUpdaterArtifacts`.
+
+## Pop-out whiteboard
+`#wb` opens the whiteboard on its own. On the web it's a pop-up window; in the PC app it's a
+second Tauri window called `board` (allowed by `core:webview:allow-create-webview-window`).
+Both windows share the board through localStorage and stay in step with the `storage` event.
 
 Schema 1 data (`ebench.<key>`) is moved into the first profile on start.
 

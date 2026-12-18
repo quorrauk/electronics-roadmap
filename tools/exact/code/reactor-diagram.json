@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "author": "Electronics Roadmap",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-xiao-esp32-s3", "id": "xiao", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-led-ring", "id": "ring", "top": -230, "left": 120, "attrs": { "pixels": "24" } },
+    { "type": "wokwi-led-ring", "id": "core", "top": -160, "left": 190, "attrs": { "pixels": "7" } },
+    { "type": "wokwi-pushbutton", "id": "btn", "top": 140, "left": -170, "attrs": { "color": "blue", "label": "REACTOR" } },
+    { "type": "wokwi-buzzer", "id": "bz", "top": 120, "left": 160, "attrs": {} },
+    { "type": "wokwi-potentiometer", "id": "bat", "top": -40, "left": -180, "attrs": { "value": "650" } }
+  ],
+  "connections": [
+    [ "ring:VCC", "xiao:5V", "red", [] ],
+    [ "ring:GND", "xiao:GND", "black", [] ],
+    [ "ring:DIN", "xiao:D2", "green", [] ],
+    [ "ring:DOUT", "core:DIN", "green", [] ],
+    [ "core:VCC", "xiao:5V", "red", [] ],
+    [ "core:GND", "xiao:GND", "black", [] ],
+    [ "btn:1.r", "xiao:D1", "blue", [] ],
+    [ "btn:2.r", "xiao:GND", "black", [] ],
+    [ "bz:2", "xiao:D3", "orange", [] ],
+    [ "bz:1", "xiao:GND", "black", [] ],
+    [ "bat:VCC", "xiao:3V3", "red", [] ],
+    [ "bat:GND", "xiao:GND", "black", [] ],
+    [ "bat:SIG", "xiao:D0", "purple", [] ]
+  ],
+  "dependencies": {}
+}

@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "author": "Electronics Roadmap",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-xiao-esp32-s3", "id": "xiao", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-led-ring", "id": "gems", "top": -170, "left": 140, "attrs": { "pixels": "6" } },
+    { "type": "wokwi-pushbutton", "id": "collect", "top": 150, "left": -180, "attrs": { "color": "yellow", "label": "COLLECT" } },
+    { "type": "wokwi-pushbutton", "id": "snap", "top": 230, "left": -180, "attrs": { "color": "red", "label": "SNAP" } },
+    { "type": "wokwi-potentiometer", "id": "flex", "top": -60, "left": -200, "attrs": { "label": "FIST (flex)" } },
+    { "type": "wokwi-buzzer", "id": "bz", "top": 120, "left": 170, "attrs": {} }
+  ],
+  "connections": [
+    [ "gems:VCC", "xiao:5V", "red", [] ],
+    [ "gems:GND", "xiao:GND", "black", [] ],
+    [ "gems:DIN", "xiao:D2", "green", [] ],
+    [ "collect:1.r", "xiao:D1", "yellow", [] ],
+    [ "collect:2.r", "xiao:GND", "black", [] ],
+    [ "snap:1.r", "xiao:D8", "red", [] ],
+    [ "snap:2.r", "xiao:GND", "black", [] ],
+    [ "flex:VCC", "xiao:3V3", "red", [] ],
+    [ "flex:GND", "xiao:GND", "black", [] ],
+    [ "flex:SIG", "xiao:D0", "purple", [] ],
+    [ "bz:2", "xiao:D3", "orange", [] ],
+    [ "bz:1", "xiao:GND", "black", [] ]
+  ],
+  "dependencies": {}
+}

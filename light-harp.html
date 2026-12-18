@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Light-beam harp · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=laser-harp">← Light-beam harp guide</a>
+    <div class="meta"><span class="tag">Exact build · ✨ Fun builds</span></div>
+    <h1>Light-beam harp</h1>
+    <p class="lede-left">A harp with strings made of light. Prototype it in Wokwi with buttons as the beams, then build it with infrared beams, a speaker and USB MIDI.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2>
+<ul>
+<li>Eight invisible infrared beams are the strings. Break one with your hand and it plays a note.</li>
+<li>Plays through its own speaker, or as a <strong>USB MIDI instrument</strong> on your computer, so it can sound like anything.</li>
+<li>Optional visible beams and haze make it look like a harp made of light.</li>
+</ul>
+<p class="muted">Time: an evening online, then 2–3 weekends. Cost: about £30–50.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Open a XIAO ESP32-S3 in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a>. This build needs no libraries online.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Paste the circuit</strong></label><div class="sc-body"><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    {
+      &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;,
+      &quot;id&quot;: &quot;xiao&quot;,
+      &quot;top&quot;: 0,
+      &quot;left&quot;: 0,
+      &quot;attrs&quot;: {}
+    },
+    {
+      &quot;type&quot;: &quot;wokwi-buzzer&quot;,
+      &quot;id&quot;: &quot;bz&quot;,
+      &quot;top&quot;: -120,
+      &quot;left&quot;: 160,
+      &quot;attrs&quot;: {}
+    },
+    {
+      &quot;type&quot;: &quot;wokwi-pushbutton&quot;,
+      &quot;id&quot;: &quot;s1&quot;,
+      &quot;top&quot;: 180,
+      &quot;left&quot;: -260,
+      &quot;attrs&quot;: {
+        &quot;color&quot;: &quot;red&quot;,
+        &quot;label&quot;: &quot;S1&quot;
+      }
+    },
+    {
+      &quot;type&quot;: &quot;wokwi-pushbutton&quot;,
+      &quot;id&quot;: &quot;s2&quot;,
+      &quot;top&quot;: 180,
+      &quot;left&quot;: -190,
+      &quot;attrs&quot;: {
+        &quot;color&quot;: &quot;yellow&quot;,
+        &quot;label&quot;: &quot;S2&quot;
+      }
+    },
+    {
+      &quot;type&quot;: &quot;wokwi-pushbutton&quot;,
+      &quot;id&quot;: &quot;s3&quot;,
+      &quot;top&quot;: 180,
+      &quot;left&quot;: -120,
+      &quot;attrs&quot;: {
+        &quot;color&quot;: &quot;green&quot;,
+        &quot;label&quot;: &quot;S3&quot;
+      }
+    },
+    {
+      &quot;type&quot;: &quot;wokwi-pushbutton&quot;,
+      &quot;id&quot;: &quot;s4&quot;,
+      &quot;top&quot;: 180,
+      &quot;left&quot;: -50,
+      &quot;attrs&quot;: {
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;label&quot;: &quot;S4&quot;
+      }
+    },
+    {
+      &quot;type&quot;: &quot;wokwi-pushbutton&quot;,
+      &quot;id&quot;: &quot;s5&quot;,
+      &quot;top&quot;: 180,
+      &quot;left&quot;: 20,
+      &quot;attrs&quot;: {
+        &quot;color&quot;: &quot;red&quot;,
+        &quot;label&quot;: &quot;S5&quot;
+      }
+    },
+    {
+      &quot;type&quot;: &quot;wokwi-pushbutton&quot;,
+      &quot;id&quot;: &quot;s6&quot;,
+      &quot;top&quot;: 180,
+      &quot;left&quot;: 90,
+      &quot;attrs&quot;: {
+        &quot;color&quot;: &quot;yellow&quot;,
+        &quot;label&quot;: &quot;S6&quot;
+      }
+    },
+    {
+      &quot;type&quot;: &quot;wokwi-pushbutton&quot;,
+      &quot;id&quot;: &quot;s7&quot;,
+      &quot;top&quot;: 180,
+      &quot;left&quot;: 160,
+      &quot;attrs&quot;: {
+        &quot;color&quot;: &quot;green&quot;,
+        &quot;label&quot;: &quot;S7&quot;
+      }
+    },
+    {
+      &quot;type&quot;: &quot;wokwi-pushbutton&quot;,
+      &quot;id&quot;: &quot;s8&quot;,
+      &quot;top&quot;: 180,
+      &quot;left&quot;: 230,
+      &quot;attrs&quot;: {
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;label&quot;: &quot;S8&quot;
+      }
+    }
+  ],
+  &quot;connections&quot;: [
+    [
+      &quot;bz:2&quot;,
+      &quot;xiao:D8&quot;,
+      &quot;orange&quot;,
+      []
+    ],
+    [
+      &quot;bz:1&quot;,
+      &quot;xiao:GND&quot;,
+      &quot;black&quot;,
+      []
+    ],
+    [
+      &quot;s1:1.r&quot;,
+      &quot;xiao:D0&quot;,
+      &quot;green&quot;,
+      []
+    ],
+    [
+      &quot;s1:2.r&quot;,
+      &quot;xiao:GND&quot;,
+      &quot;black&quot;,
+      []
+    ],
+    [
+      &quot;s2:1.r&quot;,
+      &quot;xiao:D1&quot;,
+      &quot;green&quot;,
+      []
+    ],
+    [
+      &quot;s2:2.r&quot;,
+      &quot;xiao:GND&quot;,
+      &quot;black&quot;,
+      []
+    ],
+    [
+      &quot;s3:1.r&quot;,
+      &quot;xiao:D2&quot;,
+      &quot;green&quot;,
+      []
+    ],
+    [
+      &quot;s3:2.r&quot;,
+      &quot;xiao:GND&quot;,
+      &quot;black&quot;,
+      []
+    ],
+    [
+      &quot;s4:1.r&quot;,
+      &quot;xiao:D3&quot;,
+      &quot;green&quot;,
+      []
+    ],
+    [
+      &quot;s4:2.r&quot;,
+      &quot;xiao:GND&quot;,
+      &quot;black&quot;,
+      []
+    ],
+    [
+      &quot;s5:1.r&quot;,
+      &quot;xiao:D4&quot;,
+      &quot;green&quot;,
+      []
+    ],
+    [
+      &quot;s5:2.r&quot;,
+      &quot;xiao:GND&quot;,
+      &quot;black&quot;,
+      []
+    ],
+    [
+      &quot;s6:1.r&quot;,
+      &quot;xiao:D5&quot;,
+      &quot;green&quot;,
+      []
+    ],
+    [
+      &quot;s6:2.r&quot;,
+      &quot;xiao:GND&quot;,
+      &quot;black&quot;,
+      []
+    ],
+    [
+      &quot;s7:1.r&quot;,
+      &quot;xiao:D6&quot;,
+      &quot;green&quot;,
+      []
+    ],
+    [
+      &quot;s7:2.r&quot;,
+      &quot;xiao:GND&quot;,
+      &quot;black&quot;,
+      []
+    ],
+    [
+      &quot;s8:1.r&quot;,
+      &quot;xiao:D7&quot;,
+      &quot;green&quot;,
+      []
+    ],
+    [
+      &quot;s8:2.r&quot;,
+      &quot;xiao:GND&quot;,
+      &quot;black&quot;,
+      []
+    ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check">✅ A XIAO, a buzzer and eight buttons, S1 to S8. Each button stands in for one beam of light.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the code and play</strong></label><div class="sc-body"><p>Paste this into <code>sketch.ino</code> and press ▶. Click and hold the buttons one at a time, low to high.</p><details class="g-code" open><summary>⌨️ sketch.ino (online and real harp)</summary><button type="button" class="copy">Copy</button><pre><code>// Light-beam harp: break a beam of light to play a note. Plays on a speaker, and (optional) as a USB MIDI instrument.
+// Board: Seeed XIAO ESP32-S3, ESP32 core 3.x. Library for USB MIDI only: Adafruit TinyUSB
+// In Wokwi, buttons stand in for the beams: pressing a button = your hand breaking that beam.
+
+#define USB_MIDI 0          // 1 = also be a USB MIDI instrument (real board only, see the steps)
+
+#if USB_MIDI
+#include &lt;Adafruit_TinyUSB.h&gt;
+Adafruit_USBD_MIDI usbMidi;
+#endif
+
+// ---------- Your settings ----------
+const int BEAMS = 8;
+const int BEAM_PIN[BEAMS] = { D0, D1, D2, D3, D4, D5, D6, D7 };   // LOW = beam broken
+const int SPEAKER_PIN = D8;
+const int ROOT = 60;                                  // MIDI note of the lowest string: 60 = middle C
+const int SCALE[BEAMS] = { 0, 2, 4, 5, 7, 9, 11, 12 }; // C major: steps above ROOT
+const char *NAMES[12] = { &quot;C&quot;, &quot;C#&quot;, &quot;D&quot;, &quot;D#&quot;, &quot;E&quot;, &quot;F&quot;, &quot;F#&quot;, &quot;G&quot;, &quot;G#&quot;, &quot;A&quot;, &quot;A#&quot;, &quot;B&quot; };
+
+bool broken[BEAMS];
+unsigned long changedAt[BEAMS];
+int playing = -1;                                     // which string the speaker is playing
+
+float frequency(int midiNote) { return 440.0 * pow(2, (midiNote - 69) / 12.0); }
+
+void midiSend(uint8_t status, uint8_t note, uint8_t velocity) {
+#if USB_MIDI
+  uint8_t msg[3] = { status, note, velocity };
+  usbMidi.write(msg, 3);
+#endif
+}
+
+void setup() {
+#if USB_MIDI
+  usbMidi.setStringDescriptor(&quot;Light Harp&quot;);
+  usbMidi.begin();
+#endif
+  Serial.begin(115200);
+  for (int i = 0; i &lt; BEAMS; i++) pinMode(BEAM_PIN[i], INPUT_PULLUP);
+}
+
+void loop() {
+  unsigned long now = millis();
+  for (int i = 0; i &lt; BEAMS; i++) {
+    bool b = digitalRead(BEAM_PIN[i]) == LOW;
+    if (b != broken[i] &amp;&amp; now - changedAt[i] &gt; 15) {        // 15 ms debounce
+      broken[i] = b;
+      changedAt[i] = now;
+      int note = ROOT + SCALE[i];
+      if (b) {
+        midiSend(0x90, note, 100);                           // note on, channel 1
+        Serial.printf(&quot;String %d: %s%d (%.1f Hz)\n&quot;, i + 1, NAMES[note % 12], note / 12 - 1, frequency(note));
+        playing = i;                                         // newest string wins on the speaker
+        tone(SPEAKER_PIN, frequency(note));
+      } else {
+        midiSend(0x80, note, 0);                             // note off
+        if (playing == i) {                                  // fall back to another held string
+          playing = -1;
+          for (int j = BEAMS - 1; j &gt;= 0; j--) if (broken[j]) { playing = j; break; }
+          if (playing &lt; 0) noTone(SPEAKER_PIN);
+          else tone(SPEAKER_PIN, frequency(ROOT + SCALE[playing]));
+        }
+      }
+    }
+  }
+}</code></pre></details><p class="check">✅ A C major scale: do, re, mi, fa, so, la, ti, do. The Serial Monitor prints each note, like <code>String 1: C4 (261.6 Hz)</code>.</p><p class="hint">💡 No sound? Click the page first, and check your computer's volume.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Play a tune</strong></label><div class="sc-body"><p>Try "Twinkle Twinkle": S1 S1 S5 S5 S6 S6 S5, S4 S4 S3 S3 S2 S2 S1.</p><p class="check">✅ You recognise the tune.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Hold two strings</strong></label><div class="sc-body"><p>Hold S3, then press and release S6 while still holding S3.</p><p class="check">✅ You hear S3, then S6, then S3 again when you let go of S6.</p><p class="why">🤔 Find the loop that searches for "another held string" in the code. Why does it count down from 7?</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>Every part of the program, and why it's written that way.</p><details class="sc-why"><summary>Arrays keep eight strings tidy</summary><pre class="snip"><code>const int BEAM_PIN[BEAMS] = { D0, D1, ... };
+bool broken[BEAMS];</code></pre><p>Instead of eight copies of the same code, each string is a number from 0 to 7, and arrays hold its pin, its note and whether it's broken. One <code>for</code> loop checks them all. Want 12 strings? Change <code>BEAMS</code> and add pins and notes, and nothing else changes.</p></details><details class="sc-why"><summary>Notes are numbers</summary><pre class="snip"><code>float frequency(int midiNote) { return 440.0 * pow(2, (midiNote - 69) / 12.0); }</code></pre><p>Musicians and computers number every note: 60 is middle C, 69 is the A that orchestras tune to (440 Hz). Each step up multiplies the frequency by the 12th root of 2, so 12 steps doubles it: one octave. This formula turns any note number into hertz for <code>tone()</code>. <code>NAMES[note % 12]</code> gives its letter, and <code>note / 12 − 1</code> its octave, so 60 prints as C4.</p></details><details class="sc-why"><summary>A scale is a pattern of steps</summary><pre class="snip"><code>const int SCALE[BEAMS] = { 0, 2, 4, 5, 7, 9, 11, 12 };</code></pre><p>A major scale goes up in steps of 2, 2, 1, 2, 2, 2, 1, which gives these offsets from the root note. Every note in it sounds good with every other, so anyone can play the harp and it sounds musical. Swap in <code>{ 0, 3, 5, 7, 10, 12, 15, 17 }</code> for a minor pentatonic: instantly bluesy, and impossible to play a 'wrong' note.</p></details><details class="sc-why"><summary>Only act when something changes</summary><pre class="snip"><code>if (b != broken[i] &amp;&amp; now - changedAt[i] &gt; 15) { ... }</code></pre><p>The loop runs thousands of times a second, but a note should start once, when your hand first enters the beam, and stop once when it leaves. Comparing with the last state (<code>broken[i]</code>) finds those moments: an 'edge'. The 15 ms check ignores the flicker as your fingers' edge passes through the beam, which would otherwise retrigger the note.</p></details><details class="sc-why"><summary>One speaker, many hands</summary><pre class="snip"><code>playing = i;
+...
+for (int j = BEAMS - 1; j &gt;= 0; j--) if (broken[j]) { playing = j; break; }</code></pre><p><code>tone()</code> can only play one note at a time (it's 'monophonic'). So the newest string wins. When you let go of it, the code looks for any other string you're still holding and goes back to that, like a synthesiser's 'last note priority'. MIDI doesn't have this limit: every string sends its own note on and off, so your computer can play chords.</p></details><details class="sc-why"><summary>Talking MIDI</summary><pre class="snip"><code>uint8_t msg[3] = { 0x90, note, 100 };  // note on
+{ 0x80, note, 0 }                       // note off</code></pre><p>MIDI is a 40-year-old language that every music app still speaks. A message is three bytes: what happened (0x90 = note on, channel 1; 0x80 = note off), which note, and how hard (velocity, 0–127). With USB MIDI the XIAO looks like a keyboard to your computer, so any free synth or music app can turn your harp into a piano, strings or a choir.</p></details><p class="check">✅ Test yourself: change <code>ROOT</code> to 48. Predict how the harp sounds, then check.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Make it yours</strong></label><div class="sc-body"><p>Change the scale to the minor pentatonic above and improvise. Then add a ninth string on D9 that plays a low "bass" note (ROOT − 12).</p><p class="check">✅ Both work, and you can explain what <code>SCALE</code> does.</p></div></li></ol><h2>🔧 Part B: Make the electronics</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>What each part is and why it's here.</p><details class="sc-why"><summary>🧠 Seeed XIAO ESP32-S3</summary><p><strong>What it is:</strong> Your ESP32-S3 board. Its USB is built into the chip ('native USB').</p><p><strong>Why it's here:</strong> Native USB lets it pretend to be a MIDI keyboard. Its 11 pins handle 8 beams and a speaker.</p></details><details class="sc-why"><summary>🔦 8 × IR break-beam sensor pairs (3 mm or 5 mm, e.g. Adafruit 2167/2168)</summary><p><strong>What it is:</strong> An infrared LED (the emitter) and a receiver that faces it. The receiver's output goes LOW when the beam is broken.</p><p><strong>Why it's here:</strong> Infrared is invisible and eye-safe, and works in daylight. Each pair is one string. 3 mm pairs work up to about 25 cm apart, 5 mm pairs up to about 50 cm.</p></details><details class="sc-why"><summary>🔊 PAM8302 mini amplifier + 4–8 Ω speaker</summary><p><strong>What it is:</strong> A tiny amplifier that makes the XIAO's tone loud enough to fill a room.</p><p><strong>Why it's here:</strong> A pin can only drive a quiet piezo. The amp gives you real volume with a volume knob.</p></details><details class="sc-why"><summary>🪵 Frame</summary><p><strong>What it is:</strong> Two uprights (or a U shape) about 40 cm wide, holding the emitters on one side and the receivers on the other.</p><p><strong>Why it's here:</strong> The beams need to line up and stay lined up, so the frame must be stiff.</p></details><details class="sc-why"><summary>✨ (Optional) visible beams: low-power Class 2 red laser modules or bright LEDs + a little haze</summary><p><strong>What it is:</strong> Purely for show, next to each IR beam.</p><p><strong>Why it's here:</strong> The IR beams do the sensing; visible light just makes it look like a harp of light. See the safety step.</p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>About</th></tr><tr><td>8 × IR break-beam pairs (3 mm or 5 mm)</td><td>£16–30</td></tr><tr><td>PAM8302 amplifier + 40 mm 4–8 Ω speaker</td><td>£5–8</td></tr><tr><td>Wood or printed frame, hook-up wire, a breadboard or stripboard</td><td>£5–10</td></tr><tr><td>Optional: 8 × low-power Class 2 (≤ 1 mW) laser modules, or bright LEDs</td><td>£5–10</td></tr><tr><td>USB-C cable to power it from a computer or USB supply</td><td>you have one</td></tr></table><p class="muted">About £30–50 with the XIAO you have.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Test one beam</strong></label><div class="sc-body"><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Emitter red / black</td><td><strong>3V3</strong> / <strong>GND</strong></td></tr><tr><td>Receiver red / black</td><td><strong>3V3</strong> / <strong>GND</strong></td></tr><tr><td>Receiver white (signal)</td><td>XIAO <strong>D0</strong></td></tr></table><p>Point the emitter at the receiver, 20 cm apart, and upload the harp code.</p><p class="check">✅ Your hand in the beam plays C on the speaker (wire it in the next step, or watch the Serial Monitor for now).</p><p class="why">🤔 <strong>Why no resistor on the signal wire?</strong> The receiver only ever pulls the wire to GND. <code>INPUT_PULLUP</code> turns on a resistor inside the XIAO that holds it HIGH the rest of the time, exactly like a button.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Wire all eight and the speaker</strong></label><div class="sc-body"><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Receiver 1–8 signal</td><td>XIAO <strong>D0 … D7</strong> (in order, low to high)</td></tr><tr><td>All emitters and receivers +/−</td><td><strong>3V3</strong> / <strong>GND</strong> (use a power rail)</td></tr><tr><td>XIAO <strong>D8</strong></td><td>1 kΩ → PAM8302 <strong>A+</strong></td></tr><tr><td>PAM8302 <strong>A−</strong> and <strong>GND</strong></td><td><strong>GND</strong></td></tr><tr><td>PAM8302 <strong>VIN</strong></td><td>XIAO <strong>5V</strong></td></tr><tr><td>PAM8302 <strong>+ / −</strong> outputs</td><td>speaker</td></tr></table><p class="check">✅ Every beam plays its own note, and the volume knob on the amp works.</p><p class="hint">💡 A note that won't stop? That beam is misaligned, so the receiver never sees the emitter. Line them up, or move them closer.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Become a USB MIDI instrument</strong></label><div class="sc-body"><ol><li>Install the <strong>Adafruit TinyUSB Library</strong>.</li>
+<li>In the Tools menu, set <strong>USB Mode</strong> to <strong>USB-OTG (TinyUSB)</strong>. (Check the library's readme if your menu names it differently.)</li>
+<li>Set <code>#define USB_MIDI 1</code> and upload.</li>
+<li>Open a free browser synth that accepts MIDI (search "Web MIDI synth") or a music app such as GarageBand or LMMS.</li></ol>
+<p class="check">✅ Your computer lists a MIDI device called "Light Harp", and playing the beams plays the app's instrument, with chords when you break several beams.</p>
+<p class="hint">💡 After switching USB mode, the Serial Monitor may disappear: that's normal. To upload again, hold BOOT while plugging in.</p></div></li></ol><h2>🪵 Part C: Build and play it</h2><ol class="sc-steps" start="13"><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Build the frame</strong></label><div class="sc-body"><ol><li>Make two uprights about 40 cm tall and 30–40 cm apart, joined at the bottom (a U shape), or one long arch.</li>
+<li>Drill or print holders for the emitters on one side and receivers on the other, 4–5 cm apart, so a hand fits between strings.</li>
+<li>Run the wires down inside the uprights to the XIAO in the base.</li></ol>
+<p class="check">✅ All eight beams line up, and the harp still works after you pick it up and put it down.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Visible beams (optional) and safety</strong></label><div class="sc-body"><p>Add a visible beam beside each IR beam: a bright LED shining up through a slot, or a low-power laser module pointing straight up at the ceiling. A little haze (from a cheap fog machine) makes the light show as glowing strings.</p>
+<p class="warn">⚠️ Use only Class 2 laser modules (1 mW or less), point every one straight up, keep them above the frame and away from faces, and never look into one. Keep them away from children and pets. LEDs are the safe choice for a party.</p>
+<p class="check">✅ Glowing strings in the haze, and nobody can look down a beam.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Play it for someone</strong></label><div class="sc-body"><p>Set up the harp, the speaker (or your computer with a nice instrument) and teach someone a tune.</p><p class="check">✅ Someone else plays it without you explaining how.</p></div></li></ol>
+    <h2>💡 What else you can do with it</h2>
+<ul>
+<li><strong>Height control:</strong> add a VL53L0X distance sensor pointing up between two strings: hand height bends the pitch or changes MIDI volume.</li>
+<li><strong>Better sound without a computer:</strong> generate smooth sine waves with fade-in and fade-out (an 'envelope') through an I²S amplifier (MAX98357A), so it sounds like a real instrument and can play chords.</li>
+<li><strong>Light-up strings:</strong> put a NeoPixel under each string that flashes when it's played.</li>
+<li><strong>Scale switcher:</strong> a button cycles major, minor, pentatonic and a spooky scale of your own.</li>
+<li><strong>Wireless MIDI:</strong> send notes over Bluetooth MIDI (BLE-MIDI) to a tablet.</li>
+<li><strong>Room-sized harp:</strong> one beam across a doorway plays a chime when someone walks through.</li>
+</ul>
+<section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul>
+<li>Add an octave button: hold it and every string plays 12 notes higher.</li>
+<li>Record a tune and play it back on a button press.</li>
+<li>Make the speaker play a chord (three notes) using three pins and three tones.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=laser-harp">← Light-beam harp guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-light-harp";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

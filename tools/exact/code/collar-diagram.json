@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "author": "Electronics Roadmap",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-xiao-esp32-s3", "id": "xiao", "top": 0, "left": 0, "attrs": {} },
+    { "type": "board-ssd1306", "id": "hud", "top": -110, "left": 150, "attrs": { "i2cAddress": "0x3c" } },
+    { "type": "wokwi-potentiometer", "id": "dist", "top": -130, "left": -230, "attrs": { "label": "PET DISTANCE" } },
+    { "type": "wokwi-potentiometer", "id": "bear", "top": -30, "left": -230, "attrs": { "label": "PET DIRECTION" } },
+    { "type": "wokwi-potentiometer", "id": "head", "top": 70, "left": -230, "attrs": { "label": "YOU FACE" } },
+    { "type": "wokwi-pushbutton", "id": "view", "top": 170, "left": -120, "attrs": { "color": "blue", "label": "VIEW" } },
+    { "type": "wokwi-buzzer", "id": "bz", "top": 120, "left": 170, "attrs": {} }
+  ],
+  "connections": [
+    [ "hud:VCC", "xiao:3V3", "red", [] ],
+    [ "hud:GND", "xiao:GND", "black", [] ],
+    [ "hud:SDA", "xiao:D4", "blue", [] ],
+    [ "hud:SCL", "xiao:D5", "yellow", [] ],
+    [ "dist:VCC", "xiao:3V3", "red", [] ],
+    [ "dist:GND", "xiao:GND", "black", [] ],
+    [ "dist:SIG", "xiao:D0", "purple", [] ],
+    [ "bear:VCC", "xiao:3V3", "red", [] ],
+    [ "bear:GND", "xiao:GND", "black", [] ],
+    [ "bear:SIG", "xiao:D1", "purple", [] ],
+    [ "head:VCC", "xiao:3V3", "red", [] ],
+    [ "head:GND", "xiao:GND", "black", [] ],
+    [ "head:SIG", "xiao:D2", "purple", [] ],
+    [ "view:1.r", "xiao:D3", "blue", [] ],
+    [ "view:2.r", "xiao:GND", "black", [] ],
+    [ "bz:2", "xiao:D10", "orange", [] ],
+    [ "bz:1", "xiao:GND", "black", [] ]
+  ],
+  "dependencies": {}
+}

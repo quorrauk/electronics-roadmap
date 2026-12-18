@@ -34,7 +34,7 @@ for (const size of SIZES) {
   page.on("pageerror", (e) => errors.push(`${tag} pageerror: ${e.message}`));
   page.on("console", (m) => { if (m.type() === "error") errors.push(`${tag} console: ${m.text()}`); });
   const shot = async (n) => { if (shots) await page.screenshot({ path: `${shots}/${tag}-${n}.png` }); };
-  for (const s of ["home", "howto", "howto/battery", "learn", "learn/b-ohm", "learn/mix", "scanner", "sandbox", "clinic", "scope", "trainer", "paths", "badges", "settings", "profiles", "workshop", "encyclopedia", "datasheet", "symbols", "solder", "briefs", "challenges", "tutor", "map", "portfolio"]) {
+  for (const s of ["home", "howto", "howto/battery", "learn", "learn/b-ohm", "learn/mix", "scanner", "sandbox", "clinic", "scope", "trainer", "paths", "badges", "settings", "profiles", "workshop", "search", "bookmarks", "notebook", "wiring", "recap", "hunt", "teach", "encyclopedia", "datasheet", "symbols", "solder", "briefs", "challenges", "tutor", "map", "portfolio"]) {
     await page.goto(base + "#" + s);
     await page.waitForTimeout(200);
   }
@@ -184,6 +184,61 @@ for (const size of SIZES) {
   expect(await page.locator("text=Wingmate scout drone").count() > 0, `${tag}: scout drone missing`);
   expect(await page.locator("text=Winged flight goggles").count() > 0, `${tag}: flight goggles missing`);
 
+  // Quality of life: search, bookmarks, resume, notebook, shortcuts, look, backup code, wiring, recap, home tasks.
+  await page.goto(base + "#home"); await page.waitForTimeout(150);
+  await page.keyboard.press("/"); await page.waitForTimeout(150);
+  await page.fill("#sr-q", "resistor colour"); await page.waitForTimeout(100);
+  expect(await page.locator("#sr-out .sr").count() > 0, `${tag}: search found nothing`);
+  await shot("search");
+  await page.goto(base + "#howto/battery"); await page.waitForTimeout(200);
+  await page.click("#hdr-star"); await page.waitForTimeout(100);
+  await page.goto(base + "#bookmarks"); await page.waitForTimeout(150);
+  expect(await page.locator("#s-bookmarks .bm").count() === 1, `${tag}: bookmark not saved`);
+  await page.goto(base + "#home"); await page.waitForTimeout(150);
+  expect((await page.locator("#s-home .card.resume").innerText()).length > 5, `${tag}: no continue card`);
+  await page.goto(base + "#learn/c/tinkercad/3"); await page.waitForTimeout(200);
+  await page.locator("#s-learn .notebook summary").click();
+  await page.fill("#s-learn .notebook textarea", "Used a 220 ohm resistor. Worked first time.");
+  await page.waitForTimeout(600);
+  // Whiteboard: a sum, saved to this step's notes; star a formula.
+  await page.locator("#s-learn h1").click(); await page.keyboard.press("w"); await page.waitForTimeout(150);
+  await page.click("#wb [data-t=calc]"); await page.fill("#wb-in", "(5-2)/20m"); await page.click("#wb-eq");
+  await page.click("#wb-note"); await page.waitForTimeout(100);
+  await page.click("#wb [data-t=ref]"); await page.locator("#wb-ref details").first().click(); await page.locator("#wb-ref .fstar").first().click();
+  await shot("whiteboard-star");
+  const [pop] = await Promise.all([page.waitForEvent("popup"), page.click("#wb-pop")]);
+  await pop.waitForTimeout(400);
+  expect(await pop.locator("#wb-cv").isVisible(), `${tag}: pop-out whiteboard didn't open`);
+  await pop.close();
+  await page.goto(base + "#notebook"); await page.waitForTimeout(150);
+  const nb = await page.locator("#s-notebook").innerText();
+  expect(nb.includes("220 ohm") && nb.includes("(5-2)/20m"), `${tag}: notebook missing note or whiteboard working`);
+  await page.goto(base + "#bookmarks"); await page.waitForTimeout(150);
+  expect(await page.locator("#s-bookmarks .formula").count() === 1, `${tag}: starred formula missing`);
+  await page.keyboard.press("?"); expect(await page.locator("#keys-pop").isVisible(), `${tag}: shortcuts pop-up`); await page.keyboard.press("Escape");
+  // Look: light theme, bigger text, easy-read.
+  await page.goto(base + "#settings"); await page.waitForTimeout(150);
+  await page.click("[data-pref=theme][data-v=light]"); await page.click("[data-pref=size][data-v=l]"); await page.check("#pf-easy");
+  expect(await page.evaluate(() => document.documentElement.dataset.theme === "light" && document.documentElement.classList.contains("easyread")), `${tag}: look settings not applied`);
+  await page.goto(base + "#learn/c/tinkercad/3"); await page.waitForTimeout(200); await shot("light-easyread");
+  await page.goto(base + "#settings"); await page.waitForTimeout(150);
+  await page.click("[data-pref=theme][data-v=dark]"); await page.click("[data-pref=size][data-v=m]"); await page.uncheck("#pf-easy");
+  await page.click("#bk-code"); await page.waitForTimeout(300);
+  expect((await page.inputValue("#bk-text")).startsWith("SPARK"), `${tag}: no transfer code`);
+  await shot("settings");
+  // Wokwi wiring checker.
+  await page.goto(base + "#wiring"); await page.waitForTimeout(150);
+  await page.fill("#s-wiring .wr-in", JSON.stringify({ parts: [{ type: "wokwi-arduino-uno", id: "uno" }, { type: "wokwi-led", id: "led1" }], connections: [["uno:13", "led1:A", "", []], ["led1:C", "uno:GND.1", "", []]] }));
+  await page.click("#s-wiring .wr-go");
+  expect((await page.locator("#s-wiring .wr-out").innerText()).includes("no resistor"), `${tag}: wiring checker missed the resistor`);
+  await shot("wiring");
+  await page.goto(base + "#hunt"); await page.waitForTimeout(150);
+  await page.locator("#s-hunt [data-hunt]").first().click(); await page.waitForTimeout(100);
+  expect(await page.locator("#s-hunt .ok").count() === 1, `${tag}: home task not ticked`);
+  await page.goto(base + "#recap"); await page.waitForTimeout(150);
+  expect(await page.locator("#s-recap .wkd").count() === 7, `${tag}: no weekly recap`);
+  await shot("recap");
+
   // Sandbox: each "what goes wrong" example teaches something.
   const want = { nores: /burnt out/, dim: /dim|dark/i, hotres: /burnt out|overheat|hot/i, capback: /burst/, capvolt: /exploded/, fuse: /lamp/i };
   for (const [k, re] of Object.entries(want)) {
@@ -205,6 +260,20 @@ for (const size of SIZES) {
   expect((await page.locator("#s-home .hero h1").innerText()).includes("Sam"), `${tag}: profile didn't switch`);
   expect((await page.locator("#s-home .hero .hint").innerText()).match(/^(0|10) XP/), `${tag}: new profile didn't start at 0 XP`);
   await shot("home-new-profile");
+  // Teach mode: the new profile sets a challenge for the first one, who sees it on their home screen.
+  await page.goto(base + "#teach"); await page.waitForTimeout(150);
+  expect(await page.locator("#tc-ref option").count() > 50, `${tag}: teach mode has no guide steps to pick`);
+  await page.selectOption("#tc-type", "custom"); await page.fill("#tc-title", "Build a night light"); await page.fill("#tc-msg", "Show me when it works");
+  await page.click("#tc-form button[type=submit]"); await page.waitForTimeout(100);
+  expect((await page.locator("#s-teach").innerText()).includes("Build a night light"), `${tag}: challenge not set`);
+  await shot("teach");
+  await page.goto(base + "#profiles"); await page.waitForTimeout(150);
+  await Promise.all([page.waitForEvent("load"), page.locator("[data-use]").first().click()]);
+  await page.waitForTimeout(300); await page.goto(base + "#home"); await page.waitForTimeout(200);
+  expect((await page.locator("#s-home .card.task-due").innerText()).includes("night light"), `${tag}: learner didn't see the challenge`);
+  await page.goto(base + "#teach"); await page.waitForTimeout(150);
+  await page.locator("[data-tdone]").first().click(); await page.waitForTimeout(100);
+  expect((await page.locator("#s-teach").innerText()).includes("Done"), `${tag}: challenge not marked done`);
 
   await page.click("#wb-fab");
   await page.click("text=📖 Formulas");

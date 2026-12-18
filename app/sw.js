@@ -1,8 +1,8 @@
 // Sparkbench service worker: offline copy of the app. Scope is app/ only.
 const CACHE = "sparkbench-v7";
 const FILES = ["./", "index.html", "app.css", "manifest.webmanifest", "js/core.js", "js/colours.js", "js/sim.js",
-  "js/scanner.js", "js/sandbox.js", "js/clinic.js", "js/scope.js", "js/more.js", "js/learn-core.js", "js/learn-data.js", "js/ai.js", "js/helpers.js", "js/learn.js", "js/howto.js", "js/missions.js", "js/workshop.js", "js/board.js",
-  "icons/icon-192.png", "icons/icon-512.png", "data/roadmap.js", "data/builds.js", "js/builds.js", "js/boot.js", "js/settings.js", "js/profiles.js", "privacy.html", "vendor/anthropic-sdk.mjs"];
+  "js/scanner.js", "js/sandbox.js", "js/clinic.js", "js/scope.js", "js/more.js", "js/learn-core.js", "js/learn-data.js", "js/ai.js", "js/helpers.js", "js/learn.js", "js/howto.js", "js/missions.js", "js/workshop.js", "js/qol.js", "js/board.js",
+  "icons/icon-192.png", "icons/icon-512.png", "data/roadmap.js", "js/boot.js", "js/settings.js", "js/profiles.js", "privacy.html", "vendor/anthropic-sdk.mjs"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith("sparkbench-") && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));

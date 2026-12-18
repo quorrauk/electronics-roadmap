@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mood weather cloud · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=weather-cloud">← Weather cloud guide</a>
+    <div class="meta"><span class="tag">Exact build · ✨ Fun builds</span></div>
+    <h1>Mood weather cloud</h1>
+    <p class="lede-left">A cloud lamp that shows the real forecast with light: sun, cloud, rain, snow and thunderstorms. Prototype it in Wokwi, which has real internet, then build the cloud.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2>
+<ul>
+<li>Every 30 minutes, it asks a free weather service for the next 6 hours' forecast where you live.</li>
+<li>Sun: a warm glow. Cloud: drifting grey light. Rain: blue drops falling down the strands. Snow: slow white flakes. Storm: lightning flashes and a rumble.</li>
+<li>At night it goes dim and silent. A button lets you try every weather.</li>
+</ul>
+<p class="muted">Time: an evening online, then 1–2 weekends. Cost: about £20–30.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Open a XIAO ESP32-S3 in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a> and add <strong>Adafruit NeoPixel</strong> and <strong>ArduinoJson</strong>.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Paste the circuit</strong></label><div class="sc-body"><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+ &quot;version&quot;: 1,
+ &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+ &quot;editor&quot;: &quot;wokwi&quot;,
+ &quot;parts&quot;: [
+  {
+   &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;,
+   &quot;id&quot;: &quot;xiao&quot;,
+   &quot;top&quot;: 0,
+   &quot;left&quot;: 0,
+   &quot;attrs&quot;: {}
+  },
+  {
+   &quot;type&quot;: &quot;wokwi-led-ring&quot;,
+   &quot;id&quot;: &quot;cloud&quot;,
+   &quot;top&quot;: -230,
+   &quot;left&quot;: 120,
+   &quot;attrs&quot;: {
+    &quot;pixels&quot;: &quot;16&quot;
+   }
+  },
+  {
+   &quot;type&quot;: &quot;wokwi-pushbutton&quot;,
+   &quot;id&quot;: &quot;btn&quot;,
+   &quot;top&quot;: 150,
+   &quot;left&quot;: -170,
+   &quot;attrs&quot;: {
+    &quot;color&quot;: &quot;blue&quot;,
+    &quot;label&quot;: &quot;WEATHER&quot;
+   }
+  },
+  {
+   &quot;type&quot;: &quot;wokwi-buzzer&quot;,
+   &quot;id&quot;: &quot;bz&quot;,
+   &quot;top&quot;: 160,
+   &quot;left&quot;: 60,
+   &quot;attrs&quot;: {}
+  },
+  {
+   &quot;type&quot;: &quot;wokwi-neopixel&quot;,
+   &quot;id&quot;: &quot;p00&quot;,
+   &quot;top&quot;: -40,
+   &quot;left&quot;: 180,
+   &quot;attrs&quot;: {}
+  },
+  {
+   &quot;type&quot;: &quot;wokwi-neopixel&quot;,
+   &quot;id&quot;: &quot;p01&quot;,
+   &quot;top&quot;: -10,
+   &quot;left&quot;: 180,
+   &quot;attrs&quot;: {}
+  },
+  {
+   &quot;type&quot;: &quot;wokwi-neopixel&quot;,
+   &quot;id&quot;: &quot;p02&quot;,
+   &quot;top&quot;: 20,
+   &quot;left&quot;: 180,
+   &quot;attrs&quot;: {}
+  },
+  {
+   &quot;type&quot;: &quot;wokwi-neopixel&quot;,
+   &quot;id&quot;: &quot;p03&quot;,
+   &quot;top&quot;: 50,
+   &quot;left&quot;: 180,
+   &quot;attrs&quot;: {}
+  },
+  {
+   &quot;type&quot;: &quot;wokwi-neopixel&quot;,
+   &quot;id&quot;: &quot;p04&quot;,
+   &quot;top&quot;: 80,
+   &quot;left&quot;: 180,
+   &quot;attrs&quot;: {}
+  },
+  {
+   &quot;type&quot;: &quot;wokwi-neopixel&quot;,
+   &quot;id&quot;: &quot;p05&quot;,
+   &quot;top&quot;: 110,
+   &quot;left&quot;: 180,
+   &quot;attrs&quot;: {}
+  },
+  {
+   &quot;type&quot;: &quot;wokwi-neopixel&quot;,
+   &quot;id&quot;: &quot;p06&quot;,
+   &quot;top&quot;: 140,
+   &quot;left&quot;: 180,
+   &quot;attrs&quot;: {}
+  },
+  {
+   &quot;type&quot;: &quot;wokwi-neopixel&quot;,
+   &quot;id&quot;: &quot;p07&quot;,
+   &quot;top&quot;: 170,
+   &quot;left&quot;: 180,
+   &quot;attrs&quot;: {}
+  },
+  {
+   &quot;type&quot;: &quot;wokwi-neopixel&quot;,
+   &quot;id&quot;: &quot;p10&quot;,
+   &quot;top&quot;: -40,
+   &quot;left&quot;: 220,
+   &quot;attrs&quot;: {}
+  },
+  {
+   &quot;type&quot;: &quot;wokwi-neopixel&quot;,
+   &quot;id&quot;: &quot;p11&quot;,
+   &quot;top&quot;: -10,
+   &quot;left&quot;: 220,
+   &quot;attrs&quot;: {}
+  },
+  {
+   &quot;type&quot;: &quot;wokwi-neopixel&quot;,
+   &quot;id&quot;: &quot;p12&quot;,
+   &quot;top&quot;: 20,
+   &quot;left&quot;: 220,
+   &quot;attrs&quot;: {}
+  },
+  {
+   &quot;type&quot;: &quot;wokwi-neopixel&quot;,
+   &quot;id&quot;: &quot;p13&quot;,
+   &quot;top&quot;: 50,
+   &quot;left&quot;: 220,
+   &quot;attrs&quot;: {}
+  },
+  {
+   &quot;type&quot;: &quot;wokwi-neopixel&quot;,
+   &quot;id&quot;: &quot;p14&quot;,
+   &quot;top&quot;: 80,
+   &quot;left&quot;: 220,
+   &quot;attrs&quot;: {}
+  },
+  {
+   &quot;type&quot;: &quot;wokwi-neopixel&quot;,
+   &quot;id&quot;: &quot;p15&quot;,
+   &quot;top&quot;: 110,
+   &quot;left&quot;: 220,
+   &quot;attrs&quot;: {}
+  },
+  {
+   &quot;type&quot;: &quot;wokwi-neopixel&quot;,
+   &quot;id&quot;: &quot;p16&quot;,
+   &quot;top&quot;: 140,
+   &quot;left&quot;: 220,
+   &quot;attrs&quot;: {}
+  },
+  {
+   &quot;type&quot;: &quot;wokwi-neopixel&quot;,
+   &quot;id&quot;: &quot;p17&quot;,
+   &quot;top&quot;: 170,
+   &quot;left&quot;: 220,
+   &quot;attrs&quot;: {}
+  },
+  {
+   &quot;type&quot;: &quot;wokwi-neopixel&quot;,
+   &quot;id&quot;: &quot;p20&quot;,
+   &quot;top&quot;: -40,
+   &quot;left&quot;: 260,
+   &quot;attrs&quot;: {}
+  },
+  {
+   &quot;type&quot;: &quot;wokwi-neopixel&quot;,
+   &quot;id&quot;: &quot;p21&quot;,
+   &quot;top&quot;: -10,
+   &quot;left&quot;: 260,
+   &quot;attrs&quot;: {}
+  },
+  {
+   &quot;type&quot;: &quot;wokwi-neopixel&quot;,
+   &quot;id&quot;: &quot;p22&quot;,
+   &quot;top&quot;: 20,
+   &quot;left&quot;: 260,
+   &quot;attrs&quot;: {}
+  },
+  {
+   &quot;type&quot;: &quot;wokwi-neopixel&quot;,
+   &quot;id&quot;: &quot;p23&quot;,
+   &quot;top&quot;: 50,
+   &quot;left&quot;: 260,
+   &quot;attrs&quot;: {}
+  },
+  {
+   &quot;type&quot;: &quot;wokwi-neopixel&quot;,
+   &quot;id&quot;: &quot;p24&quot;,
+   &quot;top&quot;: 80,
+   &quot;left&quot;: 260,
+   &quot;attrs&quot;: {}
+  },
+  {
+   &quot;type&quot;: &quot;wokwi-neopixel&quot;,
+   &quot;id&quot;: &quot;p25&quot;,
+   &quot;top&quot;: 110,
+   &quot;left&quot;: 260,
+   &quot;attrs&quot;: {}
+  },
+  {
+   &quot;type&quot;: &quot;wokwi-neopixel&quot;,
+   &quot;id&quot;: &quot;p26&quot;,
+   &quot;top&quot;: 140,
+   &quot;left&quot;: 260,
+   &quot;attrs&quot;: {}
+  },
+  {
+   &quot;type&quot;: &quot;wokwi-neopixel&quot;,
+   &quot;id&quot;: &quot;p27&quot;,
+   &quot;top&quot;: 170,
+   &quot;left&quot;: 260,
+   &quot;attrs&quot;: {}
+  }
+ ],
+ &quot;connections&quot;: [
+  [
+   &quot;cloud:VCC&quot;,
+   &quot;xiao:5V&quot;,
+   &quot;red&quot;,
+   []
+  ],
+  [
+   &quot;cloud:GND&quot;,
+   &quot;xiao:GND&quot;,
+   &quot;black&quot;,
+   []
+  ],
+  [
+   &quot;cloud:DIN&quot;,
+   &quot;xiao:D2&quot;,
+   &quot;green&quot;,
+   []
+  ],
+  [
+   &quot;btn:1.r&quot;,
+   &quot;xiao:D1&quot;,
+   &quot;blue&quot;,
+   []
+  ],
+  [
+   &quot;btn:2.r&quot;,
+   &quot;xiao:GND&quot;,
+   &quot;black&quot;,
+   []
+  ],
+  [
+   &quot;bz:2&quot;,
+   &quot;xiao:D3&quot;,
+   &quot;orange&quot;,
+   []
+  ],
+  [
+   &quot;bz:1&quot;,
+   &quot;xiao:GND&quot;,
+   &quot;black&quot;,
+   []
+  ],
+  [
+   &quot;cloud:DOUT&quot;,
+   &quot;p00:DIN&quot;,
+   &quot;green&quot;,
+   []
+  ],
+  [
+   &quot;p00:VDD&quot;,
+   &quot;xiao:5V&quot;,
+   &quot;red&quot;,
+   []
+  ],
+  [
+   &quot;p00:VSS&quot;,
+   &quot;xiao:GND&quot;,
+   &quot;black&quot;,
+   []
+  ],
+  [
+   &quot;p00:DOUT&quot;,
+   &quot;p01:DIN&quot;,
+   &quot;green&quot;,
+   []
+  ],
+  [
+   &quot;p01:VDD&quot;,
+   &quot;xiao:5V&quot;,
+   &quot;red&quot;,
+   []
+  ],
+  [
+   &quot;p01:VSS&quot;,
+   &quot;xiao:GND&quot;,
+   &quot;black&quot;,
+   []
+  ],
+  [
+   &quot;p01:DOUT&quot;,
+   &quot;p02:DIN&quot;,
+   &quot;green&quot;,
+   []
+  ],
+  [
+   &quot;p02:VDD&quot;,
+   &quot;xiao:5V&quot;,
+   &quot;red&quot;,
+   []
+  ],
+  [
+   &quot;p02:VSS&quot;,
+   &quot;xiao:GND&quot;,
+   &quot;black&quot;,
+   []
+  ],
+  [
+   &quot;p02:DOUT&quot;,
+   &quot;p03:DIN&quot;,
+   &quot;green&quot;,
+   []
+  ],
+  [
+   &quot;p03:VDD&quot;,
+   &quot;xiao:5V&quot;,
+   &quot;red&quot;,
+   []
+  ],
+  [
+   &quot;p03:VSS&quot;,
+   &quot;xiao:GND&quot;,
+   &quot;black&quot;,
+   []
+  ],
+  [
+   &quot;p03:DOUT&quot;,
+   &quot;p04:DIN&quot;,
+   &quot;green&quot;,
+   []
+  ],
+  [
+   &quot;p04:VDD&quot;,
+   &quot;xiao:5V&quot;,
+   &quot;red&quot;,
+   []
+  ],
+  [
+   &quot;p04:VSS&quot;,
+   &quot;xiao:GND&quot;,
+   &quot;black&quot;,
+   []
+  ],
+  [
+   &quot;p04:DOUT&quot;,
+   &quot;p05:DIN&quot;,
+   &quot;green&quot;,
+   []
+  ],
+  [
+   &quot;p05:VDD&quot;,
+   &quot;xiao:5V&quot;,
+   &quot;red&quot;,
+   []
+  ],
+  [
+   &quot;p05:VSS&quot;,
+   &quot;xiao:GND&quot;,
+   &quot;black&quot;,
+   []
+  ],
+  [
+   &quot;p05:DOUT&quot;,
+   &quot;p06:DIN&quot;,
+   &quot;green&quot;,
+   []
+  ],
+  [
+   &quot;p06:VDD&quot;,
+   &quot;xiao:5V&quot;,
+   &quot;red&quot;,
+   []
+  ],
+  [
+   &quot;p06:VSS&quot;,
+   &quot;xiao:GND&quot;,
+   &quot;black&quot;,
+   []
+  ],
+  [
+   &quot;p06:DOUT&quot;,
+   &quot;p07:DIN&quot;,
+   &quot;green&quot;,
+   []
+  ],
+  [
+   &quot;p07:VDD&quot;,
+   &quot;xiao:5V&quot;,
+   &quot;red&quot;,
+   []
+  ],
+  [
+   &quot;p07:VSS&quot;,
+   &quot;xiao:GND&quot;,
+   &quot;black&quot;,
+   []
+  ],
+  [
+   &quot;p07:DOUT&quot;,
+   &quot;p10:DIN&quot;,
+   &quot;green&quot;,
+   []
+  ],
+  [
+   &quot;p10:VDD&quot;,
+   &quot;xiao:5V&quot;,
+   &quot;red&quot;,
+   []
+  ],
+  [
+   &quot;p10:VSS&quot;,
+   &quot;xiao:GND&quot;,
+   &quot;black&quot;,
+   []
+  ],
+  [
+   &quot;p10:DOUT&quot;,
+   &quot;p11:DIN&quot;,
+   &quot;green&quot;,
+   []
+  ],
+  [
+   &quot;p11:VDD&quot;,
+   &quot;xiao:5V&quot;,
+   &quot;red&quot;,
+   []
+  ],
+  [
+   &quot;p11:VSS&quot;,
+   &quot;xiao:GND&quot;,
+   &quot;black&quot;,
+   []
+  ],
+  [
+   &quot;p11:DOUT&quot;,
+   &quot;p12:DIN&quot;,
+   &quot;green&quot;,
+   []
+  ],
+  [
+   &quot;p12:VDD&quot;,
+   &quot;xiao:5V&quot;,
+   &quot;red&quot;,
+   []
+  ],
+  [
+   &quot;p12:VSS&quot;,
+   &quot;xiao:GND&quot;,
+   &quot;black&quot;,
+   []
+  ],
+  [
+   &quot;p12:DOUT&quot;,
+   &quot;p13:DIN&quot;,
+   &quot;green&quot;,
+   []
+  ],
+  [
+   &quot;p13:VDD&quot;,
+   &quot;xiao:5V&quot;,
+   &quot;red&quot;,
+   []
+  ],
+  [
+   &quot;p13:VSS&quot;,
+   &quot;xiao:GND&quot;,
+   &quot;black&quot;,
+   []
+  ],
+  [
+   &quot;p13:DOUT&quot;,
+   &quot;p14:DIN&quot;,
+   &quot;green&quot;,
+   []
+  ],
+  [
+   &quot;p14:VDD&quot;,
+   &quot;xiao:5V&quot;,
+   &quot;red&quot;,
+   []
+  ],
+  [
+   &quot;p14:VSS&quot;,
+   &quot;xiao:GND&quot;,
+   &quot;black&quot;,
+   []
+  ],
+  [
+   &quot;p14:DOUT&quot;,
+   &quot;p15:DIN&quot;,
+   &quot;green&quot;,
+   []
+  ],
+  [
+   &quot;p15:VDD&quot;,
+   &quot;xiao:5V&quot;,
+   &quot;red&quot;,
+   []
+  ],
+  [
+   &quot;p15:VSS&quot;,
+   &quot;xiao:GND&quot;,
+   &quot;black&quot;,
+   []
+  ],
+  [
+   &quot;p15:DOUT&quot;,
+   &quot;p16:DIN&quot;,
+   &quot;green&quot;,
+   []
+  ],
+  [
+   &quot;p16:VDD&quot;,
+   &quot;xiao:5V&quot;,
+   &quot;red&quot;,
+   []
+  ],
+  [
+   &quot;p16:VSS&quot;,
+   &quot;xiao:GND&quot;,
+   &quot;black&quot;,
+   []
+  ],
+  [
+   &quot;p16:DOUT&quot;,
+   &quot;p17:DIN&quot;,
+   &quot;green&quot;,
+   []
+  ],
+  [
+   &quot;p17:VDD&quot;,
+   &quot;xiao:5V&quot;,
+   &quot;red&quot;,
+   []
+  ],
+  [
+   &quot;p17:VSS&quot;,
+   &quot;xiao:GND&quot;,
+   &quot;black&quot;,
+   []
+  ],
+  [
+   &quot;p17:DOUT&quot;,
+   &quot;p20:DIN&quot;,
+   &quot;green&quot;,
+   []
+  ],
+  [
+   &quot;p20:VDD&quot;,
+   &quot;xiao:5V&quot;,
+   &quot;red&quot;,
+   []
+  ],
+  [
+   &quot;p20:VSS&quot;,
+   &quot;xiao:GND&quot;,
+   &quot;black&quot;,
+   []
+  ],
+  [
+   &quot;p20:DOUT&quot;,
+   &quot;p21:DIN&quot;,
+   &quot;green&quot;,
+   []
+  ],
+  [
+   &quot;p21:VDD&quot;,
+   &quot;xiao:5V&quot;,
+   &quot;red&quot;,
+   []
+  ],
+  [
+   &quot;p21:VSS&quot;,
+   &quot;xiao:GND&quot;,
+   &quot;black&quot;,
+   []
+  ],
+  [
+   &quot;p21:DOUT&quot;,
+   &quot;p22:DIN&quot;,
+   &quot;green&quot;,
+   []
+  ],
+  [
+   &quot;p22:VDD&quot;,
+   &quot;xiao:5V&quot;,
+   &quot;red&quot;,
+   []
+  ],
+  [
+   &quot;p22:VSS&quot;,
+   &quot;xiao:GND&quot;,
+   &quot;black&quot;,
+   []
+  ],
+  [
+   &quot;p22:DOUT&quot;,
+   &quot;p23:DIN&quot;,
+   &quot;green&quot;,
+   []
+  ],
+  [
+   &quot;p23:VDD&quot;,
+   &quot;xiao:5V&quot;,
+   &quot;red&quot;,
+   []
+  ],
+  [
+   &quot;p23:VSS&quot;,
+   &quot;xiao:GND&quot;,
+   &quot;black&quot;,
+   []
+  ],
+  [
+   &quot;p23:DOUT&quot;,
+   &quot;p24:DIN&quot;,
+   &quot;green&quot;,
+   []
+  ],
+  [
+   &quot;p24:VDD&quot;,
+   &quot;xiao:5V&quot;,
+   &quot;red&quot;,
+   []
+  ],
+  [
+   &quot;p24:VSS&quot;,
+   &quot;xiao:GND&quot;,
+   &quot;black&quot;,
+   []
+  ],
+  [
+   &quot;p24:DOUT&quot;,
+   &quot;p25:DIN&quot;,
+   &quot;green&quot;,
+   []
+  ],
+  [
+   &quot;p25:VDD&quot;,
+   &quot;xiao:5V&quot;,
+   &quot;red&quot;,
+   []
+  ],
+  [
+   &quot;p25:VSS&quot;,
+   &quot;xiao:GND&quot;,
+   &quot;black&quot;,
+   []
+  ],
+  [
+   &quot;p25:DOUT&quot;,
+   &quot;p26:DIN&quot;,
+   &quot;green&quot;,
+   []
+  ],
+  [
+   &quot;p26:VDD&quot;,
+   &quot;xiao:5V&quot;,
+   &quot;red&quot;,
+   []
+  ],
+  [
+   &quot;p26:VSS&quot;,
+   &quot;xiao:GND&quot;,
+   &quot;black&quot;,
+   []
+  ],
+  [
+   &quot;p26:DOUT&quot;,
+   &quot;p27:DIN&quot;,
+   &quot;green&quot;,
+   []
+  ],
+  [
+   &quot;p27:VDD&quot;,
+   &quot;xiao:5V&quot;,
+   &quot;red&quot;,
+   []
+  ],
+  [
+   &quot;p27:VSS&quot;,
+   &quot;xiao:GND&quot;,
+   &quot;black&quot;,
+   []
+  ]
+ ],
+ &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check">✅ A 16-LED ring (the cloud), three columns of 8 LEDs (the rain strands), a WEATHER button and a buzzer.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Look up where you are</strong></label><div class="sc-body"><p>Find your town's latitude and longitude (search for "your town latitude longitude"). Put them in <code>LATITUDE</code> and <code>LONGITUDE</code>, rounded to 2 decimal places.</p><p class="why">🤔 <strong>Why only 2 decimal places?</strong> 0.01° is about 1 km: plenty for weather, and it doesn't pinpoint your house.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the code and run</strong></label><div class="sc-body"><details class="g-code" open><summary>⌨️ sketch.ino (online and real cloud)</summary><button type="button" class="copy">Copy</button><pre><code>// Mood weather cloud: a cloud lamp that shows the real forecast for the next few hours.
+// Board: Seeed XIAO ESP32-S3 in Wokwi; your ESP32-C6 Super Mini works too (change the pins). ESP32 core 3.x
+// Libraries: Adafruit NeoPixel, ArduinoJson (v7). Real build: DFRobotDFPlayerMini for thunder (optional)
+// Weather from Open-Meteo: free, no account or key.
+
+#define HAS_PLAYER 0          // 1 = a DFPlayer + speaker for real thunder
+
+#include &lt;WiFi.h&gt;
+#include &lt;WiFiClientSecure.h&gt;
+#include &lt;HTTPClient.h&gt;
+#include &lt;ArduinoJson.h&gt;
+#include &lt;Adafruit_NeoPixel.h&gt;
+#include &lt;time.h&gt;
+#if HAS_PLAYER
+#include &lt;DFRobotDFPlayerMini.h&gt;
+DFRobotDFPlayerMini player;   // 0001.mp3 = a thunder rumble
+#endif
+
+// ---------- Your settings ----------
+const char *WIFI_NAME = &quot;Wokwi-GUEST&quot;;
+const char *WIFI_PASS = &quot;&quot;;
+const float LATITUDE = 51.51, LONGITUDE = -0.13;   // your town (look it up on a map)
+const int HOURS_AHEAD = 6;                          // show the worst weather in the next 6 hours
+const int QUIET_FROM = 22, QUIET_UNTIL = 7;         // dim and silent at night (24-hour clock)
+const char *TIMEZONE = &quot;GMT0BST,M3.5.0/1,M10.5.0&quot;;  // UK time, with summer time
+
+// ---------- LEDs: the cloud, then the rain strands ----------
+const int LED_PIN = D2, BUTTON_PIN = D1, BUZZER_PIN = D3;
+const int CLOUD = 16, STRANDS = 3, PER_STRAND = 8;
+Adafruit_NeoPixel px(CLOUD + STRANDS * PER_STRAND, LED_PIN, NEO_GRB + NEO_KHZ800);
+int rainLed(int strand, int drop) {                 // LED number of a drop on a strand (drop 0 = top)
+  return CLOUD + strand * PER_STRAND + drop;        // the strands are chained one after another
+}
+
+enum Weather { SUN, CLOUDY, RAIN, SNOW, STORM };
+const char *NAMES[] = { &quot;SUN&quot;, &quot;CLOUDY&quot;, &quot;RAIN&quot;, &quot;SNOW&quot;, &quot;STORM&quot; };
+Weather weather = CLOUDY;
+bool manual = false;                                // true = you chose a weather with the button
+unsigned long manualUntil = 0, lastFetch = 0, nextBolt = 0, flashEnd = 0;
+float drop[STRANDS];                                // where each strand&#x27;s raindrop is (0 to PER_STRAND)
+
+// Open-Meteo weather codes, grouped
+Weather fromCode(int code) {
+  if (code &gt;= 95) return STORM;                     // 95-99 thunderstorm
+  if ((code &gt;= 71 &amp;&amp; code &lt;= 77) || code == 85 || code == 86) return SNOW;
+  if (code &gt;= 51) return RAIN;                      // drizzle, rain, showers
+  if (code &gt;= 2) return CLOUDY;                     // 2-3 cloudy, 45-48 fog
+  return SUN;                                       // 0-1 clear
+}
+
+bool fetchForecast() {
+  if (WiFi.status() != WL_CONNECTED) return false;
+  WiFiClientSecure tls;
+  tls.setInsecure();                                // fine for public weather data with no secrets
+  HTTPClient http;
+  char url[200];
+  snprintf(url, sizeof(url), &quot;https://api.open-meteo.com/v1/forecast?latitude=%.2f&amp;longitude=%.2f&amp;hourly=weather_code&amp;forecast_hours=%d&quot;,
+           LATITUDE, LONGITUDE, HOURS_AHEAD);
+  http.begin(tls, url);
+  int status = http.GET();
+  if (status != 200) { Serial.printf(&quot;Weather error %d\n&quot;, status); http.end(); return false; }
+  String body = http.getString();
+  http.end();
+  JsonDocument doc;
+  if (deserializeJson(doc, body)) { Serial.println(&quot;Couldn&#x27;t read the forecast&quot;); return false; }
+  int worst = 0;
+  for (int i = 0; i &lt; HOURS_AHEAD; i++) worst = max(worst, doc[&quot;hourly&quot;][&quot;weather_code&quot;][i].as&lt;int&gt;());
+  weather = fromCode(worst);
+  Serial.printf(&quot;Worst code in the next %d hours: %d -&gt; %s\n&quot;, HOURS_AHEAD, worst, NAMES[weather]);
+  return true;
+}
+
+bool quietHours() {
+  struct tm now;
+  if (!getLocalTime(&amp;now, 10)) return false;        // time not known yet
+  return now.tm_hour &gt;= QUIET_FROM || now.tm_hour &lt; QUIET_UNTIL;
+}
+
+void fillCloud(uint8_t r, uint8_t g, uint8_t b, float level) {
+  for (int i = 0; i &lt; CLOUD; i++) px.setPixelColor(i, px.Color(r * level, g * level, b * level));
+}
+
+void draw(unsigned long now) {
+  px.clear();
+  float slow = sin(now / 2500.0);
+  switch (weather) {
+    case SUN:
+      fillCloud(255, 150, 30, 0.7 + 0.2 * slow);
+      break;
+    case CLOUDY:                                    // patches of light drifting round the cloud
+      for (int i = 0; i &lt; CLOUD; i++) {
+        float v = 0.35 + 0.25 * sin(now / 1500.0 + i * 0.7);
+        px.setPixelColor(i, px.Color(200 * v, 200 * v, 210 * v));
+      }
+      break;
+    case RAIN:
+    case STORM:
+    case SNOW: {
+      bool snow = weather == SNOW;
+      fillCloud(snow ? 160 : 60, snow ? 160 : 70, snow ? 180 : 110, 0.5);
+      for (int s = 0; s &lt; STRANDS; s++) {           // each strand has a drop that falls and fades
+        drop[s] += snow ? 0.04 : 0.15 + s * 0.03;
+        if (drop[s] &gt;= PER_STRAND + 3) drop[s] = -random(0, 6);
+        for (int d = 0; d &lt; PER_STRAND; d++) {
+          float dist = drop[s] - d;                 // how far behind the drop this LED is
+          if (dist &gt;= 0 &amp;&amp; dist &lt; 3) {
+            float v = 1 - dist / 3;
+            px.setPixelColor(rainLed(s, d), snow ? px.Color(200 * v, 200 * v, 220 * v) : px.Color(0, 60 * v, 255 * v));
+          }
+        }
+      }
+      if (weather == STORM) {
+        if (now &gt; nextBolt) {                       // a burst of 2-4 flashes, then a pause
+          flashEnd = now + random(60, 160);
+          nextBolt = now + (random(0, 3) ? random(100, 250) : random(3000, 8000));
+          if (!quietHours()) {
+#if HAS_PLAYER
+            player.play(1);
+#else
+            tone(BUZZER_PIN, random(60, 110), 250);
+#endif
+          }
+        }
+        if (now &lt; flashEnd) fillCloud(220, 220, 255, 1.0);
+      }
+      break;
+    }
+  }
+  px.setBrightness(quietHours() ? 20 : 120);
+  px.show();
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(BUTTON_PIN, INPUT_PULLUP);
+  px.begin();
+  for (int s = 0; s &lt; STRANDS; s++) drop[s] = -random(0, 8);
+#if HAS_PLAYER
+  Serial1.begin(9600, SERIAL_8N1, D7, D6);
+  player.begin(Serial1);
+  player.volume(15);
+#endif
+  WiFi.begin(WIFI_NAME, WIFI_PASS);
+  Serial.print(&quot;Connecting to Wi-Fi&quot;);
+  for (int i = 0; i &lt; 40 &amp;&amp; WiFi.status() != WL_CONNECTED; i++) { delay(250); Serial.print(&quot;.&quot;); }
+  Serial.println();
+  configTzTime(TIMEZONE, &quot;pool.ntp.org&quot;);
+  fetchForecast();
+  lastFetch = millis();
+}
+
+void loop() {
+  static bool was = false;
+  unsigned long now = millis();
+  bool down = digitalRead(BUTTON_PIN) == LOW;
+  if (down &amp;&amp; !was) {                               // button: try each weather for 30 seconds
+    weather = (Weather)((weather + 1) % 5);
+    manual = true;
+    manualUntil = now + 30000;
+    Serial.printf(&quot;Showing %s for 30 s\n&quot;, NAMES[weather]);
+  }
+  was = down;
+  if ((manual &amp;&amp; now &gt; manualUntil) || now - lastFetch &gt; 30UL * 60 * 1000) {   // back to live every 30 min
+    manual = false;
+    lastFetch = now;
+    fetchForecast();
+  }
+  draw(now);
+  delay(20);
+}</code></pre></details><p class="check">✅ "Connecting to Wi-Fi....", then <code>Worst code in the next 6 hours: 3 -> CLOUDY</code> (or whatever your real weather is), and the LEDs show it.</p><p class="hint">💡 "Weather error -1": Wi-Fi isn't connected yet. Wokwi's simulated internet can take a few seconds.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Try every weather</strong></label><div class="sc-body"><p>Press WEATHER a few times, watching for 10 seconds each.</p><p class="check">✅ SUN (warm gold glow), CLOUDY (patches drifting), RAIN (blue drops running down each strand), SNOW (slow white flakes), STORM (rain, plus bursts of white flashes with a rumble). After 30 seconds it goes back to the live forecast.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>Every part of the program, and why it's written that way.</p><details class="sc-why"><summary>Asking a website for the weather</summary><pre class="snip"><code>snprintf(url, ..., &quot;https://api.open-meteo.com/v1/forecast?latitude=%.2f&amp;longitude=%.2f&amp;hourly=weather_code&amp;forecast_hours=%d&quot;, ...);</code></pre><p>An API is a web address made for programs instead of people. Everything after the <code>?</code> is your question: where you are, what you want (the hourly weather code), and for how many hours. <code>snprintf</code> fills your numbers into the <code>%.2f</code> and <code>%d</code> gaps. Paste a finished address into your browser and you'll see exactly what the cloud sees.</p></details><details class="sc-why"><summary>Reading the answer (JSON)</summary><pre class="snip"><code>deserializeJson(doc, body);
+doc[&quot;hourly&quot;][&quot;weather_code&quot;][i].as&lt;int&gt;()</code></pre><p>The answer is JSON: text laid out as named boxes inside boxes. ArduinoJson turns it into something you can look things up in, like folders: the <code>hourly</code> box, then its <code>weather_code</code> list, then item <code>i</code>. <code>.as&lt;int&gt;()</code> says 'give it to me as a whole number'. Almost every online service answers in JSON, so this skill carries to bus times, space weather or sports scores.</p></details><details class="sc-why"><summary>The worst weather wins</summary><pre class="snip"><code>for (...) worst = max(worst, code);</code></pre><p>Open-Meteo's weather codes get bigger as the weather gets worse: 0 is clear sky, 61 is rain, 95 is a thunderstorm. So the biggest code in the next 6 hours is the most dramatic weather coming, which is the one worth knowing about. <code>fromCode()</code> then sorts the codes into your five moods.</p></details><details class="sc-why"><summary>Falling rain</summary><pre class="snip"><code>drop[s] += 0.15 + s * 0.03;
+float dist = drop[s] - d;   // how far behind the drop this LED is</code></pre><p>Each strand has one raindrop whose position is a number that grows a little every frame, so it moves down. LEDs just behind it glow, fading over 3 LEDs, which makes a tail. Each strand falls at a slightly different speed (the <code>s * 0.03</code>) and restarts after a random pause, so the rain never looks like it's marching in step. Snow uses the same code, much slower and white.</p></details><details class="sc-why"><summary>Lightning that feels real</summary><pre class="snip"><code>nextBolt = now + (random(0, 3) ? random(100, 250) : random(3000, 8000));</code></pre><p>Two times out of three, the next flash comes very soon (0.1–0.25 s), making a quick burst; one time in three there's a long pause (3–8 s). That gives clusters of flashes with quiet gaps, which is how real storms look.</p></details><details class="sc-why"><summary>Knowing the time</summary><pre class="snip"><code>configTzTime(&quot;GMT0BST,M3.5.0/1,M10.5.0&quot;, &quot;pool.ntp.org&quot;);</code></pre><p>The board has no clock battery, so it asks an internet time server (NTP) for the time. The odd-looking text is the UK's time zone rule: GMT normally, BST (one hour ahead) from the last Sunday in March to the last Sunday in October. <code>getLocalTime</code> then gives you the hour, so the cloud can go dim and silent at night.</p></details><details class="sc-why"><summary>Be kind to free services</summary><pre class="snip"><code>if (... now - lastFetch &gt; 30UL * 60 * 1000) fetchForecast();</code></pre><p>The forecast changes slowly, so the cloud only asks every 30 minutes, not every second. That's polite to a free service, saves power, and means a short Wi-Fi drop doesn't matter: the cloud keeps showing the last forecast. The <code>UL</code> makes the maths use big numbers, because 30 × 60 × 1000 is too big for a small int on some boards.</p></details><p class="check">✅ Test yourself: paste the forecast address (with your numbers) into a browser. Find the weather codes in the answer.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Make it yours</strong></label><div class="sc-body"><p>Add a sixth weather, FOG (codes 45 and 48), as a slow, dim white breathing. Then make the sun colour depend on the time of day: orange in the morning, yellow at midday.</p><p class="check">✅ Both work.</p></div></li></ol><h2>🔧 Part B: Make the electronics</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>What each part is and why it's here.</p><details class="sc-why"><summary>🧠 ESP32-C6 Super Mini (you have one) or a XIAO ESP32-S3</summary><p><strong>What it is:</strong> Any ESP32 with Wi-Fi.</p><p><strong>Why it's here:</strong> Fetches the forecast and draws the weather. If you use the Super Mini, change the pin numbers to its GPIO numbers.</p></details><details class="sc-why"><summary>💡 WS2812B strip, 60 LEDs/m (about 40 LEDs)</summary><p><strong>What it is:</strong> Addressable RGB LEDs.</p><p><strong>Why it's here:</strong> 16 go inside the cloud; the rest are cut into 3 strands of 8 hanging below for rain.</p></details><details class="sc-why"><summary>🏮 A round paper lantern (30–40 cm) + a bag of pillow fibre fill</summary><p><strong>What it is:</strong> The cloud's body.</p><p><strong>Why it's here:</strong> The fibre spreads the light so the whole cloud glows softly.</p></details><details class="sc-why"><summary>🧵 Clear tube or fishing line + hot glue</summary><p><strong>What it is:</strong> For the hanging strands.</p><p><strong>Why it's here:</strong> Put each 8-LED strand in a clear tube so the rain looks like it's falling from the cloud.</p></details><details class="sc-why"><summary>🔘 A button and a piezo (or DFPlayer + speaker)</summary><p><strong>What it is:</strong> Try-each-weather button, and thunder.</p><p><strong>Why it's here:</strong> The DFPlayer plays a real thunder recording; the piezo is a simple stand-in.</p></details><details class="sc-why"><summary>🔌 5 V 2 A USB supply</summary><p><strong>What it is:</strong> Power.</p><p><strong>Why it's here:</strong> 40 LEDs at the brightness used here need about 1 A at most.</p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>About</th></tr><tr><td>1 m WS2812B strip, 60 LEDs/m</td><td>£6–10</td></tr><tr><td>Paper lantern + pillow fibre fill</td><td>£5–8</td></tr><tr><td>Clear tube or fishing line, hot glue</td><td>£3</td></tr><tr><td>Button, piezo (or DFPlayer, microSD, speaker)</td><td>£2 (£8)</td></tr><tr><td>5 V 2 A USB supply, 1000 µF capacitor, 330 Ω resistor</td><td>£6</td></tr></table><p class="muted">About £20–30 with a board you have.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Cut and chain the LEDs</strong></label><div class="sc-body"><p>Cut the strip into one piece of 16 and three pieces of 8, cutting on the copper pads. Join them with short wires, DOUT of each piece to DIN of the next: cloud first, then strand 1, 2 and 3. Join every piece's 5V and GND too.</p><p class="check">✅ The arrows printed on the strip all point away from the board, along the whole chain.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Wire it</strong></label><div class="sc-body"><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Board pin for LEDs (D2 on the XIAO)</td><td>330 Ω → strip <strong>DIN</strong></td></tr><tr><td>USB 5V / GND</td><td>strip <strong>5V</strong> / <strong>GND</strong> (1000 µF capacitor across them)</td></tr><tr><td>Board pin for the button (D1)</td><td>button → GND</td></tr><tr><td>Board pin for the buzzer (D3)</td><td>piezo + ; piezo − → GND</td></tr></table><p>Put your home Wi-Fi name and password in the code, and upload.</p><p class="check">✅ The same weather as online, from your real forecast.</p><p class="hint">💡 Using the C6 Super Mini? Replace <code>D2</code>, <code>D1</code>, <code>D3</code> with the GPIO numbers you used (e.g. 4, 5, 6).</p></div></li></ol><h2>☁️ Part C: Build the cloud</h2><ol class="sc-steps" start="12"><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Make the cloud</strong></label><div class="sc-body"><ol><li>Coil the 16-LED piece inside the paper lantern, around the middle.</li><li>Glue tufts of fibre fill all over the lantern. Pull it thin in places and thick in others, so the light has depth.</li><li>Hang the three strands below in clear tubes, at slightly different lengths.</li></ol><p class="check">✅ It looks like a cloud with the lights on, and the rain seems to fall from it.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Hang it up</strong></label><div class="sc-body"><p>Hang it from a ceiling hook with fishing line, with the board in a small box on top and the USB lead running to the wall.</p><p class="warn">⚠️ Keep the LEDs at low brightness inside the fibre, and use a proper USB supply, not a bare battery. Check it doesn't get warm after an hour.</p><p class="check">✅ After an hour it shows the right weather and nothing is warm.</p></div></li></ol>
+    <h2>💡 What else you can do with it</h2>
+<ul>
+<li><strong>Temperature tint:</strong> the cloud's base colour shifts from blue (cold) to orange (hot) with tomorrow's top temperature (add <code>daily=temperature_2m_max</code>).</li>
+<li><strong>Rain alarm:</strong> flash the cloud when rain is due in the next hour, so you take the washing in.</li>
+<li><strong>Home Assistant:</strong> make it an ESPHome light so it can also be a normal lamp or a notification light.</li>
+<li><strong>Pocket aurora:</strong> the same idea with space weather: fetch the Kp index and show green and purple aurora waves when the northern lights are likely.</li>
+<li><strong>Music:</strong> soft rain sounds when it's raining, through a DFPlayer.</li>
+</ul>
+<section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul>
+<li>Show the next 6 hours as a timeline: each strand shows a different 2-hour block.</li>
+<li>Add a sunrise glow at your real sunrise time (Open-Meteo has <code>daily=sunrise</code>).</li>
+<li>Show wind: make the cloud's light drift faster on windy days.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=weather-cloud">← Weather cloud guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-weather-cloud";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>
