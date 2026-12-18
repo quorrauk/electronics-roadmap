@@ -2,7 +2,7 @@
 window.EB = (function () {
   // ---------- Config ----------
   const CONFIG = Object.freeze({
-    VERSION: "1.1.0",
+    VERSION: "1.1.2",
     SITE_URL: "https://quorrauk.github.io/electronics-roadmap/",
     // Set this to your deployed AI proxy (see server/ai-proxy) to turn on AI identify
     // for everyone without shipping an API key. Empty = learners can paste their own key.
@@ -87,7 +87,9 @@ window.EB = (function () {
   function openExternal(url) {
     if (!/^https:\/\//.test(url)) return;
     const op = window.__TAURI__ && window.__TAURI__.opener;
-    if (op && op.openUrl) op.openUrl(url); else window.open(url, "_blank", "noopener");
+    const fail = () => { if (navigator.clipboard) navigator.clipboard.writeText(url).catch(() => {}); toast("Couldn't open your browser. The link is copied: paste it into your browser."); };
+    if (op && op.openUrl) Promise.resolve().then(() => op.openUrl(url)).catch(fail);
+    else if (!window.open(url, "_blank", "noopener")) fail();
   }
   const guideUrl = (id) => CONFIG.SITE_URL + "guide.html?p=" + encodeURIComponent(id);
   const $ = (s, r) => (r || document).querySelector(s);
@@ -238,8 +240,9 @@ window.EB = (function () {
     window.addEventListener("error", (e) => toast("Something went wrong: " + esc(e.message || "error")));
     window.addEventListener("unhandledrejection", (e) => toast("Something went wrong: " + esc((e.reason && e.reason.message) || "error")));
     document.addEventListener("click", (e) => {
-      const a = e.target.closest && e.target.closest("a[data-ext]");
-      if (a) { e.preventDefault(); openExternal(a.href); return; }
+      // Links to other websites (in steps and guides too) open in the browser, never inside the app.
+      const a = e.target.closest && e.target.closest("a[href]");
+      if (a && (a.hasAttribute("data-ext") || (/^https:\/\//.test(a.href) && new URL(a.href).origin !== location.origin))) { e.preventDefault(); openExternal(a.href); return; }
       // "Copy" buttons on code in the Tinkercad and Wokwi steps.
       const c = e.target.closest && e.target.closest("button.copy");
       if (c) {

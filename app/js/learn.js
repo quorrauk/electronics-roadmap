@@ -95,6 +95,13 @@ EB.screen("learn", function (root) {
   }
   function lockCard(st) {
     const prev = T[T.indexOf(st.tier) - 1];
+    if (!tierLocked(st.tier)) {
+      const cur = nextStep();
+      root.innerHTML = `${crumbs(st)}<div class="card lock"><h2>🔒 One step at a time</h2>
+        <p>This step opens when you reach it. Each step builds on the ones before, so nothing comes too early.</p>
+        <a class="btn" href="#learn/${cur.route}">Go to your step: ${stepIcon(cur)} ${esc(cur.title)} →</a></div>`;
+      return;
+    }
     root.innerHTML = `${crumbs(st)}<div class="card lock"><h2>🔒 Not unlocked yet</h2>
       <p>${esc(st.tier.name)} opens when you pass the <b>${esc(prev.name)}</b> stage quiz. That way every new idea builds on something you've already got.</p>
       <a class="btn" href="#learn/gate/${prev.id}">🎓 Take the ${esc(prev.name.split(":")[0])} stage quiz</a></div>`;
@@ -125,9 +132,18 @@ EB.screen("learn", function (root) {
   ];
   const startTier = () => EB.get("start", null);
   const startIndex = () => { const s = startTier(); const i = STEPS.findIndex((st) => st.tier.id === s); return i < 0 ? 0 : i; };
+  // Steps you chose to skip (builds you can't do yet, a quiz you're stuck on) don't hold you up.
+  const skipped = () => EB.get("skipped", {});
+  const passed = (st) => isDone(st) || !!skipped()[st.route];
   function nextStep() {
     const from = startIndex();
-    return STEPS.slice(from).find((st) => !isDone(st)) || STEPS.find((st) => !isDone(st)) || null;
+    return STEPS.slice(from).find((st) => !passed(st)) || STEPS.find((st) => !passed(st)) || null;
+  }
+  // One step at a time: steps after your current one open when you get there.
+  function stepLocked(st) {
+    if (tierLocked(st.tier)) return true;
+    const cur = nextStep();
+    return !!cur && st.i > cur.i && !passed(st);
   }
   // Used by the home screen.
   EB.guideNext = function () {
@@ -150,6 +166,29 @@ EB.screen("learn", function (root) {
     const n = STEPS[st.i + 1];
     return n ? `<a class="btn" href="#learn/${n.route}">Next step: ${stepIcon(n)} ${esc(n.title)} →</a>` : `<p class="ok">🏆 That's the last step. You went from zero to hero!</p>`;
   }
+  // The bar at the bottom of every step: back, where you are, and the one thing to do next.
+  function stepBar(st) {
+    const prev = STEPS[st.i - 1], next = STEPS[st.i + 1];
+    let right;
+    const nextBtn = next ? `<a class="btn" id="sb-next" href="#learn/${next.route}">Next step →</a>` : `<a class="btn" href="#learn">🏆 Finished!</a>`;
+    if (isDone(st)) right = nextBtn;
+    else if (skipped()[st.route] && (st.kind === "lesson" || st.kind === "boss" || st.kind === "gate")) right = `<span class="hint">Skipped for now</span>${nextBtn}`;
+    else if (st.kind === "course") right = `<button class="btn" id="sb-done">✅ Done it: next step →</button>`;
+    else if (st.kind === "build") right = `${skipped()[st.route] ? "" : `<button class="btn small ghost" id="sb-skip">Skip for now</button>`}<button class="btn" id="sb-built">✅ I built it →</button>`;
+    else if (st.kind === "gate") right = `<span class="hint">Pass the quiz to go on</span>`;
+    else right = `<span class="hint">${st.kind === "lesson" ? `Get ${NEED} right to go on` : "Win to go on"}</span><button class="btn small ghost" id="sb-skip">Skip</button>`;
+    return `<div class="stepbar" id="stepbar">${prev ? `<a class="btn small ghost" href="#learn/${prev.route}">← Back</a>` : `<a class="btn small ghost" href="#learn">← Guide</a>`}<span class="sb-n">${st.i + 1} / ${STEPS.length}</span><div class="sb-r">${right}</div></div>`;
+  }
+  function wireBar(st) {
+    const go = () => { const n = STEPS[st.i + 1]; location.hash = n ? "learn/" + n.route : "learn"; };
+    const dn = $("#sb-done"); if (dn) dn.onclick = () => {
+      const g = ticks(); g[st.key] = new Date().toISOString().slice(0, 10); EB.set("guide", g);
+      EB.addXP(15, "Simulator step"); EB.bump("simSteps"); EB.renderBar(); go();
+    };
+    const bl = $("#sb-built"); if (bl) bl.onclick = () => { EB.setBuilt(st.p.id, true); EB.renderBar(); go(); };
+    const sk = $("#sb-skip"); if (sk) sk.onclick = () => { const k = skipped(); k[st.route] = new Date().toISOString().slice(0, 10); EB.set("skipped", k); EB.toast("Skipped. It stays in the guide for later."); go(); };
+  }
+  function refreshBar(st) { const b = $("#stepbar"); if (b) { b.outerHTML = stepBar(st); wireBar(st); } }
   function crumbs(st) {
     return `<div class="row crumbs"><a class="btn small ghost" href="#learn">← Guide</a><span class="hint">Step ${st.i + 1} of ${STEPS.length} · ${st.tier.icon} ${esc(st.tier.name)}</span></div>`;
   }
@@ -182,7 +221,9 @@ EB.screen("learn", function (root) {
           <ol class="gsteps">${steps.map((st) => {
             const d = isDone(st), cur = nx && st === nx;
             const extra = st.kind === "lesson" ? `<small>${Math.min(NEED, prog()[st.l.id] || 0)}/${NEED}</small>` : `<small>${kindName(st)}</small>`;
-            return `<li><a class="gstep${d ? " done" : ""}${cur ? " cur" : ""}" href="#learn/${st.route}"><span class="st">${d ? "✅" : cur ? "👉" : "○"}</span><span class="k">${stepIcon(st)}</span><span class="t">${esc(st.title)}</span>${extra}</a></li>`;
+            const sk = !d && skipped()[st.route], lk = !d && !cur && stepLocked(st);
+            const inner = `<span class="st">${d ? "✅" : cur ? "👉" : sk ? "⏭" : lk ? "🔒" : "○"}</span><span class="k">${stepIcon(st)}</span><span class="t">${esc(st.title)}</span>${extra}`;
+            return lk ? `<li><span class="gstep locked">${inner}</span></li>` : `<li><a class="gstep${d ? " done" : ""}${cur ? " cur" : ""}" href="#learn/${st.route}">${inner}</a></li>`;
           }).join("")}</ol></details>`;
       }).join("")}
       <p class="hint">Lessons need ${NEED} right answers. Simulator steps and builds are ticked when you've done them. The full guides open on the roadmap website.</p>`;
@@ -235,7 +276,7 @@ EB.screen("learn", function (root) {
   function courseView(id, n) {
     const st = stepByKey[`c:${id}:${n}`];
     if (!st) return home();
-    if (tierLocked(st.tier)) return lockCard(st);
+    if (stepLocked(st)) return lockCard(st);
     const d = isDone(st);
     const predicted = !!(EB.get("predicted", {})[st.key]);
     const hasCheck = /class="check"/.test(st.st.html);
@@ -252,24 +293,21 @@ EB.screen("learn", function (root) {
       ${st.course.id === "wokwi" && EB.wiringHtml ? EB.wiringHtml() : ""}
       ${EB.notesHtml ? EB.notesHtml() : ""}
       <div class="card" id="cs-end"></div>
-      <p class="hint">${esc(st.course.name)} runs in your browser and needs a computer or tablet. It's free.</p>`;
+      <p class="hint">${esc(st.course.name)} runs in your browser and needs a computer or tablet. It's free.</p>
+      ${stepBar(st)}`;
+    wireBar(st);
     EB.gloss($(".course-body", root));
     EB.wirePhotoCheck(root, `Step: ${st.course.name}, ${st.st.t}. It should: ${checks.join(" ") || "work as described"}`);
     $("#cs-wb").onclick = () => EB.Board.open();
     const end = $("#cs-end");
     function finish(note) {
-      end.innerHTML = (note || "") + `<p>Done it? The ✅ check above tells you what should happen.</p><button class="btn" id="cs-done">✅ I've done this step</button>`;
-      $("#cs-done").onclick = () => {
-        const g = ticks(); g[st.key] = new Date().toISOString().slice(0, 10); EB.set("guide", g);
-        EB.addXP(15, "Simulator step"); EB.bump("simSteps"); EB.renderBar();
-        courseView(id, n);
-      };
+      end.innerHTML = (note || "") + `<p>When it works, tap <b>✅ Done it</b> at the bottom to go to the next step.</p>`;
     }
     function explainStage(note) {
       if (!(hasWhy && !explained)) return finish(note);
       explain(note);
     }
-    if (d) end.innerHTML = `<p class="ok">✅ Done. Nice work.</p>${nextLink(st)}`;
+    if (d) end.innerHTML = `<p class="ok">✅ Done. Nice work.</p>`;
     else if (hasCheck && !predicted) {
       // Predict first: guess what will happen before you run it, then compare.
       end.innerHTML = `<h3>🔮 Predict first</h3><p>Before you press play: what do you think will happen? A guess is fine. Being wrong is how you learn the most.</p>
@@ -305,7 +343,7 @@ EB.screen("learn", function (root) {
   function buildView(id) {
     const st = stepByKey["p:" + id];
     if (!st) return home();
-    if (tierLocked(st.tier)) return lockCard(st);
+    if (stepLocked(st)) return lockCard(st);
     const p = st.p, d = isDone(st);
     root.innerHTML = `${crumbs(st)}
       <p class="hint">${st.capstone ? "🏆 Put it all together: this build uses everything from this stage" : "🔧 Build it"}</p><h1>${esc(p.title)}</h1>
@@ -319,7 +357,9 @@ EB.screen("learn", function (root) {
       ${EB.stuckHtml(st)}
       ${EB.photoCheckHtml(["Match the build guide's wiring for the step you're on", "Have every + and − the right way round", "Share one ground between every board and power supply"])}
       ${EB.notesHtml ? EB.notesHtml() : ""}
-      <div class="card">${d ? `<p class="ok">✅ Built. +100 XP earned.</p>${nextLink(st)}<button class="btn small ghost" id="bd-undo">Untick</button>` : `<button class="btn" id="bd-done">✅ I built it</button> <a class="btn small ghost" href="#learn/${STEPS[st.i + 1] ? STEPS[st.i + 1].route : ""}">Skip for now →</a>`}</div>`;
+      ${d ? `<div class="card"><p class="ok">✅ Built. +100 XP earned.</p><button class="btn small ghost" id="bd-undo">Untick</button></div>` : ""}
+      ${stepBar(st)}`;
+    wireBar(st);
     EB.gloss($(".card", root));
     EB.wirePhotoCheck(root, `Build: ${p.title}. ${p.summary} Parts: ${(p.parts || []).join("; ")}`);
     $$("[data-cat]", root).forEach((cb) => cb.onchange = () => { EB.setPart(cb.dataset.cat, cb.checked); buildView(id); });
@@ -383,7 +423,7 @@ EB.screen("learn", function (root) {
     if (!l) return home();
     const p = prog();
     const st = stepByKey["l:" + id];
-    if (tierLocked(st.tier)) return lockCard(st);
+    if (stepLocked(st)) return lockCard(st);
     root.innerHTML = `${crumbs(st)}<h1>${esc(l.title)}</h1>
       ${EB.safetyHtml(l.title + " " + l.intro)}
       <div class="card intro">${l.intro}
@@ -392,9 +432,9 @@ EB.screen("learn", function (root) {
       <div class="mastery"><span id="ls-dots"></span> <small id="ls-n"></small></div>
       <div class="card qcard" id="ls-q"></div>
       ${EB.stuckHtml(st, (EB.HOWTO || []).filter((h) => h.links.some(([, href]) => href === "#learn/" + id)))}
-      <div class="center" id="ls-next"${(p[id] || 0) >= NEED ? "" : " hidden"}>${nextLink(st)}</div>
-      <p class="hint center">${(p[id] || 0) >= NEED ? "" : `Get ${NEED} right to tick this step. `}<a href="#learn/${STEPS[st.i + 1] ? STEPS[st.i + 1].route : ""}">Skip to the next step</a></p>
-      ${EB.notesHtml ? EB.notesHtml() : ""}`;
+      ${EB.notesHtml ? EB.notesHtml() : ""}
+      ${stepBar(st)}`;
+    wireBar(st);
     if (l.ref) $("#ls-ref").onclick = () => EB.Board.open("ref", l.ref);
     const dots = () => { const k = prog()[id] || 0; $("#ls-dots").innerHTML = Array.from({ length: NEED }, (_, i) => `<i class="${i < k ? "on" : ""}"></i>`).join(""); $("#ls-n").textContent = k >= NEED ? "Mastered ✔ (keep practising for XP)" : `${k}/${NEED} to master`; };
     dots();
@@ -405,7 +445,7 @@ EB.screen("learn", function (root) {
       if (!ok || skipped) { scheduleReview(id); return; }
       const pr = prog(); const before = pr[id] || 0; pr[id] = before + 1; EB.set("learn", pr);
       EB.addXP(isDeg ? 10 : 5, null, true); EB.renderBar();
-      if (before + 1 === NEED) { EB.toast(`🎓 Step done: <b>${esc(l.title)}</b>`, "badge"); EB.addXP(50, "Lesson mastered"); syncStats(); $("#ls-next").hidden = false; }
+      if (before + 1 === NEED) { EB.toast(`🎓 Step done: <b>${esc(l.title)}</b>`, "badge"); EB.addXP(50, "Lesson mastered"); syncStats(); refreshBar(st); }
       dots();
     });
     void p;
@@ -447,12 +487,14 @@ EB.screen("learn", function (root) {
   function bossView(tid) {
     const st = stepByKey["b:" + tid], B = EB.BOSSES[tid];
     if (!st || !B) return home();
-    if (tierLocked(st.tier)) return lockCard(st);
+    if (stepLocked(st)) return lockCard(st);
     const won = isDone(st);
     const win = () => { const b = EB.get("bosses", {}); if (!b[tid]) { b[tid] = today(); EB.set("bosses", b); EB.addXP(75, "Boss defeated"); EB.bump("bosses"); } };
     root.innerHTML = `${crumbs(st)}<p class="hint">👾 Boss fight · use only what you've learnt in this stage</p><h1>${B.icon} ${esc(B.title.replace(/^Boss: /, ""))}</h1>
-      ${won ? `<div class="card"><p class="ok">🏆 Defeated on ${esc(EB.get("bosses", {})[tid])}.</p>${nextLink(st)}</div>` : ""}
-      <div class="card boss" id="bs"></div>`;
+      ${won ? `<div class="card"><p class="ok">🏆 Defeated on ${esc(EB.get("bosses", {})[tid])}.</p></div>` : ""}
+      <div class="card boss" id="bs"></div>
+      ${stepBar(st)}`;
+    wireBar(st);
     const el = $("#bs");
     if (B.kind === "sandbox") {
       el.innerHTML = `<p>${esc(B.goal)}</p><p class="hint">The broken circuit opens in the sandbox. Fix it there; you'll come back here when you win.</p>
@@ -468,7 +510,7 @@ EB.screen("learn", function (root) {
       $$(".opt", el).forEach((b) => b.onclick = () => {
         if (+b.dataset.i === B.answer) {
           b.classList.add("right"); $$(".opt", el).forEach((x) => x.disabled = true);
-          $("#bs-out").innerHTML = `<p class="ok">🏆 Boss defeated! ${esc(B.why)}</p>${nextLink(st)}`; win();
+          $("#bs-out").innerHTML = `<p class="ok">🏆 Boss defeated! ${esc(B.why)}</p>`; win(); refreshBar(st);
         } else {
           lives--; b.classList.add("wrong"); b.disabled = true;
           if (lives <= 0) { $$(".opt", el).forEach((x) => x.disabled = true); $$(".opt", el)[B.answer].classList.add("right"); $("#bs-out").innerHTML = `<p class="warn">Out of lives. ${esc(B.why)}</p><button class="btn small" id="bs-again">↺ Try again</button>`; $("#bs-again").onclick = () => { lives = 3; draw(); }; }
@@ -483,7 +525,7 @@ EB.screen("learn", function (root) {
   function gateView(tid) {
     const st = stepByKey["g:" + tid], t = T.find((x) => x.id === tid);
     if (!st || !t) return home();
-    if (tierLocked(t)) return lockCard(st);
+    if (stepLocked(st)) return lockCard(st);
     const N = 8, PASS = 6;
     let n = 0, right = 0, curL = null;
     const missed = new Set();
@@ -491,7 +533,9 @@ EB.screen("learn", function (root) {
     root.innerHTML = `${crumbs(st)}<h1>🎓 Stage quiz: ${esc(t.name)}</h1>
       <p class="lead">${N} mixed questions from this stage. Get ${PASS} right to pass${T[T.indexOf(t) + 1] ? ` and unlock <b>${esc(T[T.indexOf(t) + 1].name)}</b>` : " and finish the guide"}.</p>
       ${passed ? `<p class="ok">✔ Passed on ${esc(passed)}. <a href="#learn/cert/${tid}">See your certificate</a></p>` : ""}
-      <p class="hint" id="gt-n"></p><div class="card qcard" id="gt-q"></div><div id="gt-out"></div>`;
+      <p class="hint" id="gt-n"></p><div class="card qcard" id="gt-q"></div><div id="gt-out"></div>
+      ${stepBar(st)}`;
+    wireBar(st);
     const label = () => { $("#gt-n").textContent = `Question ${Math.min(n + 1, N)} of ${N} · ${right} right`; };
     label();
     card($("#gt-q"), () => { curL = M.pick(t.lessons); const q = M.pick(curL.gens)(); q.q = `<p class="hint">${esc(curL.title)}</p>` + q.q; return q; }, (ok) => {
@@ -503,7 +547,8 @@ EB.screen("learn", function (root) {
         const g = EB.get("gates", {}); const first = !g[tid]; g[tid] = g[tid] || today(); EB.set("gates", g);
         if (first) { EB.addXP(100, "Stage passed"); EB.bump("gates"); }
         $("#gt-out").innerHTML = `<div class="card done-card"><h3>🎉 Passed: ${right}/${N}</h3><p>${T[T.indexOf(t) + 1] ? `${esc(T[T.indexOf(t) + 1].name)} is unlocked.` : "You've finished every stage. Hero!"}</p>
-          <div class="row"><a class="btn" href="#learn/cert/${tid}">🎓 Get your certificate</a>${nextLink(st)}</div></div>`;
+          <div class="row"><a class="btn" href="#learn/cert/${tid}">🎓 Get your certificate</a></div></div>`;
+        refreshBar(st);
       } else {
         $("#gt-out").innerHTML = `<div class="card done-card"><h3>${right}/${N}: not quite</h3><p>You need ${PASS}. Brush up on these, then try again (they'll also come back in your reviews):</p>
           <ul>${[...missed].map((id) => `<li><a href="#learn/${id}">${esc(byId[id].title)}</a></li>`).join("")}</ul><button class="btn" id="gt-again">↺ Try again</button></div>`;

@@ -566,7 +566,7 @@
   // ---------- Home screen extras ----------
   EB.homeExtras = function () {
     const out = [], r = EB.get("resume", null);
-    if (r && r.hash && r.title) out.push(`<a class="card resume" href="${esc(r.hash)}"><small>Pick up where you left off</small><b>▶ ${esc(r.title)}</b><span class="btn small">Continue →</span></a>`);
+    if (r && r.hash && r.title && !/^#learn/.test(r.hash)) out.push(`<a class="card resume" href="${esc(r.hash)}"><small>Pick up where you left off</small><b>▶ ${esc(r.title)}</b><span class="btn small">Continue →</span></a>`);
     const pending = settle().filter((t) => !t.done);
     if (pending.length) out.push(`<a class="card task-due" href="#teach">📬 <b>${esc(pending[pending.length - 1].fromName)}</b> set you ${pending.length > 1 ? pending.length + " challenges" : "a challenge"}: ${esc(pending[pending.length - 1].title)}</a>`);
     const seen = EB.get("recapSeen", ""), w = week();
