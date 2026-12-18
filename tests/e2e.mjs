@@ -171,6 +171,13 @@ for (const size of SIZES) {
   await shot("build-step");
   await page.click("#bd-done"); await page.waitForTimeout(100);
   expect(await page.locator("text=Built. +100 XP").isVisible(), `${tag}: build not ticked`);
+  // Exact step-by-step build: linked from the build step, ticks count up and are saved.
+  expect(await page.locator('#s-learn a[href="#build/breadboard-basics"]').count() === 1, `${tag}: no step-by-step build link`);
+  await page.goto(base + "#build/breadboard-basics"); await page.waitForTimeout(150);
+  expect(await page.locator("#s-build .bsteps > li").count() > 10, `${tag}: build steps missing`);
+  await page.locator('#s-build input[data-n="1"]').check(); await page.waitForTimeout(100);
+  expect(/^1 of \d+ steps done$/.test(await page.locator("#bp-n").innerText()), `${tag}: build step not counted`);
+  await shot("exact-build");
   // Projects list has the new sci-fi builds.
   await page.goto(base + "#paths"); await page.waitForTimeout(150);
   expect(await page.locator("text=Animatronic robot skull").count() > 0, `${tag}: robot skull missing`);
