@@ -65,7 +65,7 @@ EB.Board = (function () {
   function build() {
     el = document.createElement("div");
     el.id = "wb"; el.hidden = true;
-    el.innerHTML = `<div class="wb-top"><div class="seg"><button data-t="draw" class="on">✏️ Draw</button><button data-t="calc">🧮 Calc</button><button data-t="ref">📖 Formulas</button></div><button class="btn small ghost" id="wb-x">✕</button></div>
+    el.innerHTML = `<div class="wb-top"><div class="seg"><button data-t="draw" class="on">✏️ Draw</button><button data-t="calc">🧮 Calc</button><button data-t="ref">📖 Formulas</button></div><div class="row"><button class="btn small ghost" id="wb-note" title="Save this working to the notebook for the step you're on">📓 Save</button><button class="btn small ghost" id="wb-pop" title="Open the whiteboard in its own window">⧉ Pop out</button><button class="btn small ghost" id="wb-x">✕</button></div></div>
       <div data-p="draw" class="wb-pane"><div class="wb-tools">
           ${["#e6ecf5", "#4fd1ff", "#ffb547", "#f87171", "#4ade80"].map((c, i) => `<button class="sw${i ? "" : " on"}" data-c="${c}" style="background:${c}"></button>`).join("")}
           <button data-s="2">·</button><button data-s="4" class="on">•</button><button data-s="8">●</button>
@@ -78,6 +78,12 @@ EB.Board = (function () {
     document.body.appendChild(el);
     $$(".wb-top .seg button", el).forEach((b) => b.onclick = () => tab(b.dataset.t));
     $("#wb-x", el).onclick = close;
+    $("#wb-pop", el).onclick = () => { if (EB.popBoard) { close(); EB.popBoard(); } };
+    $("#wb-note", el).onclick = () => {
+      if (!EB.notebookAdd) return;
+      const calc = $$("#wb-hist .calcline", el).slice(0, 8).map((x) => x.textContent.trim());
+      EB.notebookAdd({ img: strokes.length ? snapshot() : null, calc });
+    };
     cv = $("#wb-cv", el); g = cv.getContext("2d");
     strokes = EB.get("board", []);
     $$(".sw", el).forEach((b) => b.onclick = () => { color = b.dataset.c; erase = false; $$(".sw, #wb-er", el).forEach((x) => x.classList.toggle("on", x === b)); });
@@ -106,6 +112,15 @@ EB.Board = (function () {
     $("#wb-q", el).oninput = (e) => refList(e.target.value);
     refList("");
   }
+  // A small JPEG of the drawing for the notebook.
+  function snapshot() {
+    const c = document.createElement("canvas"), w = 640, h = Math.round(640 * (size2.h || 400) / (size2.w || 640));
+    c.width = w; c.height = h; const x = c.getContext("2d");
+    x.fillStyle = "#0d1420"; x.fillRect(0, 0, w, h); x.lineCap = "round"; x.lineJoin = "round";
+    for (const s of strokes) { x.strokeStyle = s.c === "erase" ? "#0d1420" : s.c; x.lineWidth = s.s; x.beginPath(); s.p.forEach(([a, b], i) => i ? x.lineTo(a * w, b * h) : x.moveTo(a * w, b * h)); x.stroke(); }
+    return c.toDataURL("image/jpeg", 0.6);
+  }
+  function reload() { if (!el) return; strokes = EB.get("board", []); if (!el.hidden) redraw(); }
   function save() { EB.set("board", strokes.slice(-400)); }
   function size2() {
     const w = Math.min(window.innerWidth - 24, 760), h = Math.max(320, window.innerHeight - 190), d = window.devicePixelRatio || 1;
@@ -145,8 +160,11 @@ EB.Board = (function () {
     const match = (r) => !q || r.slice(0, 3).join(" ").toLowerCase().includes(q);
     const shown = REF.filter((r) => ok(r) && match(r));
     const hidden = REF.filter((r) => !ok(r)).length;
-    const item = (r) => `<div class="formula"><b>${esc(r[1])}</b><small>${esc(r[2])}</small></div>`;
+    const stars = new Set(EB.get("fstars", []));
+    const item = (r) => `<div class="formula"><button class="fstar" data-fstar="${esc(r[1])}" aria-label="Star this formula" title="Star">${stars.has(r[1]) ? "★" : "☆"}</button><b>${esc(r[1])}</b><small>${esc(r[2])}</small></div>`;
     let h = "";
+    const starred = REF.filter((r) => stars.has(r[1]) && match(r));
+    if (starred.length && !q) h += `<h4>⭐ Your starred formulas</h4>${starred.map(item).join("")}`;
     if (focus && !q) {
       const f = shown.filter((r) => r[0] === focus);
       if (f.length) h += `<h4>📌 This lesson: ${esc(focus)}</h4>${f.map(item).join("")}<h4 class="sub">Earlier formulas</h4>`;
@@ -175,7 +193,7 @@ EB.Board = (function () {
     $("#wb-q", el).value = ""; refList("");
     EB.bump("boardUses");
   }
-  function close() { el.hidden = true; document.body.classList.remove("wb-open"); }
+  function close() { if (document.documentElement.classList.contains("popout")) return; el.hidden = true; document.body.classList.remove("wb-open"); }
   // Floating button on every screen.
   document.addEventListener("DOMContentLoaded", () => {
     const b = document.createElement("button");
@@ -183,5 +201,6 @@ EB.Board = (function () {
     b.onclick = () => open();
     document.body.appendChild(b);
   });
-  return { open, close, REF };
+  const isOpen = () => !!(el && !el.hidden);
+  return { open, close, isOpen, reload, refresh: () => el && refList($("#wb-q", el).value), REF };
 })();

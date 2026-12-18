@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#0b0f17">
   <!-- Security: only this app's own files may run. No inline scripts, no remote code.
        connect-src: the Anthropic API (own-key mode) and Tauri's IPC. Add the AI proxy URL here when you deploy it. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://api.anthropic.com ipc: http://ipc.localhost; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://api.anthropic.com https://api.github.com ipc: http://ipc.localhost; object-src 'none'; base-uri 'self'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
-  <header class="top"><a href="#home" class="logo">⚡ Sparkbench</a><a href="#profiles" class="who" id="who" aria-label="Switch profile"></a><a href="#settings" class="gear" aria-label="Settings">⚙️</a><a href="#badges" id="xpbar" aria-label="Level and XP"></a></header>
+  <header class="top"><a href="#home" class="logo">⚡ Sparkbench</a><span class="hdr-tools"><a href="#search" class="hbtn" aria-label="Search" title="Search (/)">🔎</a><button class="hbtn" id="hdr-star" aria-label="Bookmark this page" title="Bookmark (s)" hidden>☆</button><button class="hbtn" id="hdr-say" aria-label="Read this page aloud" title="Read aloud (r)" hidden>🔊</button></span><a href="#profiles" class="who" id="who" aria-label="Switch profile"></a><a href="#settings" class="gear" aria-label="Settings">⚙️</a><a href="#badges" id="xpbar" aria-label="Level and XP"></a></header>
   <main>
     <section class="screen" id="s-home"></section>
     <section class="screen" id="s-learn" hidden></section>
@@ -41,6 +41,13 @@
     <section class="screen" id="s-tutor" hidden></section>
     <section class="screen" id="s-map" hidden></section>
     <section class="screen" id="s-portfolio" hidden></section>
+    <section class="screen" id="s-search" hidden></section>
+    <section class="screen" id="s-bookmarks" hidden></section>
+    <section class="screen" id="s-notebook" hidden></section>
+    <section class="screen" id="s-wiring" hidden></section>
+    <section class="screen" id="s-recap" hidden></section>
+    <section class="screen" id="s-hunt" hidden></section>
+    <section class="screen" id="s-teach" hidden></section>
   </main>
   <nav class="tabs">
     <a href="#home"><span>🏠</span>Home</a>
@@ -71,6 +78,7 @@
   <script src="js/more.js"></script>
   <script src="js/settings.js"></script>
   <script src="js/profiles.js"></script>
+  <script src="js/qol.js"></script>
   <script src="js/boot.js"></script>
 </body>
 </html>

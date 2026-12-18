@@ -11,12 +11,13 @@ const ctx = {
   console, Math, JSON, Date,
   localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k), key: (i) => [...store.keys()][i], get length() { return store.size; } },
   navigator: { userAgent: "node" }, location: { hash: "", protocol: "file:" },
-  document: { querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, documentElement: { dataset: {} } },
+  document: { querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, documentElement: { dataset: {}, classList: { add() {}, toggle() {}, contains: () => false } } },
+  TextEncoder, TextDecoder, Blob, Response, CompressionStream, DecompressionStream, btoa, atob, Uint8Array, String, setTimeout, clearTimeout,
   addEventListener() {}
 };
 ctx.window = ctx;
 vm.createContext(ctx);
-for (const f of ["core.js", "colours.js", "sim.js", "learn-core.js", "learn-data.js", "missions.js"]) {
+for (const f of ["core.js", "colours.js", "sim.js", "learn-core.js", "learn-data.js", "missions.js", "qol.js"]) {
   vm.runInContext(fs.readFileSync(new URL(`../app/js/${f}`, import.meta.url), "utf8"), ctx, { filename: f });
 }
 const { EB } = ctx;
@@ -203,4 +204,43 @@ test("KiCad netlist export joins wired points into nets", () => {
   assert.ok(gnd.includes('(ref "D1") (pin "1")') && gnd.includes('(ref "J1") (pin "2")'));
   let open = 0; for (const ch of net) open += ch === "(" ? 1 : ch === ")" ? -1 : 0;
   assert.equal(open, 0, "brackets balance");
+});
+
+test("Wokwi wiring checker gives hints for common mistakes", () => {
+  const good = { parts: [{ type: "wokwi-esp32-devkit-v1", id: "esp" }, { type: "wokwi-led", id: "led1" }, { type: "wokwi-resistor", id: "r1" }],
+    connections: [["esp:D2", "r1:1", "green", []], ["r1:2", "led1:A", "green", []], ["led1:C", "esp:GND.1", "black", []]] };
+  let r = EB.wiringCheck(JSON.stringify(good));
+  assert.equal(r.hints.length, 0, r.hints.join(" | "));
+  assert.ok(r.uses.some((u) => u.includes("D2")));
+  // No resistor, and backwards.
+  const bad = { parts: [{ type: "wokwi-esp32-devkit-v1", id: "esp" }, { type: "wokwi-led", id: "led1" }, { type: "wokwi-pushbutton", id: "btn1" }, { type: "wokwi-servo", id: "s1" }],
+    connections: [["esp:D2", "led1:C", "", []], ["led1:A", "esp:GND.1", "", []], ["esp:D4", "btn1:1.l", "", []], ["esp:3V3", "esp:GND.2", "", []]] };
+  r = EB.wiringCheck(JSON.stringify(bad));
+  const all = r.hints.join(" ");
+  assert.match(all, /no resistor/); assert.match(all, /backwards/); assert.match(all, /short circuit/);
+  assert.match(all, /other side doesn't go to GND/); assert.match(all, /isn't connected to anything/);
+  // Breadboard strips join holes in the same half-column.
+  const bb = { parts: [{ type: "wokwi-arduino-uno", id: "uno" }, { type: "wokwi-breadboard", id: "bb1" }, { type: "wokwi-led", id: "led1" }, { type: "wokwi-resistor", id: "r1" }],
+    connections: [["uno:13", "bb1:5t.a", "", []], ["r1:1", "bb1:5t.c", "", []], ["r1:2", "bb1:9t.c", "", []], ["led1:A", "bb1:9t.d", "", []], ["led1:C", "bb1:tn.3", "", []], ["uno:GND.1", "bb1:tn.10", "", []]] };
+  r = EB.wiringCheck(JSON.stringify(bb));
+  assert.equal(r.hints.length, 0, r.hints.join(" | "));
+  assert.ok(EB.wiringCheck("not json").error);
+});
+
+test("transfer codes round-trip and backups of all profiles restore", async () => {
+  const obj = { app: "sparkbench", kind: "all", schema: 2, profiles: [{ id: "uabc", name: "Sam", avatar: "🦊" }], data: { "p.uabc.xp": "250", "p.uabc.bad key": "1", "p.zzz.xp": "9" } };
+  const code = await EB.packCode(obj);
+  assert.match(code, /^SPARK1:/);
+  const back = await EB.unpackCode(code);
+  assert.equal(back.profiles[0].name, "Sam");
+  EB.importAny(back);
+  assert.ok(EB.profiles().some((p) => p.id === "uabc"));
+  assert.equal(store.get("ebench.p.uabc.xp"), "250");
+  assert.ok(!store.has("ebench.p.zzz.xp"), "data for unknown profiles is ignored");
+  await assert.rejects(() => EB.unpackCode("hello"));
+});
+
+test("home tasks are gated and safe", () => {
+  for (const h of EB.HUNT) assert.ok(EB.COURSE.some((t) => t.id === h.tier), h.id);
+  for (const h of EB.HUNT.filter((x) => /open|inside|strip/i.test(x.task))) assert.ok(h.safety, `${h.id} needs a safety note`);
 });

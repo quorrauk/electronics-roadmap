@@ -49,6 +49,7 @@
       const xp = EB.get("xp", 0), L = EB.levelOf(xp), streak = EB.dayStreak();
       const have = EB.get("badges", {});
       const recent = EB.BADGES.filter((b) => have[b.id]).sort((a, b) => have[b.id] < have[a.id] ? -1 : 1).slice(0, 4);
+      EB.ensure("learn");
       const next = EB.guideNext ? EB.guideNext() : null;
       root.innerHTML = `
         <div class="hero"><div class="big">${esc(EB.profile().avatar)}</div><h1>Hi, ${esc(EB.profile().name)}</h1>
@@ -56,9 +57,14 @@
           <div class="xpbig"><i style="width:${Math.round(100 * (xp - L.from) / (L.to - L.from))}%"></i></div>
           <p class="hint">${xp} XP · ${L.to - xp} to level ${L.n + 1} · 🔥 ${streak}-day streak</p>
           <button class="btn" id="hm-install" hidden>⬇️ Install the app</button></div>
+        ${EB.homeExtras ? EB.homeExtras() : ""}
         ${next ? `<a class="card nextstep" href="#learn/${next.route}"><small>Your next step · ${next.n} of ${next.total}</small><b>${next.icon} ${esc(next.title)}</b><span class="hint">${esc(next.kindName)}</span></a>` : ""}
         <div class="tiles">
           <a href="#learn" class="tile wide"><span>🧭</span><b>Step-by-step guide</b><small>Zero to hero, one step at a time: learn it, try it in a simulator, then build it.</small></a>
+          <a href="#search" class="tile"><span>🔎</span><b>Search</b><small>Steps, parts, formulas and words</small></a>
+          <a href="#bookmarks" class="tile"><span>⭐</span><b>Bookmarks</b><small>Steps and formulas you starred</small></a>
+          <a href="#notebook" class="tile"><span>📓</span><b>Notebook</b><small>Your notes and whiteboard working</small></a>
+          <a href="#teach" class="tile"><span>🧑‍🏫</span><b>Teach mode</b><small>Set challenges for someone else</small></a>
           <a href="#workshop" class="tile"><span>🧰</span><b>Workshop</b><small>Parts, datasheets, soldering, briefs and more</small></a>
           <a href="#challenges" class="tile"><span>⚡</span><b>Challenges</b><small>Familiar circuits with a twist</small></a>
           <a href="#tutor" class="tile"><span>🧑‍🏫</span><b>Ask the bench</b><small>Hints when you're stuck, never the answer</small></a>

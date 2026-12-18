@@ -135,6 +135,10 @@ EB.screen("learn", function (root) {
     if (!st) return null;
     return { route: st.route, n: st.i + 1, total: STEPS.length, title: st.title, icon: stepIcon(st), kindName: kindName(st) };
   };
+  // For search, the notebook and teach mode.
+  EB.guideSteps = () => STEPS.map((st) => ({ route: st.route, title: st.title, icon: stepIcon(st), kind: kindName(st), tier: st.tier.name, tierId: st.tier.id, done: isDone(st),
+    text: st.kind === "lesson" ? st.l.title + " " + (st.l.intro || "") : st.kind === "course" ? plain(st.st.html).slice(0, 600) : st.kind === "build" ? (st.p.summary || "") + " " + (st.p.parts || []).join(" ") : "" }));
+  EB.stepDone = (route) => { const st = STEPS.find((x) => x.route === route); return !!(st && isDone(st)); };
   // How far the learner has reached: used to hold back ideas that would come too early.
   EB.guideTierIndex = function () {
     const nx = nextStep(), si = T.findIndex((t) => t.id === startTier());
@@ -245,6 +249,8 @@ EB.screen("learn", function (root) {
       <div class="row"><a class="btn ghost" href="${st.course.url}" data-ext>Open ${esc(st.course.name)} ↗</a><button class="btn small ghost" id="cs-wb">✏️ Whiteboard</button></div>
       ${EB.stuckHtml(st)}
       ${EB.photoCheckHtml(checks.length ? checks : [st.st.t])}
+      ${st.course.id === "wokwi" && EB.wiringHtml ? EB.wiringHtml() : ""}
+      ${EB.notesHtml ? EB.notesHtml() : ""}
       <div class="card" id="cs-end"></div>
       <p class="hint">${esc(st.course.name)} runs in your browser and needs a computer or tablet. It's free.</p>`;
     EB.gloss($(".course-body", root));
@@ -312,6 +318,7 @@ EB.screen("learn", function (root) {
       ${EB.partsHtml(p.parts, p)}
       ${EB.stuckHtml(st)}
       ${EB.photoCheckHtml(["Match the build guide's wiring for the step you're on", "Have every + and − the right way round", "Share one ground between every board and power supply"])}
+      ${EB.notesHtml ? EB.notesHtml() : ""}
       <div class="card">${d ? `<p class="ok">✅ Built. +100 XP earned.</p>${nextLink(st)}<button class="btn small ghost" id="bd-undo">Untick</button>` : `<button class="btn" id="bd-done">✅ I built it</button> <a class="btn small ghost" href="#learn/${STEPS[st.i + 1] ? STEPS[st.i + 1].route : ""}">Skip for now →</a>`}</div>`;
     EB.gloss($(".card", root));
     EB.wirePhotoCheck(root, `Build: ${p.title}. ${p.summary} Parts: ${(p.parts || []).join("; ")}`);
@@ -386,7 +393,8 @@ EB.screen("learn", function (root) {
       <div class="card qcard" id="ls-q"></div>
       ${EB.stuckHtml(st, (EB.HOWTO || []).filter((h) => h.links.some(([, href]) => href === "#learn/" + id)))}
       <div class="center" id="ls-next"${(p[id] || 0) >= NEED ? "" : " hidden"}>${nextLink(st)}</div>
-      <p class="hint center">${(p[id] || 0) >= NEED ? "" : `Get ${NEED} right to tick this step. `}<a href="#learn/${STEPS[st.i + 1] ? STEPS[st.i + 1].route : ""}">Skip to the next step</a></p>`;
+      <p class="hint center">${(p[id] || 0) >= NEED ? "" : `Get ${NEED} right to tick this step. `}<a href="#learn/${STEPS[st.i + 1] ? STEPS[st.i + 1].route : ""}">Skip to the next step</a></p>
+      ${EB.notesHtml ? EB.notesHtml() : ""}`;
     if (l.ref) $("#ls-ref").onclick = () => EB.Board.open("ref", l.ref);
     const dots = () => { const k = prog()[id] || 0; $("#ls-dots").innerHTML = Array.from({ length: NEED }, (_, i) => `<i class="${i < k ? "on" : ""}"></i>`).join(""); $("#ls-n").textContent = k >= NEED ? "Mastered ✔ (keep practising for XP)" : `${k}/${NEED} to master`; };
     dots();

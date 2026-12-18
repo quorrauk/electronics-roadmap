@@ -8,6 +8,11 @@ EB.screen("settings", function (root) {
         <p class="hint">Everything is stored on this device only. There's no account and nothing is uploaded. Backups hold this profile's progress. <a href="#profiles">Manage profiles</a></p>
         <div class="row"><button class="btn" id="st-export">⬇️ Back up to a file</button>
         <label class="btn ghost">⬆️ Restore from a file<input type="file" accept="application/json,.json" id="st-import" hidden></label></div></div>
+      ${EB.backupCardHtml ? EB.backupCardHtml() : ""}
+      ${EB.lookCardHtml ? EB.lookCardHtml() : ""}
+      ${EB.updateCardHtml ? EB.updateCardHtml() : ""}
+      ${EB.offlineCardHtml ? EB.offlineCardHtml() : ""}
+      <div class="card"><h3>⌨️ Keyboard shortcuts</h3><p class="hint">On a PC: <kbd>/</kbd> search, <kbd>n</kbd> next step, <kbd>b</kbd> back, <kbd>w</kbd> whiteboard, <kbd>s</kbd> bookmark, <kbd>r</kbd> read aloud, <kbd>?</kbd> all shortcuts.</p></div>
       <div class="card"><h3>AI identify</h3>
         <p>${EB.CONFIG.AI_PROXY_URL ? "Uses the Sparkbench AI service. Photos are sent only when you tap Identify." : hasKey ? "An API key is saved on this device." : "No API key saved."}</p>
         ${hasKey ? `<button class="btn small ghost" id="st-key">Remove API key</button>` : ""}</div>
@@ -18,6 +23,10 @@ EB.screen("settings", function (root) {
         <p>Sparkbench ${esc(EB.CONFIG.VERSION)} · ${esc(EB.PLATFORM)}</p>
         <p><a href="privacy.html">Privacy policy</a> · <a href="${EB.CONFIG.SITE_URL}" data-ext>Roadmap website</a></p>
         <p class="hint">Includes the Anthropic TypeScript SDK (MIT/Apache-2.0 licence, see vendor/).</p></div>`;
+    if (EB.wireBackup) EB.wireBackup(root, render);
+    if (EB.wireLook) EB.wireLook(root, render);
+    if (EB.wireUpdate) EB.wireUpdate(root);
+    if (EB.wireOffline) EB.wireOffline(root);
     $("#st-export").onclick = () => {
       const blob = new Blob([JSON.stringify(EB.exportData(), null, 1)], { type: "application/json" });
       const a = document.createElement("a");
