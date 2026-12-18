@@ -333,3 +333,75 @@ html[data-platform="desktop"] main { max-width: 760px; }
   .encyc { grid-template-columns: 1fr 1fr; align-items: start; }
   .certs { grid-template-columns: 1fr 1fr; }
 }
+
+/* ---- Light theme, text size, easy-read ---- */
+html[data-theme="light"] {
+  --bg: #f4f6fa; --panel: #ffffff; --panel-2: #eef1f6; --line: #d5dbe6;
+  --text: #16202e; --muted: #556275; --accent: #0277a8; --accent-2: #b45309;
+  --ok: #15803d; --warn: #b45309; --bad: #c62828;
+}
+html[data-theme="light"] .top { background: #f4f6faee; }
+html[data-theme="light"] .btn:not(.ghost) { color: #fff; }
+html[data-theme="light"] .toast { background: #ffffff; color: var(--text); }
+html[data-theme="light"] .tip { background: #e3f2fb; }
+html[data-theme="light"] .chat .msg.user { background: #dbeefa; }
+html[data-theme="light"] .sk.done, html[data-theme="light"] .opt.right { color: #fff; }
+html[data-size="s"], html[data-size="s"] body { font-size: 14px; }
+html[data-size="l"], html[data-size="l"] body { font-size: 18px; }
+html[data-size="xl"], html[data-size="xl"] body { font-size: 21px; }
+html.easyread body { font-family: Verdana, Tahoma, "Trebuchet MS", sans-serif; letter-spacing: .035em; word-spacing: .14em; line-height: 1.8; }
+html.easyread p, html.easyread li { max-width: 68ch; }
+html.easyread i, html.easyread em { font-style: normal; font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 2px; }
+
+/* ---- Header tools ---- */
+.hdr-tools { display: flex; gap: .2rem; margin-left: auto; }
+.hbtn { background: none; border: 0; font-size: 1.1rem; padding: .25rem .35rem; border-radius: 8px; cursor: pointer; color: var(--text); text-decoration: none; line-height: 1; }
+.hbtn:hover, .hbtn.on { background: var(--panel-2); }
+#hdr-star.on { color: var(--accent-2); }
+html.offline .top::after { content: "📴 offline"; position: absolute; left: 50%; bottom: -1.2rem; transform: translateX(-50%); font-size: .7rem; background: var(--warn); color: #000; padding: 0 .5rem; border-radius: 999px; }
+
+/* ---- Home extras ---- */
+.card.resume, .card.task-due, .card.recap-due, .card.backup-due { display: flex; flex-direction: column; gap: .2rem; text-decoration: none; color: var(--text); }
+.card.resume { border: 2px solid var(--accent); }
+.card.resume .btn { align-self: flex-start; margin-top: .3rem; }
+.card.task-due { border-color: var(--accent-2); }
+.card.backup-due { border-style: dashed; }
+
+/* ---- Search, bookmarks, notebook ---- */
+.sr { display: flex; gap: .7rem; align-items: flex-start; text-decoration: none; color: var(--text); margin: .4rem 0; padding: .6rem .8rem; cursor: pointer; }
+.sr-i { font-size: 1.3rem; }
+.sr small { display: block; color: var(--muted); }
+.sr .fx { color: var(--accent); }
+.bm { display: flex; align-items: center; gap: .6rem; margin: .4rem 0; }
+.bm a { flex: 1; text-decoration: none; }
+.fstar { background: none; border: 0; color: var(--accent-2); font-size: 1.1rem; cursor: pointer; padding: 0 .4rem 0 0; }
+.notebook textarea, .hunt textarea, .wiring textarea, #bk-text { width: 100%; background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: .5rem; font: inherit; margin: .4rem 0; }
+.wiring textarea { font-family: ui-monospace, monospace; font-size: .8rem; }
+.nb-board { margin: .5rem 0; }
+.nb-board img { max-width: 100%; border-radius: 8px; display: block; }
+.nb-board pre { margin: .3rem 0; }
+.nb h3 small { margin-left: .4rem; }
+
+/* ---- Recap ---- */
+.wk { display: grid; grid-template-columns: repeat(7, 1fr); gap: .4rem; align-items: end; height: 120px; margin-bottom: .5rem; }
+.wkd { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; }
+.wkd i { display: block; width: 70%; background: var(--accent); border-radius: 6px 6px 2px 2px; min-height: 3px; }
+.wkd small { color: var(--muted); font-size: .75rem; margin-top: .2rem; }
+
+/* ---- Teach mode ---- */
+#tc-form { display: grid; gap: .6rem; }
+#tc-form label { display: grid; gap: .2rem; color: var(--muted); font-size: .9rem; }
+#tc-form select, #tc-form input { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: .5rem; font: inherit; }
+.card.task.done { opacity: .75; }
+.check-row { display: flex; gap: .5rem; align-items: flex-start; margin: .6rem 0; }
+
+/* ---- Shortcuts pop-up ---- */
+.card.pop { position: fixed; z-index: 40; left: 50%; top: 50%; transform: translate(-50%, -50%); min-width: 280px; box-shadow: 0 10px 40px #0009; }
+.card.pop td { padding: .2rem .6rem .2rem 0; }
+kbd { background: var(--panel-2); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 0 .4rem; font: .85rem ui-monospace, monospace; }
+
+/* ---- Pop-out whiteboard window ---- */
+html.popout .top, html.popout .tabs, html.popout #wb-fab, html.popout #wb-x, html.popout #wb-pop, html.popout main { display: none !important; }
+html.popout body { padding: 0; }

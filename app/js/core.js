@@ -227,6 +227,8 @@ window.EB = (function () {
     window.scrollTo(0, 0);
   }
   function onShow(name, fn) { screens[name].show = fn; }
+  // Set a screen up without showing it, so other screens can use what it provides (e.g. the guide's steps).
+  function ensure(name) { const sc = screens[name], el = $("#s-" + name); if (sc && !sc.ready && el) { sc.ready = true; sc.init(el); } }
 
   function start() {
     migrate();
@@ -255,5 +257,5 @@ window.EB = (function () {
     }
   }
 
-  return { CONFIG, PLATFORM, guideUrl, openExternal, exportData, importData, deleteAll, profiles, profile, addProfile, updateProfile, switchProfile, removeProfile, xpOf, del, migrate, get, set, $, $$, esc, levelOf, BADGES, stats, bump, setStat, addXP, toast, screen, onShow, start, dayStreak, renderBar };
+  return { CONFIG, PLATFORM, guideUrl, openExternal, exportData, importData, deleteAll, profiles, profile, addProfile, updateProfile, switchProfile, removeProfile, xpOf, del, migrate, get, set, $, $$, esc, levelOf, BADGES, stats, bump, setStat, addXP, toast, screen, onShow, ensure, start, dayStreak, renderBar };
 })();
