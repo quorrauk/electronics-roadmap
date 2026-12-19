@@ -24,8 +24,12 @@ def whys(items, intro=''):
     return out
 
 def parts(items, intro=''):
+    from partnotes import notes
     out = intro
     for t, what, why in items:
+        guess_what, guess_why = notes(t)
+        what = (what or '').strip() or guess_what
+        why = (why or '').strip() or guess_why
         out += f'<details class="sc-why"><summary>{t}</summary><p><strong>What it is:</strong> {what}</p><p><strong>Why it\'s here:</strong> {why}</p></details>'
     return out
 

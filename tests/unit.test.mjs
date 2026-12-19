@@ -139,6 +139,9 @@ test("guide data: tool courses are there, safe, and every guide build exists", (
   const courses = Object.fromEntries(R.courses.map((x) => [x.id, x]));
   assert.equal(courses.tinkercad.parts.flatMap((p) => p.steps).length, 15);
   assert.equal(courses.wokwi.parts.flatMap((p) => p.steps).length, 12);
+  assert.equal(courses.kicad.parts.flatMap((p) => p.steps).length, 7);
+  assert.ok(courses.tinkercad.parts.flatMap((p) => p.steps).some((s) => /Worked example/.test(s.html)), "Tinkercad steps need a worked example");
+  assert.ok(courses.kicad.parts.flatMap((p) => p.steps).some((s) => /100 Ω/.test(s.html)), "KiCad course needs the resistor worked example");
   for (const x of R.courses) for (const p of x.parts) for (const s of p.steps) {
     assert.ok(s.t && s.html.length > 50, `${x.id} ${s.n}`);
     assert.ok(!/<script|\son\w+=|javascript:|target="_blank"/i.test(s.html), `${x.id} ${s.n} unsafe`);
@@ -348,4 +351,29 @@ test("Sparkfall: a good design passes each Bench spec and a careless one fails",
   const visor = (r1, r2) => [{ t: "bat", a: [1, 2], b: [1, 3], v: 9 }, W([1, 2], [1, 1]), W([1, 1], [2, 1]), W([2, 1], [3, 1]), { t: "res", a: [3, 1], b: [3, 2], v: r1, w: 0.25 }, { t: "res", a: [3, 2], b: [3, 3], v: r2, w: 0.25 }, W([3, 3], [3, 4]), W([3, 4], [2, 4]), W([2, 4], [1, 4]), W([1, 4], [1, 3])];
   assert.ok(passes("visor", visor(12000, 6800)));
   assert.ok(!passes("visor", visor(10000, 10000)));
+  // Wings: 56 Ω on the white branch passes the 3.0 V model and fails if that LED is 3.2 V.
+  const wings = (rw) => {
+    const y = (n) => n;
+    return [
+      { t: "bat", a: [0, 1], b: [0, 2], v: 3.7 },
+      W([0, 1], [1, 1]), W([1, 1], [2, 1]), W([2, 1], [3, 1]),
+      { t: "res", a: [1, 1], b: [1, 2], v: 150, w: 0.25 }, { t: "led", a: [1, 2], b: [1, 3], col: "red" }, W([1, 3], [0, 3]),
+      { t: "res", a: [2, 1], b: [2, 2], v: 150, w: 0.25 }, { t: "led", a: [2, 2], b: [2, 3], col: "green" }, W([2, 3], [0, 3]),
+      { t: "res", a: [3, 1], b: [3, 2], v: rw, w: 0.25 }, { t: "led", a: [3, 2], b: [3, 3], col: "white" }, W([3, 3], [0, 3]),
+      W([0, 3], [0, 2])
+    ];
+  };
+  assert.ok(!passes("wings", wings(56)), "56 Ω white is too dim if Vf is 3.2 V");
+  assert.ok(passes("wings", wings(47)), "47 Ω white should hold 8 mA at 3.2 V");
+});
+
+test("Sparkfall: every mission has a worked example between the sheet and the Bench", () => {
+  for (const m of EB.SF.MISSIONS) {
+    assert.ok(m.sheet && m.worked, `${m.id}: missing sheet or worked example`);
+    assert.ok(m.worked.title && m.worked.lead && m.worked.lines.length >= 4 && m.worked.q, `${m.id}: thin worked example`);
+    const html = m.worked.lines.map((l) => l.join(" ")).join(" ");
+    assert.ok(!/NaN|undefined|Infinity/.test(html), `${m.id}: ${html}`);
+    if (m.bench) assert.ok(m.worked, `${m.id}: bench without a worked example`);
+  }
+  assert.equal(EB.SF.byId.wake.worked.q[1], 25);
 });

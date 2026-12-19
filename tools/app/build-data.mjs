@@ -68,7 +68,8 @@ function clean(h) {
 }
 data.courses = [
   course("tinkercad.html", "tinkercad", "Tinkercad", "🖥️", "https://www.tinkercad.com/"),
-  course("wokwi.html", "wokwi", "Wokwi", "🔌", "https://wokwi.com/")
+  course("wokwi.html", "wokwi", "Wokwi", "🔌", "https://wokwi.com/"),
+  course("kicad.html", "kicad", "KiCad", "🟩", "https://www.kicad.org/")
 ];
 
 // Exact step-by-step builds: every build-<id>.html page (plus the hand-made exact pages for kept projects),

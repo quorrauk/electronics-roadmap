@@ -237,6 +237,9 @@ footer { text-align: center; color: var(--muted); padding: 3rem 1rem; font-size:
 .sc-body p.check { background: #0f2a1b; border-radius: 8px; padding: .45rem .7rem; }
 .sc-body p.hint { background: #1d2333; border-radius: 8px; padding: .45rem .7rem; }
 .sc-body p.why { background: #1a1f2e; border-left: 3px solid var(--accent); padding: .45rem .7rem; border-radius: 6px; }
+.sc-body details.worked { background: #142033; border-left: 3px solid #4fd1ff; padding: .45rem .75rem; border-radius: 6px; margin: .6rem 0; }
+.sc-body details.worked summary { cursor: pointer; font-weight: 650; }
+.sc-body details.worked ol { margin: .35rem 0 .35rem 1.15rem; }
 .sc-body p.warn { background: #3a1a12; border-left: 3px solid var(--warn); padding: .45rem .7rem; border-radius: 6px; }
 .sc-table { width: 100%; border-collapse: collapse; font-size: .88rem; display: block; overflow-x: auto; }
 .sc-table th, .sc-table td { border: 1px solid var(--line); padding: .35rem .5rem; text-align: left; vertical-align: top; }

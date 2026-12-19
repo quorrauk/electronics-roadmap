@@ -456,6 +456,14 @@ for (const size of [SIZES[0], SIZES[2]]) {
   await qs.nth(1).locator("input").fill("0.5*1000"); await qs.nth(1).locator("button").click();
   expect(!(await page.locator("#sf-next").isDisabled()), `${tag}: sheet answers didn't unlock Next`);
   await page.click("#sf-next"); await page.waitForTimeout(300);
+  // Worked example sits between the spec sheet and the Bench.
+  expect((await page.locator(".sf-worked").innerText()).includes("18 Ω"), `${tag}: worked example missing the lamp resistance`);
+  expect(await page.locator("#sf-next").isDisabled(), `${tag}: worked example unlocked Next before the check`);
+  await page.fill("#wk-in", "100"); await page.click("#wk-go");
+  expect((await page.locator("#wk-fb").innerText()).includes("Not that"), `${tag}: wrong worked-example answer accepted`);
+  await page.fill("#wk-in", "25"); await page.click("#wk-go"); await page.waitForTimeout(100);
+  expect(!(await page.locator("#sf-next").isDisabled()), `${tag}: worked-example check didn't unlock Next`);
+  await page.click("#sf-next"); await page.waitForTimeout(300);
   // Bench: build battery + lamp in one loop by tapping dots.
   const cv = page.locator("#bn-cv"), box = await cv.boundingBox(), sz = box.width / 6;
   const dot = (x, y) => cv.click({ position: { x: (x + 0.5) * sz, y: (y + 0.5) * sz } });
@@ -470,6 +478,9 @@ for (const size of [SIZES[0], SIZES[2]]) {
   // No peeking: the same design can't get a new prediction.
   await page.fill("#bn-pred", "82.2"); await page.click("#bn-power"); await page.waitForTimeout(150);
   expect(await page.inputValue("#bn-pred") === "80", `${tag}: prediction changed without a design change`);
+  await page.reload(); await page.waitForTimeout(300);
+  await page.fill("#bn-pred", "90"); await page.click("#bn-power"); await page.waitForTimeout(150);
+  expect(await page.inputValue("#bn-pred") === "80", `${tag}: prediction lock was lost on reload`);
   await tool("edit"); await dot(1, 2.5); await page.waitForTimeout(100);
   await page.selectOption("#bn-edit #ed-v", "3"); await page.waitForTimeout(100);
   await page.fill("#bn-pred", "3/18*1000"); await page.click("#bn-power"); await page.waitForTimeout(150);

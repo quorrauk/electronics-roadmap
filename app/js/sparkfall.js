@@ -2,6 +2,8 @@
 // Brightwater one gadget at a time. Each mission runs the same loop: story, the ideas
 // (guide lessons, shared progress), the spec sheet, design on a blank Bench (predict
 // first, then power on), a field test, a rebuild in real software, and a debrief.
+// Between the spec sheet and the Bench there is a worked calculation, so the
+// sums are shown before the learner has to do them on a blank board.
 EB.screen("sparkfall", function (root) {
   const { $, $$, esc } = EB;
   const SF = EB.SF, Sim = EB.Sim, M = EB.M;
@@ -94,14 +96,27 @@ EB.screen("sparkfall", function (root) {
     const out = [{ k: "story", name: "Story" }];
     m.ideas.forEach(([id, n]) => out.push({ k: "idea", id, n, name: "Idea: " + ((EB.ensure("learn"), EB.lessonById(id)) || {}).title }));
     if (m.sheet) out.push({ k: "sheet", name: "Spec sheet" });
+    if (m.worked) out.push({ k: "worked", name: "Worked example" });
     if (m.bench) out.push({ k: "bench", name: "Bench" });
     if (m.field) out.push({ k: "field", name: "Field test" });
     if (m.real) out.push({ k: "real", name: m.real.tool.split(" ")[0] });
     out.push({ k: "debrief", name: "Debrief" });
     return out;
   }
+  // Saves from before the worked-example step counted every later step one lower.
+  function migrateWorked(m) {
+    const p = prog(m.id);
+    if (!m.worked || p.workedV === 1) return;
+    const steps = stepsOf(m), at = steps.findIndex((s) => s.k === "worked");
+    let step = p.step || 0;
+    if (step >= at) step += 1;
+    if (!p.design && !p.done && step > at) step = at;
+    setProg(m.id, { step, workedV: 1 });
+  }
+
   function mission(m, want) {
     if (!missionOpen(m)) { location.hash = "#sparkfall"; return; }
+    migrateWorked(m);
     const steps = stepsOf(m), p = prog(m.id);
     const reached = p.done ? steps.length - 1 : Math.min(p.step || 0, steps.length - 1);
     const i = want != null && +want >= 0 && +want <= reached ? +want : reached;
@@ -121,7 +136,7 @@ EB.screen("sparkfall", function (root) {
     $("#sf-next").onclick = goNext;
     if (i === steps.length - 1) $("#sf-next").hidden = true;
     const already = p.done || i < (p.step || 0);
-    ({ story: storyStep, idea: ideaStep, sheet: sheetStep, bench: benchStep, field: fieldStep, real: realStep, debrief: debriefStep })[st.k](m, st, el, complete, already, goNext);
+    ({ story: storyStep, idea: ideaStep, sheet: sheetStep, worked: workedStep, bench: benchStep, field: fieldStep, real: realStep, debrief: debriefStep })[st.k](m, st, el, complete, already, goNext);
     if (already && st.k !== "debrief") complete();
   }
 
@@ -174,6 +189,28 @@ EB.screen("sparkfall", function (root) {
     check();
   }
 
+  function workedStep(m, st, el, complete) {
+    const w = m.worked, p = prog(m.id), answered = p.worked != null;
+    const [q, ans, unit, o] = w.q;
+    el.innerHTML = `<div class="card sf-worked"><p class="hint">📐 Worked example</p><h3>${esc(w.title)}</h3>
+        <p>${esc(w.lead)}</p>
+        <ol class="sf-lines">${w.lines.map(([h, b]) => `<li><b>${esc(h)}.</b> ${b}</li>`).join("")}</ol>
+        <p class="hint">📄 = from the spec sheet. Follow the lines, then answer the check. The Bench comes after, and the design is still yours.</p></div>
+      <div class="card sf-q"><p>${esc(q)}</p><div class="row ans"><input id="wk-in" inputmode="text" autocomplete="off" value="${answered ? esc(p.worked) : ""}"${answered ? " disabled" : ""}><span class="unit">${esc(unit)}</span><button class="btn small" id="wk-go"${answered ? " disabled" : ""}>Check</button></div><p class="fb" id="wk-fb">${answered ? "✔" : ""}</p></div>`;
+    const finish = () => complete("Working followed");
+    if (answered) { finish(); return; }
+    const go = () => {
+      const raw = $("#wk-in").value, v = M.answer(raw, o && o.noPrefix);
+      if (isNaN(v)) { $("#wk-fb").innerHTML = `<span class="warn">Type a number or a sum.</span>`; return; }
+      const ok = o && o.abs != null ? Math.abs(v - ans) <= o.abs : M.close(v, ans, (o && o.tol) || 0.02);
+      if (!ok) { $("#wk-fb").innerHTML = `<span class="warn">✘ Not that. Follow the worked lines again.</span>`; return; }
+      setProg(m.id, { worked: raw });
+      $("#wk-in").disabled = true; $("#wk-go").disabled = true; $("#wk-fb").innerHTML = `<span class="ok">✔</span>`;
+      finish();
+    };
+    $("#wk-go").onclick = go; $("#wk-in").onkeydown = (e) => { if (e.key === "Enter") go(); };
+  }
+
   // Solve a circuit and let overloaded parts fail, round by round (like the sandbox).
   function evaluate(comps) {
     let res = Sim.solve(comps), msgs = [];
@@ -207,6 +244,8 @@ EB.screen("sparkfall", function (root) {
     const board = new Sim.Board($("#bn-cv"), { cols: B.cols, rows: B.rows, onTap });
     board.comps = clone(p.draft || p.design || []);
     let tool = B.tools[0], powered = false, last = null;
+    const designKey = (comps) => JSON.stringify(comps.map(({ t, a, b, v, col, on }) => [t, a, b, v, col, on]));
+    if (p.predLock && p.predLock.key === designKey(board.comps)) last = p.predLock;
     const out = $("#bn-out");
     $$("#bn-tools button").forEach((b) => b.onclick = () => { tool = b.dataset.t; $$("#bn-tools button").forEach((x) => x.classList.toggle("on", x === b)); board.pending = null; board.sel = null; $("#bn-edit").hidden = true; });
     $("#bn-wb").onclick = () => EB.Board.open();
@@ -277,13 +316,15 @@ EB.screen("sparkfall", function (root) {
       powered = false; board.res = null;
       out.innerHTML = board.comps.length ? `<p class="hint">Power is off. Predict, then ⚡ Power on to test.</p>` : `<p class="hint">The Bench is empty. Pick a part above, then tap two neighbouring dots to place it.</p>`;
     }
-    const key = () => JSON.stringify(board.comps.map(({ t, a, b, v, col, on }) => [t, a, b, v, col, on]));
+    const key = () => designKey(board.comps);
     function power(quiet) {
       const predRaw = $("#bn-pred").value, pred = M.answer(predRaw);
       if (!quiet && isNaN(pred)) { EB.toast("Type your prediction first: a number or a sum."); $("#bn-pred").focus(); return; }
       // No peeking: once a design has been powered on, its prediction can't change.
-      if (!quiet && last && last.key === key() && last.pred !== predRaw) { EB.toast("Change the design, or keep your first prediction. No peeking!"); $("#bn-pred").value = last.pred; return; }
-      if (!quiet) { last = { key: key(), pred: predRaw }; setProg(m.id, { pred: predRaw, tests: (prog(m.id).tests || 0) + 1 }); }
+      // The lock is saved, so reloading the page does not let the prediction change either.
+      const locked = last || prog(m.id).predLock;
+      if (!quiet && locked && locked.key === key() && locked.pred !== predRaw) { EB.toast("Change the design, or keep your first prediction. No peeking!"); $("#bn-pred").value = locked.pred; last = locked; return; }
+      if (!quiet) { last = { key: key(), pred: predRaw }; setProg(m.id, { pred: predRaw, predLock: last, tests: (prog(m.id).tests || 0) + 1 }); }
       const before = new Set(board.comps.map((c, j) => c.blown ? j : -1));
       const d = evaluate(board.comps);
       d.failed.forEach((j) => { if (!before.has(j)) board.puff(j); });
@@ -324,9 +365,10 @@ EB.screen("sparkfall", function (root) {
 
   function realStep(m, st, el, complete) {
     const R = m.real, [d] = designOf(m), p = prog(m.id);
+    const course = R.course ? `<p class="hint">New to the meters? <a href="${esc((EB.CONFIG && EB.CONFIG.SITE_URL) || "../")}${esc(R.course[1])}" data-ext>${esc(R.course[0])} ↗</a> shows where a voltmeter and an ammeter go.</p>` : "";
     el.innerHTML = `<div class="card"><p class="hint">🖥️ Build it in real software</p><h3>${esc(R.tool)}</h3>
         <p>Engineers don't trust one simulator. Rebuild your exact design in ${esc(R.tool)} and type in what it measures. Your readings are checked against your own design and the physics, not an AI.</p>
-        <a class="btn" href="${R.url}" data-ext>Open ${esc(R.tool)} ↗</a>${R.how}</div>
+        <a class="btn" href="${R.url}" data-ext>Open ${esc(R.tool)} ↗</a>${course}${R.how}</div>
       <div class="card"><h3>Your readings</h3>${R.inputs.map(([k, label, u]) => `<label class="sf-in">${esc(label)}<div class="row ans"><input data-k="${k}" inputmode="text" autocomplete="off" value="${esc((p.real || {})[k] || "")}"><span class="unit">${esc(u)}</span></div></label>`).join("")}
         <button class="btn" id="rl-go">Check my readings</button><div id="rl-out"></div></div>`;
     $("#rl-go").onclick = () => {

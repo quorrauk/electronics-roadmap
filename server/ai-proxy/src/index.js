@@ -79,8 +79,12 @@ export default {
 
     const len = Number(request.headers.get("content-length") || 0);
     if (len > MAX_IMAGE_BYTES + 2000) return json({ error: "Photo too large" }, 413, h);
+    // Content-Length can be missing or wrong. Measure the body that actually arrived.
+    let raw;
+    try { raw = await request.text(); } catch { return json({ error: "Bad request" }, 400, h); }
+    if (raw.length > MAX_IMAGE_BYTES + 2000) return json({ error: "Photo too large" }, 413, h);
     let body;
-    try { body = await request.json(); } catch { return json({ error: "Bad request" }, 400, h); }
+    try { body = JSON.parse(raw); } catch { return json({ error: "Bad request" }, 400, h); }
     const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
     if (body.mode === "tutor") {
       const messages = tutorMessages(body.messages);

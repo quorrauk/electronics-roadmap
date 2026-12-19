@@ -42,7 +42,7 @@ EB.screen("learn", function (root) {
     basics: () => ({ first: courseSteps("tinkercad", 3, 3), mixed: courseSteps("tinkercad", 4, 9), builds: builds("soldering-kit", "arduino-starter") }),
     parts: () => ({ first: [], mixed: courseSteps("tinkercad", 10, 15), builds: builds("555-timer", "bench-psu", "pico-servo", "arc-reactor") }),
     mcu: () => ({ first: courseSteps("wokwi", 1, 2), mixed: courseSteps("wokwi", 3, 8), builds: builds("esp32-web", "ha-setup", "esphome-sensors", "ble-remote", "zigbee", "led-cuffs", "repulsor", "robot-skull") }),
-    deg1: () => ({ first: [], mixed: courseSteps("wokwi", 9, 12), builds: builds("kicad-led-badge", "smd-breakout", "energy-monitor", "gesture-ml", "fitness-band") }),
+    deg1: () => ({ first: courseSteps("kicad", 1, 3), mixed: courseSteps("wokwi", 9, 12).concat(courseSteps("kicad", 4, 7)), builds: builds("kicad-led-badge", "smd-breakout", "energy-monitor", "gesture-ml", "fitness-band") }),
     deg2: () => ({ first: [], mixed: [], builds: builds("esp32-devboard", "servo-helmet", "wake-word", "notify-glasses", "vision-pi") }),
     deg3: () => ({ first: [], mixed: [], builds: builds("flex-pcb", "custom-ha-pcb", "smartwatch", "hud-glasses", "local-assistant") }),
     pro: () => ({ first: [], mixed: [], builds: builds("hud-helmet", "ai-glasses", "suit-network") })
