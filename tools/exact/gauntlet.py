@@ -30,13 +30,13 @@ PARTS = [
 
 simsec = [
 st("Open a XIAO ESP32-S3 in Wokwi", '<p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a> and add the <strong>Adafruit NeoPixel</strong> library.</p>'),
-st("Paste the circuit", code("🔌 diagram.json", "gauntlet-diagram.json") + '<p class="check">✅ A 6-LED ring (your gems), COLLECT and SNAP buttons, a FIST knob (the flex sensor) and a buzzer.</p>'),
-st("Paste the code and collect the gems", code("⌨️ sketch.ino (online and real gauntlet)", "gauntlet.ino") + '<p>Press ▶, then tap COLLECT six times.</p><p class="check">✅ Each tap lights the next gem in its own colour with a rising chime. After the sixth, the gems flare and flicker with a rising hum, then a wave runs across them.</p>'),
-st("Snap", '<p>Press SNAP.</p><p class="check">✅ A white flash, the Serial Monitor says "SNAP! (no webhook set...)", and every other gem fades out. Three seconds later it\'s ready again.</p>'),
-st("Clench", '<p>Turn the FIST knob past about two-thirds, then back below half, then past two-thirds again.</p><p class="check">✅ Each time it goes past two-thirds, it fires (once), just like a snap.</p>'),
-st("Reset", '<p>Hold COLLECT for over a second and let go.</p><p class="check">✅ "Gems reset" and the gems go dark, ready to collect again.</p>'),
-st("Understand the code (the why)", whys(WHY, '<p>Every part of the program, and why it\'s written that way.</p>') + '<p class="check">✅ Test yourself: what happens to the wave if you change <code>i * 0.8</code> to <code>i * 0.2</code>?</p>'),
-st("Make it yours", '<p>Change the colours and chimes to your own. Then make the snap fade out a <em>random</em> three gems instead of every other one.</p><p class="check">✅ Both work.</p>'),
+st("Paste the circuit", code("🔌 diagram.json", "gauntlet-diagram.json") + '<p class="check"><strong>✅ Done when:</strong> A 6-LED ring (your gems), COLLECT and SNAP buttons, a FIST knob (the flex sensor) and a buzzer.</p>'),
+st("Paste the code and collect the gems", code("⌨️ sketch.ino (online and real gauntlet)", "gauntlet.ino") + '<p>Press ▶, then tap COLLECT six times.</p><p class="check"><strong>✅ Done when:</strong> Each tap lights the next gem in its own colour with a rising chime. After the sixth, the gems flare and flicker with a rising hum, then a wave runs across them.</p>'),
+st("Snap", '<p>Press SNAP.</p><p class="check"><strong>✅ Done when:</strong> A white flash, the Serial Monitor says "SNAP! (no webhook set...)", and every other gem fades out. Three seconds later it\'s ready again.</p>'),
+st("Clench", '<p>Turn the FIST knob past about two-thirds, then back below half, then past two-thirds again.</p><p class="check"><strong>✅ Done when:</strong> Each time it goes past two-thirds, it fires (once), just like a snap.</p>'),
+st("Reset", '<p>Hold COLLECT for over a second and let go.</p><p class="check"><strong>✅ Done when:</strong> "Gems reset" and the gems go dark, ready to collect again.</p>'),
+st("Understand the code (the why)", whys(WHY, '<p>Every part of the program, and why it\'s written that way.</p>') + '<p class="check"><strong>✅ Done when:</strong> Test yourself: what happens to the wave if you change <code>i * 0.8</code> to <code>i * 0.2</code>?</p>'),
+st("Make it yours", '<p>Change the colours and chimes to your own. Then make the snap fade out a <em>random</em> three gems instead of every other one.</p><p class="check"><strong>✅ Done when:</strong> Both work.</p>'),
 ]
 
 realsec = [
@@ -53,21 +53,21 @@ st("Wire it", table(["From", "To"], [
   ["<strong>D1</strong>", "COLLECT button → GND"],
   ["<strong>D3</strong>", "100 Ω → piezo + ; piezo − → GND"],
   ["<strong>3V3</strong>", "flex sensor → <strong>D0</strong>; D0 → 22 kΩ → GND"]]) +
-  '<p>Set <code>ONLINE_PROTOTYPE</code> to 0 and upload.</p><p class="check">✅ Collecting, surge and waves all work as online.</p>'),
-st("Tune the flex sensor", '<p>Temporarily add <code>Serial.println(analogRead(FLEX_PIN));</code> to <code>loop()</code>. Note the reading with your hand open and in a fist. Set <code>CLENCH_ON</code> a little below the fist reading and <code>CLENCH_OFF</code> a little above the open reading.</p><p class="check">✅ Clenching fires it once; opening and closing your hand gently doesn\'t.</p>'),
-st("Hear a snap", '<p>Temporarily print the <code>peak</code> in <code>snapped()</code>. Talk, clap, and snap near the board, and note the numbers. Set <code>SNAP_LEVEL</code> between your talking and your snaps.</p><p class="check">✅ Snaps fire it; talking doesn\'t. Clapping might: that\'s fine, it\'s a magic glove.</p>'),
+  '<p>Set <code>ONLINE_PROTOTYPE</code> to 0 and upload.</p><p class="check"><strong>✅ Done when:</strong> Collecting, surge and waves all work as online.</p>'),
+st("Tune the flex sensor", '<p>Temporarily add <code>Serial.println(analogRead(FLEX_PIN));</code> to <code>loop()</code>. Note the reading with your hand open and in a fist. Set <code>CLENCH_ON</code> a little below the fist reading and <code>CLENCH_OFF</code> a little above the open reading.</p><p class="check"><strong>✅ Done when:</strong> Clenching fires it once; opening and closing your hand gently doesn\'t.</p>'),
+st("Hear a snap", '<p>Temporarily print the <code>peak</code> in <code>snapped()</code>. Talk, clap, and snap near the board, and note the numbers. Set <code>SNAP_LEVEL</code> between your talking and your snaps.</p><p class="check"><strong>✅ Done when:</strong> Snaps fire it; talking doesn\'t. Clapping might: that\'s fine, it\'s a magic glove.</p>'),
 st("Connect Home Assistant", '''<ol><li>In Home Assistant, go to Settings → Automations → Create, choose the trigger <strong>Webhook</strong>, and copy its ID (a long random string).</li>
 <li>Add an action: for example, turn off every other light, play a sound on a speaker, or activate a scene.</li>
 <li>Put your Wi-Fi details and <code>http://homeassistant.local:8123/api/webhook/</code> + your ID into the code. Upload.</li></ol>
-<p class="check">✅ Collect all six, snap, and half your lights go off. The Serial Monitor shows "Home Assistant answered 200".</p>
+<p class="check"><strong>✅ Done when:</strong> Collect all six, snap, and half your lights go off. The Serial Monitor shows "Home Assistant answered 200".</p>
 <p class="warn">⚠️ Use it only for fun things like lights and sounds, never heating, locks or anything safety-related. Don't share your code with the webhook ID in it.</p>'''),
 ]
 
 buildsec = [
 st("Design the gauntlet", '<p>Sketch your own gauntlet: where the six gems sit (knuckles and the back of the hand), where the board and battery go (back of the hand or wrist), and where the COLLECT button falls under your thumb.</p>'),
-st("Make the shell", '<p>Make the shell from EVA foam (heat-formed, glued with contact cement) or print it in sections, and fix it over a glove. Leave a small hole near the board for the microphone, or the snap will sound muffled.</p><p class="check">✅ You can make a fist and snap while wearing it.</p>'),
-st("Set the gems", '<p>Glue each NeoPixel into a socket under its gem, with a white dot or paper disc behind the gem. Run the chain wire between them in a channel, with slack at each knuckle so bending doesn\'t pull on solder joints.</p><p class="check">✅ All six glow evenly and survive 50 fist clenches.</p>'),
-st("Charge and wear", '<p>Put the LiPo in a pocket at the wrist, with the USB-C port reachable for charging. Wear it for an hour.</p><p class="check">✅ Nothing comes loose, it isn\'t hot, and it still hears your snap.</p>'),
+st("Make the shell", '<p>Make the shell from EVA foam (heat-formed, glued with contact cement) or print it in sections, and fix it over a glove. Leave a small hole near the board for the microphone, or the snap will sound muffled.</p><p class="check"><strong>✅ Done when:</strong> You can make a fist and snap while wearing it.</p>'),
+st("Set the gems", '<p>Glue each NeoPixel into a socket under its gem, with a white dot or paper disc behind the gem. Run the chain wire between them in a channel, with slack at each knuckle so bending doesn\'t pull on solder joints.</p><p class="check"><strong>✅ Done when:</strong> All six glow evenly and survive 50 fist clenches.</p>'),
+st("Charge and wear", '<p>Put the LiPo in a pocket at the wrist, with the USB-C port reachable for charging. Wear it for an hour.</p><p class="check"><strong>✅ Done when:</strong> Nothing comes loose, it isn\'t hot, and it still hears your snap.</p>'),
 ]
 
 MORE = '''<h2>💡 What else you can do with it</h2>

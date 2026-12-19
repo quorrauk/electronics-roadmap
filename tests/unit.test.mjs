@@ -248,13 +248,13 @@ test("home tasks are gated and safe", () => {
 test("'where the numbers come from' covers real Tinkercad steps and every sum works", () => {
   const rm = fs.readFileSync(new URL("../app/data/roadmap.js", import.meta.url), "utf8");
   const w = {}; vm.runInNewContext(rm, { window: w });
-  const tc = w.ROADMAP.courses.find((c) => c.id === "tinkercad"), ns = tc.parts.flatMap((p) => p.steps.map((s) => s.n));
-  for (const n of [2, 3, 4, 6, 7]) {
-    const d = EB.numbersFor(`c:tinkercad:${n}`);
-    assert.ok(d && ns.includes(n), `step ${n}`);
+  const has = (id, n) => w.ROADMAP.courses.find((c) => c.id === id).parts.some((p) => p.steps.some((s) => s.n === n));
+  for (const [id, n] of [["tinkercad", 2], ["tinkercad", 3], ["tinkercad", 4], ["tinkercad", 5], ["tinkercad", 6], ["tinkercad", 7], ["tinkercad", 8], ["tinkercad", 9], ["wokwi", 2], ["wokwi", 4]]) {
+    const d = EB.numbersFor(`c:${id}:${n}`);
+    assert.ok(d && has(id, n), `${id} step ${n}`);
     // Use the middle of each measurement's allowed range as a sample reading.
     const v = {}; for (const q of d.qs) if (q.type === "measure") v[q.id] = q.id === "i" ? 20 : (q.min + q.max) / 2;
-    if (n === 2) { v.vf = 2.28; v.i = 35.9; }
+    if (id === "tinkercad" && n === 2) { v.vf = 2.28; v.i = 35.9; }
     for (const q of d.qs) {
       if (q.type === "choice") { assert.ok(q.answer < q.options.length && q.why); continue; }
       if (q.type !== "calc") continue;
@@ -266,4 +266,34 @@ test("'where the numbers come from' covers real Tinkercad steps and every sum wo
   // Steveland's real case: 3 V coin cell, Vf 2.28 V, 35.9 mA → about 20 Ω inside the battery.
   const rint = EB.numbersFor("c:tinkercad:2").qs.find((q) => q.id === "rint");
   assert.ok(Math.abs(rint.f({ vf: 2.28, i: 35.9 }) - 20.06) < 0.1);
+});
+
+test("step-by-step flows: every question exists, practice and challenges make fresh, sensible items", () => {
+  for (const id of ["tinkercad", "wokwi"]) for (let n = 1; n < 16; n++) {
+    const key = `c:${id}:${n}`, flow = EB.numbersFlow(key), d = EB.numbersFor(key);
+    if (!flow) continue;
+    const ids = new Set(d.qs.map((q) => q.id)), used = new Set();
+    for (const it of flow) {
+      if (typeof it === "string") { assert.ok(ids.has(it), `${key}: ${it}`); used.add(it); }
+      else if (it.practice) assert.ok(EB.numbersPractice[it.practice], `${key}: practice ${it.practice}`);
+      else if (it.challenge) assert.ok(EB.numbersChallenges[it.challenge], `${key}: challenge ${it.challenge}`);
+      else assert.ok(it.idea && it.say, `${key}: idea`);
+    }
+    for (const q of d.qs) assert.ok(used.has(q.id), `${key}: ${q.id} isn't in the flow`);
+    // Measurements come before the sums that need them.
+    const pos = (x) => flow.indexOf(x);
+    for (const q of d.qs) for (const need of q.needs || []) assert.ok(pos(need) < pos(q.id), `${key}: ${q.id} needs ${need} first`);
+  }
+  for (const [name, g] of Object.entries(EB.numbersPractice)) {
+    const seen = new Set();
+    for (let k = 0; k < 40; k++) { const q = g(); assert.ok(Number.isFinite(q.want) && q.ask && q.how, name); seen.add(q.ask); }
+    assert.ok(seen.size > 3, `${name} repeats too much`);
+  }
+  for (const [name, g] of Object.entries(EB.numbersChallenges)) { const c = g(); assert.ok(c.title && c.task && c.done && c.hints.length, name); }
+});
+
+test("answers can be sums", () => {
+  const cases = { "1+1": 2, "(9-2)/470*1000": 14.8936, "4k7*2": 9400, "20mA": 0.02, "7 ÷ 470 × 1000": 14.8936, "(3-2.28)/0.0359 Ω": 20.0557, "-5": -5 };
+  for (const [s, v] of Object.entries(cases)) assert.ok(Math.abs(EB.M.answer(s) - v) < Math.abs(v) * 1e-4, s);
+  assert.ok(isNaN(EB.M.answer("abc")) && isNaN(EB.M.answer("1/0")));
 });

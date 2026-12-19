@@ -26,7 +26,20 @@ EB.COURSE = (function () {
         ["Which is the best conductor?", "Copper", ["Rubber", "Glass", "Dry wood"], "Metals like copper have free electrons, so charge moves easily. Rubber and glass are insulators."],
         ["In the water analogy, what is a resistor like?", "A narrow section of pipe", ["A pump", "A water tank", "The water itself"], "A narrow pipe restricts flow, just as a resistor restricts current. The pump is the battery."],
         ["Which way does 'conventional current' flow?", "From + to − around the circuit", ["From − to + around the circuit", "Both ways at once", "It doesn't flow in wires"], "By convention current flows from + to −. Electrons actually drift the other way, but every schematic uses conventional current."],
-        ["What does a battery do?", "Provides a voltage that pushes current round a circuit", ["Stores electrons to be used up", "Creates resistance", "Measures current"], "A battery converts chemical energy into electrical energy, giving a voltage. Electrons aren't used up: they go round."]])] },
+        ["What does a battery do?", "Provides a voltage that pushes current round a circuit", ["Stores electrons to be used up", "Creates resistance", "Measures current"], "A battery converts chemical energy into electrical energy, giving a voltage. Electrons aren't used up: they go round."]]), 
+        // The water picture, asked every which way.
+        () => { const W = [["battery", "A pump"], ["wire", "A pipe"], ["resistor", "A narrow section of pipe"], ["current", "How much water flows each second"], ["voltage", "The water pressure"], ["switch", "A tap"]];
+          const [thing, like] = pick(W), wrong = shuffle(W.filter((x) => x[0] !== thing)).slice(0, 3).map((x) => x[1]);
+          return mc(`In the water picture of electricity, what is a <b>${thing}</b> like?`, like, wrong, `A ${thing} is like ${like.toLowerCase()}. Battery = pump, wire = pipe, resistor = narrow pipe, switch = tap; voltage = pressure, current = flow.`); },
+        // Which is bigger? Mixed units make you convert first.
+        () => { const a = pick([0.5, 2, 15, 35.9, 120, 450]), b = pick([0.002, 0.02, 0.04, 0.1, 0.3]); const big = a / 1000 > b;
+          return mc(`Which is the bigger current: <b>${a} mA</b> or <b>${b} A</b>?`, big ? `${a} mA` : `${b} A`, [big ? `${b} A` : `${a} mA`, "They're the same"], `Put them in the same unit: ${a} mA = ${a / 1000} A. ${big ? `${a / 1000} A is bigger than ${b} A.` : `${b} A is bigger than ${a / 1000} A.`}`); },
+        // 1 amp = 1 coulomb per second.
+        () => { const i = pick([0.5, 1, 2, 3]), t = int(2, 30); return num(`A current of ${i} A flows for ${t} seconds. How much charge passes (in coulombs, C)?`, i * t, "C", `1 amp is 1 coulomb each second, so charge = current × time = ${i} × ${t} = <b>${i * t} C</b>.`, { noPrefix: true }); },
+        // Units on a real thing.
+        () => { const [what, u, wrong] = pick([["the push from a battery", "Volts (V)", ["Amps (A)", "Ohms (Ω)", "Watts (W)"]], ["how much current flows", "Amps (A)", ["Volts (V)", "Ohms (Ω)", "Hertz (Hz)"]], ["how hard it is for current to flow", "Ohms (Ω)", ["Volts (V)", "Amps (A)", "Farads (F)"]], ["the power a part uses", "Watts (W)", ["Volts (V)", "Ohms (Ω)", "Amps (A)"]]]);
+          return mc(`What unit measures ${what}?`, u, wrong, `${what[0].toUpperCase() + what.slice(1)} is measured in ${u}.`); },
+] },
     { id: "z-units", title: "Units and prefixes",
       intro: `<p>Electronics uses tiny and huge numbers, so we use <b>prefixes</b>: p (pico) = 10⁻¹², n (nano) = 10⁻⁹, µ (micro) = 10⁻⁶, m (milli) = 10⁻³, k (kilo) = 10³, M (mega) = 10⁶, G (giga) = 10⁹.</p>
       <p>So 20 mA = 0.020 A, 4.7 kΩ = 4,700 Ω and 100 nF = 0.1 µF. You can type answers with prefixes, like <code>4.7k</code> or <code>20m</code>.</p>`,
@@ -45,7 +58,16 @@ EB.COURSE = (function () {
         ["Why is a short circuit dangerous?", "A huge current flows and things overheat", ["The voltage becomes huge", "Current stops completely", "It reverses the battery"], "Current is V/R; with R near 0, I is very large, so wires and batteries get hot fast. LiPo batteries can catch fire."],
         ["You add a second bulb in the same single loop (series). What happens to the brightness?", "Both are dimmer than one bulb alone", ["Both are brighter", "No change", "Only the first one lights"], "In series the resistances add, so less current flows through both."],
         ["In a parallel circuit, one bulb breaks. What happens to the others?", "They stay lit", ["They all go out", "They get dimmer", "They flicker"], "Each parallel branch is its own loop across the supply."],
-        ["What does a fuse do?", "Breaks the circuit if the current gets too high", ["Increases the voltage", "Stores charge", "Makes a circuit quieter"], "A fuse has a thin wire that melts on overcurrent, opening the circuit."]])] },
+        ["What does a fuse do?", "Breaks the circuit if the current gets too high", ["Increases the voltage", "Stores charge", "Makes a circuit quieter"], "A fuse has a thin wire that melts on overcurrent, opening the circuit."]]), 
+        // A random loop: does the LED light?
+        () => { const parts = shuffle(["a resistor", "an LED", "a switch"]); const sw = pick(["closed", "closed", "open"]), led = pick(["the right way round", "the right way round", "back to front"]), gap = Math.random() < 0.2;
+          const lights = sw === "closed" && led === "the right way round" && !gap;
+          const why = sw === "open" ? "The switch is open, so the loop is broken and no current flows anywhere." : led !== "the right way round" ? "An LED only lets current through one way. Back to front, it blocks the loop." : gap ? "There's a gap in the wiring, so the loop isn't complete." : "It's a complete loop, the switch is closed and the LED faces the right way, so current flows.";
+          return mc(`Battery + → ${parts.join(" → ")} → back to battery −. The switch is <b>${sw}</b>, the LED is <b>${led}</b>${gap ? ", and one wire isn't quite pushed into the breadboard" : ""}. Does the LED light?`, lights ? "Yes" : "No", [lights ? "No" : "Yes", "Only dimly", "It flickers"], why); },
+        // Count the loops.
+        () => { const n = int(1, 4); return mc(`${n} LED${n > 1 ? "s" : ""}, each with its own resistor, connected <b>side by side</b> (parallel) across one battery. One LED is pulled out. How many stay lit?`, String(n - 1), shuffle([String(n), "0", String(n + 1)]).filter((x) => x !== String(n - 1)).slice(0, 3), `In parallel each LED has its own loop to the battery, so removing one doesn't break the others: ${n - 1} stay lit.`); },
+        () => { const n = int(2, 4); return mc(`${n} bulbs in <b>one single loop</b> (series). One bulb breaks. How many stay lit?`, "0", [...new Set([String(n - 1), "1", String(n)])], "In series there's only one loop. A break anywhere stops the current everywhere, so they all go out."); },
+] },
     { id: "z-safety", title: "Staying safe",
       intro: `<p>Low-voltage hobby electronics (under 12 V from batteries or USB) is safe to touch. The dangers are <b>mains</b> (230 V in the UK: never work on it), <b>lithium batteries</b> (short or puncture them and they can burn), <b>big capacitors</b> (can hold charge after power-off) and <b>soldering irons</b> (350 °C).</p>`,
       gens: [pool([
@@ -53,7 +75,14 @@ EB.COURSE = (function () {
         ["A LiPo battery is puffy. What should you do?", "Stop using it and dispose of it safely", ["Charge it to flatten it", "Pierce it to release the gas", "Keep using it carefully"], "Swelling means it's failing. Never charge or puncture it; take it to battery recycling."],
         ["Why discharge a large capacitor before touching it?", "It can hold charge after the power is off", ["It gets cold", "It's magnetic", "It might reverse polarity"], "Capacitors store charge. Discharge through a resistor before handling."],
         ["What temperature is a typical soldering iron tip?", "About 330 to 380 °C", ["About 100 °C", "About 60 °C", "About 1,000 °C"], "Always return the iron to its stand and solder in a ventilated space."],
-        ["Is 5 V from USB safe to touch?", "Yes, it's too low to push dangerous current through skin", ["No, it can kill", "Only when wet", "Only for a second"], "Skin resistance is high, so 5 V drives a tiny current. Short-circuits can still make wires hot."]])] }
+        ["Is 5 V from USB safe to touch?", "Yes, it's too low to push dangerous current through skin", ["No, it can kill", "Only when wet", "Only for a second"], "Skin resistance is high, so 5 V drives a tiny current. Short-circuits can still make wires hot."]]), 
+        // Safe to touch?
+        () => { const [src, safe, why] = pick([["a 3 V coin cell", true, "3 V is far too low to push a dangerous current through dry skin."], ["a 9 V battery", true, "9 V can't push dangerous current through dry skin (it tingles on your tongue, though)."], ["5 V from a USB port", true, "5 V is too low to push dangerous current through skin."], ["a 12 V car battery's terminals", true, "12 V won't shock you, but shorting it with a spanner can melt metal: the danger is huge current, not touching."], ["the pins of a UK plug while it's plugged in", false, "That's 230 V mains. It can kill. Never touch mains wiring."], ["the inside of a microwave or old TV, unplugged", false, "Big capacitors inside can hold lethal charge even after unplugging. Leave them alone."]]);
+          return mc(`Is it safe to touch both terminals of <b>${src}</b> with dry hands?`, safe ? "Yes, it's low voltage" : "No, it's dangerous", [safe ? "No, it's dangerous" : "Yes, it's low voltage", "Only for a second"], why); },
+        // What's the danger with this one?
+        () => { const [thing, ans, wrong, why] = pick([["shorting a LiPo battery", "It can get very hot and catch fire", ["It gives you a shock", "Nothing, it's only 3.7 V", "It charges faster"], "LiPos can push huge currents. A short makes them overheat and burn."], ["touching a soldering iron tip", "A bad burn: it's about 350 °C", ["An electric shock", "Nothing, it cools instantly", "A small tingle"], "The tip is hotter than an oven. Always put it back in its stand."], ["breathing solder smoke", "The flux fumes irritate your lungs", ["It's harmless steam", "It gives you a shock", "It's lead vapour that poisons instantly"], "The smoke is mostly flux. Use a fan or open a window."]]);
+          return mc(`What's the danger with <b>${thing}</b>?`, ans, wrong, why); },
+] }
   ]);
 
   /* =================== TIER 1: BASICS =================== */

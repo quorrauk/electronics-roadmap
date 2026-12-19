@@ -28,12 +28,12 @@ PARTS = [
 
 simsec = [
 st("Open a XIAO ESP32-S3 in Wokwi", '<p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a> and add the <strong>ESP32Servo</strong> library.</p>'),
-st("Paste the circuit", code("🔌 diagram.json", "portrait-diagram.json") + '<p class="check">✅ Two servos (eyes and lid), a red LED, and two knobs: WHERE (left to right) and HOW FAR. HOW FAR turned all the way down means nobody is there.</p>'),
-st("Paste the code and run", code("⌨️ sketch.ino (online and real portrait)", "portrait.ino") + '<p class="check">✅ <code>Mood: IDLE</code>, and every few seconds the eyes servo drifts slowly to a new angle.</p>'),
-st("Walk past", '<p>Turn HOW FAR up to about halfway (someone 2.5 m away). Then sweep WHERE from left to right.</p><p class="check">✅ <code>Mood: FOLLOWING</code>; the eyes servo follows the knob smoothly, and the LED glows a little.</p>'),
-st("Stop and stare", '<p>Stop turning the knobs and wait.</p><p class="check">✅ After 4 seconds, <code>Mood: STARING</code>: the lid servo snaps shut and opens (a blink) and the LED fades up to full. Move WHERE a lot and it goes back to following.</p>'),
-st("Understand the code (the why)", whys(WHY, '<p>Every part of the program, and why it\'s written that way.</p>') + '<p class="check">✅ Test yourself: what does changing 0.12 to 0.5 do? Predict, then try it.</p>'),
-st("Make it yours", '<p>Add a second blink 1.5 seconds into staring, and make the eyes glance away quickly then back if someone stares for over 10 seconds.</p><p class="check">✅ Both work.</p>'),
+st("Paste the circuit", code("🔌 diagram.json", "portrait-diagram.json") + '<p class="check"><strong>✅ Done when:</strong> Two servos (eyes and lid), a red LED, and two knobs: WHERE (left to right) and HOW FAR. HOW FAR turned all the way down means nobody is there.</p>'),
+st("Paste the code and run", code("⌨️ sketch.ino (online and real portrait)", "portrait.ino") + '<p class="check"><strong>✅ Done when:</strong> <code>Mood: IDLE</code>, and every few seconds the eyes servo drifts slowly to a new angle.</p>'),
+st("Walk past", '<p>Turn HOW FAR up to about halfway (someone 2.5 m away). Then sweep WHERE from left to right.</p><p class="check"><strong>✅ Done when:</strong> <code>Mood: FOLLOWING</code>; the eyes servo follows the knob smoothly, and the LED glows a little.</p>'),
+st("Stop and stare", '<p>Stop turning the knobs and wait.</p><p class="check"><strong>✅ Done when:</strong> After 4 seconds, <code>Mood: STARING</code>: the lid servo snaps shut and opens (a blink) and the LED fades up to full. Move WHERE a lot and it goes back to following.</p>'),
+st("Understand the code (the why)", whys(WHY, '<p>Every part of the program, and why it\'s written that way.</p>') + '<p class="check"><strong>✅ Done when:</strong> Test yourself: what does changing 0.12 to 0.5 do? Predict, then try it.</p>'),
+st("Make it yours", '<p>Add a second blink 1.5 seconds into staring, and make the eyes glance away quickly then back if someone stares for over 10 seconds.</p><p class="check"><strong>✅ Done when:</strong> Both work.</p>'),
 ]
 
 realsec = [
@@ -53,15 +53,15 @@ st("Wire it", table(["From", "To"], [
   ["Radar 5V / GND", "<strong>5V</strong> / <strong>GND</strong>"],
   ["Radar TX / RX", "<strong>D7</strong> / <strong>D6</strong>"],
   ["A 470 µF capacitor", "across 5V and GND near the servos"]]) +
-  '<p>Set <code>ONLINE_PROTOTYPE</code> to 0 and upload.</p><p class="check">✅ Walk across the room in front of the radar: the eyes servo follows you.</p><p class="hint">💡 Eyes go the wrong way? Put a minus sign in front of <code>px</code> in the angle line. Board resets when the servos move? Use a stronger USB supply and the capacitor.</p>'),
-st("Find the servo limits", '<p>Before fitting anything, temporarily set the target to fixed values (try 0, then ±20, ±35) and watch where the eyes point. Do the same for <code>LID_OPEN</code> and <code>LID_SHUT</code> once the lids are fitted.</p><p class="check">✅ The eyes never hit the frame and the lids close fully without the servo buzzing (a buzzing servo is straining).</p>'),
+  '<p>Set <code>ONLINE_PROTOTYPE</code> to 0 and upload.</p><p class="check"><strong>✅ Done when:</strong> Walk across the room in front of the radar: the eyes servo follows you.</p><p class="hint">💡 Eyes go the wrong way? Put a minus sign in front of <code>px</code> in the angle line. Board resets when the servos move? Use a stronger USB supply and the capacitor.</p>'),
+st("Find the servo limits", '<p>Before fitting anything, temporarily set the target to fixed values (try 0, then ±20, ±35) and watch where the eyes point. Do the same for <code>LID_OPEN</code> and <code>LID_SHUT</code> once the lids are fitted.</p><p class="check"><strong>✅ Done when:</strong> The eyes never hit the frame and the lids close fully without the servo buzzing (a buzzing servo is straining).</p>'),
 ]
 
 buildsec = [
-st("Make the eyes", '<ol><li>Paint two ping-pong balls (or printed spheres) with irises and pupils. Drill a 3 mm hole through each pupil for the LED.</li><li>Fix each eye on a small pivot, and link them with a bar so they turn together. The eyes servo pushes the bar.</li><li>Make a curved eyelid that the lid servo can swing down over both eyes.</li></ol><p class="check">✅ Moving the bar by hand turns both eyes smoothly, together.</p>'),
-st("Make the portrait", '<p>Print your portrait so the eyes are a little bigger than your eyeballs. Cut out the eyes carefully. Mount the print in the frame and fit the eye mechanism behind the holes, so the eyeballs fill them.</p><p class="check">✅ From a few metres away, the eyes look painted until they move.</p>'),
-st("Hide the radar", '<p>Mount the radar behind the bottom of the frame, facing the room. Radar passes through thin wood, card and fabric, so it can be completely hidden. Keep metal away from its front.</p><p class="check">✅ The eyes still follow you with the radar hidden.</p>'),
-st("Hang it and haunt", '<p>Hang it where people walk past at a few metres (a hallway is perfect), with the USB cable down the wall.</p><p class="check">✅ Someone notices the eyes following them, and jumps when it blinks.</p>'),
+st("Make the eyes", '<ol><li>Paint two ping-pong balls (or printed spheres) with irises and pupils. Drill a 3 mm hole through each pupil for the LED.</li><li>Fix each eye on a small pivot, and link them with a bar so they turn together. The eyes servo pushes the bar.</li><li>Make a curved eyelid that the lid servo can swing down over both eyes.</li></ol><p class="check"><strong>✅ Done when:</strong> Moving the bar by hand turns both eyes smoothly, together.</p>'),
+st("Make the portrait", '<p>Print your portrait so the eyes are a little bigger than your eyeballs. Cut out the eyes carefully. Mount the print in the frame and fit the eye mechanism behind the holes, so the eyeballs fill them.</p><p class="check"><strong>✅ Done when:</strong> From a few metres away, the eyes look painted until they move.</p>'),
+st("Hide the radar", '<p>Mount the radar behind the bottom of the frame, facing the room. Radar passes through thin wood, card and fabric, so it can be completely hidden. Keep metal away from its front.</p><p class="check"><strong>✅ Done when:</strong> The eyes still follow you with the radar hidden.</p>'),
+st("Hang it and haunt", '<p>Hang it where people walk past at a few metres (a hallway is perfect), with the USB cable down the wall.</p><p class="check"><strong>✅ Done when:</strong> Someone notices the eyes following them, and jumps when it blinks.</p>'),
 ]
 
 MORE = '''<h2>💡 What else you can do with it</h2>

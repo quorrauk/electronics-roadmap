@@ -5,7 +5,7 @@ T1 = [
 st("Tier 1 · Zero: learn the simulators", '''<p>Everything below assumes you can build and run a circuit online. If you haven't yet:</p>
 <ul><li><a href="tinkercad.html">Learn Tinkercad</a>: LEDs, resistors, meters, Arduino code, 3D design.</li>
 <li><a href="wokwi.html">Learn Wokwi</a>: ESP32 boards, diagram.json, libraries, timing without <code>delay()</code>, serial commands.</li></ul>
-<p class="check">✅ You've finished Level 11 of the Wokwi course (rebuilding the scene colour band without copying).</p>
+<p class="check"><strong>✅ Done when:</strong> you've worked through the Tinkercad course and the Wokwi course up to Level 11 (rebuilding the scene colour band without copying). Not there yet? That's fine: start with Tinkercad Level 0.</p>
 <p class="why">🤔 <strong>Why insist on this?</strong> Every hero project is just the basics combined: a sensor, some logic, an output. If those are solid, big projects stop being scary.</p>'''),
 ]
 
@@ -29,7 +29,7 @@ void loop() {
   ("eye.attach(13);", "Send the servo's control pulses on pin 13. The pulse width (1–2 ms, 50 times a second) sets the angle."),
   ("analogRead(34)", "The ESP32's ADC is 12-bit: 0 to 4095, not 0 to 1023 like the Uno."),
   ("eye.write(angle)", "Move to 0–180 degrees.")]) +
-  '<p class="check">✅ Add a <code>wokwi-potentiometer</code> (SIG → 34) and the servo follows the knob. Then make it move by itself like a looking-around eye, using <code>random()</code> and <code>millis()</code> timing.</p><p class="why">🤔 <strong>Real servos</strong> draw big current spikes. Power them from a separate 5 V supply (share GND with the board), or the ESP32 will reset when they move.</p>'),
+  '<p class="check"><strong>✅ Done when:</strong> Add a <code>wokwi-potentiometer</code> (SIG → 34) and the servo follows the knob. Then make it move by itself like a looking-around eye, using <code>random()</code> and <code>millis()</code> timing.</p><p class="why">🤔 <strong>Real servos</strong> draw big current spikes. Power them from a separate 5 V supply (share GND with the board), or the ESP32 will reset when they move.</p>'),
 st("Tier 2 · Motion 2: DC motors and transistors", '''<p>A DC motor needs far more current than a pin can give, so a transistor switches it. Build this in <strong>Tinkercad</strong> (it has a DC motor and MOSFET): Arduino pin 9 → 220 Ω → MOSFET gate; 10 kΩ from gate to GND; motor between 9 V + and the MOSFET drain; source to GND; a <strong>diode</strong> across the motor, stripe towards +.</p>''' + snip("Motor speed from PWM", '''
 void setup() { pinMode(9, OUTPUT); }
 
@@ -41,7 +41,7 @@ void loop() {
   ("10 kΩ gate to GND", "Holds the MOSFET off while the board starts up, so the motor doesn't twitch."),
   ("diode across the motor", "A spinning motor makes a voltage spike when switched off. The diode gives it a safe path so it doesn't destroy the transistor."),
   ("analogWrite(9, speed)", "PWM: the motor sees an average voltage, so it runs slower or faster.")]) +
-  '<p class="check">✅ The motor speeds up and slows down. Take the diode out: Tinkercad may not show the spike, but in real life that\'s how transistors die. Put it back. For forwards and backwards, see <a href="guide.html?p=deg-p1">Power and RF 1: H-bridges</a>.</p>'),
+  '<p class="check"><strong>✅ Done when:</strong> The motor speeds up and slows down. Take the diode out: Tinkercad may not show the spike, but in real life that\'s how transistors die. Put it back. For forwards and backwards, see <a href="guide.html?p=deg-p1">Power and RF 1: H-bridges</a>.</p>'),
 st("Tier 2 · Motion 3: stepper motors (precise turning)", '''<p>Steppers move in exact steps (200 per turn), perfect for turntables, sand tables and split-flap displays. In Wokwi add a <code>wokwi-a4988</code> driver and a <code>wokwi-stepper-motor</code>.</p>''' + table(["From", "To"], [
   ["ESP32 <strong>26</strong>", "A4988 <strong>STEP</strong>"], ["ESP32 <strong>27</strong>", "A4988 <strong>DIR</strong>"],
   ["A4988 <strong>RESET</strong>", "A4988 <strong>SLEEP</strong> (keeps it awake)"],
@@ -69,7 +69,7 @@ void loop() {
   ("STEP pulse", "Each HIGH-LOW pulse moves the motor one step (1.8°)."),
   ("DIR", "HIGH or LOW chooses the direction."),
   ("usPerStep", "Time between steps. Shorter = faster, but too short and a real motor stalls and just buzzes.")]) +
-  '<p class="check">✅ The motor turns exactly one revolution each way, slowly then quickly. Then make it accelerate smoothly (start slow, shorten the gap each step): that\'s how 3D printers avoid skipping.</p>'),
+  '<p class="check"><strong>✅ Done when:</strong> The motor turns exactly one revolution each way, slowly then quickly. Then make it accelerate smoothly (start slow, shorten the gap each step): that\'s how 3D printers avoid skipping.</p>'),
 ]
 
 T3 = [
@@ -93,7 +93,7 @@ void loop() {
   ("uint8_t level[N];", "An array: one brightness number per LED, remembered between loops."),
   ("level[i] * 0.75", "Each loop every LED keeps 75% of its brightness, so old positions fade into a tail."),
   ("head = (head + 1) % N", "Move the head on one place, wrapping from 15 back to 0.")]) +
-  '<p class="check">✅ A cyan comet circles the ring. Change 0.75 to 0.9 (longer tail) and 0.5 (shorter), then add a second comet going the other way.</p>'),
+  '<p class="check"><strong>✅ Done when:</strong> A cyan comet circles the ring. Change 0.75 to 0.9 (longer tail) and 0.5 (shorter), then add a second comet going the other way.</p>'),
 st("Tier 3 · Light 2: a colour screen", '''<p>Wokwi: add a <code>wokwi-ili9341</code> 240 × 320 colour screen, wired exactly as in the <code>diagram.json</code> of the vinyl display below, and the <strong>Adafruit ILI9341</strong> and <strong>Adafruit GFX Library</strong> libraries.</p>''' + snip("Shapes and text", '''
 #include <Adafruit_GFX.h>
 #include <Adafruit_ILI9341.h>
@@ -113,7 +113,7 @@ void loop() {}''') + explain([
   ("SPI", "The screen uses SPI: a fast 4-wire link (clock, data in, data out, chip select). Fast enough to redraw a whole screen many times a second."),
   ("tft.color565(r, g, b)", "Screens store colour in 16 bits: 5 for red, 6 for green, 5 for blue. This squeezes normal 0–255 colours into that."),
   ("(120, 120)", "Screen coordinates: x across from the left, y <em>down</em> from the top.")]) +
-  '<p class="check">✅ A glowing blue circle and your text. Make the circle pulse in size using <code>sin(millis() / 300.0)</code>.</p>'),
+  '<p class="check"><strong>✅ Done when:</strong> A glowing blue circle and your text. Make the circle pulse in size using <code>sin(millis() / 300.0)</code>.</p>'),
 ]
 
 T4 = [
@@ -134,7 +134,7 @@ void loop() {
   ("10 µs pulse on TRIG", "Tells the sensor to send one burst of 40 kHz sound."),
   ("pulseIn(ECHO, HIGH, 30000)", "Measure how long ECHO stays HIGH: the time for the sound to get there and back. Give up after 30 ms."),
   ("us / 58.0", "Sound travels about 1 cm every 29 µs, and it goes there and back, so 58 µs per centimetre of distance.")]) +
-  '<p class="check">✅ Click the sensor in the simulation and drag its distance: the readings follow. Then make an LED ring show "closer = more LEDs lit": the start of a proximity-sensing prop.</p>'),
+  '<p class="check"><strong>✅ Done when:</strong> Click the sensor in the simulation and drag its distance: the readings follow. Then make an LED ring show "closer = more LEDs lit": the start of a proximity-sensing prop.</p>'),
 st("Tier 4 · Senses 2: build a repulsor in Wokwi", '''<p>A signature build: tilt your palm forward to arm it, hold FIRE to charge (the ring fills and the pitch rises), and it blasts. Wokwi has every part.</p>''' + code("🔌 diagram.json (repulsor)", "repulsor-diagram.json", False) + code("⌨️ sketch.ino (repulsor)", "repulsor.ino", False) +
   '<p>Libraries: <strong>Adafruit MPU6050</strong> and <strong>Adafruit NeoPixel</strong>. To "tilt your hand" in Wokwi, click the MPU6050 while it runs and drag its <strong>acceleration X</strong> slider up towards 1 g.</p>' +
   whys([
@@ -142,10 +142,10 @@ st("Tier 4 · Senses 2: build a repulsor in Wokwi", '''<p>A signature build: til
   ("Tilt from gravity", "atan2(x, sqrt(y*y + z*z)) * 180 / PI", "When still, the only force the accelerometer feels is gravity pulling down. How that 9.8 m/s² is shared between its x, y and z axes tells you how it's tilted. <code>atan2</code> turns it into an angle (in radians), and × 180 ÷ π makes it degrees."),
   ("Two angles, not one", "ARM_ANGLE = 60, DISARM_ANGLE = 40", "Arm at 60° but only disarm below 40°. With one threshold, a hand wobbling around 60° would flicker between armed and idle. The gap is called <strong>hysteresis</strong>, the same trick as a thermostat."),
   ("Charge feedback", "tone(BUZZER_PIN, 300 + t);", "The pitch rises with time held, so you can <em>hear</em> it charging. Letting go early cancels. Good props give feedback through light and sound together.")]) +
-  '<p class="check">✅ Slide X up: blue glow (ARMED). Hold FIRE: the ring fills with a rising whine, then a white blast and an orange cooldown. Let go halfway: it cancels. The Serial Monitor names each state.</p><p class="hint">💡 Real build: the same code runs on your XIAO boards (change the pins), with a 16-LED ring in a 3D-printed palm disc and a small speaker. Main-path <a href="guide.html?p=repulsor">Step 16</a> covers the glove.</p>'),
+  '<p class="check"><strong>✅ Done when:</strong> Slide X up: blue glow (ARMED). Hold FIRE: the ring fills with a rising whine, then a white blast and an orange cooldown. Let go halfway: it cancels. The Serial Monitor names each state.</p><p class="hint">💡 Real build: the same code runs on your XIAO boards (change the pins), with a 16-LED ring in a 3D-printed palm disc and a small speaker. Main-path <a href="guide.html?p=repulsor">Step 16</a> covers the glove.</p>'),
 st("Tier 4 · Senses 3: sound that's more than beeps", '''<ul><li><strong>Online:</strong> a buzzer can play melodies with <code>tone(pin, frequency, duration)</code>. Play a 4-note "power up" sequence (look up note frequencies: A4 = 440 Hz, and each octave doubles).</li>
 <li><strong>Real:</strong> for proper sound effects (a recorded blast, a voice), use a <strong>DFPlayer Mini</strong> (plays MP3s from a microSD card, controlled over serial; about £3) or an I²S amplifier like the communicator's MAX98357A.</li></ul>
-<p class="check">✅ Your repulsor plays a rising 4-note power-up when it arms.</p>
+<p class="check"><strong>✅ Done when:</strong> Your repulsor plays a rising 4-note power-up when it arms.</p>
 <p class="why">🤔 <strong>Why a separate sound chip?</strong> Decoding an MP3 while also animating LEDs and reading sensors is a lot of work. The DFPlayer does the sound by itself, so your ESP32 just says "play track 3".</p>'''),
 ]
 
@@ -155,7 +155,7 @@ st("Tier 5 · Repair 1: safety first, and what never to open", '''<ul>
 <li><strong>Never open:</strong> microwaves, old CRT TVs and monitors, mains power supplies and phone chargers, camera flashes, or anything with a big capacitor and a mains plug. They can hold a dangerous charge after being unplugged.</li>
 <li>Unplug and remove batteries before opening anything. Damaged, swollen or punctured lithium batteries: don't charge, don't puncture, take them to a battery recycling point.</li>
 <li>Find a <strong>Repair Café</strong> near you (there are hundreds in the UK): volunteers help you fix things and you learn fast.</li></ul>
-<p class="check">✅ You can name 3 things you'd happily open and 3 you never would.</p>'''),
+<p class="check"><strong>✅ Done when:</strong> You can name 3 things you'd happily open and 3 you never would.</p>'''),
 st("Tier 5 · Repair 2: the multimeter as a detective", '''<p>Practise in Tinkercad, then on real things.</p>
 <ul>
 <li><strong>Continuity</strong> (the beep): is there an unbroken path? Use it on cables, switches and fuses, with the power <strong>off</strong>.</li>
@@ -163,7 +163,7 @@ st("Tier 5 · Repair 2: the multimeter as a detective", '''<p>Practise in Tinker
 <li><strong>Resistance (Ω)</strong>: is a resistor the value it says? Power off, and ideally lift one leg out of the circuit.</li>
 <li><strong>Diode test</strong>: diodes and LEDs read about 0.6–2 V one way and nothing the other.</li></ul>
 <p>Tinkercad exercise: build the night-light from the Tinkercad course, then ask a friend (or yourself, eyes closed) to change one thing: a wrong resistor, a wire moved one hole along, a reversed LED. Find it using only the multimeter.</p>
-<p class="check">✅ You found the fault by measuring, not by looking.</p>'''),
+<p class="check"><strong>✅ Done when:</strong> You found the fault by measuring, not by looking.</p>'''),
 st("Tier 5 · Repair 3: the fault-finding method", '''<ol>
 <li><strong>Ask and observe:</strong> what exactly doesn't work? Did anything happen first (dropped, wet, new batteries)? Smell, look for burn marks, bulging capacitors, broken or green-corroded contacts.</li>
 <li><strong>Check the easy things:</strong> batteries (measure them, don't trust "new"), the power switch, the fuse, the cable.</li>
@@ -171,7 +171,7 @@ st("Tier 5 · Repair 3: the fault-finding method", '''<ol>
 <li><strong>Half-split:</strong> in a long chain, test the middle first. Good there? The fault is in the second half. Bad? The first half. Repeat. Ten tests can find one fault in a thousand.</li>
 <li><strong>Fix, then test it fully</strong> before closing it up.</li></ol>
 <p>Common faults you'll fix most: a broken wire where a cable bends, a cracked ("dry") solder joint, dirty or corroded battery contacts (clean with vinegar on a cotton bud, then dry), a dead switch, a blown fuse.</p>
-<p class="check">✅ Fix something real: a toy with corroded battery contacts, headphones that cut out (resolder or replace the plug), or a USB cable that only charges at an angle.</p>'''),
+<p class="check"><strong>✅ Done when:</strong> Fix something real: a toy with corroded battery contacts, headphones that cut out (resolder or replace the plug), or a USB cable that only charges at an angle.</p>'''),
 ]
 
 POVWHY = [
@@ -191,7 +191,7 @@ st("Signature build: what it is and how it works", '''<p>A single arm of LEDs sp
 st("Prototype it in Wokwi", '''<ol><li>New <strong>ESP32</strong> project. Libraries: <strong>Adafruit ILI9341</strong>, <strong>Adafruit GFX Library</strong>.</li>
 <li>Paste the circuit and the code. Keep <code>ONLINE_PROTOTYPE 1</code>.</li>
 <li>Press ▶ and watch the record draw itself as the virtual arm sweeps round. The label's cream wedge moves round a little each turn.</li></ol>''' + code("🔌 diagram.json", "pov-diagram.json", False) + code("⌨️ sketch.ino (online and real)", "pov.ino", False) +
-  '<p class="check">✅ A spinning vinyl record appears, like the preview above. Change <code>SLICES</code> to 36: the picture gets blocky round the edge. That\'s angular resolution.</p>'),
+  '<p class="check"><strong>✅ Done when:</strong> A spinning vinyl record appears, like the preview above. Change <code>SLICES</code> to 36: the picture gets blocky round the edge. That\'s angular resolution.</p>'),
 st("Understand the code (the why)", whys(POVWHY[1:])),
 st("Load your own image", '''<ol><li>On your computer, install Python 3 and Pillow (<code>pip install pillow</code>).</li>
 <li>Save the converter below as <code>pov-convert.py</code>, then run <code>python pov-convert.py my-picture.png</code>. It writes <code>image.h</code>.</li>
@@ -199,7 +199,7 @@ st("Load your own image", '''<ol><li>On your computer, install Python 3 and Pill
   explain([("(led + 0.5) / LEDS * 127", "How far from the centre this LED is, in picture pixels (the picture is resized to 256 × 256, so 127 is its edge)."),
            ("128 + r * cos(angle)", "The same polar-to-x,y maths as the display, run the other way: 'which pixel of the picture sits under this LED at this angle?'"),
            ("{%d,%d,%d}", "Writes each colour as C code, so the sketch can include it directly.")]) +
-  '<p class="check">✅ Your picture appears on the Wokwi screen, round and complete.</p>'),
+  '<p class="check"><strong>✅ Done when:</strong> Your picture appears on the Wokwi screen, round and complete.</p>'),
 st("Build it for real", table(["Part", "Notes"], [
   ["Seeed XIAO ESP32-S3 (on the arm)", "Light and small. Uses its hardware SPI pins: MOSI <strong>D10</strong>, SCK <strong>D8</strong>."],
   ["24 × APA102 / SK9822 LEDs (144/m strip)", "About 17 cm of strip = an arm about 34 cm across when spinning."],
@@ -211,7 +211,7 @@ st("Build it for real", table(["Part", "Notes"], [
 <li>Mount everything, then <strong>balance</strong> the arm: spin it gently by hand; if it always stops with the same side down, add weight to the other side.</li>
 <li>Put the clear guard on, then bring the motor up to speed slowly.</li></ol>
 <p class="warn">⚠️ A spinning arm can hit hard and throw loose parts. Always run it inside a clear guard, glue and screw everything down, tie back hair and keep fingers away. Start slow. Spinning LED patterns can affect people with photosensitive epilepsy: avoid strobing images and fast flashing.</p>
-<p class="check">✅ A stable, floating vinyl record in the air. If it drifts round, check the hall sensor gives exactly one clean pulse per turn.</p>'''),
+<p class="check"><strong>✅ Done when:</strong> A stable, floating vinyl record in the air. If it drifts round, check the hall sensor gives exactly one clean pulse per turn.</p>'''),
 ]
 
 HEROES = [

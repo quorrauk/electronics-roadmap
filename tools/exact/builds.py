@@ -140,11 +140,11 @@ def render(P):
         if sim.get('libs'):
             online.append(st('Add the libraries',
                 '<p>Open the <strong>Library Manager</strong> tab and add ' + ', '.join(f'<strong>{esc(x)}</strong>' for x in sim['libs']) + '. A library is ready-made code that knows how to talk to a part, so you don\'t have to write that yourself.</p>'
-                f'<p class="check">✅ A <code>libraries.txt</code> tab lists {"it" if len(sim["libs"]) == 1 else "them"}.</p>'))
+                f'<p class="check"><strong>✅ Done when:</strong> A <code>libraries.txt</code> tab lists {"it" if len(sim["libs"]) == 1 else "them"}.</p>'))
         dj = diagram(board, sim['parts'], sim['wires'], sim.get('board_attrs'))
         online.append(st('Paste the circuit',
             '<p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you.</p>' + codebox('🔌 diagram.json', dj)
-            + f'<p class="check">✅ {sim.get("see", "You can see the board and all the parts, joined by coloured wires. Drag parts apart if they overlap; the wires follow.")}</p>'))
+            + f'<p class="check"><strong>✅ Done when:</strong> {sim.get("see", "You can see the board and all the parts, joined by coloured wires. Drag parts apart if they overlap; the wires follow.")}</p>'))
         online.append(st('Paste the code',
             f'<p>Open <code>{sim.get("file", "sketch.ino")}</code>, delete what\'s there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p>' + codebox(f'⌨️ {sim.get("file", "sketch.ino")} (the full program)', src(sim['code']))))
         for t, body in sim.get('tests', []):
@@ -154,7 +154,7 @@ def render(P):
             online.append(st(t, body))
     def whystep():
         return st('Understand the code (the why)', whys(P['why'], '<p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it\'s written that way:</p>')
-            + (f'<p class="check">✅ Test yourself: {P["predict"]}</p>' if P.get('predict') else ''))
+            + (f'<p class="check"><strong>✅ Done when:</strong> Test yourself: {P["predict"]}</p>' if P.get('predict') else ''))
     if P.get('why') and not P.get('why_after_real'):
         online.append(whystep())
     for t, body in P.get('yours', []):
@@ -169,10 +169,10 @@ def render(P):
         real.append(st('Get the parts', table(['Part', 'How many', 'About'], buy) + (f'<p class="hint">💡 {P["buy_note"]}</p>' if P.get('buy_note') else '')))
     if sim and sim.get('kind', 'wokwi') == 'wokwi' and not P.get('no_upload'):
         real.append(st('Upload the code from your computer', upload_html(sim['board'], sim.get('libs', []), sim.get('baud', 115200))
-            + f'<p class="check">✅ {P.get("upload_check", "The Serial Monitor shows the same messages as in Wokwi.")}</p>'))
+            + f'<p class="check"><strong>✅ Done when:</strong> {P.get("upload_check", "The Serial Monitor shows the same messages as in Wokwi.")}</p>'))
         rows = wiring_rows(sim['board'], sim['parts'], sim['wires'], sim.get('names'))
         real.append(st('Wire it on a breadboard', '<p>Unplug USB first. Make these connections; they match the Wokwi circuit exactly.</p>' + table(['From', 'To'], rows)
-            + (P.get('wire_note') or '') + f'<p class="check">✅ {P.get("wire_check", "Plugged back in by USB, it behaves exactly like the simulation.")}</p>'))
+            + (P.get('wire_note') or '') + f'<p class="check"><strong>✅ Done when:</strong> {P.get("wire_check", "Plugged back in by USB, it behaves exactly like the simulation.")}</p>'))
     for t, body in P.get('real', []):
         real.append(st(t, body))
     if P.get('why') and P.get('why_after_real'):

@@ -28,11 +28,11 @@ PARTS = [
 
 simsec = [
 st("Open a XIAO ESP32-S3 in Wokwi", '<p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a> and add <strong>Adafruit MPU6050</strong>, <strong>Adafruit SSD1306</strong> and <strong>Adafruit GFX Library</strong>.</p>'),
-st("Paste the circuit", code("🔌 diagram.json", "translator-diagram.json") + '<p class="check">✅ A small screen (standing in for the base\'s voice), a PET IS... knob and a buzzer.</p>'),
-st("Paste the code and run", code("⌨️ sketch.ino (online, the tag and the base)", "translator.ino") + '<p class="check">✅ Every 2 seconds the Serial Monitor prints a line like <code>wobble 0.01 g, 11.2 Hz, spin 6 deg/s -> RESTING</code>. After two agreeing windows, the screen shows RESTING and a silly line.</p>'),
-st("Make your pet do things", '<p>Turn the knob slowly through its five zones, waiting about 5 seconds in each.</p><p class="check">✅ WALKING (about 0.2 g at 2 Hz), ZOOMIES (big wobble), SHAKE (spin over 400°/s), SCRATCH (small and fast, about 8 Hz). Each gets its own line on the screen.</p>'),
-st("Understand the code (the why)", whys(WHY, '<p>Every part of the program, and why it\'s written that way.</p>') + '<p class="check">✅ Test yourself: walking is 0.21 g. What would happen if you changed the zoomies rule to <code>wobble &gt; 0.2</code>? Predict, then try.</p>'),
-st("Make it yours", '<p>Write your own three lines for each activity. Then add a sixth activity, DIGGING (medium wobble at about 4 Hz), with its own pretend wave and rule.</p><p class="check">✅ Your pretend pet digs, and the classifier recognises it.</p>'),
+st("Paste the circuit", code("🔌 diagram.json", "translator-diagram.json") + '<p class="check"><strong>✅ Done when:</strong> A small screen (standing in for the base\'s voice), a PET IS... knob and a buzzer.</p>'),
+st("Paste the code and run", code("⌨️ sketch.ino (online, the tag and the base)", "translator.ino") + '<p class="check"><strong>✅ Done when:</strong> Every 2 seconds the Serial Monitor prints a line like <code>wobble 0.01 g, 11.2 Hz, spin 6 deg/s -> RESTING</code>. After two agreeing windows, the screen shows RESTING and a silly line.</p>'),
+st("Make your pet do things", '<p>Turn the knob slowly through its five zones, waiting about 5 seconds in each.</p><p class="check"><strong>✅ Done when:</strong> WALKING (about 0.2 g at 2 Hz), ZOOMIES (big wobble), SHAKE (spin over 400°/s), SCRATCH (small and fast, about 8 Hz). Each gets its own line on the screen.</p>'),
+st("Understand the code (the why)", whys(WHY, '<p>Every part of the program, and why it\'s written that way.</p>') + '<p class="check"><strong>✅ Done when:</strong> Test yourself: walking is 0.21 g. What would happen if you changed the zoomies rule to <code>wobble &gt; 0.2</code>? Predict, then try.</p>'),
+st("Make it yours", '<p>Write your own three lines for each activity. Then add a sixth activity, DIGGING (medium wobble at about 4 Hz), with its own pretend wave and rule.</p><p class="check"><strong>✅ Done when:</strong> Your pretend pet digs, and the classifier recognises it.</p>'),
 ]
 
 realsec = [
@@ -48,19 +48,19 @@ st("Build the tag", table(["From", "To"], [
   ["MPU6050 VCC / GND", "XIAO C6 <strong>3V3</strong> / <strong>GND</strong>"],
   ["MPU6050 SDA / SCL", "XIAO C6 <strong>D4</strong> / <strong>D5</strong>"],
   ["LiPo", "the XIAO\'s BAT+ / BAT− pads (check polarity three times)"]]) +
-  '<p>Set <code>ONLINE_PROTOTYPE 0</code> and <code>ROLE_TAG 1</code>. Upload with the Serial Monitor open.</p><p class="check">✅ Hold it still: RESTING. Walk with it in your hand: WALKING. Shake it hard: SHAKE.</p>'),
+  '<p>Set <code>ONLINE_PROTOTYPE 0</code> and <code>ROLE_TAG 1</code>. Upload with the Serial Monitor open.</p><p class="check"><strong>✅ Done when:</strong> Hold it still: RESTING. Walk with it in your hand: WALKING. Shake it hard: SHAKE.</p>'),
 st("Build the base", table(["From", "To"], [
   ["DFPlayer VCC / GND", "<strong>5V</strong> / <strong>GND</strong>"],
   ["DFPlayer TX", "<strong>D7</strong> (or your board\'s RX GPIO)"],
   ["DFPlayer RX", "1 kΩ → <strong>D6</strong>"],
   ["DFPlayer SPK1 / SPK2", "speaker"]]) +
-  '<p>Record your lines and copy them into a folder called <code>mp3</code> on the SD card with the numbered names above. Set <code>ROLE_TAG 0</code> and upload to the base.</p><p class="check">✅ Shake the tag: a few seconds later the base says one of your shake lines.</p>'),
-st("Tune it on your pet", '<p>Fit the tag, plug the tag into a laptop on a long cable (or log to the Serial Monitor over a short walk), and watch the wobble, Hz and spin numbers while your pet naps, walks, runs and scratches. Adjust the thresholds in <code>classify()</code> to fit your pet.</p><p class="check">✅ At least four activities are right most of the time.</p><p class="hint">💡 Small pets move faster and smaller than big dogs, so their numbers differ. That\'s normal: every pet needs its own tuning.</p>'),
+  '<p>Record your lines and copy them into a folder called <code>mp3</code> on the SD card with the numbered names above. Set <code>ROLE_TAG 0</code> and upload to the base.</p><p class="check"><strong>✅ Done when:</strong> Shake the tag: a few seconds later the base says one of your shake lines.</p>'),
+st("Tune it on your pet", '<p>Fit the tag, plug the tag into a laptop on a long cable (or log to the Serial Monitor over a short walk), and watch the wobble, Hz and spin numbers while your pet naps, walks, runs and scratches. Adjust the thresholds in <code>classify()</code> to fit your pet.</p><p class="check"><strong>✅ Done when:</strong> At least four activities are right most of the time.</p><p class="hint">💡 Small pets move faster and smaller than big dogs, so their numbers differ. That\'s normal: every pet needs its own tuning.</p>'),
 ]
 
 buildsec = [
-st("Make the tag pet-ready", '<p>Fit the tag in a small, rounded, splash-proof case on a break-away collar. Weigh it: under about 3% of your pet\'s weight, and under 15 g for a cat. Introduce it slowly with treats, and check the neck for rubbing every few days.</p><p class="check">✅ Your pet ignores it after a day or two.</p>'),
-st("Place the base", '<p>Put the base where you\'ll hear it but your pet won\'t be startled: on a shelf in the living room, not by its bed or bowl. Keep the volume low.</p><p class="check">✅ It makes you laugh, and your pet doesn\'t react to it.</p>'),
+st("Make the tag pet-ready", '<p>Fit the tag in a small, rounded, splash-proof case on a break-away collar. Weigh it: under about 3% of your pet\'s weight, and under 15 g for a cat. Introduce it slowly with treats, and check the neck for rubbing every few days.</p><p class="check"><strong>✅ Done when:</strong> Your pet ignores it after a day or two.</p>'),
+st("Place the base", '<p>Put the base where you\'ll hear it but your pet won\'t be startled: on a shelf in the living room, not by its bed or bowl. Keep the volume low.</p><p class="check"><strong>✅ Done when:</strong> It makes you laugh, and your pet doesn\'t react to it.</p>'),
 ]
 
 MORE = '''<h2>💡 What else you can do with it</h2>

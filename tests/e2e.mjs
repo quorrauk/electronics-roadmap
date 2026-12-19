@@ -241,20 +241,36 @@ for (const size of SIZES) {
   expect(await page.locator('#s-tools a[href="#paths"]').count() === 0, `${tag}: projects should only be in the sidebar`);
   // Where the numbers come from: measure, work it out (wrong, hint, right), answers use your measurements.
   await page.goto(base + "#learn/c/tinkercad/3"); await page.waitForTimeout(200);
-  expect(await page.locator("#nm .nm-part").count() === 4, `${tag}: numbers panel missing its parts`);
+  expect(await page.locator("#nm .nm-part").count() === 4, `${tag}: numbers panel missing its part cards`);
+  await page.locator("#nm .nm-warm summary").click();
+  const wq = await page.locator("#nm .nm-practice b").innerText();
+  const wm = wq.match(/^([\d.]+) (mA|A|kΩ|Ω|ms) in (amps|milliamps|ohms|kΩ|seconds)$/) || wq.match(/^(\d+) V across ([\d.]+) kΩ/);
+  const wans = !wm ? NaN : wm[3] === "amps" || wm[3] === "kΩ" || wm[3] === "seconds" ? wm[1] / 1000 : wm[3] === "milliamps" || wm[3] === "ohms" ? wm[1] * 1000 : wm[1] / wm[2];
+  await page.fill("#nm .nm-practice input", String(wans)); await page.click("#nm [data-wgo]");
+  expect((await page.locator("#nm .nm-practice .nm-out").innerText()).startsWith("✅"), `${tag}: units warm-up didn't accept ${wans} for "${wq}"`);
+  // One idea at a time: only the first idea shows until you press Got it.
+  expect(await page.locator("#nm .nm-item").count() === 1, `${tag}: numbers: showed more than one step at once`);
+  await page.click("#nm [data-next]"); await page.click("#nm [data-next]");
   await page.fill("#nm [data-q=pred] input", "149"); await page.click("#nm [data-q=pred] [data-go]");
   expect((await page.locator("#nm [data-q=pred] .nm-out").innerText()).includes("units"), `${tag}: numbers: no unit warning`);
   await page.click("#nm [data-q=pred] [data-hint]");
   expect((await page.locator("#nm [data-q=pred] .nm-out").innerText()).includes("9 − 2"), `${tag}: numbers: no hint`);
-  await page.fill("#nm [data-q=pred] input", "14.9"); await page.click("#nm [data-q=pred] [data-go]");
-  expect((await page.locator("#nm [data-q=pred] .nm-out").innerText()).startsWith("✅"), `${tag}: numbers: right answer not accepted`);
-  expect(await page.locator("#nm [data-q=check] input").count() === 0, `${tag}: numbers: sum shown before its measurement`);
+  await page.fill("#nm [data-q=pred] input", "(9-2)/470*1000"); await page.click("#nm [data-q=pred] [data-go]");
+  expect((await page.locator("#nm [data-q=pred] .nm-out").innerText()).startsWith("✅"), `${tag}: numbers: a sum wasn't accepted as the answer`);
+  // Practice: fresh numbers; answer two.
+  for (let k = 0; k < 2; k++) {
+    const pq = await page.locator("#nm .nm-prac .nm-ask").innerText(), m = pq.match(/A ([\d.]+) V supply.*Vf ≈ ([\d.]+) V/);
+    await page.fill("#nm .nm-prac input", m ? `${m[1]}-${m[2]}` : "0"); await page.click("#nm [data-pgo]"); await page.waitForTimeout(80);
+    const pn = page.locator("#nm .nm-prac [data-pnew]"); if (k === 0) await pn.click();
+  }
+  await page.click("#nm .nm-prac [data-next]"); await page.click("#nm [data-next]");
+  await page.fill("#nm [data-q=i] input", "15"); await page.click("#nm [data-q=i] [data-go]");
   await page.fill("#nm [data-q=vf] input", "2.1"); await page.click("#nm [data-q=vf] [data-go]");
-  await page.fill("#nm [data-q=design] input", "690"); await page.click("#nm [data-q=design] [data-go]");
-  expect((await page.locator("#nm [data-q=design] .nm-out").innerText()).includes("690 Ω"), `${tag}: numbers: answer didn't use the measured Vf`);
+  await page.fill("#nm [data-q=check] input", "(9-2.1)/470*1000"); await page.click("#nm [data-q=check] [data-go]");
+  expect((await page.locator("#nm [data-q=check] .nm-out").innerText()).includes("14.7 mA"), `${tag}: numbers: answer didn't use the measured Vf`);
   await shot("numbers");
   await page.goto(base + "#learn/c/tinkercad/3"); await page.waitForTimeout(200);
-  expect((await page.locator("#nm summary").first().innerText()).includes("3 of 6"), `${tag}: numbers: progress not saved`);
+  expect((await page.locator("#nm summary").first().innerText()).includes("4 of 8") && await page.locator("#nm [data-q=design] input").count() === 0 && await page.locator("#nm .nm-cur").count() === 1, `${tag}: numbers: progress not saved`);
   await page.locator("#s-learn .notebook summary").click();
   await page.fill("#s-learn .notebook textarea", "Used a 220 ohm resistor. Worked first time.");
   await page.waitForTimeout(600);

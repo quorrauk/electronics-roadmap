@@ -30,12 +30,12 @@ PARTS = [
 
 simsec = [
 st("Open a XIAO ESP32-S3 in Wokwi", '<p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a> and add <strong>Adafruit NeoPixel</strong> and <strong>Adafruit MPU6050</strong>.</p>'),
-st("Paste the circuit", code("🔌 diagram.json", "hammer-diagram.json") + '<p class="check">✅ A 16-LED ring (the hammer head), an MPU6050, a STRIKE button and a buzzer.</p>'),
-st("Paste the code and run", code("⌨️ sketch.ino (online and real hammer)", "hammer.ino") + '<p class="check">✅ A power-up tone, a quick bolt, then a dark blue flicker with a random bolt every few seconds. The Serial Monitor says <code>CALM</code>.</p>'),
-st("Raise it", '<p>Click the MPU6050 and drag its <strong>X acceleration</strong> slider to about +1 g (9.8 m/s²), then leave it.</p><p class="check">✅ Half a second later: <code>RAISED</code>, a low rumble tone, and bolts every second or so. Drag X back to 0 and it calms down.</p>'),
-st("Strike", '<p>Press STRIKE.</p><p class="check">✅ <code>STRIKE</code>, a thunder tone, and the whole head flashes 4 times. After 1.5 seconds it\'s calm again.</p><p class="why">🤔 <strong>Why a button online?</strong> A real strike is a jolt that lasts a few milliseconds. Sliders can\'t make one, so the button pretends to.</p>'),
-st("Understand the code (the why)", whys(WHY, '<p>Every part of the program, and why it\'s written that way.</p>') + '<p class="check">✅ Test yourself: what would make the storm wilder while raised? Find the two numbers to change.</p>'),
-st("Make it yours", '<p>Make the lightning purple-white, and make a strike while raised set off a bigger, longer bolt than a strike while calm.</p><p class="check">✅ Both work.</p>'),
+st("Paste the circuit", code("🔌 diagram.json", "hammer-diagram.json") + '<p class="check"><strong>✅ Done when:</strong> A 16-LED ring (the hammer head), an MPU6050, a STRIKE button and a buzzer.</p>'),
+st("Paste the code and run", code("⌨️ sketch.ino (online and real hammer)", "hammer.ino") + '<p class="check"><strong>✅ Done when:</strong> A power-up tone, a quick bolt, then a dark blue flicker with a random bolt every few seconds. The Serial Monitor says <code>CALM</code>.</p>'),
+st("Raise it", '<p>Click the MPU6050 and drag its <strong>X acceleration</strong> slider to about +1 g (9.8 m/s²), then leave it.</p><p class="check"><strong>✅ Done when:</strong> Half a second later: <code>RAISED</code>, a low rumble tone, and bolts every second or so. Drag X back to 0 and it calms down.</p>'),
+st("Strike", '<p>Press STRIKE.</p><p class="check"><strong>✅ Done when:</strong> <code>STRIKE</code>, a thunder tone, and the whole head flashes 4 times. After 1.5 seconds it\'s calm again.</p><p class="why">🤔 <strong>Why a button online?</strong> A real strike is a jolt that lasts a few milliseconds. Sliders can\'t make one, so the button pretends to.</p>'),
+st("Understand the code (the why)", whys(WHY, '<p>Every part of the program, and why it\'s written that way.</p>') + '<p class="check"><strong>✅ Done when:</strong> Test yourself: what would make the storm wilder while raised? Find the two numbers to change.</p>'),
+st("Make it yours", '<p>Make the lightning purple-white, and make a strike while raised set off a bigger, longer bolt than a strike while calm.</p><p class="check"><strong>✅ Done when:</strong> Both work.</p>'),
 ]
 
 realsec = [
@@ -55,7 +55,7 @@ st("Wire the head, sensor and sound", table(["From", "To"], [
   ["DFPlayer TX", "<strong>D7</strong>"],
   ["DFPlayer RX", "1 kΩ → <strong>D6</strong>"],
   ["DFPlayer SPK1 / SPK2", "speaker"]]) +
-  '<p>Copy your three MP3s to the SD card as 0001.mp3 (rumble), 0002.mp3 (crack), 0003.mp3 (power-up). Install <strong>DFRobotDFPlayerMini</strong>, set <code>ONLINE_PROTOTYPE</code> to 0 and upload.</p><p class="check">✅ The power-up sound plays and the head flickers. Point the MPU6050\'s x arrow up for a second: rumble and a building storm. Tap the sensor board firmly on the table: thunder.</p><p class="hint">💡 Strikes trigger too easily or never? Change <code>STRIKE_G</code>. Raised the wrong way round? The x arrow on the board must point towards the head.</p>'),
+  '<p>Copy your three MP3s to the SD card as 0001.mp3 (rumble), 0002.mp3 (crack), 0003.mp3 (power-up). Install <strong>DFRobotDFPlayerMini</strong>, set <code>ONLINE_PROTOTYPE</code> to 0 and upload.</p><p class="check"><strong>✅ Done when:</strong> The power-up sound plays and the head flickers. Point the MPU6050\'s x arrow up for a second: rumble and a building storm. Tap the sensor board firmly on the table: thunder.</p><p class="hint">💡 Strikes trigger too easily or never? Change <code>STRIKE_G</code>. Raised the wrong way round? The x arrow on the board must point towards the head.</p>'),
 st("The 'worthy' lock (optional)", table(["From", "To"], [
   ["12 V +", "electromagnet +"],
   ["Electromagnet −", "MOSFET <strong>drain</strong>"],
@@ -63,13 +63,13 @@ st("The 'worthy' lock (optional)", table(["From", "To"], [
   ["XIAO <strong>D9</strong>", "100 Ω → MOSFET <strong>gate</strong>, plus 10 kΩ gate → GND"],
   ["1N4007 diode", "across the magnet, stripe to 12 V +"],
   ["R503 TX / RX", "<strong>D0</strong> / <strong>D1</strong> (and 3V3, GND)"]]) +
-  '<p>Enrol your fingerprint with the Adafruit Fingerprint library\'s "enroll" example first. Then install the library, set <code>HAS_LOCK 1</code> and upload.</p><p class="check">✅ The magnet grips the plate; anyone else\'s finger does nothing; yours releases it for 5 seconds with a burst of lightning.</p><p class="warn">⚠️ Keep fingers out from between the magnet and the plate, and keep strong magnets away from anyone with a pacemaker. Unplugging the power always releases it.</p>'),
+  '<p>Enrol your fingerprint with the Adafruit Fingerprint library\'s "enroll" example first. Then install the library, set <code>HAS_LOCK 1</code> and upload.</p><p class="check"><strong>✅ Done when:</strong> The magnet grips the plate; anyone else\'s finger does nothing; yours releases it for 5 seconds with a burst of lightning.</p><p class="warn">⚠️ Keep fingers out from between the magnet and the plate, and keep strong magnets away from anyone with a pacemaker. Unplugging the power always releases it.</p>'),
 ]
 
 buildsec = [
 st("Design the hammer", '<p>Design your own hammer in Fusion: a hollow head (about 20 × 12 × 12 cm) with translucent panels or a translucent shell, a handle 30–40 cm long, and a removable pommel for the switch and charging. Put the speaker behind a grille in one face of the head.</p>'),
-st("Print and assemble", '<p>Print the head in parts with thin walls (2–3 perimeters), in translucent PETG or white PLA so the lightning shows through. Run the LEDs around the inside, the MPU6050 flat in the handle with its x arrow pointing to the head, and the power bank in the handle.</p><p class="check">✅ The lightning shows through the head, and the whole hammer is light enough to hold up for a minute.</p>'),
-st("Finish and safety", '<p>Paint the non-glowing parts a dark metal (black base, silver dry-brushed), and wrap the handle in faux leather or grip tape.</p><p class="warn">⚠️ It\'s a prop: never swing it at or near people, and only "strike" soft things like your palm or a cushion. A strike on a hard surface can crack the print.</p><p class="check">✅ It survives an evening of being raised and gently struck.</p>'),
+st("Print and assemble", '<p>Print the head in parts with thin walls (2–3 perimeters), in translucent PETG or white PLA so the lightning shows through. Run the LEDs around the inside, the MPU6050 flat in the handle with its x arrow pointing to the head, and the power bank in the handle.</p><p class="check"><strong>✅ Done when:</strong> The lightning shows through the head, and the whole hammer is light enough to hold up for a minute.</p>'),
+st("Finish and safety", '<p>Paint the non-glowing parts a dark metal (black base, silver dry-brushed), and wrap the handle in faux leather or grip tape.</p><p class="warn">⚠️ It\'s a prop: never swing it at or near people, and only "strike" soft things like your palm or a cushion. A strike on a hard surface can crack the print.</p><p class="check"><strong>✅ Done when:</strong> It survives an evening of being raised and gently struck.</p>'),
 ]
 
 MORE = '''<h2>💡 What else you can do with it</h2>
