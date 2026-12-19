@@ -19,7 +19,7 @@
     html.dataset.theme = light ? "light" : "dark";
     html.dataset.size = p.size;
     html.classList.toggle("easyread", !!p.easy);
-    const mc = $('meta[name="theme-color"]'); if (mc) mc.content = light ? "#f4f6fa" : "#0b0f17";
+    const mc = $('meta[name="theme-color"]'); if (mc) mc.content = light ? "#f4f1ea" : "#161a1f";
   }
   EB.applyPrefs = applyPrefs;
   applyPrefs();

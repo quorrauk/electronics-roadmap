@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Sparkbench: learn electronics</title>
   <meta name="description" content="Learn electronics hands-on: a parts scanner that teaches, a circuit sandbox, a fault clinic, a scope trainer, XP and badges.">
-  <meta name="theme-color" content="#0b0f17">
+  <meta name="theme-color" content="#161a1f">
   <!-- Security: only this app's own files may run. No inline scripts, no remote code.
        connect-src: the Anthropic API (own-key mode) and Tauri's IPC. Add the AI proxy URL here when you deploy it. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://api.anthropic.com https://api.github.com ipc: http://ipc.localhost; object-src 'none'; base-uri 'self'; form-action 'none'">
@@ -52,14 +52,14 @@
     <section class="screen" id="s-tools" hidden></section>
     <section class="screen" id="s-sparkfall" hidden></section>
   </main>
-  <nav class="tabs">
-    <a href="#home"><span>🏠</span>Home</a>
-    <a href="#learn"><span>🧭</span>Guide</a>
-    <a href="#scanner"><span>🔍</span>Scan</a>
-    <a href="#sandbox"><span>🧪</span>Build</a>
-    <a href="#clinic"><span>🩺</span>Fix</a>
-    <a href="#paths"><span>🔧</span>Projects</a>
-    <a href="#tools"><span>🧰</span>More</a>
+  <nav class="tabs" aria-label="Main">
+    <a href="#home"><span class="tab-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 11.5 12 5l8 6.5V20H4z"/><path d="M9 20v-6h6v6"/></svg></span>Home</a>
+    <a href="#learn"><span class="tab-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 0-3 3z"/><path d="M5 4v16"/></svg></span>Guide</a>
+    <a href="#scanner"><span class="tab-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/><path d="M8 11h6"/></svg></span>Scan</a>
+    <a href="#sandbox"><span class="tab-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="8" width="7" height="8" rx="1"/><rect x="14" y="8" width="7" height="8" rx="1"/><path d="M10 12h4"/></svg></span>Build</a>
+    <a href="#clinic"><span class="tab-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 14c2-6 4-6 6 0s4 6 6 0 4-6 4 0"/><path d="M4 18h16"/></svg></span>Fix</a>
+    <a href="#paths"><span class="tab-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8M8 13h5"/></svg></span>Projects</a>
+    <a href="#tools"><span class="tab-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 7a3 3 0 0 0 4 4l-7 7-3-1-1-3z"/><path d="m14 7 3-3 3 3-3 3"/></svg></span>More</a>
   </nav>
   <script src="data/roadmap.js"></script>
   <script src="data/builds.js"></script>

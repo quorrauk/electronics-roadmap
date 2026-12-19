@@ -51,12 +51,12 @@
       const next = EB.guideNext ? EB.guideNext() : null;
       root.innerHTML = `
         <div class="hero"><div class="big">${esc(EB.profile().avatar)}</div><h1>Hi, ${esc(EB.profile().name)}</h1>
-          <p class="lvlline">Level ${L.n} · <b>${L.title}</b></p>
-          <div class="xpbig"><i style="width:${Math.round(100 * (xp - L.from) / (L.to - L.from))}%"></i></div>
-          <p class="hint">${xp} XP · ${L.to - xp} to level ${L.n + 1} · 🔥 ${streak}-day streak</p>
+          <p class="lvlline">Level <span class="sb-mono">${L.n}</span> · <b>${esc(L.title)}</b></p>
+          <div class="xpbig">${EB.meter(xp - L.from, Math.max(1, L.to - L.from), { segments: 24 })}</div>
+          <p class="hint sb-mono">${xp} XP · ${L.to - xp} to level ${L.n + 1} · ${streak}-day streak</p>
           <button class="btn" id="hm-install" hidden>⬇️ Install the app</button></div>
-        ${next ? `<a class="card nextstep big" href="#learn/${next.route}"><small>${EB.get("start", null) ? `Your next step · ${next.n} of ${next.total}` : "Start here"}</small><b>${next.icon} ${esc(next.title)}</b><span class="hint">${esc(next.kindName)}</span><span class="btn">${EB.get("start", null) ? "Continue →" : "Start the guide →"}</span></a>`
-          : `<a class="card nextstep big" href="#learn"><b>🧭 Step-by-step guide</b><span class="btn">Open →</span></a>`}
+        ${next ? `<a class="card nextstep big sb-card--hero" href="#learn/${next.route}"><small>${EB.get("start", null) ? `Your next step · ${next.n} of ${next.total}` : "Start here"}</small><b>${next.icon} ${esc(next.title)}</b><span class="hint">${esc(next.kindName)}</span><span class="btn">${EB.get("start", null) ? "Continue →" : "Start the guide →"}</span></a>`
+          : `<a class="card nextstep big sb-card--hero" href="#learn"><b>Step-by-step guide</b><span class="btn">Open →</span></a>`}
         ${(EB.ensure("sparkfall"), EB.sfHomeCard ? EB.sfHomeCard() : "")}
         ${EB.homeExtras ? EB.homeExtras() : ""}
         <p class="hint center">Your progress is saved on this device. <a href="${EB.CONFIG.SITE_URL}" data-ext>Open the full roadmap website</a></p>`;
