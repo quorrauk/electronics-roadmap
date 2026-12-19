@@ -416,6 +416,21 @@ html.offline .top::after { content: "📴 offline"; position: absolute; left: 50
 .notebook textarea, .hunt textarea, .wiring textarea, #bk-text { width: 100%; background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: .5rem; font: inherit; margin: .4rem 0; }
 .wiring textarea { font-family: ui-monospace, monospace; font-size: .8rem; }
 .nb-board { margin: .5rem 0; }
+/* ---- Where the numbers come from ---- */
+.numbers > summary { cursor: pointer; font-weight: 600; }
+.numbers > summary small { color: var(--muted); font-weight: 400; margin-left: .4rem; }
+.nm-part { border: 1px solid var(--line); border-radius: 10px; padding: .4rem .7rem; margin: .4rem 0; background: var(--panel-2); }
+.nm-part summary { cursor: pointer; }
+.nm-part summary small { color: var(--muted); margin-left: .3rem; }
+.nm-part p { margin: .4rem 0; }
+.nm-q { border-top: 1px solid var(--line); padding: .6rem 0; }
+.nm-q.nm-wait { opacity: .75; }
+.nm-ask { margin: 0 0 .4rem; }
+.nm-in { align-items: center; flex-wrap: wrap; gap: .4rem; }
+.nm-in input { width: 9rem; background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: .4rem .5rem; font: inherit; }
+.nm-unit { color: var(--muted); min-width: 1.5rem; }
+.nm-out { margin: .4rem 0 0; }
+.nm-out:empty { display: none; }
 .nb-pics { display: flex; flex-wrap: wrap; gap: .5rem; margin: .4rem 0; }
 .nb-pics figure { position: relative; margin: 0; }
 .nb-pics img { display: block; max-width: 100%; width: 220px; height: 150px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }

@@ -288,6 +288,7 @@ EB.screen("learn", function (root) {
       ${EB.safetyHtml(st.st.t + " " + plain(st.st.html))}
       <div class="card course-body${hasWhy && !d && !explained ? " lock-why" : ""}${hasCheck && !d && !predicted ? " lock-check" : ""}">${st.st.html}</div>
       <div class="row"><a class="btn ghost" href="${st.course.url}" data-ext>Open ${esc(st.course.name)} ↗</a><button class="btn small ghost" id="cs-wb">✏️ Whiteboard</button></div>
+      ${EB.numbersHtml ? EB.numbersHtml(st.key) : ""}
       ${EB.stuckHtml(st)}
       ${EB.photoCheckHtml(checks.length ? checks : [st.st.t])}
       ${st.course.id === "wokwi" && EB.wiringHtml ? EB.wiringHtml() : ""}
@@ -296,6 +297,7 @@ EB.screen("learn", function (root) {
       <p class="hint">${esc(st.course.name)} runs in your browser and needs a computer or tablet. It's free.</p>
       ${stepBar(st)}`;
     wireBar(st);
+    if (EB.wireNumbers) EB.wireNumbers(root, st.key);
     EB.gloss($(".course-body", root));
     EB.wirePhotoCheck(root, `Step: ${st.course.name}, ${st.st.t}. It should: ${checks.join(" ") || "work as described"}`);
     $("#cs-wb").onclick = () => EB.Board.open();

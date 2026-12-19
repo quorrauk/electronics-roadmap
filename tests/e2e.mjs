@@ -239,7 +239,22 @@ for (const size of SIZES) {
   await page.click('.tabs a[href="#tools"]'); await page.waitForTimeout(150);
   expect(await page.locator("#s-tools .tile").count() >= 12, `${tag}: More tools page missing tiles`);
   expect(await page.locator('#s-tools a[href="#paths"]').count() === 0, `${tag}: projects should only be in the sidebar`);
+  // Where the numbers come from: measure, work it out (wrong, hint, right), answers use your measurements.
   await page.goto(base + "#learn/c/tinkercad/3"); await page.waitForTimeout(200);
+  expect(await page.locator("#nm .nm-part").count() === 4, `${tag}: numbers panel missing its parts`);
+  await page.fill("#nm [data-q=pred] input", "149"); await page.click("#nm [data-q=pred] [data-go]");
+  expect((await page.locator("#nm [data-q=pred] .nm-out").innerText()).includes("units"), `${tag}: numbers: no unit warning`);
+  await page.click("#nm [data-q=pred] [data-hint]");
+  expect((await page.locator("#nm [data-q=pred] .nm-out").innerText()).includes("9 − 2"), `${tag}: numbers: no hint`);
+  await page.fill("#nm [data-q=pred] input", "14.9"); await page.click("#nm [data-q=pred] [data-go]");
+  expect((await page.locator("#nm [data-q=pred] .nm-out").innerText()).startsWith("✅"), `${tag}: numbers: right answer not accepted`);
+  expect(await page.locator("#nm [data-q=check] input").count() === 0, `${tag}: numbers: sum shown before its measurement`);
+  await page.fill("#nm [data-q=vf] input", "2.1"); await page.click("#nm [data-q=vf] [data-go]");
+  await page.fill("#nm [data-q=design] input", "690"); await page.click("#nm [data-q=design] [data-go]");
+  expect((await page.locator("#nm [data-q=design] .nm-out").innerText()).includes("690 Ω"), `${tag}: numbers: answer didn't use the measured Vf`);
+  await shot("numbers");
+  await page.goto(base + "#learn/c/tinkercad/3"); await page.waitForTimeout(200);
+  expect((await page.locator("#nm summary").first().innerText()).includes("3 of 6"), `${tag}: numbers: progress not saved`);
   await page.locator("#s-learn .notebook summary").click();
   await page.fill("#s-learn .notebook textarea", "Used a 220 ohm resistor. Worked first time.");
   await page.waitForTimeout(600);
