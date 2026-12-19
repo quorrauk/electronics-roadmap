@@ -202,11 +202,11 @@ EB.screen("learn", function (root) {
     const startName = (START.find((x) => x[0] === startTier()) || START[0])[2];
     root.innerHTML = `<h1>🧭 Step-by-step guide</h1>
       <p class="lead">From zero to hero, one step at a time: learn it, try it in a simulator, then build it for real.</p>
-      ${nx ? `<a class="card nextstep" href="#learn/${nx.route}"><small>Your next step · ${nx.i + 1} of ${STEPS.length}</small><b>${stepIcon(nx)} ${esc(nx.title)}</b><span class="hint">${kindName(nx)} · ${nx.tier.icon} ${esc(nx.tier.name)}</span><span class="btn">Start →</span></a>`
+      ${nx ? `<a class="card nextstep sb-card--hero" href="#learn/${nx.route}"><small>Your next step · ${nx.i + 1} of ${STEPS.length}</small><b>${stepIcon(nx)} ${esc(nx.title)}</b><span class="hint">${kindName(nx)} · ${nx.tier.icon} ${esc(nx.tier.name)}</span><span class="btn">Start →</span></a>`
         : `<div class="card"><h3>🏆 Every step done!</h3><p>You're a hero. Keep sharp with mixed practice.</p></div>`}
       ${dueReviews().length ? `<a class="card review-due" href="#learn/review"><b>🔁 Review time: ${dueReviews().length} topic${dueReviews().length > 1 ? "s" : ""} to revisit</b><span class="hint">Things you found tricky come back a few days later. That's how they stick.</span></a>` : ""}
-      <div class="card"><p>Rank: <b class="accent">${rank(n)}</b> · ${doneCount}/${STEPS.length} steps done · ${n} lessons mastered</p>
-        <div class="xpbig"><i style="width:${Math.round(100 * doneCount / STEPS.length)}%"></i></div>
+      <div class="card"><p>Rank: <b class="accent">${rank(n)}</b> · <span class="sb-mono">${doneCount}/${STEPS.length}</span> steps done · <span class="sb-mono">${n}</span> lessons mastered</p>
+        <div class="xpbig">${EB.meter(doneCount, Math.max(1, STEPS.length), { segments: 24 })}</div>
         <div class="row"><a class="btn small ghost" href="#map">🗺️ Skill map</a><a class="btn small ghost" href="#portfolio">🎓 Portfolio</a><button class="btn small ghost" id="ln-mix">🎲 Mixed practice</button><button class="btn small ghost" id="ln-wb">✏️ Whiteboard</button><button class="btn small ghost" id="ln-start">🎯 Starting point: ${esc(startName)}</button></div></div>
       ${T.map((t) => {
         const steps = STEPS.filter((st) => st.tier === t);

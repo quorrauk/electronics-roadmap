@@ -40,6 +40,11 @@ for (const size of SIZES) {
     await page.goto(base + "#" + s);
     await page.waitForTimeout(200);
   }
+  await page.goto(base + "#home"); await page.waitForTimeout(200);
+  expect(await page.locator("#xpbar .sb-meter").count() === 1, `${tag}: header has no segmented XP meter`);
+  expect(await page.locator("#s-home .sb-meter").count() === 1, `${tag}: home has no segmented level meter`);
+  expect(await page.locator('.tabs a[aria-current="page"]').getAttribute("href") === "#home", `${tag}: home tab is not marked current`);
+  await shot("home-meter");
 
   // Wishlist: add the next builds' parts, a common component, change a quantity, tick one off.
   await page.goto(base + "#wishlist"); await page.waitForTimeout(150);

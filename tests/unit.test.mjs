@@ -395,6 +395,18 @@ test("Sparkfall: a good design passes each Bench spec and a careless one fails",
   assert.ok(passes("wings", wings(47)), "47 Ω white should hold 8 mA at 3.2 V");
 });
 
+test("segmented meter lights cyan then orange and clamps the value", () => {
+  const html = EB.meter(5, 10, { segments: 10, splitAt: 4 });
+  assert.match(html, /role="meter"/);
+  assert.match(html, /aria-valuenow="5"/);
+  assert.equal((html.match(/sb-meter__seg/g) || []).length, 10);
+  assert.equal((html.match(/is-on-cyan/g) || []).length, 4);
+  assert.equal((html.match(/is-on-orange/g) || []).length, 1);
+  const full = EB.meter(99, 10, { segments: 8 });
+  assert.match(full, /aria-valuenow="10"/);
+  assert.equal((full.match(/is-on-/g) || []).length, 8);
+});
+
 test("Sparkfall: every mission has a worked example between the sheet and the Bench", () => {
   for (const m of EB.SF.MISSIONS) {
     assert.ok(m.sheet && m.worked, `${m.id}: missing sheet or worked example`);

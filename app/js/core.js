@@ -2,7 +2,7 @@
 window.EB = (function () {
   // ---------- Config ----------
   const CONFIG = Object.freeze({
-    VERSION: "1.2.0",
+    VERSION: "1.3.0",
     SITE_URL: "https://quorrauk.github.io/electronics-roadmap/",
     // Set this to your deployed AI proxy (see server/ai-proxy) to turn on AI identify
     // for everyone without shipping an API key. Empty = learners can paste their own key.
@@ -208,11 +208,28 @@ window.EB = (function () {
     setTimeout(() => t.remove(), kind === "badge" ? 4000 : 2700);
   }
 
+  // Segmented level meter. Cyan fills the first part, orange the rest, so a glance shows how full the level is.
+  function meter(value, max, opts) {
+    opts = opts || {};
+    const segments = Math.max(4, Math.min(32, opts.segments || 16));
+    const splitAt = opts.splitAt == null ? Math.round(segments * 0.4) : opts.splitAt;
+    const hi = Math.max(+max || 0, 0);
+    const v = Math.max(0, +value || 0);
+    const activeCount = hi <= 0 ? 0 : Math.round((Math.min(v, hi) / hi) * segments);
+    let segs = "";
+    for (let i = 0; i < segments; i++) {
+      const tone = i < activeCount ? (i < splitAt ? " is-on-cyan" : " is-on-orange") : "";
+      segs += `<span class="sb-meter__seg${tone}"></span>`;
+    }
+    const shown = hi <= 0 ? 0 : Math.min(v, hi);
+    return `<span class="sb-meter" role="meter" aria-valuemin="0" aria-valuemax="${hi}" aria-valuenow="${shown}">${segs}</span>`;
+  }
+
   function renderBar() {
     const xp = get("xp", 0), L = levelOf(xp);
     const el = $("#xpbar");
     if (!el) return;
-    el.innerHTML = `<span class="lvl">Lv ${L.n}</span><span class="bar"><i style="width:${Math.round(100 * (xp - L.from) / (L.to - L.from))}%"></i></span><span class="xpn">${xp} XP</span>`;
+    el.innerHTML = `<span class="lvl sb-mono">Lv ${L.n}</span>${meter(xp - L.from, Math.max(1, L.to - L.from), { segments: 10 })}<span class="xpn sb-mono">${xp} XP</span>`;
   }
 
   // ---------- Routing ----------
@@ -222,7 +239,12 @@ window.EB = (function () {
     const name = (location.hash.slice(1) || "home").split("/")[0];
     const s = screens[name] ? name : "home";
     $$(".screen").forEach((el) => el.hidden = el.id !== "s-" + s);
-    $$(".tabs a").forEach((a) => a.classList.toggle("on", a.getAttribute("href") === "#" + s));
+    $$(".tabs a").forEach((a) => {
+      const on = a.getAttribute("href") === "#" + s;
+      a.classList.toggle("on", on);
+      if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    });
+    document.documentElement.dataset.route = s;
     const sc = screens[s];
     if (sc && !sc.ready) { sc.ready = true; sc.init($("#s-" + s)); }
     if (sc && sc.show) sc.show();
@@ -260,5 +282,5 @@ window.EB = (function () {
     }
   }
 
-  return { CONFIG, PLATFORM, guideUrl, openExternal, exportData, importData, deleteAll, profiles, profile, addProfile, updateProfile, switchProfile, removeProfile, xpOf, del, migrate, get, set, $, $$, esc, levelOf, BADGES, stats, bump, setStat, addXP, toast, screen, onShow, ensure, start, dayStreak, renderBar };
+  return { CONFIG, PLATFORM, guideUrl, openExternal, exportData, importData, deleteAll, profiles, profile, addProfile, updateProfile, switchProfile, removeProfile, xpOf, del, migrate, get, set, $, $$, esc, levelOf, BADGES, stats, bump, setStat, addXP, toast, screen, onShow, ensure, start, dayStreak, renderBar, meter };
 })();

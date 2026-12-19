@@ -90,7 +90,7 @@ window.Game = (function () {
     r.setProperty("--accent-2", t.accent2);
     r.setProperty("--glow", t.glow);
     const m = document.querySelector('meta[name="theme-color"]');
-    if (m) m.content = "#0b0f17";
+    if (m) m.content = "#161a1f";
   }
   function setTheme(id) {
     const t = THEMES.find((x) => x.id === id);
