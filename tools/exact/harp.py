@@ -26,12 +26,12 @@ PARTS = [
 
 simsec = [
 st("Open a XIAO ESP32-S3 in Wokwi", '<p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a>. This build needs no libraries online.</p>'),
-st("Paste the circuit", code("🔌 diagram.json", "harp-diagram.json") + '<p class="check">✅ A XIAO, a buzzer and eight buttons, S1 to S8. Each button stands in for one beam of light.</p>'),
-st("Paste the code and play", '<p>Paste this into <code>sketch.ino</code> and press ▶. Click and hold the buttons one at a time, low to high.</p>' + code("⌨️ sketch.ino (online and real harp)", "harp.ino") + '<p class="check">✅ A C major scale: do, re, mi, fa, so, la, ti, do. The Serial Monitor prints each note, like <code>String 1: C4 (261.6 Hz)</code>.</p><p class="hint">💡 No sound? Click the page first, and check your computer\'s volume.</p>'),
-st("Play a tune", '<p>Try "Twinkle Twinkle": S1 S1 S5 S5 S6 S6 S5, S4 S4 S3 S3 S2 S2 S1.</p><p class="check">✅ You recognise the tune.</p>'),
-st("Hold two strings", '<p>Hold S3, then press and release S6 while still holding S3.</p><p class="check">✅ You hear S3, then S6, then S3 again when you let go of S6.</p><p class="why">🤔 Find the loop that searches for "another held string" in the code. Why does it count down from 7?</p>'),
-st("Understand the code (the why)", whys(WHY, '<p>Every part of the program, and why it\'s written that way.</p>') + '<p class="check">✅ Test yourself: change <code>ROOT</code> to 48. Predict how the harp sounds, then check.</p>'),
-st("Make it yours", '<p>Change the scale to the minor pentatonic above and improvise. Then add a ninth string on D9 that plays a low "bass" note (ROOT − 12).</p><p class="check">✅ Both work, and you can explain what <code>SCALE</code> does.</p>'),
+st("Paste the circuit", code("🔌 diagram.json", "harp-diagram.json") + '<p class="check"><strong>✅ Done when:</strong> A XIAO, a buzzer and eight buttons, S1 to S8. Each button stands in for one beam of light.</p>'),
+st("Paste the code and play", '<p>Paste this into <code>sketch.ino</code> and press ▶. Click and hold the buttons one at a time, low to high.</p>' + code("⌨️ sketch.ino (online and real harp)", "harp.ino") + '<p class="check"><strong>✅ Done when:</strong> A C major scale: do, re, mi, fa, so, la, ti, do. The Serial Monitor prints each note, like <code>String 1: C4 (261.6 Hz)</code>.</p><p class="hint">💡 No sound? Click the page first, and check your computer\'s volume.</p>'),
+st("Play a tune", '<p>Try "Twinkle Twinkle": S1 S1 S5 S5 S6 S6 S5, S4 S4 S3 S3 S2 S2 S1.</p><p class="check"><strong>✅ Done when:</strong> You recognise the tune.</p>'),
+st("Hold two strings", '<p>Hold S3, then press and release S6 while still holding S3.</p><p class="check"><strong>✅ Done when:</strong> You hear S3, then S6, then S3 again when you let go of S6.</p><p class="why">🤔 Find the loop that searches for "another held string" in the code. Why does it count down from 7?</p>'),
+st("Understand the code (the why)", whys(WHY, '<p>Every part of the program, and why it\'s written that way.</p>') + '<p class="check"><strong>✅ Done when:</strong> Test yourself: change <code>ROOT</code> to 48. Predict how the harp sounds, then check.</p>'),
+st("Make it yours", '<p>Change the scale to the minor pentatonic above and improvise. Then add a ninth string on D9 that plays a low "bass" note (ROOT − 12).</p><p class="check"><strong>✅ Done when:</strong> Both work, and you can explain what <code>SCALE</code> does.</p>'),
 ]
 
 realsec = [
@@ -46,7 +46,7 @@ st("Test one beam", table(["From", "To"], [
   ["Emitter red / black", "<strong>3V3</strong> / <strong>GND</strong>"],
   ["Receiver red / black", "<strong>3V3</strong> / <strong>GND</strong>"],
   ["Receiver white (signal)", "XIAO <strong>D0</strong>"]]) +
-  '<p>Point the emitter at the receiver, 20 cm apart, and upload the harp code.</p><p class="check">✅ Your hand in the beam plays C on the speaker (wire it in the next step, or watch the Serial Monitor for now).</p><p class="why">🤔 <strong>Why no resistor on the signal wire?</strong> The receiver only ever pulls the wire to GND. <code>INPUT_PULLUP</code> turns on a resistor inside the XIAO that holds it HIGH the rest of the time, exactly like a button.</p>'),
+  '<p>Point the emitter at the receiver, 20 cm apart, and upload the harp code.</p><p class="check"><strong>✅ Done when:</strong> Your hand in the beam plays C on the speaker (wire it in the next step, or watch the Serial Monitor for now).</p><p class="why">🤔 <strong>Why no resistor on the signal wire?</strong> The receiver only ever pulls the wire to GND. <code>INPUT_PULLUP</code> turns on a resistor inside the XIAO that holds it HIGH the rest of the time, exactly like a button.</p>'),
 st("Wire all eight and the speaker", table(["From", "To"], [
   ["Receiver 1–8 signal", "XIAO <strong>D0 … D7</strong> (in order, low to high)"],
   ["All emitters and receivers +/−", "<strong>3V3</strong> / <strong>GND</strong> (use a power rail)"],
@@ -54,12 +54,12 @@ st("Wire all eight and the speaker", table(["From", "To"], [
   ["PAM8302 <strong>A−</strong> and <strong>GND</strong>", "<strong>GND</strong>"],
   ["PAM8302 <strong>VIN</strong>", "XIAO <strong>5V</strong>"],
   ["PAM8302 <strong>+ / −</strong> outputs", "speaker"]]) +
-  '<p class="check">✅ Every beam plays its own note, and the volume knob on the amp works.</p><p class="hint">💡 A note that won\'t stop? That beam is misaligned, so the receiver never sees the emitter. Line them up, or move them closer.</p>'),
+  '<p class="check"><strong>✅ Done when:</strong> Every beam plays its own note, and the volume knob on the amp works.</p><p class="hint">💡 A note that won\'t stop? That beam is misaligned, so the receiver never sees the emitter. Line them up, or move them closer.</p>'),
 st("Become a USB MIDI instrument", '''<ol><li>Install the <strong>Adafruit TinyUSB Library</strong>.</li>
 <li>In the Tools menu, set <strong>USB Mode</strong> to <strong>USB-OTG (TinyUSB)</strong>. (Check the library's readme if your menu names it differently.)</li>
 <li>Set <code>#define USB_MIDI 1</code> and upload.</li>
 <li>Open a free browser synth that accepts MIDI (search "Web MIDI synth") or a music app such as GarageBand or LMMS.</li></ol>
-<p class="check">✅ Your computer lists a MIDI device called "Light Harp", and playing the beams plays the app's instrument, with chords when you break several beams.</p>
+<p class="check"><strong>✅ Done when:</strong> Your computer lists a MIDI device called "Light Harp", and playing the beams plays the app's instrument, with chords when you break several beams.</p>
 <p class="hint">💡 After switching USB mode, the Serial Monitor may disappear: that's normal. To upload again, hold BOOT while plugging in.</p>'''),
 ]
 
@@ -67,11 +67,11 @@ buildsec = [
 st("Build the frame", '''<ol><li>Make two uprights about 40 cm tall and 30–40 cm apart, joined at the bottom (a U shape), or one long arch.</li>
 <li>Drill or print holders for the emitters on one side and receivers on the other, 4–5 cm apart, so a hand fits between strings.</li>
 <li>Run the wires down inside the uprights to the XIAO in the base.</li></ol>
-<p class="check">✅ All eight beams line up, and the harp still works after you pick it up and put it down.</p>'''),
+<p class="check"><strong>✅ Done when:</strong> All eight beams line up, and the harp still works after you pick it up and put it down.</p>'''),
 st("Visible beams (optional) and safety", '''<p>Add a visible beam beside each IR beam: a bright LED shining up through a slot, or a low-power laser module pointing straight up at the ceiling. A little haze (from a cheap fog machine) makes the light show as glowing strings.</p>
 <p class="warn">⚠️ Use only Class 2 laser modules (1 mW or less), point every one straight up, keep them above the frame and away from faces, and never look into one. Keep them away from children and pets. LEDs are the safe choice for a party.</p>
-<p class="check">✅ Glowing strings in the haze, and nobody can look down a beam.</p>'''),
-st("Play it for someone", '<p>Set up the harp, the speaker (or your computer with a nice instrument) and teach someone a tune.</p><p class="check">✅ Someone else plays it without you explaining how.</p>'),
+<p class="check"><strong>✅ Done when:</strong> Glowing strings in the haze, and nobody can look down a beam.</p>'''),
+st("Play it for someone", '<p>Set up the harp, the speaker (or your computer with a nice instrument) and teach someone a tune.</p><p class="check"><strong>✅ Done when:</strong> Someone else plays it without you explaining how.</p>'),
 ]
 
 MORE = '''<h2>💡 What else you can do with it</h2>

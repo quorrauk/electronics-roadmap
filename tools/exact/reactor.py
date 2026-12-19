@@ -42,16 +42,16 @@ PARTS = [
 
 simsec = [
 st("Open a XIAO ESP32-S3 in Wokwi", '<p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a> and sign in, so you can save your project.</p>'),
-st("Add the library", '<p>Open the Library Manager (the books icon), search for <strong>Adafruit NeoPixel</strong> and add it.</p><p class="check">✅ <code>libraries.txt</code> lists Adafruit NeoPixel.</p>'),
-st("Paste the circuit", '<p>Open <code>diagram.json</code>, select everything, and replace it with this.</p>' + code("🔌 diagram.json", "reactor-diagram.json") + '<p class="check">✅ You see the XIAO, a big 24-LED ring, a small 7-LED ring (the core), a blue button, a buzzer and a knob. The knob pretends to be the battery.</p>'),
-st("Paste the code and press play", '<p>Replace everything in <code>sketch.ino</code> with this, then press ▶.</p>' + code("⌨️ sketch.ino (online and real reactor)", "reactor.ino") + '<p class="check">✅ The ring lights one LED at a time with a rising whine, the core sputters, everything surges up, and it settles into a slow breathing glow. The Serial Monitor says <code>Mode: BOOT</code> then <code>Mode: GLOW</code>.</p><p class="hint">💡 No sound? Click the browser tab once: browsers only play sound after you\'ve clicked the page.</p>'),
-st("Change mode with a tap", '<p>Tap the button once (press and let go quickly). Wait a moment, then tap again.</p><p class="check">✅ GLOW → HEARTBEAT (a lub-dub pulse, once a second) → SPIN (a comet chasing round) → back to GLOW.</p><p class="why">🤔 <strong>Why the short pause before it changes?</strong> The code waits 350 ms to see if you\'re going to tap twice. Find <code>DOUBLE_GAP</code> in the code.</p>'),
-st("Change the core with a double tap", '<p>Tap twice quickly.</p><p class="check">✅ The Serial Monitor says <code>Core: new-core white</code> and the colour changes. Keep double tapping: red, gold, violet, back to classic blue.</p>'),
-st("Charge and fire the chest blast", '<p>Hold the button down. Watch the ring fill up and listen to the pitch rise. When the whole ring is lit and the core shimmers, let go.</p><p class="check">✅ A white flash with a crackle, then a fade back to your colour. Try letting go halfway: it fizzles back to normal instead.</p>'),
-st("Test the battery guard", '<p>The knob is the battery: the voltage the reactor reads is the knob\'s voltage × 2. Turn it slowly down while watching the Serial Monitor.</p><p class="check">✅ Below 3.5 V, <code>LOW</code> appears, the reactor dims and flickers now and then. Below 3.3 V it says "Battery empty", plays the power-down and goes to sleep. Turn the knob all the way down and it shows "none (USB power)" instead, because it thinks no battery is connected.</p><p class="hint">💡 It takes a few seconds to react, because the reading is smoothed. Wokwi may restart the sketch after sleep; on the real board, a button press wakes it.</p>'),
-st("Power down by hand", '<p>Restart the simulation, then hold the button for more than 4 seconds.</p><p class="check">✅ It charges, then gives up: the reactor flickers out with a falling tone and sleeps.</p>'),
-st("Understand the code (the why)", whys(WHY, '<p>Open each part to see what the code does and why it\'s written that way.</p>') + '<p class="check">✅ Test yourself: predict what changing <code>t / 40</code> to <code>t / 20</code> in SPIN does, and what changing <code>MAX_BRIGHTNESS</code> to 120 does to the current in the Serial Monitor. Then try both.</p>'),
-st("Make it yours", '<p>Without copying anything, change three things:</p><ol><li>Add your own core colour to <code>CORES</code> and <code>CORE_NAMES</code> (and change <code>NUM_CORES</code>).</li><li>Make the heartbeat beat at 80 bpm.</li><li>Make the spin go the other way round.</li></ol><p class="check">✅ All three work, and you can explain why each change worked.</p><p class="hint">💡 For the spin: what happens if <code>head</code> counts down instead of up?</p>'),
+st("Add the library", '<p>Open the Library Manager (the books icon), search for <strong>Adafruit NeoPixel</strong> and add it.</p><p class="check"><strong>✅ Done when:</strong> <code>libraries.txt</code> lists Adafruit NeoPixel.</p>'),
+st("Paste the circuit", '<p>Open <code>diagram.json</code>, select everything, and replace it with this.</p>' + code("🔌 diagram.json", "reactor-diagram.json") + '<p class="check"><strong>✅ Done when:</strong> You see the XIAO, a big 24-LED ring, a small 7-LED ring (the core), a blue button, a buzzer and a knob. The knob pretends to be the battery.</p>'),
+st("Paste the code and press play", '<p>Replace everything in <code>sketch.ino</code> with this, then press ▶.</p>' + code("⌨️ sketch.ino (online and real reactor)", "reactor.ino") + '<p class="check"><strong>✅ Done when:</strong> The ring lights one LED at a time with a rising whine, the core sputters, everything surges up, and it settles into a slow breathing glow. The Serial Monitor says <code>Mode: BOOT</code> then <code>Mode: GLOW</code>.</p><p class="hint">💡 No sound? Click the browser tab once: browsers only play sound after you\'ve clicked the page.</p>'),
+st("Change mode with a tap", '<p>Tap the button once (press and let go quickly). Wait a moment, then tap again.</p><p class="check"><strong>✅ Done when:</strong> GLOW → HEARTBEAT (a lub-dub pulse, once a second) → SPIN (a comet chasing round) → back to GLOW.</p><p class="why">🤔 <strong>Why the short pause before it changes?</strong> The code waits 350 ms to see if you\'re going to tap twice. Find <code>DOUBLE_GAP</code> in the code.</p>'),
+st("Change the core with a double tap", '<p>Tap twice quickly.</p><p class="check"><strong>✅ Done when:</strong> The Serial Monitor says <code>Core: new-core white</code> and the colour changes. Keep double tapping: red, gold, violet, back to classic blue.</p>'),
+st("Charge and fire the chest blast", '<p>Hold the button down. Watch the ring fill up and listen to the pitch rise. When the whole ring is lit and the core shimmers, let go.</p><p class="check"><strong>✅ Done when:</strong> A white flash with a crackle, then a fade back to your colour. Try letting go halfway: it fizzles back to normal instead.</p>'),
+st("Test the battery guard", '<p>The knob is the battery: the voltage the reactor reads is the knob\'s voltage × 2. Turn it slowly down while watching the Serial Monitor.</p><p class="check"><strong>✅ Done when:</strong> Below 3.5 V, <code>LOW</code> appears, the reactor dims and flickers now and then. Below 3.3 V it says "Battery empty", plays the power-down and goes to sleep. Turn the knob all the way down and it shows "none (USB power)" instead, because it thinks no battery is connected.</p><p class="hint">💡 It takes a few seconds to react, because the reading is smoothed. Wokwi may restart the sketch after sleep; on the real board, a button press wakes it.</p>'),
+st("Power down by hand", '<p>Restart the simulation, then hold the button for more than 4 seconds.</p><p class="check"><strong>✅ Done when:</strong> It charges, then gives up: the reactor flickers out with a falling tone and sleeps.</p>'),
+st("Understand the code (the why)", whys(WHY, '<p>Open each part to see what the code does and why it\'s written that way.</p>') + '<p class="check"><strong>✅ Done when:</strong> Test yourself: predict what changing <code>t / 40</code> to <code>t / 20</code> in SPIN does, and what changing <code>MAX_BRIGHTNESS</code> to 120 does to the current in the Serial Monitor. Then try both.</p>'),
+st("Make it yours", '<p>Without copying anything, change three things:</p><ol><li>Add your own core colour to <code>CORES</code> and <code>CORE_NAMES</code> (and change <code>NUM_CORES</code>).</li><li>Make the heartbeat beat at 80 bpm.</li><li>Make the spin go the other way round.</li></ol><p class="check"><strong>✅ Done when:</strong> All three work, and you can explain why each change worked.</p><p class="hint">💡 For the spin: what happens if <code>head</code> counts down instead of up?</p>'),
 ]
 
 realsec = [
@@ -82,7 +82,7 @@ st("Bench test on USB", table(["From", "To"], [
   ["470–1000 µF capacitor", "across ring 5V and GND (stripe = −, to GND)"],
   ["XIAO <strong>D1</strong>", "button → <strong>GND</strong>"],
   ["XIAO <strong>D3</strong>", "100 Ω → buzzer + ; buzzer − → <strong>GND</strong>"]]) +
-  '<p>Upload the same sketch you used in Wokwi.</p><p class="check">✅ The same power-up, modes, colours and blast as online. The Serial Monitor says "Battery: none (USB power)".</p><p class="hint">💡 A random battery voltage, or a surprise power-down? D0 is "floating" (connected to nothing), so it picks up noise. Join D0 to GND with a wire until the next step.</p><p class="warn">⚠️ The XIAO\'s 5V pin only has power when USB is plugged in. That\'s fine for testing; the next steps move the LEDs onto the battery.</p>'),
+  '<p>Upload the same sketch you used in Wokwi.</p><p class="check"><strong>✅ Done when:</strong> The same power-up, modes, colours and blast as online. The Serial Monitor says "Battery: none (USB power)".</p><p class="hint">💡 A random battery voltage, or a surprise power-down? D0 is "floating" (connected to nothing), so it picks up noise. Join D0 to GND with a wire until the next step.</p><p class="warn">⚠️ The XIAO\'s 5V pin only has power when USB is plugged in. That\'s fine for testing; the next steps move the LEDs onto the battery.</p>'),
 st("Add the battery sensor", table(["From", "To"], [
   ["XIAO <strong>BAT+</strong> pad (underside)", "100 kΩ → <strong>D0</strong>"],
   ["XIAO <strong>D0</strong>", "100 kΩ → <strong>GND</strong> (+ 100 nF across it, optional)"]]) +
@@ -93,13 +93,13 @@ st("Run it from the LiPo", table(["From", "To"], [
   ["XIAO <strong>BAT+</strong>", "ring <strong>5V</strong> (move it off the 5V pin)"],
   ["XIAO <strong>BAT−</strong>", "ring <strong>GND</strong>"]]) +
   '''<p class="warn">⚠️ <strong>Check polarity three times before connecting the LiPo.</strong> Red to BAT+, black to BAT−. Cheap leads sometimes have the colours swapped, so check against the + marking on the cell. Reversing it can destroy the board instantly. Never short the leads, and never let the cell get punctured or squashed.</p>
-<p class="check">✅ With USB unplugged and the switch on, the reactor powers up and the Serial Monitor (with USB plugged back in) shows the battery voltage, 3.7–4.2 V. With USB plugged in and the switch on, the XIAO's little charge LED lights.</p>
+<p class="check"><strong>✅ Done when:</strong> With USB unplugged and the switch on, the reactor powers up and the Serial Monitor (with USB plugged back in) shows the battery voltage, 3.7–4.2 V. With USB plugged in and the switch on, the XIAO's little charge LED lights.</p>
 <p class="why">🤔 <strong>Why power the LEDs from the battery, not the 3V3 pin?</strong> The board's regulator can only supply a few hundred milliamps and the blast needs more. WS2812Bs run happily from 3.7–4.2 V, and a 3.3 V data signal is still read as 'high' at that voltage.</p>
 <p class="hint">💡 To charge, leave the switch <strong>on</strong> and plug in USB: the switch sits between the cell and the charger.</p>'''),
 st("Measure the current and work out run time", '''<ol><li>Put a USB power meter between the charger and the reactor, or a multimeter on its 10 A range in series with the battery.</li>
 <li>Measure GLOW, HEARTBEAT, SPIN and a blast, in classic blue and in red.</li>
 <li>Run time (hours) = battery mAh ÷ average mA, × 0.8 (you never use the last 20%).</li></ol>
-<p class="check">✅ You've written down the current for each mode and your run time, and compared it with the code's estimate. Example: 1000 mAh ÷ 200 mA × 0.8 = 4 hours.</p>
+<p class="check"><strong>✅ Done when:</strong> You've written down the current for each mode and your run time, and compared it with the code's estimate. Example: 1000 mAh ÷ 200 mA × 0.8 = 4 hours.</p>
 <p class="hint">💡 Want a whole convention day? Lower <code>MAX_BRIGHTNESS</code>, choose red (one channel is cheaper), or use a bigger cell. A ring that looks bright in a hall is often only a quarter of full brightness.</p>'''),
 ]
 
@@ -117,24 +117,24 @@ st("Design it in Fusion", '''<ol><li>Measure your ring (outside and inside diame
 <li>Model the LED plate with a 1 mm lip that the ring sits in, and a hole in the middle for the core.</li>
 <li>Make the front bezel with a <strong>Circular Pattern</strong> for your coils.</li>
 <li>Add 0.3 mm clearance to everything that fits into something else.</li></ol>
-<p class="check">✅ In Fusion, the layers stack up with no overlaps (use <strong>Inspect → Interference</strong>).</p>
+<p class="check"><strong>✅ Done when:</strong> In Fusion, the layers stack up with no overlaps (use <strong>Inspect → Interference</strong>).</p>
 <p class="hint">💡 Paul McWhorter's Fusion lessons are a good start. Print one thin slice of the LED plate first to test the fit before printing the whole thing.</p>'''),
 st("Print and get the glow right", '''<ol><li>Print the back shell and LED plate in PLA or PETG, any colour. Paint the inside of the light gap white or line it with foil to bounce light forwards.</li>
 <li>Try diffusers: frosted acrylic, 0.6 mm white PETG, baking paper, or sanded clear plastic.</li>
 <li>Try different light-gap depths with spacers.</li></ol>
-<p class="check">✅ You see a smooth glowing ring and core with no individual dots, in a normal room.</p>
+<p class="check"><strong>✅ Done when:</strong> You see a smooth glowing ring and core with no individual dots, in a normal room.</p>
 <p class="why">🤔 <strong>Why does the gap matter?</strong> Each LED shines in a cone. Further away, the cones overlap and blend, so the dots disappear, but the light is spread over a larger area, so it looks dimmer. You're finding the balance.</p>'''),
 st("Assemble", '''<ol><li>Hot-glue the ring and jewel to the LED plate, LEDs facing forwards.</li>
 <li>Mount the XIAO in the back shell so USB-C lines up with its slot. Stick the battery in its pocket with double-sided foam tape, not glue.</li>
 <li>Put a dab of hot glue where every wire leaves a solder joint (strain relief).</li>
 <li>Close it up with M2 screws or magnets, so you can open it again.</li></ol>
-<p class="check">✅ It powers up, every mode works, it charges through the slot, and nothing rattles when you shake it gently.</p>'''),
+<p class="check"><strong>✅ Done when:</strong> It powers up, every mode works, it charges through the slot, and nothing rattles when you shake it gently.</p>'''),
 st("Make it wearable", '''<p>Choose one:</p><ul>
 <li><strong>Harness:</strong> two slots in the back shell for a 25 mm elastic strap round your chest, or a simple over-the-shoulder harness. Easiest and most secure.</li>
 <li><strong>Under a T-shirt:</strong> cut a round hole in an old T-shirt slightly smaller than the bezel, so the reactor shows through, held by the harness.</li>
 <li><strong>Magnets through fabric:</strong> strong neodymium magnets in the back shell and a backing plate inside your shirt.</li></ul>
 <p class="warn">⚠️ Don't use strong magnets near your chest if you, or someone hugging you, has a pacemaker or another medical implant: use the strap instead.</p>
-<p class="check">✅ Wear it for an hour, moving around. It stays put, you can reach the button, and it's barely warm.</p>'''),
+<p class="check"><strong>✅ Done when:</strong> Wear it for an hour, moving around. It stays put, you can reach the button, and it's barely warm.</p>'''),
 st("Safety check", '''<ul><li>The battery must never be crushed, bent or punctured. The back shell protects it: don't skip it.</li>
 <li>Feel the back after an hour at full brightness. Warm is fine; hot means lower <code>MAX_BRIGHTNESS</code>.</li>
 <li>Charge on a hard surface where you can see it, not under clothes or overnight in a bag.</li>

@@ -63,13 +63,13 @@ PARTS = [
 simsec = [
 st("Open the XIAO ESP32-S3 in Wokwi", '<p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a> and sign in (free) so you can save. The circuit you paste next swaps the board for the XIAO ESP32-S3, the same board you\'ll build with.</p>'),
 st("Add the LED library", '<p>Library Manager (the books icon) → search <strong>Adafruit NeoPixel</strong> → add it.</p>'),
-st("Paste the circuit", '<p>Open <code>diagram.json</code>, delete everything, paste this:</p>' + code("🔌 diagram.json", "comm-diagram.json") + '<p class="check">✅ You see the XIAO, a blue TALK button, a black GROUP button, a 330 Ω resistor, a 7-LED ring (your emblem) and a buzzer (your speaker).</p>'),
-st("Paste the online code", '<p>Open <code>sketch.ino</code>, delete everything, paste this, then press ▶.</p>' + code("⌨️ sketch.ino (online prototype)", "comm-sim.ino") + '<p class="check">✅ The ring glows dim red (you start in Red team) and the Serial Monitor says <code>Badge ready</code>.</p>'),
-st("Talk", '<p>Press and hold the TALK button for a few seconds, then let go.</p><p class="check">✅ High beep, ring goes bright, the monitor prints <code>TX: voice packet 20 to Red team</code>, <code>40</code>… Let go: a lower beep and <code>Over.</code></p>'),
-st("Change group", '<p>Click GROUP a few times.</p><p class="check">✅ The colour changes (blue, gold, green, white, red), and it beeps once more for each group number. White is "Everyone".</p>'),
-st("Hear a teammate", '<p>Set your group to Red team. Click in the Serial Monitor input box, type <code>1</code> and press Enter. Then try <code>2</code>, then <code>0</code>.</p><p class="check">✅ <code>1</code> (Red) and <code>0</code> (Everyone): the ring pulses for 2 seconds, then the "over" beep. <code>2</code> (Blue): nothing happens, because it isn\'t for your group.</p>'),
-st("Test busy", '<p>Type <code>1</code>, and while the ring is pulsing, press TALK.</p><p class="check">✅ A red flash and a low buzz: you can\'t talk over a teammate.</p>'),
-st("Understand the online code (the why)", whys(SIM_WHY, '<p>Tap each part to see what it does and why it\'s written that way.</p>') + '<p class="check">✅ Test yourself: what would happen if you deleted <code>&amp;&amp; group != 0</code>? Predict, try it, then put it back.</p>'),
+st("Paste the circuit", '<p>Open <code>diagram.json</code>, delete everything, paste this:</p>' + code("🔌 diagram.json", "comm-diagram.json") + '<p class="check"><strong>✅ Done when:</strong> You see the XIAO, a blue TALK button, a black GROUP button, a 330 Ω resistor, a 7-LED ring (your emblem) and a buzzer (your speaker).</p>'),
+st("Paste the online code", '<p>Open <code>sketch.ino</code>, delete everything, paste this, then press ▶.</p>' + code("⌨️ sketch.ino (online prototype)", "comm-sim.ino") + '<p class="check"><strong>✅ Done when:</strong> The ring glows dim red (you start in Red team) and the Serial Monitor says <code>Badge ready</code>.</p>'),
+st("Talk", '<p>Press and hold the TALK button for a few seconds, then let go.</p><p class="check"><strong>✅ Done when:</strong> High beep, ring goes bright, the monitor prints <code>TX: voice packet 20 to Red team</code>, <code>40</code>… Let go: a lower beep and <code>Over.</code></p>'),
+st("Change group", '<p>Click GROUP a few times.</p><p class="check"><strong>✅ Done when:</strong> The colour changes (blue, gold, green, white, red), and it beeps once more for each group number. White is "Everyone".</p>'),
+st("Hear a teammate", '<p>Set your group to Red team. Click in the Serial Monitor input box, type <code>1</code> and press Enter. Then try <code>2</code>, then <code>0</code>.</p><p class="check"><strong>✅ Done when:</strong> <code>1</code> (Red) and <code>0</code> (Everyone): the ring pulses for 2 seconds, then the "over" beep. <code>2</code> (Blue): nothing happens, because it isn\'t for your group.</p>'),
+st("Test busy", '<p>Type <code>1</code>, and while the ring is pulsing, press TALK.</p><p class="check"><strong>✅ Done when:</strong> A red flash and a low buzz: you can\'t talk over a teammate.</p>'),
+st("Understand the online code (the why)", whys(SIM_WHY, '<p>Tap each part to see what it does and why it\'s written that way.</p>') + '<p class="check"><strong>✅ Done when:</strong> Test yourself: what would happen if you deleted <code>&amp;&amp; group != 0</code>? Predict, try it, then put it back.</p>'),
 ]
 
 realsec = [
@@ -91,7 +91,7 @@ st("Install the software", '''<ol>
 <li>Arduino IDE 2 with the ESP32 boards (version 3.x) and the Adafruit NeoPixel library, as in the scene colour build.</li>
 <li><strong>Tools → Board → esp32 → XIAO_ESP32S3</strong>. Set <strong>USB CDC On Boot → Enabled</strong>.</li>
 <li>Plug in the antenna now, before you ever power the board.</li></ol>'''),
-st("Paste the real code", code("⌨️ Real badge code", "comm-real.ino") + '<p>Upload it to <strong>every</strong> badge. Open the Serial Monitor at 115200.</p><p class="check">✅ It prints <code>Badge 123 ready, group: Red team</code> (with its own number). If it says <code>Mic failed</code> or <code>Speaker failed</code>, check the board setting and that the camera/mic expansion board is pressed firmly on.</p>'),
+st("Paste the real code", code("⌨️ Real badge code", "comm-real.ino") + '<p>Upload it to <strong>every</strong> badge. Open the Serial Monitor at 115200.</p><p class="check"><strong>✅ Done when:</strong> It prints <code>Badge 123 ready, group: Red team</code> (with its own number). If it says <code>Mic failed</code> or <code>Speaker failed</code>, check the board setting and that the camera/mic expansion board is pressed firmly on.</p>'),
 st("Wire it on a breadboard", table(["From", "To"], [
   ["XIAO <strong>D0</strong>", "12 mm TALK button → GND"],
   ["XIAO <strong>D1</strong>", "6 mm GROUP button → GND"],
@@ -103,8 +103,8 @@ st("Wire it on a breadboard", table(["From", "To"], [
   ["XIAO <strong>5V</strong> (for now, on USB)", "amp <strong>VIN</strong> and LED <strong>5V</strong>"],
   ["XIAO <strong>GND</strong>", "amp <strong>GND</strong>, LED <strong>GND</strong>"],
   ["amp <strong>+</strong> and <strong>−</strong>", "speaker (either way round)"]]) +
-  '<p class="why">🤔 <strong>Why these pins?</strong> D8, D9 and D10 are shared with the Sense board\'s microSD slot, so they\'re avoided. The microphone is already wired inside the Sense board (pins 41 and 42), so it needs no wires at all.</p><p class="check">✅ It powers up with a beep from the speaker, and the LEDs glow dim red.</p>'),
-st("First call between two badges", '<ol><li>Build the second badge the same way (or wire it on a second breadboard).</li><li>Put them in different rooms, so the speaker of one doesn\'t feed back into the other\'s mic.</li><li>Hold TALK on one and speak; listen on the other. Then swap.</li><li>Put them in different groups and check they don\'t hear each other; set one to Everyone and check the other hears it.</li></ol><p class="check">✅ Clear voice with less than a quarter-second delay.</p><p class="hint">💡 Too quiet: raise <code>MIC_GAIN</code> (try 8) or <code>VOLUME</code>. Crackly or distorted: lower <code>MIC_GAIN</code>. Choppy: move the badges closer and check both antennas are plugged in. Nothing at all: are both on the same <code>RADIO_CHANNEL</code>?</p>'),
+  '<p class="why">🤔 <strong>Why these pins?</strong> D8, D9 and D10 are shared with the Sense board\'s microSD slot, so they\'re avoided. The microphone is already wired inside the Sense board (pins 41 and 42), so it needs no wires at all.</p><p class="check"><strong>✅ Done when:</strong> It powers up with a beep from the speaker, and the LEDs glow dim red.</p>'),
+st("First call between two badges", '<ol><li>Build the second badge the same way (or wire it on a second breadboard).</li><li>Put them in different rooms, so the speaker of one doesn\'t feed back into the other\'s mic.</li><li>Hold TALK on one and speak; listen on the other. Then swap.</li><li>Put them in different groups and check they don\'t hear each other; set one to Everyone and check the other hears it.</li></ol><p class="check"><strong>✅ Done when:</strong> Clear voice with less than a quarter-second delay.</p><p class="hint">💡 Too quiet: raise <code>MIC_GAIN</code> (try 8) or <code>VOLUME</code>. Crackly or distorted: lower <code>MIC_GAIN</code>. Choppy: move the badges closer and check both antennas are plugged in. Nothing at all: are both on the same <code>RADIO_CHANNEL</code>?</p>'),
 st("Understand the real code (the why)", whys(REAL_WHY, '<p>Everything new compared with the online version, and why it\'s done this way.</p>')),
 st("Add the battery", '''<ol>
 <li>On the back of the XIAO are two pads marked <strong>BAT+</strong> and <strong>BAT−</strong>.</li>
@@ -114,7 +114,7 @@ st("Add the battery", '''<ol>
 <li>Charge by plugging USB-C into the XIAO with the switch <strong>on</strong>. The small charge light goes off when it\'s full.</li></ol>
 <p class="why">🤔 <strong>Why move the amp and LEDs to the battery?</strong> The XIAO\'s 5V pin only has power when USB is plugged in. The amp and LEDs are happy on the battery\'s 3.7–4.2 V.</p>
 <p class="warn">⚠️ Check polarity three times before connecting a battery: reversed, it can destroy the board instantly. Never let BAT+ and BAT− touch.</p>
-<p class="check">✅ It works with USB unplugged, and talks to the other badge.</p>'''),
+<p class="check"><strong>✅ Done when:</strong> It works with USB unplugged, and talks to the other badge.</p>'''),
 ]
 
 buildsec = [
@@ -136,11 +136,11 @@ st("Pack it", '''<p>Stack from back to front:</p>
 <li>XIAO with its mic over the mic hole and USB-C in its slot. Amp next to it. Antenna stuck flat to the inside wall, as far from the battery as possible.</li>
 <li>TALK button glued to a small platform so its top sits just under the emblem's post. LEDs facing forward behind the emblem.</li>
 <li>Fold the wires in, snap or glue on the front plate.</li></ol>
-<p class="check">✅ Press the emblem: click and beep. The glow is even. Shake it: nothing rattles.</p>'''),
+<p class="check"><strong>✅ Done when:</strong> Press the emblem: click and beep. The glow is even. Shake it: nothing rattles.</p>'''),
 st("Wear it", '''<ul><li><strong>Chest or shoulder:</strong> magnets through fabric. Mic about 15–25 cm from your mouth works well.</li>
 <li><strong>On a strap or harness:</strong> add a clip or belt loop to the back shell.</li>
 <li><strong>Talking:</strong> press, wait for the beep, then speak. Let go when finished. Everyone hears the "over" beep.</li></ul>
-<p class="check">✅ Walk to the far end of the house or garden while a friend talks. Note where it starts to break up: that's your range.</p>'''),
+<p class="check"><strong>✅ Done when:</strong> Walk to the far end of the house or garden while a friend talks. Note where it starts to break up: that's your range.</p>'''),
 ]
 
 MORE = '''<h2>💡 What else you can do with it</h2>

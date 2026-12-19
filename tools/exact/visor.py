@@ -44,18 +44,18 @@ PARTS = [
 
 simsec = [
 st("Open the XIAO ESP32-S3 in Wokwi", '<p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a> and sign in.</p>'),
-st("Add three libraries", '<p>In the Library Manager add <strong>Adafruit SSD1306</strong>, <strong>Adafruit GFX Library</strong> and <strong>ArduinoJson</strong>.</p><p class="check">✅ <code>libraries.txt</code> lists all three.</p>'),
-st("Paste the circuit", code("🔌 diagram.json", "visor-diagram.json") + '<p class="check">✅ The XIAO, a small OLED screen (your HUD), a blue MODE button and a green ASK button.</p>'),
+st("Add three libraries", '<p>In the Library Manager add <strong>Adafruit SSD1306</strong>, <strong>Adafruit GFX Library</strong> and <strong>ArduinoJson</strong>.</p><p class="check"><strong>✅ Done when:</strong> <code>libraries.txt</code> lists all three.</p>'),
+st("Paste the circuit", code("🔌 diagram.json", "visor-diagram.json") + '<p class="check"><strong>✅ Done when:</strong> The XIAO, a small OLED screen (your HUD), a blue MODE button and a green ASK button.</p>'),
 st("Paste the code", '<p>Paste this into <code>sketch.ino</code>. Leave <code>ONLINE_PROTOTYPE</code> at 1 and <code>API_KEY</code> empty for now. Press ▶.</p>' + code("⌨️ sketch.ino (online and real visor)", "visor.ino")),
-st("Thermal view", '<p>Watch the HUD.</p><p class="check">✅ "THERMAL" at the top, a speckled blob drifting around a 64 × 48 picture, and the max/min temperatures (about 35 °C and 21 °C) with which side the heat is on.</p>'),
-st("Radar view", '<p>Press MODE.</p><p class="check">✅ "RADAR", "2 near", range rings, a sweeping line, and two dots moving: one swinging left and right 2.5 m ahead, one walking towards you and away on your left.</p>'),
-st("Ask the AI (pretend)", '<p>Press MODE again for the AI view, then press ASK. Then hold ASK for over a second and let go.</p><p class="check">✅ "Thinking..." then the pretend answer, wrapped neatly into lines.</p>'),
+st("Thermal view", '<p>Watch the HUD.</p><p class="check"><strong>✅ Done when:</strong> "THERMAL" at the top, a speckled blob drifting around a 64 × 48 picture, and the max/min temperatures (about 35 °C and 21 °C) with which side the heat is on.</p>'),
+st("Radar view", '<p>Press MODE.</p><p class="check"><strong>✅ Done when:</strong> "RADAR", "2 near", range rings, a sweeping line, and two dots moving: one swinging left and right 2.5 m ahead, one walking towards you and away on your left.</p>'),
+st("Ask the AI (pretend)", '<p>Press MODE again for the AI view, then press ASK. Then hold ASK for over a second and let go.</p><p class="check"><strong>✅ Done when:</strong> "Thinking..." then the pretend answer, wrapped neatly into lines.</p>'),
 st("Ask the real AI (optional)", '''<ol><li>Create an API key in the <a href="https://console.anthropic.com/" target="_blank" rel="noopener">Claude Console</a> and set a small monthly spending limit.</li>
 <li>Paste it into <code>API_KEY</code> and run. Wokwi has simulated internet through <code>Wokwi-GUEST</code>.</li>
 <li>Press ASK.</li></ol>
-<p class="check">✅ After a few seconds, a real answer based on the sensor summary, like "Two people ahead, one close on your right; something warm on your left." There's no photo online, so it only knows what the sensors say.</p>
+<p class="check"><strong>✅ Done when:</strong> After a few seconds, a real answer based on the sensor summary, like "Two people ahead, one close on your right; something warm on your left." There's no photo online, so it only knows what the sensors say.</p>
 <p class="warn">⚠️ <strong>Delete your key from the code before you save the Wokwi project.</strong> Saved Wokwi projects can be seen by others, and anyone with your key can spend your money.</p>'''),
-st("Understand the code (the why)", whys(WHY, '<p>Every part of the program, and why it\'s written that way.</p>') + '<p class="check">✅ Test yourself: change <code>6000</code> in the radar scale to <code>3000</code>. Predict what happens to the dots, then check.</p>'),
+st("Understand the code (the why)", whys(WHY, '<p>Every part of the program, and why it\'s written that way.</p>') + '<p class="check"><strong>✅ Done when:</strong> Test yourself: change <code>6000</code> in the radar scale to <code>3000</code>. Predict what happens to the dots, then check.</p>'),
 ]
 
 realsec = [
@@ -79,7 +79,7 @@ st("Wire the HUD and thermal camera (I²C)", table(["From", "To"], [
   ["XIAO <strong>GND</strong>", "OLED <strong>GND</strong>, MLX90640 <strong>GND</strong>"],
   ["XIAO <strong>D4</strong> (SDA)", "OLED <strong>SDA</strong>, MLX90640 <strong>SDA</strong>"],
   ["XIAO <strong>D5</strong> (SCL)", "OLED <strong>SCL</strong>, MLX90640 <strong>SCL</strong>"]]) +
-  '<p>Upload the I²C scanner from Stage 2 first.</p><p class="check">✅ It finds <code>0x3C</code> (HUD) and <code>0x33</code> (thermal camera).</p><p class="why">🤔 <strong>Why can two devices share two wires?</strong> I²C gives every device an address. The XIAO calls out an address and only that device answers, like calling a name in a room.</p>'),
+  '<p>Upload the I²C scanner from Stage 2 first.</p><p class="check"><strong>✅ Done when:</strong> It finds <code>0x3C</code> (HUD) and <code>0x33</code> (thermal camera).</p><p class="why">🤔 <strong>Why can two devices share two wires?</strong> I²C gives every device an address. The XIAO calls out an address and only that device answers, like calling a name in a room.</p>'),
 st("Wire the radar and buttons", table(["From", "To"], [
   ["XIAO <strong>5V</strong>", "LD2450 <strong>5V</strong>"],
   ["XIAO <strong>GND</strong>", "LD2450 <strong>GND</strong>"],
@@ -91,9 +91,9 @@ st("Wire the radar and buttons", table(["From", "To"], [
 st("Go real", '''<ol><li>Set <code>#define ONLINE_PROTOTYPE 0</code>.</li>
 <li>Put your phone hotspot's name and password in <code>WIFI_NAME</code> and <code>WIFI_PASS</code>, and your API key in <code>API_KEY</code>. Turn the hotspot on.</li>
 <li>Upload, and open the Serial Monitor.</li></ol>
-<p class="check">✅ No "not found" or "failed" messages. Thermal view shows your hand as a bright patch. Radar view shows a dot that moves as you walk around the room. "AI" appears at the top right once Wi-Fi connects.</p>
+<p class="check"><strong>✅ Done when:</strong> No "not found" or "failed" messages. Thermal view shows your hand as a bright patch. Radar view shows a dot that moves as you walk around the room. "AI" appears at the top right once Wi-Fi connects.</p>
 <p class="hint">💡 Thermal image upside down or mirrored? Flip the sensor, or swap <code>x</code> for <code>31 - x</code> in <code>drawThermal</code>. Radar dot on the wrong side? Put a minus in front of x. "Camera failed"? Check PSRAM is set to OPI and the ribbon is fully in.</p>'''),
-st("Ask the AI with a photo", '<p>Point the camera at something (a mug, a plant, a bookshelf) and press ASK. Then point it at a sign or a book cover and hold ASK for a second.</p><p class="check">✅ About 3–8 seconds later, an answer about what\'s actually in the photo, or the text read out.</p><p class="hint">💡 "AI error 401": the key is wrong. "AI error 400": open the Serial Monitor to see the message. Very slow: your phone signal may be weak.</p>'),
+st("Ask the AI with a photo", '<p>Point the camera at something (a mug, a plant, a bookshelf) and press ASK. Then point it at a sign or a book cover and hold ASK for a second.</p><p class="check"><strong>✅ Done when:</strong> About 3–8 seconds later, an answer about what\'s actually in the photo, or the text read out.</p><p class="hint">💡 "AI error 401": the key is wrong. "AI error 400": open the Serial Monitor to see the message. Very slow: your phone signal may be weak.</p>'),
 ]
 
 buildsec = [
@@ -110,13 +110,13 @@ st("Build the HUD optics", '''<ol><li>Cut a 30 × 25 mm piece of clear acrylic (
 <li>Make a small arm that holds the OLED facing down and the acrylic at 45° beneath it, about 2–3 cm in front of your eye.</li>
 <li>Set <code>MIRROR_FOR_REFLECTION = true</code> and upload, so the reflection reads the right way round.</li>
 <li>Adjust the angle until the HUD floats over the world without blocking your view.</li></ol>
-<p class="check">✅ You can read the HUD and see the room through it at the same time.</p>
+<p class="check"><strong>✅ Done when:</strong> You can read the HUD and see the room through it at the same time.</p>
 <p class="hint">💡 Text blurry? The screen is too close for your eye to focus. Move it further away, or add a cheap +4 to +6 reading lens between the screen and the acrylic (Step 28 explains why).</p>'''),
 st("Cables, power and weight", '''<ol><li>Run the I²C, radar and button wires along the frame in braided sleeving, held with small cable clips.</li>
 <li>Put the XIAO in a small case at your temple or on the back strap, close to the sensors to keep I²C wires short (under 30 cm).</li>
 <li>Run the USB-C cable from the XIAO down your back to the power bank in a pocket, with a loop of slack and a clip on your collar, so a tug doesn't pull the visor off.</li>
 <li>Balance the weight: if it's front-heavy, add the XIAO case at the back.</li></ol>
-<p class="check">✅ Wear it for 20 minutes. It stays put, nothing is hot to the touch, and the power bank's charge has only dropped a little.</p>'''),
+<p class="check"><strong>✅ Done when:</strong> Wear it for 20 minutes. It stays put, nothing is hot to the touch, and the power bank's charge has only dropped a little.</p>'''),
 st("Safety and privacy", '''<ul><li>Never wear it while driving or cycling, and take it off on stairs until you're used to it: a HUD splits your attention.</li>
 <li>The AI can be wrong. Never rely on it, or the thermal readings, for safety, medical or electrical decisions.</li>
 <li>Photos are sent to the AI service. Tell people when you're using the camera, don't use it where photos aren't allowed, and don't point it at screens with private information.</li>

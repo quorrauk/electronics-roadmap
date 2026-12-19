@@ -282,7 +282,7 @@ EB.screen("learn", function (root) {
     const hasCheck = /class="check"/.test(st.st.html);
     const explained = !!(EB.get("explained", {})[st.key]);
     const hasWhy = /class="why"/.test(st.st.html);
-    const checks = (st.st.html.match(/<p class="check">([\s\S]*?)<\/p>/g) || []).map((x) => plain(x).replace(/^✅\s*/, ""));
+    const checks = (st.st.html.match(/<p class="check">([\s\S]*?)<\/p>/g) || []).map((x) => plain(x).replace(/^✅\s*(Done when:\s*)?/, ""));
     root.innerHTML = `${crumbs(st)}
       <p class="hint">${st.course.icon} ${esc(st.course.name)} · ${esc(st.part.name)}</p><h1>${esc(st.st.t)}</h1>
       ${EB.safetyHtml(st.st.t + " " + plain(st.st.html))}

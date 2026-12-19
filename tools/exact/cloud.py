@@ -29,12 +29,12 @@ PARTS = [
 
 simsec = [
 st("Open a XIAO ESP32-S3 in Wokwi", '<p>Go to <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-s3</a> and add <strong>Adafruit NeoPixel</strong> and <strong>ArduinoJson</strong>.</p>'),
-st("Paste the circuit", code("🔌 diagram.json", "cloud-diagram.json") + '<p class="check">✅ A 16-LED ring (the cloud), three columns of 8 LEDs (the rain strands), a WEATHER button and a buzzer.</p>'),
+st("Paste the circuit", code("🔌 diagram.json", "cloud-diagram.json") + '<p class="check"><strong>✅ Done when:</strong> A 16-LED ring (the cloud), three columns of 8 LEDs (the rain strands), a WEATHER button and a buzzer.</p>'),
 st("Look up where you are", '<p>Find your town\'s latitude and longitude (search for "your town latitude longitude"). Put them in <code>LATITUDE</code> and <code>LONGITUDE</code>, rounded to 2 decimal places.</p><p class="why">🤔 <strong>Why only 2 decimal places?</strong> 0.01° is about 1 km: plenty for weather, and it doesn\'t pinpoint your house.</p>'),
-st("Paste the code and run", code("⌨️ sketch.ino (online and real cloud)", "cloud.ino") + '<p class="check">✅ "Connecting to Wi-Fi....", then <code>Worst code in the next 6 hours: 3 -> CLOUDY</code> (or whatever your real weather is), and the LEDs show it.</p><p class="hint">💡 "Weather error -1": Wi-Fi isn\'t connected yet. Wokwi\'s simulated internet can take a few seconds.</p>'),
-st("Try every weather", '<p>Press WEATHER a few times, watching for 10 seconds each.</p><p class="check">✅ SUN (warm gold glow), CLOUDY (patches drifting), RAIN (blue drops running down each strand), SNOW (slow white flakes), STORM (rain, plus bursts of white flashes with a rumble). After 30 seconds it goes back to the live forecast.</p>'),
-st("Understand the code (the why)", whys(WHY, '<p>Every part of the program, and why it\'s written that way.</p>') + '<p class="check">✅ Test yourself: paste the forecast address (with your numbers) into a browser. Find the weather codes in the answer.</p>'),
-st("Make it yours", '<p>Add a sixth weather, FOG (codes 45 and 48), as a slow, dim white breathing. Then make the sun colour depend on the time of day: orange in the morning, yellow at midday.</p><p class="check">✅ Both work.</p>'),
+st("Paste the code and run", code("⌨️ sketch.ino (online and real cloud)", "cloud.ino") + '<p class="check"><strong>✅ Done when:</strong> "Connecting to Wi-Fi....", then <code>Worst code in the next 6 hours: 3 -> CLOUDY</code> (or whatever your real weather is), and the LEDs show it.</p><p class="hint">💡 "Weather error -1": Wi-Fi isn\'t connected yet. Wokwi\'s simulated internet can take a few seconds.</p>'),
+st("Try every weather", '<p>Press WEATHER a few times, watching for 10 seconds each.</p><p class="check"><strong>✅ Done when:</strong> SUN (warm gold glow), CLOUDY (patches drifting), RAIN (blue drops running down each strand), SNOW (slow white flakes), STORM (rain, plus bursts of white flashes with a rumble). After 30 seconds it goes back to the live forecast.</p>'),
+st("Understand the code (the why)", whys(WHY, '<p>Every part of the program, and why it\'s written that way.</p>') + '<p class="check"><strong>✅ Done when:</strong> Test yourself: paste the forecast address (with your numbers) into a browser. Find the weather codes in the answer.</p>'),
+st("Make it yours", '<p>Add a sixth weather, FOG (codes 45 and 48), as a slow, dim white breathing. Then make the sun colour depend on the time of day: orange in the morning, yellow at midday.</p><p class="check"><strong>✅ Done when:</strong> Both work.</p>'),
 ]
 
 realsec = [
@@ -45,18 +45,18 @@ st("Get the parts", table(["Part", "About"], [
   ["Clear tube or fishing line, hot glue", "£3"],
   ["Button, piezo (or DFPlayer, microSD, speaker)", "£2 (£8)"],
   ["5 V 2 A USB supply, 1000 µF capacitor, 330 Ω resistor", "£6"]]) + '<p class="muted">About £20–30 with a board you have.</p>'),
-st("Cut and chain the LEDs", '<p>Cut the strip into one piece of 16 and three pieces of 8, cutting on the copper pads. Join them with short wires, DOUT of each piece to DIN of the next: cloud first, then strand 1, 2 and 3. Join every piece\'s 5V and GND too.</p><p class="check">✅ The arrows printed on the strip all point away from the board, along the whole chain.</p>'),
+st("Cut and chain the LEDs", '<p>Cut the strip into one piece of 16 and three pieces of 8, cutting on the copper pads. Join them with short wires, DOUT of each piece to DIN of the next: cloud first, then strand 1, 2 and 3. Join every piece\'s 5V and GND too.</p><p class="check"><strong>✅ Done when:</strong> The arrows printed on the strip all point away from the board, along the whole chain.</p>'),
 st("Wire it", table(["From", "To"], [
   ["Board pin for LEDs (D2 on the XIAO)", "330 Ω → strip <strong>DIN</strong>"],
   ["USB 5V / GND", "strip <strong>5V</strong> / <strong>GND</strong> (1000 µF capacitor across them)"],
   ["Board pin for the button (D1)", "button → GND"],
   ["Board pin for the buzzer (D3)", "piezo + ; piezo − → GND"]]) +
-  '<p>Put your home Wi-Fi name and password in the code, and upload.</p><p class="check">✅ The same weather as online, from your real forecast.</p><p class="hint">💡 Using the C6 Super Mini? Replace <code>D2</code>, <code>D1</code>, <code>D3</code> with the GPIO numbers you used (e.g. 4, 5, 6).</p>'),
+  '<p>Put your home Wi-Fi name and password in the code, and upload.</p><p class="check"><strong>✅ Done when:</strong> The same weather as online, from your real forecast.</p><p class="hint">💡 Using the C6 Super Mini? Replace <code>D2</code>, <code>D1</code>, <code>D3</code> with the GPIO numbers you used (e.g. 4, 5, 6).</p>'),
 ]
 
 buildsec = [
-st("Make the cloud", '<ol><li>Coil the 16-LED piece inside the paper lantern, around the middle.</li><li>Glue tufts of fibre fill all over the lantern. Pull it thin in places and thick in others, so the light has depth.</li><li>Hang the three strands below in clear tubes, at slightly different lengths.</li></ol><p class="check">✅ It looks like a cloud with the lights on, and the rain seems to fall from it.</p>'),
-st("Hang it up", '<p>Hang it from a ceiling hook with fishing line, with the board in a small box on top and the USB lead running to the wall.</p><p class="warn">⚠️ Keep the LEDs at low brightness inside the fibre, and use a proper USB supply, not a bare battery. Check it doesn\'t get warm after an hour.</p><p class="check">✅ After an hour it shows the right weather and nothing is warm.</p>'),
+st("Make the cloud", '<ol><li>Coil the 16-LED piece inside the paper lantern, around the middle.</li><li>Glue tufts of fibre fill all over the lantern. Pull it thin in places and thick in others, so the light has depth.</li><li>Hang the three strands below in clear tubes, at slightly different lengths.</li></ol><p class="check"><strong>✅ Done when:</strong> It looks like a cloud with the lights on, and the rain seems to fall from it.</p>'),
+st("Hang it up", '<p>Hang it from a ceiling hook with fishing line, with the board in a small box on top and the USB lead running to the wall.</p><p class="warn">⚠️ Keep the LEDs at low brightness inside the fibre, and use a proper USB supply, not a bare battery. Check it doesn\'t get warm after an hour.</p><p class="check"><strong>✅ Done when:</strong> After an hour it shows the right weather and nothing is warm.</p>'),
 ]
 
 MORE = '''<h2>💡 What else you can do with it</h2>

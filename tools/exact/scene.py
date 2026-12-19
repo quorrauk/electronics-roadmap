@@ -36,7 +36,7 @@ def walkstep():
     body = '<p>You don\'t need to understand this to make it work, but this is where the learning is. Each part of the program, and <strong>why</strong> it\'s written that way:</p>'
     for t, snip, why in WALK:
         body += f'<details class="sc-why"><summary>{t}</summary><pre class="snip"><code>{html.escape(snip)}</code></pre><p>{why}</p></details>'
-    body += '<p class="check">✅ Test yourself: change <code>2000.0</code> in the pulse line to <code>500.0</code>. Before running it, predict what happens. Then check in Wokwi.</p>'
+    body += '<p class="check"><strong>✅ Done when:</strong> Test yourself: change <code>2000.0</code> in the pulse line to <code>500.0</code>. Before running it, predict what happens. Then check in Wokwi.</p>'
     return step("Understand the code (the why)", body)
 
 PARTS = [
@@ -59,13 +59,13 @@ def partsstep():
 
 A = [
 step("Open a new ESP32-C6 project in Wokwi", '<p>Go to <a href="https://wokwi.com/projects/new/esp32-c6" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-c6</a>. You\'ll see <code>sketch.ino</code> and <code>diagram.json</code> tabs. Sign in (free) so you can save.</p>'),
-step("Add the LED library", '<p>Click the <strong>Library Manager</strong> tab (the books icon, or the <code>+</code> next to the file tabs), search for <strong>Adafruit NeoPixel</strong> and add it.</p><p class="check">✅ A <code>libraries.txt</code> file appears containing <code>Adafruit NeoPixel</code>.</p>'),
-step("Paste the circuit", '<p>Open <code>diagram.json</code>, select everything, delete it, and paste one of these. Use the bracelet (3 LEDs in a row) or the pendant (a 7-LED round "jewel").</p>'+code("📿 Bracelet diagram.json","bracelet.json")+code("🔮 Pendant diagram.json","pendant.json")+'<p class="check">✅ You see the board, a 330 Ω resistor, the LEDs and a black button. Drag parts around if they overlap; the wires follow.</p>'),
+step("Add the LED library", '<p>Click the <strong>Library Manager</strong> tab (the books icon, or the <code>+</code> next to the file tabs), search for <strong>Adafruit NeoPixel</strong> and add it.</p><p class="check"><strong>✅ Done when:</strong> A <code>libraries.txt</code> file appears containing <code>Adafruit NeoPixel</code>.</p>'),
+step("Paste the circuit", '<p>Open <code>diagram.json</code>, select everything, delete it, and paste one of these. Use the bracelet (3 LEDs in a row) or the pendant (a 7-LED round "jewel").</p>'+code("📿 Bracelet diagram.json","bracelet.json")+code("🔮 Pendant diagram.json","pendant.json")+'<p class="check"><strong>✅ Done when:</strong> You see the board, a 330 Ω resistor, the LEDs and a black button. Drag parts around if they overlap; the wires follow.</p>'),
 step("Paste the code", '<p>Open <code>sketch.ino</code>, delete everything and paste this. <strong>For the pendant, change <code>NUM_LEDS</code> to 7.</strong></p>'+code("⌨️ sketch.ino (full program)","main.ino")),
-step("Run it", '<p>Press the green ▶ button.</p><p class="check">✅ The LEDs are off (signal 0 is "Off"), and the Serial Monitor says <code>Ready. Signal: Off</code>.</p>'),
-step("Test the button", '<p>Click the button quickly: the colour changes each click (green, pulsing amber, double-blinking red, purple, pulsing blue, off). Hold it for over a second, then let go: the brightness changes.</p><p class="check">✅ The Serial Monitor prints each change, like <code>Signal: Ask first, brightness 2</code>.</p><p class="hint">💡 Nothing happens? Check the button\'s wires go to pin 1 and GND, and that <code>BUTTON_PIN</code> is 1.</p>'),
+step("Run it", '<p>Press the green ▶ button.</p><p class="check"><strong>✅ Done when:</strong> The LEDs are off (signal 0 is "Off"), and the Serial Monitor says <code>Ready. Signal: Off</code>.</p>'),
+step("Test the button", '<p>Click the button quickly: the colour changes each click (green, pulsing amber, double-blinking red, purple, pulsing blue, off). Hold it for over a second, then let go: the brightness changes.</p><p class="check"><strong>✅ Done when:</strong> The Serial Monitor prints each change, like <code>Signal: Ask first, brightness 2</code>.</p><p class="hint">💡 Nothing happens? Check the button\'s wires go to pin 1 and GND, and that <code>BUTTON_PIN</code> is 1.</p>'),
 walkstep(),
-step("Make it yours", '<p>In the <code>SIGNALS</code> list, change the names and colours to your event\'s or community\'s colour code. Each line is <code>{ "name", red, green, blue, pattern }</code> with colours from 0 to 255. Patterns are <code>SOLID</code>, <code>PULSE</code> or <code>DOUBLE_BLINK</code>. Add or remove lines as you like.</p><p class="check">✅ Your own colours cycle in the right order. Save the project (Ctrl+S or the Save button).</p><p class="why">🤔 <strong>Why patterns as well as colours?</strong> About 1 in 12 men can\'t easily tell red from green. A pattern makes your signal readable by everyone, and in dim, coloured club lighting too.</p>'),
+step("Make it yours", '<p>In the <code>SIGNALS</code> list, change the names and colours to your event\'s or community\'s colour code. Each line is <code>{ "name", red, green, blue, pattern }</code> with colours from 0 to 255. Patterns are <code>SOLID</code>, <code>PULSE</code> or <code>DOUBLE_BLINK</code>. Add or remove lines as you like.</p><p class="check"><strong>✅ Done when:</strong> Your own colours cycle in the right order. Save the project (Ctrl+S or the Save button).</p><p class="why">🤔 <strong>Why patterns as well as colours?</strong> About 1 in 12 men can\'t easily tell red from green. A pattern makes your signal readable by everyone, and in dim, coloured club lighting too.</p>'),
 ]
 B = [
 partsstep(),
@@ -89,7 +89,7 @@ step("Upload the code from your computer", '''<ol>
 <li>For a first test with <em>nothing wired</em>, set <code>LED_PIN = 8</code>, <code>BUTTON_PIN = 9</code> and <code>NUM_LEDS = 1</code>. That uses the board's own RGB LED and its BOOT button.</li>
 <li>Plug the C6 in by USB-C. Choose <strong>Tools → Board → ESP32C6 Dev Module</strong>, pick its port, and set <strong>Tools → USB CDC On Boot → Enabled</strong> (so the Serial Monitor works).</li>
 <li>Click Upload (→). If it won't connect: hold BOOT, tap RESET, let go of BOOT, then upload again.</li></ol>
-<p class="check">✅ Tapping BOOT changes the colour of the little LED on the board. Set the pins back to <code>LED_PIN = 2</code>, <code>BUTTON_PIN = 1</code> and your <code>NUM_LEDS</code>, then upload again.</p>'''),
+<p class="check"><strong>✅ Done when:</strong> Tapping BOOT changes the colour of the little LED on the board. Set the pins back to <code>LED_PIN = 2</code>, <code>BUTTON_PIN = 1</code> and your <code>NUM_LEDS</code>, then upload again.</p>'''),
 step("Wire it on a breadboard first", '''<p>Make these connections. They match the Wokwi circuit exactly.</p>
 <table class="sc-table"><tr><th>From</th><th>To</th></tr>
 <tr><td>C6 pin <strong>2</strong></td><td>330 Ω resistor → LED <strong>DIN</strong> (the arrow on a strip points away from DIN)</td></tr>
@@ -97,7 +97,7 @@ step("Wire it on a breadboard first", '''<p>Make these connections. They match t
 <tr><td>C6 <strong>GND</strong></td><td>LED <strong>GND</strong></td></tr>
 <tr><td>C6 pin <strong>1</strong></td><td>One leg of the button</td></tr>
 <tr><td>C6 <strong>GND</strong></td><td>The opposite leg of the button</td></tr></table>
-<p class="check">✅ Powered by USB, it behaves exactly like the simulation.</p>
+<p class="check"><strong>✅ Done when:</strong> Powered by USB, it behaves exactly like the simulation.</p>
 <p class="why">🤔 <strong>Why the 330 Ω resistor?</strong> It protects the first LED's data input from spikes on the wire. It's a habit from every LED strip guide, and it costs nothing.</p>'''),
 step("Add the battery", '''<ol>
 <li>Solder the LiPo's red wire to TP4056 <strong>B+</strong> and black to <strong>B−</strong>.</li>
@@ -105,7 +105,7 @@ step("Add the battery", '''<ol>
 <li>TP4056 <strong>OUT−</strong> → C6 <strong>GND</strong> (and the LED's GND).</li>
 <li>Charge through the <strong>TP4056's</strong> USB-C socket. Its red light means charging, blue or green means full.</li></ol>
 <p class="warn">⚠️ <strong>Always slide the switch OFF before plugging USB into the C6 itself</strong> (for reprogramming). Otherwise USB 5 V and the battery are joined, which can damage the battery or the board.</p>
-<p class="check">✅ Switch on: it lights up with no USB attached.</p>
+<p class="check"><strong>✅ Done when:</strong> Switch on: it lights up with no USB attached.</p>
 <p class="why">🤔 <strong>How long will it last?</strong> The C6 uses about 25 mA and three LEDs at "normal" brightness about 10 mA on average, so 35 mA in total. A 200 mAh battery ÷ 35 mA ≈ 5–6 hours. Use "dim" or a 500 mAh cell for a longer night. A pendant with 7 LEDs uses a bit more.</p>'''),
 step("Safety and privacy check", '''<ul>
 <li>Use a battery <strong>with protection</strong>. Never puncture, bend or crush it, and pad it with foam.</li>
@@ -120,21 +120,21 @@ step("Plan the layout", """<ol>
 <li>Decide where the LEDs go: on the <strong>outside</strong> of the wrist, where people can see them. Space the 3 LEDs about 15 mm apart, centred.</li>
 <li>The pod (electronics box) goes on the <strong>inside</strong> of the wrist or next to the LEDs. Inside the wrist is more comfortable and hides the button, but you need longer wires round the band.</li>
 <li>Draw it all full size on paper and lay the parts on it.</li></ol>
-<p class="check">✅ A paper plan showing LEDs, pod, button and switch positions, and how long each wire needs to be (add 20 mm slack to each).</p>"""),
+<p class="check"><strong>✅ Done when:</strong> A paper plan showing LEDs, pod, button and switch positions, and how long each wire needs to be (add 20 mm slack to each).</p>"""),
 step("Prepare the LEDs", """<ol>
 <li>Cut 3 LEDs from the strip, cutting through the middle of the copper pads.</li>
 <li>Put a small blob of solder on each pad (called 'tinning'). It makes attaching wires much easier.</li>
 <li>Cut wires to the lengths on your plan: red for 5V, black for GND, a third colour for data. Strip 2 mm, tin the ends.</li>
 <li>Solder LED 1 DOUT → LED 2 DIN, LED 2 DOUT → LED 3 DIN, and join all 5V pads and all GND pads.</li>
 <li>Solder the 330 Ω resistor to LED 1's DIN, then a data wire from the other end of the resistor. Cover the resistor with heat-shrink.</li></ol>
-<p class="check">✅ Connect it to your breadboard circuit: all three LEDs light. Do this <em>before</em> attaching anything to the band.</p>
+<p class="check"><strong>✅ Done when:</strong> Connect it to your breadboard circuit: all three LEDs light. Do this <em>before</em> attaching anything to the band.</p>
 <p class="hint">💡 Only the first LED lights? Check the DOUT → DIN joint after it, and that the arrows point away from the board.</p>"""),
 step("Make the pod", """<ol>
 <li>Inside, the pod needs about 40 × 28 × 14 mm. In Tinkercad: drag a <strong>Box</strong>, set it to 44 × 32 × 16 mm, then add a second <strong>Hole</strong> box 40 × 28 × 14 mm raised 2 mm up, and group them. That's an open box with 2 mm walls.</li>
 <li>Add holes in the side walls: a 7 mm square for the button, a 9 × 4 mm slot for the switch, a 10 × 4 mm slot for the TP4056's USB-C port.</li>
 <li>Make a 44 × 32 × 1.5 mm lid. Add two slots in the base (12 × 3 mm) so you can thread the band through, or flatten the base to glue onto it.</li>
 <li>Print in PETG or PLA. No 3D printer? A small plastic project box or a mint tin lined with Kapton tape works too.</li></ol>
-<p class="check">✅ All the parts fit in the pod with the lid closed, and you can reach the button, switch and USB-C port.</p>"""),
+<p class="check"><strong>✅ Done when:</strong> All the parts fit in the pod with the lid closed, and you can reach the button, switch and USB-C port.</p>"""),
 step("Wire the pod", """<ol>
 <li>Solder the battery to the TP4056 (red to B+, black to B−).</li>
 <li>Solder OUT+ to the switch's middle pin, and the switch's side pin to the C6's 5V pin.</li>
@@ -150,12 +150,12 @@ step("Fix it to the band", """<p>Pick the method for your band:</p>
 <li><strong>Silicone band:</strong> use silicone glue (ordinary superglue won't stick to silicone).</li>
 <li><strong>3D-printed TPU band:</strong> design a band 22 mm wide, 3 mm thick, with a channel 12 mm wide and 2 mm deep along the outside for the LEDs and wires. TPU is flexible and comfortable.</li></ul>
 <p>Run the wires along the band in a gentle zig-zag (not tight and straight), so they can stretch a little as it bends.</p>
-<p class="check">✅ Put it on, bend your wrist both ways and twist it while it's running. It keeps working, and no wire is tight.</p>"""),
+<p class="check"><strong>✅ Done when:</strong> Put it on, bend your wrist both ways and twist it while it's running. It keeps working, and no wire is tight.</p>"""),
 step("Diffuse and finish", """<ol>
 <li>Cover the LEDs with frosted heat-shrink (shrink it with a hairdryer on hot, gently) or a strip of diffuser film glued over them.</li>
 <li>Line the inside of the band with felt or fabric, so no wires or solder touch skin.</li>
 <li>Label the button and switch if you like (small dot of paint).</li></ol>
-<p class="check">✅ From a couple of metres away, you see a soft glow rather than three dots, and the colour is easy to read.</p>"""),
+<p class="check"><strong>✅ Done when:</strong> From a couple of metres away, you see a soft glow rather than three dots, and the colour is easy to read.</p>"""),
 ]
 
 NK = [
@@ -173,7 +173,7 @@ step("Wire the jewel", """<ol>
 <li>Solder the 330 Ω resistor to DIN, with a data wire from its other end. Heat-shrink it.</li>
 <li>Solder red to 5V and black to GND. Keep all three wires about 60 mm long.</li>
 <li>Then wire the battery, TP4056, switch, button and C6 exactly as in <em>Wire the pod</em> (step 18, same connections), with <code>NUM_LEDS = 7</code> in the code.</li></ol>
-<p class="check">✅ All 7 LEDs light on the bench before anything goes into the locket.</p>"""),
+<p class="check"><strong>✅ Done when:</strong> All 7 LEDs light on the bench before anything goes into the locket.</p>"""),
 step("Pack the locket", """<p>Fit the parts in layers, from the back (against your chest) to the front:</p>
 <ol>
 <li>Battery flat on the back wall, held with a small piece of double-sided foam tape.</li>
@@ -181,18 +181,18 @@ step("Pack the locket", """<p>Fit the parts in layers, from the back (against yo
 <li>TP4056 with its USB-C port lined up with its slot. The C6 next to it or on top, with a dot of hot glue each. Button and switch pushed into their holes and glued from inside.</li>
 <li>The jewel, face out, glued to the <strong>underside of the lid</strong> with a dot of hot glue in the centre.</li>
 <li>Fold the wires gently into the gaps and press the lid on.</li></ol>
-<p class="check">✅ The lid sits flat, the glow is even, and nothing rattles when you shake it. If you can see 7 dots, add a layer of tracing paper inside the lid.</p>"""),
+<p class="check"><strong>✅ Done when:</strong> The lid sits flat, the glow is even, and nothing rattles when you shake it. If you can see 7 dots, add a layer of tracing paper inside the lid.</p>"""),
 step("Make it a necklace", """<ol>
 <li>Open a 6–8 mm jump ring with two pairs of pliers (twist the ends sideways; never pull them apart).</li>
 <li>Thread it through the bail, then through your chain or cord, and twist it closed.</li>
 <li>Use a chain or cord at least 50 cm long, so the pendant sits on the chest rather than the throat.</li>
 <li><strong>Use a breakaway (safety) clasp.</strong> It pops open if the necklace gets caught or pulled. That matters at busy events and during play.</li></ol>
-<p class="check">✅ It hangs face-forward (if it twists, move the bail slightly off-centre toward the heavier side), it's comfortable, and the button and switch are easy to find by touch.</p>"""),
+<p class="check"><strong>✅ Done when:</strong> It hangs face-forward (if it twists, move the bail slightly off-centre toward the heavier side), it's comfortable, and the button and switch are easy to find by touch.</p>"""),
 ]
 
 C = [
 step("Add the Bluetooth code", '<p>This lets you change the signal from your phone, discreetly. It works on the real board only (Wokwi can\'t simulate Bluetooth on the C6). Add the pieces below to your sketch where the comments say, change <code>PIN_CODE</code>, and upload.</p>'+code("⌨️ Bluetooth add-on","ble.ino")+'<details class="sc-why"><summary>How the Bluetooth code works (the why)</summary><p><strong>Service and characteristic:</strong> Bluetooth Low Energy organises data like folders and files. A <em>service</em> is a folder (your band’s service), and a <em>characteristic</em> is a file inside it that the phone can write to. The long UUIDs are their unique addresses; any random UUID works, as long as the phone and band use the same one.</p><p><strong>onWrite:</strong> a ‘callback’ the Bluetooth library calls by itself whenever the phone writes. The code splits the text at the colon, checks the PIN, turns the rest into a number with <code>toInt()</code>, and checks it’s a real signal number before using it. Never trust data from outside without checking it.</p><p><strong>Reconnect:</strong> when a phone connects, the band stops advertising (announcing itself). Restarting advertising on disconnect means you can connect again later.</p><p><strong>Why the button still works:</strong> Bluetooth runs in its own background task, so <code>loop()</code> carries on handling the button and LEDs as before.</p></details><p class="why">🤔 <strong>Why a PIN?</strong> Without it, anyone nearby with a Bluetooth app could change your signal. The generic name "Band" also means it doesn\'t reveal who you are.</p>'),
-step("Control it from your phone", '<ol><li>Install <a href="https://www.nordicsemi.com/Products/Development-tools/nRF-Connect-for-mobile" target="_blank" rel="noopener">nRF Connect</a> (free, iPhone and Android).</li><li>Scan, find <strong>Band</strong> and tap <strong>Connect</strong>.</li><li>Open the service starting <code>8f1d0001</code>, tap the up-arrow (write) on the characteristic starting <code>8f1d0002</code>.</li><li>Choose <strong>Text (UTF-8)</strong>, type your PIN, a colon and the signal number, like <code>2580:1</code>, and send.</li></ol><p class="check">✅ The colour changes. A wrong PIN prints "Wrong PIN, ignored" in the Serial Monitor.</p>'),
+step("Control it from your phone", '<ol><li>Install <a href="https://www.nordicsemi.com/Products/Development-tools/nRF-Connect-for-mobile" target="_blank" rel="noopener">nRF Connect</a> (free, iPhone and Android).</li><li>Scan, find <strong>Band</strong> and tap <strong>Connect</strong>.</li><li>Open the service starting <code>8f1d0001</code>, tap the up-arrow (write) on the characteristic starting <code>8f1d0002</code>.</li><li>Choose <strong>Text (UTF-8)</strong>, type your PIN, a colon and the signal number, like <code>2580:1</code>, and send.</li></ol><p class="check"><strong>✅ Done when:</strong> The colour changes. A wrong PIN prints "Wrong PIN, ignored" in the Serial Monitor.</p>'),
 ]
 CH = '''<ul>
 <li><strong>Party mode:</strong> add a signal that slowly cycles the rainbow. Hint: look up <code>leds.ColorHSV</code>.</li>
