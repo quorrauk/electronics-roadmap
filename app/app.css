@@ -431,6 +431,11 @@ html.offline .top::after { content: "📴 offline"; position: absolute; left: 50
 .nm-unit { color: var(--muted); min-width: 1.5rem; }
 .nm-out { margin: .4rem 0 0; }
 .nm-out:empty { display: none; }
+.nm-warm { border: 1px dashed var(--accent); border-radius: 10px; padding: .4rem .7rem; margin: .5rem 0; }
+.nm-warm summary { cursor: pointer; }
+.nm-warm summary small { color: var(--muted); margin-left: .3rem; }
+.nm-tab { border-collapse: collapse; margin: .5rem 0; width: 100%; font-size: .92rem; }
+.nm-tab th, .nm-tab td { border-bottom: 1px solid var(--line); padding: .25rem .4rem; text-align: left; }
 .nb-pics { display: flex; flex-wrap: wrap; gap: .5rem; margin: .4rem 0; }
 .nb-pics figure { position: relative; margin: 0; }
 .nb-pics img { display: block; max-width: 100%; width: 220px; height: 150px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }

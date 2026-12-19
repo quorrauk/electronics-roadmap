@@ -31,6 +31,18 @@
     button: { icon: "🔘", name: "Push button", num: "About 0 Ω when pressed, open when not", from: "It's just a switch.",
       hidden: "Pressing it connects the pin to GND, so the only thing between 5 V and GND is the pull-up resistor inside the chip.",
       look: "Multimeter on V between pin 2 and GND: about 5 V released, 0 V pressed." },
+    clock: { icon: "⏱️", name: "Time in code", num: "Milliseconds (ms)", from: "delay() and millis() count in ms: 1,000 ms = 1 second.",
+      hidden: "A blink is on-time plus off-time. How many per second = 1 ÷ (one blink in seconds).",
+      look: "Arduino reference: search “Arduino delay()” and “Arduino millis()”." },
+    servo: { icon: "🦾", name: "Micro servo", num: "An angle from 0° to 180°", from: "servo.write(angle) sets it.",
+      hidden: "Moving 1° at a time with a pause between each, the time for a sweep is (number of steps) × (pause). A real micro servo draws roughly 100 to 250 mA while it moves, far more than a pin can give, so it gets power from 5 V, not a pin.",
+      look: "Search “SG90 servo datasheet”: operating speed and current." },
+    ldr: { icon: "🌗", name: "Photoresistor (LDR)", num: "Its resistance: low in bright light, high in the dark", from: "Changes with light. Datasheets give it at set light levels (lux), e.g. about 1 kΩ bright to over 100 kΩ dark.",
+      hidden: "A board can't read resistance, only voltage. So you pair the LDR with a fixed resistor (10 kΩ here) to make a voltage divider: the voltage in the middle changes with light.",
+      look: "Divider rule: Vout = Vin × R_bottom ÷ (R_top + R_bottom). Measure A0's voltage in bright and dark." },
+    esp: { icon: "📶", name: "ESP32 pin", num: "3.3 V when HIGH", from: "ESP32 chips run at 3.3 V, not 5 V like an Uno.",
+      hidden: "Less voltage left for the resistor means less current with the same resistor, so a dimmer LED. Keep each pin to about 20 mA (40 mA is the limit). The internal pull-up is about 45 kΩ.",
+      look: "Search “ESP32 datasheet”: “IOH” (current out of a pin) and “pull-up resistor”." },
   };
 
   // ---------- Questions per step ----------
@@ -105,9 +117,118 @@
           hints: ["Same fraction, new range.", "brightness = reading × 255 ÷ 1023."], working: (v) => { const rd = r0(v.v / 5 * 1023); return `${rd} × 255 ÷ 1023 = <b>${Math.floor(rd * 255 / 1023)}</b> out of 255, so the LED is on about ${r0(rd / 1023 * 100)}% of the time.`; } },
       ],
     },
+    "c:tinkercad:5": {
+      parts: ["clock", "uno"], warm: true,
+      intro: "Code has numbers too. delay() counts in milliseconds, so turning ms into seconds is the first sum every program needs.",
+      qs: [
+        { type: "calc", id: "s", ask: "delay(200) waits 200 ms. How many seconds is that?", unit: "s", f: () => 0.2, tol: 0.01,
+          hints: ["milli means a thousandth: ÷ 1,000.", "200 ÷ 1,000."], working: () => `200 ÷ 1,000 = <b>0.2 s</b>` },
+        { type: "calc", id: "period", ask: "One full blink is ON for 200 ms then OFF for 200 ms. How long is one blink?", unit: "ms", f: () => 400, tol: 0.01,
+          hints: ["Add the on-time and the off-time."], working: () => `200 + 200 = <b>400 ms</b>` },
+        { type: "calc", id: "rate", ask: "How many blinks happen each second?", unit: "", f: () => 2.5, tol: 0.03,
+          hints: ["One blink takes 400 ms = 0.4 s.", "Blinks per second = 1 ÷ 0.4."], working: () => `1 ÷ 0.4 = <b>2.5 blinks a second</b>. Count them in Tinkercad: about 5 blinks in 2 seconds.` },
+        { type: "calc", id: "ten", ask: "You want exactly 10 blinks a second, with on and off the same length. What number goes in each delay()?", unit: "ms", f: () => 50, tol: 0.03,
+          hints: ["One blink must take 1 ÷ 10 = 0.1 s = 100 ms.", "Split that between on and off."], working: () => `100 ms per blink ÷ 2 = <b>delay(50)</b> for on and for off.` },
+      ],
+    },
+    "c:tinkercad:8": {
+      parts: ["servo", "clock"],
+      intro: "The sweep's speed comes straight from the code: how many steps, times how long each step waits.",
+      qs: [
+        { type: "calc", id: "sweep", ask: "moveSlowly goes 0° to 180° one degree at a time with delay(10) each step. How long is one sweep?", unit: "s", f: () => 1.8, tol: 0.03,
+          hints: ["180 steps × 10 ms.", "Then ÷ 1,000 to get seconds."], working: () => `180 × 10 = 1,800 ms = <b>1.8 s</b>` },
+        { type: "measure", id: "t", ask: "Time it in Tinkercad: count seconds for one sweep (roughly is fine). What did you get?", unit: "s", min: 0.5, max: 10 },
+        { type: "calc", id: "three", ask: "Make one sweep take 3 seconds. What delay() should each step have?", unit: "ms", f: () => 3000 / 180, tol: 0.06,
+          hints: ["3 s = 3,000 ms, shared across 180 steps.", "3,000 ÷ 180."], working: () => `3,000 ÷ 180 = <b>16.7 ms</b>, so delay(17) is close.` },
+        { type: "choice", id: "power", ask: "Why does the servo's red wire go to 5V and not to a pin?", options: ["A moving servo needs far more current than a pin can give", "Pins are only for LEDs", "The servo needs exactly 9 V", "It doesn't matter"], answer: 0,
+          why: "A micro servo can draw a few hundred mA while it moves; a pin gives about 20 mA. The pin only sends the signal; power comes from 5V." },
+      ],
+    },
+    "c:tinkercad:9": {
+      parts: ["ldr", "res", "uno"],
+      intro: "The night light needs a number that means “dark”. Measure the two extremes, then pick the threshold yourself, rather than guessing one.",
+      qs: [
+        { type: "calc", id: "div", ask: "Say the LDR is on top and the 10 kΩ resistor below it (to GND). In bright light the LDR is 1 kΩ. What voltage is at A0?", unit: "V", f: () => 5 * 10 / 11, tol: 0.03,
+          hints: ["Vout = Vin × R_bottom ÷ (R_top + R_bottom).", "5 × 10 ÷ (1 + 10). Keep both in kΩ; they cancel."], working: () => `5 × 10 ÷ (1 + 10) = <b>4.55 V</b>. Bright light: high voltage. In the dark the LDR's resistance shoots up, so the voltage falls.` },
+        { type: "measure", id: "rb", ask: "Run it with the light slider bright. What number does the Serial Monitor print?", unit: "", min: 0, max: 1023 },
+        { type: "measure", id: "rd", ask: "Now slide it to dark. What number now?", unit: "", min: 0, max: 1023 },
+        { type: "calc", id: "thr", ask: "Pick the DARK threshold halfway between your two readings. What number?", unit: "", needs: ["rb", "rd"], f: (v) => (v.rb + v.rd) / 2, tol: 0.05, abs: 10,
+          hints: ["Halfway = add them and ÷ 2."], working: (v) => `(${v.rb} + ${v.rd}) ÷ 2 = <b>${r0((v.rb + v.rd) / 2)}</b>. Use it in your if: ${v.rb > v.rd ? "below" : "above"} it means DARK.` },
+        { type: "calc", id: "volts", ask: "What voltage was at A0 for your dark reading?", unit: "V", needs: ["rd"], f: (v) => v.rd * 5 / 1023, tol: 0.04, abs: 0.02,
+          hints: ["Undo analogRead: V = reading × 5 ÷ 1023."], working: (v) => `${v.rd} × 5 ÷ 1023 = <b>${+(v.rd * 5 / 1023).toFixed(2)} V</b>` },
+      ],
+    },
+    "c:wokwi:2": {
+      parts: ["esp", "res", "led", "clock"], warm: true,
+      intro: "Same LED maths as Tinkercad, with one change: an ESP32 pin gives 3.3 V, not 5 V.",
+      qs: [
+        { type: "calc", id: "ms", ask: "The number in the Serial Monitor goes up by about 1,000 each second. How many would it go up in a minute?", unit: "ms", f: () => 60000, tol: 0.01,
+          hints: ["millis() counts milliseconds.", "60 seconds × 1,000."], working: () => `60 × 1,000 = <b>60,000 ms</b>` },
+        { type: "measure", id: "r", ask: "Click your resistor in Wokwi. What resistance is it set to?", unit: "Ω", min: 10, max: 1000000 },
+        { type: "calc", id: "i", ask: "The pin gives 3.3 V and a red LED uses about 2 V. What current flows with your resistor?", unit: "mA", needs: ["r"], f: (v) => (3.3 - 2) / v.r * 1000, tol: 0.06,
+          hints: ["Resistor voltage = 3.3 − 2 = 1.3 V.", "I = 1.3 ÷ R amps, × 1000 for mA."], working: (v) => `(3.3 − 2) ÷ ${v.r} × 1000 = <b>${+((3.3 - 2) / v.r * 1000).toFixed(2)} mA</b>${(3.3 - 2) / v.r * 1000 < 3 ? ". That's quite dim: try 220 Ω." : "."}` },
+        { type: "calc", id: "r220", ask: "Which resistor gives about 6 mA on this 3.3 V pin?", unit: "Ω", f: () => 1.3 / 0.006, tol: 0.08,
+          hints: ["R = V ÷ I.", "V = 1.3 V, I = 6 mA = 0.006 A."], working: () => `1.3 ÷ 0.006 = <b>217 Ω</b>, so a 220 Ω resistor.` },
+        { type: "choice", id: "dim", ask: "Same LED, same 220 Ω, Uno (5 V) or ESP32 (3.3 V). Which is brighter?", options: ["The Uno: more voltage left for the resistor, so more current", "The ESP32: it's newer", "They're the same: the resistor's the same"], answer: 0,
+          why: "Uno: (5 − 2) ÷ 220 = 13.6 mA. ESP32: (3.3 − 2) ÷ 220 = 5.9 mA. Same resistor, less voltage across it, less current." },
+      ],
+    },
+    "c:wokwi:4": {
+      parts: ["esp", "button"],
+      intro: "The button test uses INPUT_PULLUP, just like Tinkercad, with the ESP32's 3.3 V.",
+      qs: [
+        { type: "calc", id: "i", ask: "The ESP32's pull-up is about 45 kΩ. How much current flows when you press the button?", unit: "mA", f: () => 3.3 / 45000 * 1000, tol: 0.1,
+          hints: ["I = V ÷ R = 3.3 ÷ 45,000 amps.", "× 1000 for mA."], working: () => `3.3 ÷ 45,000 × 1000 = <b>0.073 mA</b> (73 µA). Tiny, so it's safe.` },
+        { type: "choice", id: "read", ask: "With INPUT_PULLUP, what does digitalRead give while the button is pressed?", options: ["LOW", "HIGH", "It flickers"], answer: 0,
+          why: "The pull-up holds the pin HIGH; pressing joins it to GND, so it reads LOW. That's why the code checks == LOW for “pressed”." },
+      ],
+    },
   };
 
   EB.numbersFor = (key) => STEPS[key] || null;
+  // The early circuit steps get the units warm-up too.
+  ["c:tinkercad:2", "c:tinkercad:3", "c:tinkercad:4"].forEach((k) => { STEPS[k].warm = true; });
+
+  // ---------- Units warm-up: the "simple stuff" everyone forgets ----------
+  const WARM = [
+    () => { const x = pick([5, 20, 35.9, 150, 470]); return { ask: `${x} mA in amps`, unit: "A", want: x / 1000, how: `milli = thousandths, so ÷ 1,000 (move the point 3 places left): ${x} mA = <b>${x / 1000} A</b>` }; },
+    () => { const x = pick([0.02, 0.0359, 0.005, 0.15]); return { ask: `${x} A in milliamps`, unit: "mA", want: x * 1000, how: `A to mA is × 1,000 (point 3 places right): ${x} A = <b>${+(x * 1000).toFixed(3)} mA</b>` }; },
+    () => { const x = pick([1, 2.2, 4.7, 10, 47]); return { ask: `${x} kΩ in ohms`, unit: "Ω", want: x * 1000, how: `kilo = thousands, so × 1,000: ${x} kΩ = <b>${x * 1000} Ω</b>` }; },
+    () => { const x = pick([220, 470, 1500, 10000]); return { ask: `${x} Ω in kΩ`, unit: "kΩ", want: x / 1000, how: `÷ 1,000: ${x} Ω = <b>${x / 1000} kΩ</b>` }; },
+    () => { const x = pick([200, 500, 1500, 2500]); return { ask: `${x} ms in seconds`, unit: "s", want: x / 1000, how: `÷ 1,000: ${x} ms = <b>${x / 1000} s</b>` }; },
+    () => { const v = pick([3, 5, 9]), r = pick([1, 2.2, 4.7]); return { ask: `${v} V across ${r} kΩ: current in mA`, unit: "mA", want: v / r, how: `Change to ohms first: ${r} kΩ = ${r * 1000} Ω. I = ${v} ÷ ${r * 1000} = ${+(v / (r * 1000)).toFixed(5)} A = <b>${+(v / r).toFixed(2)} mA</b>. (Shortcut: V ÷ kΩ gives mA directly.)` }; },
+  ];
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  function warmHtml() {
+    return `<details class="nm-warm"><summary>🧮 <b>Maths warm-up: units</b> <small>forgotten mA, kΩ and ms? Start here</small></summary>
+      <table class="nm-tab"><tr><th>Prefix</th><th>Means</th><th>Example</th></tr>
+        <tr><td>m (milli)</td><td>÷ 1,000</td><td>20 mA = 0.02 A</td></tr>
+        <tr><td>µ (micro)</td><td>÷ 1,000,000</td><td>100 µA = 0.0001 A</td></tr>
+        <tr><td>k (kilo)</td><td>× 1,000</td><td>4.7 kΩ = 4,700 Ω</td></tr>
+        <tr><td>M (mega)</td><td>× 1,000,000</td><td>1 MΩ = 1,000,000 Ω</td></tr></table>
+      <p><b>The one rule:</b> before V = I × R, change everything to plain volts, amps and ohms. × 1,000 or ÷ 1,000 just moves the decimal point 3 places.</p>
+      <p><b>Sense check:</b> small unit, bigger number. 0.02 A is 20 mA, not 0.00002.</p>
+      <div class="nm-practice"></div>
+      <p class="hint">More practice: <a href="#howto/units">📏 How do I turn mA, kΩ and µF into plain numbers?</a> · <a href="https://learn.sparkfun.com/tutorials/metric-prefixes-and-si-units/conversion" data-ext>SparkFun: metric prefixes ↗</a> · <a href="https://learn.parallax.com/courses/electrical-measurements/lessons/metric-prefixes/" data-ext>Parallax: metric prefixes ↗</a></p></details>`;
+  }
+  function wireWarm(box) {
+    const w = $(".nm-practice", box); if (!w) return;
+    const next = () => {
+      const q = pick(WARM)();
+      w.innerHTML = `<p class="nm-ask">Quick one: <b>${esc(q.ask)}</b></p><div class="row nm-in"><input inputmode="decimal" aria-label="${esc(q.ask)}"><span class="nm-unit">${esc(q.unit)}</span><button class="btn small" data-wgo>Check</button><button class="btn small ghost" data-wnew>Another</button></div><p class="nm-out"></p>`;
+      const inp = $("input", w), out = $(".nm-out", w);
+      $("[data-wnew]", w).onclick = next;
+      inp.onkeydown = (e) => { if (e.key === "Enter") $("[data-wgo]", w).click(); };
+      $("[data-wgo]", w).onclick = () => {
+        const x = num(inp.value);
+        if (isNaN(x)) { out.textContent = "Type a number."; return; }
+        const ok = Math.abs(x - q.want) <= Math.abs(q.want) * 0.01 + 1e-9;
+        out.innerHTML = (ok ? "✅ " : "Not quite. ") + q.how;
+        if (ok) { EB.bump("units"); EB.addXP(1, "Units"); }
+      };
+    };
+    next();
+  }
 
   const state = (key) => (EB.get("numbers", {})[key] || { v: {}, ok: {} });
   const save = (key, s) => { const all = EB.get("numbers", {}); all[key] = s; EB.set("numbers", all); };
@@ -134,12 +255,14 @@
     const s = state(key), total = d.qs.length, got = d.qs.filter((q) => s.ok[q.id]).length;
     return `<details class="card numbers" id="nm"${got < total ? " open" : ""}><summary>🔢 Where the numbers come from <small>${got} of ${total}</small></summary>
       <p>${esc(d.intro)}</p>
+      ${d.warm ? warmHtml() : ""}
       <h3>The parts and their numbers</h3>${d.parts.map(partHtml).join("")}
       <h3>Work it out as you build</h3><p class="hint">Keep Tinkercad open next to this. Measure, work it out, then check. Use ✏️ Whiteboard for the sums.</p>
       <div class="nm-qs">${d.qs.map((q, i) => qHtml(key, q, i, s)).join("")}</div></details>`;
   };
   EB.wireNumbers = function (root, key) {
     const d = STEPS[key], box = $("#nm", root); if (!d || !box) return;
+    wireWarm(box);
     const redraw = () => { const w = document.createElement("div"); w.innerHTML = EB.numbersHtml(key); const nb = w.firstElementChild; nb.open = true; box.replaceWith(nb); EB.wireNumbers(root, key); };
     $$(".nm-q", box).forEach((el) => {
       const q = d.qs.find((x) => x.id === el.dataset.q), out = $(".nm-out", el);

@@ -248,13 +248,13 @@ test("home tasks are gated and safe", () => {
 test("'where the numbers come from' covers real Tinkercad steps and every sum works", () => {
   const rm = fs.readFileSync(new URL("../app/data/roadmap.js", import.meta.url), "utf8");
   const w = {}; vm.runInNewContext(rm, { window: w });
-  const tc = w.ROADMAP.courses.find((c) => c.id === "tinkercad"), ns = tc.parts.flatMap((p) => p.steps.map((s) => s.n));
-  for (const n of [2, 3, 4, 6, 7]) {
-    const d = EB.numbersFor(`c:tinkercad:${n}`);
-    assert.ok(d && ns.includes(n), `step ${n}`);
+  const has = (id, n) => w.ROADMAP.courses.find((c) => c.id === id).parts.some((p) => p.steps.some((s) => s.n === n));
+  for (const [id, n] of [["tinkercad", 2], ["tinkercad", 3], ["tinkercad", 4], ["tinkercad", 5], ["tinkercad", 6], ["tinkercad", 7], ["tinkercad", 8], ["tinkercad", 9], ["wokwi", 2], ["wokwi", 4]]) {
+    const d = EB.numbersFor(`c:${id}:${n}`);
+    assert.ok(d && has(id, n), `${id} step ${n}`);
     // Use the middle of each measurement's allowed range as a sample reading.
     const v = {}; for (const q of d.qs) if (q.type === "measure") v[q.id] = q.id === "i" ? 20 : (q.min + q.max) / 2;
-    if (n === 2) { v.vf = 2.28; v.i = 35.9; }
+    if (id === "tinkercad" && n === 2) { v.vf = 2.28; v.i = 35.9; }
     for (const q of d.qs) {
       if (q.type === "choice") { assert.ok(q.answer < q.options.length && q.why); continue; }
       if (q.type !== "calc") continue;

@@ -242,6 +242,12 @@ for (const size of SIZES) {
   // Where the numbers come from: measure, work it out (wrong, hint, right), answers use your measurements.
   await page.goto(base + "#learn/c/tinkercad/3"); await page.waitForTimeout(200);
   expect(await page.locator("#nm .nm-part").count() === 4, `${tag}: numbers panel missing its parts`);
+  await page.locator("#nm .nm-warm summary").click();
+  const wq = await page.locator("#nm .nm-practice b").innerText();
+  const wm = wq.match(/^([\d.]+) (mA|A|kΩ|Ω|ms) in (amps|milliamps|ohms|kΩ|seconds)$/) || wq.match(/^(\d+) V across ([\d.]+) kΩ/);
+  const wans = !wm ? NaN : wm[3] === "amps" || wm[3] === "kΩ" || wm[3] === "seconds" ? wm[1] / 1000 : wm[3] === "milliamps" || wm[3] === "ohms" ? wm[1] * 1000 : wm[1] / wm[2];
+  await page.fill("#nm .nm-practice input", String(wans)); await page.click("#nm [data-wgo]");
+  expect((await page.locator("#nm .nm-practice .nm-out").innerText()).startsWith("✅"), `${tag}: units warm-up didn't accept ${wans} for "${wq}"`);
   await page.fill("#nm [data-q=pred] input", "149"); await page.click("#nm [data-q=pred] [data-go]");
   expect((await page.locator("#nm [data-q=pred] .nm-out").innerText()).includes("units"), `${tag}: numbers: no unit warning`);
   await page.click("#nm [data-q=pred] [data-hint]");
