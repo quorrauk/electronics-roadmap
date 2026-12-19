@@ -423,7 +423,17 @@ html.offline .top::after { content: "📴 offline"; position: absolute; left: 50
 .nm-part summary { cursor: pointer; }
 .nm-part summary small { color: var(--muted); margin-left: .3rem; }
 .nm-part p { margin: .4rem 0; }
-.nm-q { border-top: 1px solid var(--line); padding: .6rem 0; }
+.nm-q { padding: 0; }
+.nm-item { border-top: 1px solid var(--line); padding: .7rem 0 .7rem .2rem; }
+.nm-item:not(.nm-cur) { opacity: .8; }
+.nm-cur { border-left: 3px solid var(--accent); padding-left: .7rem; opacity: 1; }
+.nm-ihead { margin: 0 0 .35rem; }
+.nm-ihead small { color: var(--muted); margin-left: .3rem; }
+.nm-know { background: var(--panel-2); border-radius: 8px; padding: .4rem .6rem; }
+.nm-ch .row, .nm-idea .btn { margin-top: .3rem; }
+.nm-end { margin-top: .8rem; }
+.nm-cards { margin-top: .8rem; }
+.nm-cards > summary { cursor: pointer; }
 .nm-q.nm-wait { opacity: .75; }
 .nm-ask { margin: 0 0 .4rem; }
 .nm-in { align-items: center; flex-wrap: wrap; gap: .4rem; }

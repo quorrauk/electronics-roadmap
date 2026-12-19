@@ -374,11 +374,15 @@ EB.screen("learn", function (root) {
     let q = null, answered = false;
     function next() {
       answered = false;
-      try { q = getQ(); } catch (e) { q = { q: "Couldn't make that question. Tap Next.", a: 0, u: "", work: String(e) }; }
+      // Fresh questions: skip any this learner has seen recently (same wording and numbers).
+      const recent = EB.get("recentQ", []), key = (x) => String(x.q).replace(/<[^>]+>/g, "").slice(0, 160);
+      try { for (let t = 0; t < 12; t++) { q = getQ(); if (!recent.includes(key(q))) break; } }
+      catch (e) { q = { q: "Couldn't make that question. Tap Next.", a: 0, u: "", work: String(e) }; }
+      EB.set("recentQ", [key(q), ...recent.filter((k) => k !== key(q))].slice(0, 60));
       const isMC = !!q.choices;
       el.innerHTML = `<div class="qtext">${q.q}</div>
         ${isMC ? `<div class="opts">${q.choices.map((c, i) => `<button class="btn ghost opt" data-i="${i}">${esc(c)}</button>`).join("")}</div>`
-          : `<div class="row ans"><input id="q-in" inputmode="text" autocomplete="off" placeholder="Your answer${q.noPrefix ? "" : " (e.g. 4.7k, 20m)"}"><span class="unit">${esc(q.u || "")}</span><button class="btn" id="q-go">Check</button></div>`}
+          : `<div class="row ans"><input id="q-in" inputmode="text" autocomplete="off" placeholder="Your answer: a number or a sum${q.noPrefix ? "" : " (4.7k, (9-2)/470)"}"><span class="unit">${esc(q.u || "")}</span><button class="btn" id="q-go">Check</button></div>`}
         <div class="row"><button class="btn small ghost" id="q-wb">✏️ Work it out</button><button class="btn small ghost" id="q-skip">Skip / show answer</button></div>
         <div id="q-fb"></div>`;
       if (isMC) $$(".opt", el).forEach((b) => b.onclick = () => mark(+b.dataset.i === q.a, b));
@@ -393,8 +397,8 @@ EB.screen("learn", function (root) {
     }
     function check(v) {
       if (answered) return;
-      const got = M.parse(v, q.noPrefix);
-      if (isNaN(got)) { $("#q-fb", el).innerHTML = `<p class="warn">Type a number. You can use prefixes like 4.7k or 20m${q.noPrefix ? "" : ""}.</p>`; return; }
+      const got = M.answer(v, q.noPrefix);
+      if (isNaN(got)) { $("#q-fb", el).innerHTML = `<p class="warn">Type a number or a sum, like 14.9, 4.7k or (9-2)/470.</p>`; return; }
       const ok = q.abs != null ? Math.abs(got - q.a) <= q.abs || M.close(got, q.a, q.tol) : M.close(got, q.a, q.tol);
       mark(ok);
     }

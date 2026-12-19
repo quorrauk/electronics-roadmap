@@ -93,5 +93,15 @@ EB.M = (function () {
     if (i < s.length) throw new Error("Didn't understand: " + s.slice(i));
     return v;
   }
-  return { rnd, int, pick, shuffle, e12, e12up, round, eng, parse, close, calc, E12 };
+  // Read an answer: a plain value ("4k7", "20m", "35.9 mA") or a sum ("(9-2)/470", "1+1", "3.3/45k*1000").
+  function answer(src, noPrefix) {
+    const raw = String(src).trim().replace(/,/g, "");
+    if (!raw) return NaN;
+    // A plain value: the usual parser (it already understands "20mA", "4k7", "1e-3").
+    if (!/[*/×÷^()]/.test(raw) && !/\d\s*[-+]\s*[\d.(]/.test(raw.replace(/e[-+]\d/gi, ""))) return parse(raw, noPrefix);
+    // A sum: drop a unit written after it, then calculate.
+    const s = raw.replace(/\s*(ohms?|Ω|[mµuk]?A|[mk]?V|[kM]?Hz|ms|W|s)\s*$/i, "").replace(/(\d+)([pnuµμmkKMG])(\d+)/g, "$1.$3$2").replace(/(\d+)R(\d+)/g, "$1.$2").replace(/(\d)K/g, "$1k");
+    try { const v = calc(noPrefix ? s.replace(/(\d)[pnuµμmkMG](?![a-z(])/g, "$1") : s); return isFinite(v) ? v : NaN; } catch (e) { return NaN; }
+  }
+  return { rnd, int, pick, shuffle, e12, e12up, round, eng, parse, close, calc, answer, E12 };
 })();

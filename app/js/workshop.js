@@ -131,7 +131,7 @@
         const [, a, , why] = s.qs[+box.dataset.i];
         const inp = box.querySelector("input");
         const go = () => {
-          const v = EB.M.parse(inp.value, true), ok = Math.abs(v - +a) <= Math.max(0.05, Math.abs(+a) * 0.05);
+          const v = EB.M.answer(inp.value, true), ok = Math.abs(v - +a) <= Math.max(0.05, Math.abs(+a) * 0.05);
           box.querySelector(".out").innerHTML = `<p class="${ok ? "ok" : "warn"}">${ok ? "✔ Right." : `✘ It's ${a}.`} ${esc(why)}</p>`;
           if (ok && !box.dataset.ok) { box.dataset.ok = 1; right++; EB.addXP(5, null, true); EB.renderBar(); }
           if (right === s.qs.length && mark("sheets", s.id, 30, "Datasheet mastered")) EB.toast("📄 Datasheet mastered", "badge");
