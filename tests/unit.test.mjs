@@ -277,6 +277,8 @@ test("step-by-step flows: every question exists, practice and challenges make fr
       if (typeof it === "string") { assert.ok(ids.has(it), `${key}: ${it}`); used.add(it); }
       else if (it.practice) assert.ok(EB.numbersPractice[it.practice], `${key}: practice ${it.practice}`);
       else if (it.challenge) assert.ok(EB.numbersChallenges[it.challenge], `${key}: challenge ${it.challenge}`);
+      else if (it.sheet) assert.ok(EB.numbersSheets[it.sheet], `${key}: sheet ${it.sheet}`);
+      else if (it.worked) assert.ok(EB.numbersWorked[key], `${key}: worked`);
       else assert.ok(it.idea && it.say, `${key}: idea`);
     }
     for (const q of d.qs) assert.ok(used.has(q.id), `${key}: ${q.id} isn't in the flow`);
@@ -290,6 +292,32 @@ test("step-by-step flows: every question exists, practice and challenges make fr
     assert.ok(seen.size > 3, `${name} repeats too much`);
   }
   for (const [name, g] of Object.entries(EB.numbersChallenges)) { const c = g(); assert.ok(c.title && c.task && c.done && c.hints.length, name); }
+});
+
+test("datasheets and worked maths: every figure is in its table, every step has its working", () => {
+  for (const [id, d] of Object.entries(EB.numbersSheets)) {
+    const rows = d.sections.flatMap(([, r]) => r);
+    for (const r of rows) assert.equal(r.length, 6, `${id}: ${r[0]} needs 6 columns`);
+    for (const q of d.qs) {
+      const row = rows.find((r) => r[1] === q.row || r[0] === q.row);
+      assert.ok(row, `${id}: no row ${q.row}`);
+      assert.ok(Number.isFinite(q.want) && q.why && q.unit, `${id}: ${q.ask}`);
+      // A "find it" answer must be printed in its row (worked answers like hours are exempt when the row holds the input).
+      if (!/\(/.test(q.ask)) assert.ok(row.slice(2, 5).some((c) => c && +c === q.want), `${id}: ${q.want} isn't in row ${q.row}`);
+    }
+  }
+  for (const [key, w] of Object.entries(EB.numbersWorked)) {
+    assert.ok(EB.numbersFlow(key).some((it) => it.worked), `${key}: worked example not in the flow`);
+    for (const v of [{}, { vf: 1.9, i: 40 }]) {
+      const out = w(v);
+      assert.ok(out.title && out.lines.length >= 4, key);
+      const html = out.lines.map((l) => l.join(" ")).join(" ");
+      assert.ok(!/NaN|undefined|Infinity/.test(html), `${key}: ${html}`);
+      assert.ok(/nm-src/.test(html), `${key}: no sources shown`);
+    }
+  }
+  // With measurements, the worked example uses them.
+  assert.match(EB.numbersWorked["c:tinkercad:2"]({ vf: 2.28, i: 35.9 }).lines.map((l) => l[1]).join(" "), /20\.1 Ω/);
 });
 
 test("answers can be sums", () => {

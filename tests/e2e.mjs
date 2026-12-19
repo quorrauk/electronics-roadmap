@@ -251,12 +251,28 @@ for (const size of SIZES) {
   // One idea at a time: only the first idea shows until you press Got it.
   expect(await page.locator("#nm .nm-item").count() === 1, `${tag}: numbers: showed more than one step at once`);
   await page.click("#nm [data-next]"); await page.click("#nm [data-next]");
+  // Read the datasheet: find the figures in the table (a wrong one is caught, then a sum is fine).
+  expect(await page.locator("#nm .nm-sheet table.nm-ds").count() === 1, `${tag}: numbers: LED datasheet missing`);
+  await page.locator("#nm .nm-dsq").nth(0).locator("input").fill("25"); await page.locator("#nm .nm-dsq").nth(0).locator("[data-dgo]").click();
+  expect((await page.locator("#nm .nm-dsq").nth(0).locator(".nm-out").innerText()).includes("Not that one"), `${tag}: numbers: wrong datasheet figure accepted`);
+  await page.locator("#nm .nm-dsq").nth(0).locator("input").fill("2"); await page.locator("#nm .nm-dsq").nth(0).locator("[data-dgo]").click(); await page.waitForTimeout(60);
+  await page.locator("#nm .nm-dsq").nth(1).locator("input").fill("25"); await page.locator("#nm .nm-dsq").nth(1).locator("[data-dgo]").click(); await page.waitForTimeout(60);
+  expect(await page.locator("#nm .nm-sheet tr.nm-hl").count() === 2, `${tag}: numbers: found rows not highlighted`);
+  await shot("numbers-sheet");
+  await page.click("#nm .nm-sheet [data-next]");
   await page.fill("#nm [data-q=pred] input", "149"); await page.click("#nm [data-q=pred] [data-go]");
   expect((await page.locator("#nm [data-q=pred] .nm-out").innerText()).includes("units"), `${tag}: numbers: no unit warning`);
   await page.click("#nm [data-q=pred] [data-hint]");
   expect((await page.locator("#nm [data-q=pred] .nm-out").innerText()).includes("9 − 2"), `${tag}: numbers: no hint`);
   await page.fill("#nm [data-q=pred] input", "(9-2)/470*1000"); await page.click("#nm [data-q=pred] [data-go]");
   expect((await page.locator("#nm [data-q=pred] .nm-out").innerText()).startsWith("✅"), `${tag}: numbers: a sum wasn't accepted as the answer`);
+  // The 9 V datasheet, using "Show me", then the fully worked maths with sources.
+  for (let k = 0; k < 2; k++) { await page.locator("#nm .nm-sheet.nm-cur [data-dshow]").first().click(); await page.locator("#nm .nm-sheet.nm-cur [data-dok]").click(); await page.waitForTimeout(60); }
+  await page.click("#nm .nm-sheet.nm-cur [data-next]");
+  const wk = await page.locator("#nm .nm-worked").innerText();
+  expect(wk.includes("14.9 mA") && wk.includes("📄") && wk.includes("🏷️"), `${tag}: numbers: worked maths missing its steps or sources`);
+  await shot("numbers-worked");
+  await page.click("#nm .nm-worked [data-next]");
   // Practice: fresh numbers; answer two.
   for (let k = 0; k < 2; k++) {
     const pq = await page.locator("#nm .nm-prac .nm-ask").innerText(), m = pq.match(/A ([\d.]+) V supply.*Vf ≈ ([\d.]+) V/);
