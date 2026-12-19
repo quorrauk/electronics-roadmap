@@ -370,6 +370,9 @@ EB.screen("learn", function (root) {
   }
 
   // ---------- Question card ----------
+  // The question card is shared with Sparkfall (call EB.ensure("learn") first).
+  EB.qcard = card;
+  EB.lessonById = (id) => byId[id];
   function card(el, getQ, onAnswer) {
     let q = null, answered = false;
     function next() {

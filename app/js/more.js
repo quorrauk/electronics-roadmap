@@ -57,6 +57,7 @@
           <button class="btn" id="hm-install" hidden>⬇️ Install the app</button></div>
         ${next ? `<a class="card nextstep big" href="#learn/${next.route}"><small>${EB.get("start", null) ? `Your next step · ${next.n} of ${next.total}` : "Start here"}</small><b>${next.icon} ${esc(next.title)}</b><span class="hint">${esc(next.kindName)}</span><span class="btn">${EB.get("start", null) ? "Continue →" : "Start the guide →"}</span></a>`
           : `<a class="card nextstep big" href="#learn"><b>🧭 Step-by-step guide</b><span class="btn">Open →</span></a>`}
+        ${(EB.ensure("sparkfall"), EB.sfHomeCard ? EB.sfHomeCard() : "")}
         ${EB.homeExtras ? EB.homeExtras() : ""}
         <p class="hint center">Your progress is saved on this device. <a href="${EB.CONFIG.SITE_URL}" data-ext>Open the full roadmap website</a></p>`;
       const ib = $("#hm-install");
@@ -73,6 +74,7 @@
         <p class="lead">Practice, reference and extras, whenever you want them. The guide is always one tap away on Home.</p>
         <div class="tiles">
           <a href="#learn" class="tile wide"><span>🧭</span><b>The whole guide</b><small>Every stage and step, and how far you've got.</small></a>
+          <a href="#sparkfall" class="tile wide"><span>⚡</span><b>Sparkfall: story mode</b><small>Be the inventor who saves a city. Design gadgets, test them, rebuild them in real software.</small></a>
           <a href="#search" class="tile"><span>🔎</span><b>Search</b><small>Steps, parts, formulas and words</small></a>
           <a href="#bookmarks" class="tile"><span>⭐</span><b>Bookmarks</b><small>Steps and formulas you starred</small></a>
           <a href="#notebook" class="tile"><span>📓</span><b>Notebook</b><small>Your notes and whiteboard working</small></a>
