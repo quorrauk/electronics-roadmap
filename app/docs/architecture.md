@@ -55,6 +55,13 @@ LiPo batteries, soldering, lasers, high voltage, drones or heat, until it's ackn
 Formulas in the whiteboard and the "How do I…?" recipes only show what fits the
 learner's current tier, so ideas aren't introduced too early.
 
+## Sparkfall (story mode)
+- `js/sparkfall-data.js` holds the cast, acts and missions; `js/sparkfall.js` runs them (screen `#sparkfall`, missions at `#sparkfall/m/<id>/<step>`).
+- Mission steps: story, idea (a guide lesson via `EB.qcard`; right answers also count in `learn`), spec sheet, Bench, field test, real software, debrief.
+- Bench designs are solved with `EB.Sim`; each mission's `bench.check(d, V)` returns spec rows, and `V(fn)` re-solves a copy with switches changed (on/off, fault). A design passes only with a prediction within 10% (`bench.predict`), and a powered design can't change its prediction.
+- Real-software checks (`real.verify`) compare typed readings with the learner's own design and the physics. No AI decides pass or fail.
+- Progress lives in `sf` (missions, salvage, bosses, rig). Boss fights reuse `EB.BOSSES` through the sandbox.
+
 ## Data (localStorage)
 Device keys: `ebench.profiles`, `ebench.profile` (active id), `ebench.schema` (2), `ebench.key` (optional API key).
 Each profile's data is under `ebench.p.<id>.<key>`:

@@ -1,0 +1,323 @@
+// Sparkfall: the story, the cast and the missions. Every mission teaches course ideas
+// (the guide's own lessons), then asks for a gadget designed on a blank Bench, tested
+// against a strict spec, rebuilt in real software and checked, then explained line by line.
+// Physics comes from EB.Sim, so the numbers here match the sandbox and the guide.
+EB.SF = (function () {
+  const S = () => EB.Sim;
+  const fI = (a) => EB.Sim.fmtI(a), fV = (v) => EB.Sim.fmtV(v), fR = (r) => EB.Colour.fmt(r);
+  const mA = (a) => +(Math.abs(a) * 1000).toFixed(1);
+  const cur = (res, i) => Math.abs(res.cur[i] || 0);
+  const parts = (d, t) => d.comps.map((c, i) => [c, i]).filter(([c]) => c.t === t);
+  const lampPct = (d) => parts(d, "lamp").map(([c, i]) => { const I = cur(d.res, i); return c.blown ? 0 : (I * I * S().lampR(c)) / (c.p || 0.5); });
+  const batI = (d) => parts(d, "bat").reduce((s, [, i]) => s + cur(d.res, i), 0);
+  const anyBlown = (d) => d.comps.some((c) => c.blown);
+  const row = (label, value, ok, need) => ({ label, value, ok: !!ok, need });
+  const W = (a, b) => ({ t: "wire", a, b });
+
+  // ---------- The cast ----------
+  const CAST = {
+    juno: { name: "Juno", bg: "#1f6f8b", fg: "#e6ecf5", mark: "visor" },
+    ohmi: { name: "OHMI", bg: "#3b2f6b", fg: "#b9a6ff", mark: "chip" },
+    kestrel: { name: "Kestrel", bg: "#7a3e12", fg: "#ffcf8a", mark: "wing" },
+    null: { name: "Null (broadcast)", bg: "#2a0d12", fg: "#ff5d6c", mark: "null" },
+    glitch: { name: "Glitch", bg: "#203020", fg: "#9dff7a", mark: "drone" },
+    radio: { name: "City radio", bg: "#2a2f3a", fg: "#c8d2e0", mark: "radio" }
+  };
+
+  // Teammates. "act" is when they join; later acts are planned and shown locked.
+  const TEAM = [
+    { id: "kestrel", name: "Dax \"Kestrel\" Moreau", role: "Aerial scout on gliding wings", act: 1, kit: ["wings"] },
+    { id: "relay", name: "Tilly \"Relay\" Osei", role: "Mission control, 15, runs the team from the Bench", act: 3, kit: [] },
+    { id: "spectra", name: "Mira \"Spectra\" Lund", role: "Blind since birth. Reads the world through sensors: light, sound, heat, depth", act: 2, kit: [] },
+    { id: "rook", name: "Rook Calloway", role: "Sleight of hand. Throws card-thin gadget tiles", act: 2, kit: [] },
+    { id: "anvil", name: "Bea \"Anvil\" Kowalski", role: "The team's strength. Carries everyone out", act: 3, kit: [] },
+    { id: "vesper", name: "Vesper", role: "Stealth and recon", act: 3, kit: [] }
+  ];
+
+  // Rig slots: what each gadget adds to Juno's suit.
+  const RIG = {
+    core: { name: "OHMI clip", where: "chest", from: "wake" },
+    torch: { name: "Wrist torch", where: "left wrist", from: "torch" },
+    belt: { name: "Fused power belt", where: "waist", from: "fuse" },
+    beacon: { name: "Shoulder beacon", where: "right shoulder", from: "beacon" },
+    visor: { name: "Visor (sense mode 1: light)", where: "eyes", from: "visor" }
+  };
+
+  // ---------- Missions ----------
+  // Steps: story, idea (a guide lesson, practise until N right), sheet (find the figures),
+  // bench (design to a spec), field (the spec as a scene), real (rebuild it in real
+  // software and type in readings), debrief (worked maths from your own design).
+  const M = [];
+
+  M.push({ id: "wake", act: 0, n: 1, title: "Wake OHMI", icon: "🔌", rig: "core", salvage: 15,
+    blurb: "A dead AI chip, a lamp and a box of batteries.",
+    story: [
+      ["radio", "…grid failure across all of Brightwater. Stay indoors. Hospitals are on backup power…"],
+      ["juno", "Every light in the city, gone in one second. That's not a storm. Somebody did that."],
+      ["null", "Good evening, Brightwater. Your power belonged to you because nobody clever enough had taken it. Now someone has. Call me Null."],
+      ["juno", "Right. Bench, then. I've got a box of salvage and one cracked AI chip I never got working. OHMI. Its core lamp needs power before it can boot."]],
+    ideas: [["z-charge", 2], ["z-circuits", 2]],
+    sheet: { title: "OHMI core lamp: spec sheet", rows: [["Part", "Miniature filament lamp"], ["Rated voltage", "3.0 V"], ["Rated power", "0.5 W"], ["Boot needs", "80 to 115% of rated power"], ["Over 150% of rated power", "Filament fails"]],
+      qs: [["What voltage is the core lamp rated for?", 3, "V"], ["What is its rated power, in milliwatts?", 500, "mW", { noPrefix: true }]] },
+    bench: { cols: 6, rows: 7, tools: ["wire", "bat", "lamp"], bats: [1.5, 3, 9], lamps: [3],
+      goal: "Power OHMI's 3 V core lamp from one battery. Pick the battery: there are three in the salvage box.",
+      spec: ["Core lamp between 80% and 115% of its rated power", "Nothing burnt out"],
+      hints: ["Current only flows round a complete loop: from the battery's + end, through the lamp, and back to its − end.", "The lamp is rated 3 V. Which battery gives about 3 V?", "Place the battery, then the lamp on two other dots, then join them with wires so there's one loop."],
+      check(d) {
+        const p = lampPct(d);
+        const pct = p.length ? Math.round(p[0] * 100) : 0;
+        return [row("Core lamp power", p.length ? pct + "% of rated" : "no lamp", pct >= 80 && pct <= 115, "80–115%"), row("Burnt parts", anyBlown(d) ? "yes" : "none", !anyBlown(d), "none")];
+      } },
+    field: { scene: "core", stat: (d) => Math.min(1.6, lampPct(d)[0] || 0) },
+    real: { tool: "Tinkercad Circuits", url: "https://www.tinkercad.com/circuits",
+      how: "<ol><li>New circuit. Add a <b>Light bulb</b> and batteries that give the same voltage as your Bench design (two 1.5 V batteries in series make 3 V).</li><li>Wire them in one loop. Add a <b>Multimeter</b> on voltage across the bulb, and a second multimeter on current in the loop (in series, between the battery and the bulb).</li><li>Start the simulation and read both meters.</li></ol>",
+      inputs: [["v", "Voltage across the bulb", "V"], ["i", "Current through the bulb", "mA"], ["p", "Power: work it out from your two readings", "mW"]],
+      verify(x, d) {
+        const bv = parts(d, "bat")[0] ? parts(d, "bat")[0][0].v : 0;
+        if (Math.abs(x.p - x.v * x.i) > 0.04 * x.v * x.i + 1) return [false, `Your power doesn't match your readings. P = V × I = ${x.v} × ${x.i} mA = ${(x.v * x.i).toFixed(0)} mW.`];
+        if (Math.abs(x.v - bv) > 0.15 * bv) return [false, `Your bulb has ${x.v} V across it, but your Bench design uses a ${bv} V battery. Build the same design in Tinkercad.`];
+        return [true, `Readings agree: ${x.v} V × ${x.i} mA = ${x.p} mW. Tinkercad's bulb model is a little different from the Bench's, so the exact current can differ.`];
+      } },
+    debrief(d) {
+      const b = parts(d, "bat")[0][0], l = parts(d, "lamp")[0][0], R = S().lampR(l), I = cur(d.res, parts(d, "lamp")[0][1]);
+      return `<p>📄 The lamp is rated ${l.v} V, 0.5 W. Its resistance is <b>R = V² ÷ P = ${l.v}² ÷ 0.5 = ${R.toFixed(0)} Ω</b>.</p>
+        <p>💻 With your 🏷️ ${b.v} V battery: <b>I = V ÷ R = ${b.v} ÷ ${R.toFixed(1)} ≈ ${fI(I)}</b> (the battery's own resistance, about 0.2 Ω, takes a little).</p>
+        <p>Power = I² × R = <b>${(I * I * R * 1000).toFixed(0)} mW</b>, ${Math.round(I * I * R / 0.5 * 100)}% of the rating. Double the voltage and the power goes up four times, which is why the 9 V battery snaps the filament.</p>`;
+    } });
+
+  M.push({ id: "units", act: 0, n: 2, title: "Mixed signals", icon: "📏", salvage: 10,
+    blurb: "OHMI's first readout is in five different units.",
+    story: [
+      ["ohmi", "Core… online. Hello, Juno. Diagnostics follow: 45 mA. 4k7. 3,300 mV. 0.0025 kAh. I apologise. My unit settings are corrupted."],
+      ["juno", "You're mixing milli, kilo and plain units in one sentence. That's how bridges fall down."],
+      ["ohmi", "Then teach me. Convert each one and I will rebuild my tables from your answers."]],
+    ideas: [["z-units", 4]],
+    sheet: { title: "OHMI diagnostic dump", rows: [["Supply current", "45 mA"], ["Sensor resistor", "4k7 (4.7 kΩ)"], ["Rail voltage", "3,300 mV"], ["Battery capacity", "0.0025 kAh"], ["Clock", "0.016 GHz"]],
+      qs: [["Supply current in amps?", 0.045, "A", { noPrefix: true }], ["Sensor resistor in ohms?", 4700, "Ω", { noPrefix: true }], ["Rail voltage in volts?", 3.3, "V", { noPrefix: true }], ["Battery capacity in mAh?", 2500, "mAh", { noPrefix: true }], ["Clock speed in MHz?", 16, "MHz", { noPrefix: true }]] },
+    debrief() {
+      return `<p>Every prefix is a power of ten. m (milli) = ÷1,000, k (kilo) = ×1,000, M (mega) = ×1,000,000, G (giga) = ×1,000,000,000.</p>
+        <p>45 mA = 45 ÷ 1,000 = <b>0.045 A</b>. 4k7 = <b>4,700 Ω</b> (the k sits where the decimal point goes). 3,300 mV = <b>3.3 V</b>.</p>
+        <p>0.0025 kAh = 0.0025 × 1,000 = 2.5 Ah = <b>2,500 mAh</b>. 0.016 GHz = 16,000,000 Hz = <b>16 MHz</b>, the clock of an Arduino Uno.</p>`;
+    } });
+
+  M.push({ id: "torch", act: 0, n: 3, title: "Wrist torch", icon: "🔦", rig: "torch", salvage: 15,
+    blurb: "The hospital stairwell is pitch black. Build a torch you can switch off.",
+    story: [
+      ["radio", "St Brigid's hospital: backup power covers the wards only. Stairwells are dark. Staff are using phone lights."],
+      ["ohmi", "Juno. Your phone has 11% battery. A torch with a switch would let you save power between floors."],
+      ["juno", "Lamp, battery, switch. Strapped to my wrist. Let's go."]],
+    ideas: [["z-circuits", 2]],
+    sheet: { title: "Wrist torch parts", rows: [["Battery", "2 × AA in series: 3.0 V"], ["Lamp", "3.0 V, 0.5 W"], ["Switch", "Slide switch, rated 1 A"], ["Spec", "Full brightness when on (80 to 115% power); zero current when off"]],
+      qs: [["How much current flows through a torch that is switched off?", 0, "mA", { abs: 0.001 }], ["Two 1.5 V AA cells in series give how many volts?", 3, "V"]] },
+    bench: { cols: 6, rows: 7, tools: ["wire", "bat", "lamp", "sw"], bats: [3], lamps: [3],
+      goal: "Build a torch: the lamp must be bright when the switch is on, and nothing may flow when it's off. Tap the switch to try it both ways.",
+      spec: ["Switch on: lamp between 80% and 115% power", "Switch off: no current at all", "No short circuit in either position (battery under 0.5 A)"],
+      hints: ["A switch is a gap you can close. Where must the gap be so that opening it breaks the only loop?", "If the switch sits across the lamp (side by side with it), closing it gives the current an easier path around the lamp: that's a short.", "Put the switch in series: battery +, switch, lamp, back to battery −."],
+      check(d, V) {
+        const on = V((c) => { if (c.t === "sw") c.on = true; }), off = V((c) => { if (c.t === "sw") c.on = false; });
+        const pOn = Math.round((lampPct(on)[0] || 0) * 100), iOff = batI(off), iMax = Math.max(batI(on), iOff);
+        const hasSw = parts(d, "sw").length > 0;
+        return [row("Switch fitted", hasSw ? "yes" : "no", hasSw, "yes"), row("Lamp, switch on", pOn + "% power", pOn >= 80 && pOn <= 115, "80–115%"), row("Current, switch off", fI(iOff), iOff < 1e-4, "0 mA"), row("Biggest battery current", fI(iMax), iMax < 0.5 && !anyBlown(on), "under 0.5 A")];
+      } },
+    field: { scene: "torch", stat: (d, V) => Math.min(1.6, lampPct(V((c) => { if (c.t === "sw") c.on = true; }))[0] || 0) },
+    real: { tool: "Tinkercad Circuits", url: "https://www.tinkercad.com/circuits",
+      how: "<ol><li>Build your torch: two 1.5 V batteries in series, a <b>Slideswitch</b> and a <b>Light bulb</b>. A slideswitch has three pins: use the middle pin and one end pin.</li><li>Put a multimeter on current in the loop. Start the simulation with the switch on and read it.</li><li>Now slide the switch off. Put a multimeter on voltage <b>across the switch</b> (one probe each side of it) and read it.</li></ol>",
+      inputs: [["i", "Current with the switch on", "mA"], ["v", "Voltage across the switch when it's off", "V"]],
+      verify(x) {
+        if (x.i < 50) return [false, "That current is too low for a 3 V, 0.5 W bulb. Check the switch is on and the meter is in series (on the A setting)."];
+        if (Math.abs(x.v - 3) > 0.3) return [false, "Across an open switch you should read almost the whole battery voltage. Check the meter is on V and across the switch."];
+        return [true, "Right: an open switch has the whole supply voltage across it, but no current flows. Voltage can exist with no current. Current can't flow with no loop."];
+      } },
+    debrief(d, V) {
+      const on = V((c) => { if (c.t === "sw") c.on = true; }), I = batI(on);
+      return `<p>Switch on: the loop is closed. The 3 V lamp is about 18 Ω, so <b>I = 3 ÷ 18.2 ≈ ${fI(I)}</b>.</p>
+        <p>Switch off: there's a gap in the only loop, so <b>I = 0</b> everywhere, and the battery lasts as long as it sits on the shelf.</p>
+        <p>📏 In Tinkercad you measured about 3 V across the open switch. With no current, the lamp drops no voltage (V = I × R = 0 × 18 = 0), so the whole 3 V appears across the gap.</p>`;
+    } });
+
+  M.push({ id: "fuse", act: 0, n: 4, title: "The fused belt", icon: "🧯", rig: "belt", salvage: 20,
+    blurb: "Glitch's drones short out anything they touch. Make your power fail safe.",
+    story: [
+      ["glitch", "Bzzt. Found your little torch. My drones love metal. One touch across the terminals and pop."],
+      ["ohmi", "A short circuit on a 9 V battery could reach about 36 A. The wires would melt and the battery could catch fire."],
+      ["juno", "Then the circuit needs a weak link on purpose. A fuse. If something shorts it, the fuse dies and nothing else does."]],
+    ideas: [["z-safety", 3]],
+    sheet: { title: "Belt power: spec sheet", rows: [["Battery", "9 V"], ["Belt lamp", "12 V, 0.5 W (288 Ω): runs dimmer on 9 V, which is fine"], ["Fuses in salvage", "50 mA, 100 mA, 250 mA, 500 mA, 1 A, 3 A"], ["Fuse rule", "Normal current under 80% of the fuse rating; rating no more than 2× the normal current, so it blows fast"], ["Fault test", "A dropped screwdriver across the lamp (the switch stands in for it)"]],
+      qs: [["Normal current through the 288 Ω lamp on 9 V, in mA?", 31.25, "mA", { tol: 0.03 }], ["80% of a 50 mA fuse is how many mA?", 40, "mA"]] },
+    bench: { cols: 6, rows: 7, tools: ["wire", "bat", "lamp", "fuse", "sw"], bats: [9], lamps: [12], fuses: [0.05, 0.1, 0.25, 0.5, 1, 3],
+      goal: "Power the belt lamp through a fuse. The switch is the fault: put it where a screwdriver would short the lamp. Leave it open for normal use.",
+      spec: ["Normal use: lamp lit, at least 50% power", "Normal use: fuse under 80% of its rating", "Fuse rating no more than 2× the normal current", "Fault (switch closed): the fuse blows and nothing else is damaged"],
+      hints: ["The fuse must be in the main line, between the battery's + and everything else, so every path the current can take goes through it.", "The fault switch goes across the lamp (in parallel with it). Closing it gives the current a path with almost no resistance.", "Normal current is about 31 mA. Which fuse is above 31 ÷ 0.8 = 39 mA but below 2 × 31 = 62 mA?"],
+      check(d, V) {
+        const norm = V((c) => { if (c.t === "sw") c.on = false; }), fault = V((c) => { if (c.t === "sw") c.on = true; });
+        const f = parts(norm, "fuse")[0], I = f ? cur(norm.res, f[1]) : batI(norm), rating = f ? f[0].v : 0;
+        const p = Math.round((lampPct(norm)[0] || 0) * 100);
+        const fBlown = parts(fault, "fuse").some(([c]) => c.blown), other = fault.comps.some((c) => c.blown && c.t !== "fuse");
+        return [row("Fuse fitted", f ? fI(rating) : "none", !!f, "yes"), row("Lamp, normal use", p + "% power", p >= 50 && !anyBlown(norm), "50% or more"),
+          row("Fuse load, normal use", f ? Math.round(I / rating * 100) + "%" : "–", f && I < 0.8 * rating, "under 80%"), row("Rating vs normal current", f && I ? (rating / I).toFixed(1) + "×" : "–", f && I && rating <= 2 * I, "2× or less"),
+          row("Fault: fuse blows", fBlown ? "yes" : "no", fBlown, "yes"), row("Fault: anything else damaged", other ? "yes" : "no", !other && parts(d, "sw").length > 0, "no")];
+      } },
+    field: { scene: "fuse", stat: (d, V) => { const f = V((c) => { if (c.t === "sw") c.on = true; }); return parts(f, "fuse").some(([c]) => c.blown) && !f.comps.some((c) => c.blown && c.t !== "fuse") ? 1 : 0; } },
+    real: { tool: "Falstad circuit simulator", url: "https://www.falstad.com/circuit/circuitjs.html",
+      how: "<ol><li>Open Falstad, then Circuits → Blank Circuit.</li><li>Draw → Inputs and Sources → <b>Add Voltage Source (2-terminal)</b>, set to 9 V. Draw → Passive Components → <b>Add Fuse</b> (set its current to your fuse rating) and a <b>288 Ω resistor</b> to stand in for the lamp. Add a <b>switch</b> across the resistor.</li><li>With the switch open, hover over the resistor and read its current.</li><li>Close the switch. Watch the fuse, then read the current again.</li></ol>",
+      inputs: [["i", "Normal current through the 288 Ω resistor", "mA"], ["f", "Current after closing the switch, once the fuse has gone", "mA"]],
+      verify(x) {
+        if (Math.abs(x.i - 31.25) > 1.6) return [false, `Normal current should be about 9 ÷ 288 = 31.25 mA. Check the source is 9 V and the resistor is 288 Ω.`];
+        if (x.f > 1) return [false, "After the fault the fuse should open, so the current drops to 0. Check the fuse is in the main line, and that its rating is the one from your design."];
+        return [true, "Fuse blew and the current fell to zero. That's a fail-safe circuit."];
+      } },
+    debrief(d, V) {
+      const norm = V((c) => { if (c.t === "sw") c.on = false; }), f = parts(norm, "fuse")[0], I = f ? cur(norm.res, f[1]) : 0;
+      return `<p>📄 Lamp: 12 V, 0.5 W → R = 12² ÷ 0.5 = 288 Ω. 🏷️ On 9 V: <b>I = 9 ÷ 288 ≈ ${fI(I)}</b>, power = 9² ÷ 288 = 0.28 W (56%).</p>
+        <p>Fuse: it must survive normal use with margin, so the rating must be over ${fI(I)} ÷ 0.8 = ${fI(I / 0.8)}. It must blow quickly on a fault, so it must be at most 2 × ${fI(I)} = ${fI(2 * I)}. Only <b>50 mA</b> fits.</p>
+        <p>On a fault the screwdriver bypasses the lamp, so only the battery's own 0.2 Ω and the fuse limit the current: tens of amps. The fuse melts in milliseconds, before the wires can heat up.</p>`;
+    } });
+
+  M.push({ id: "beacon", act: 1, n: 1, title: "Signal beacon", icon: "🚨", rig: "beacon", salvage: 20,
+    blurb: "Guide a stranger on glider wings across a blacked-out city.",
+    story: [
+      ["kestrel", "Whoever's in the old tram depot: I can see your torch. I'm up on the gasworks with a pair of wings and no way to land in the dark."],
+      ["juno", "Who are you?"],
+      ["kestrel", "Call me Kestrel. I scout. Give me a beacon I can see from 280 metres and I'll glide in. And make it last: I'm not the only one out here."],
+      ["ohmi", "A red LED would do it. But an LED has no idea how to limit its own current. You must decide it for them."]],
+    ideas: [["b-ohm", 3], ["b-led", 2]],
+    sheet: { title: "Red LED, 5 mm: datasheet extract", rows: [["Forward voltage Vf (typ) at 15 mA", "1.9 V"], ["Continuous forward current (abs max)", "20 mA"], ["Visibility at night", "range ≈ 80 m × √(current in mA)"], ["Battery", "9 V PP3, 550 mAh (use 80%: 440 mAh)"], ["Resistors in salvage", "E12 values, ¼ W (250 mW). Keep under half: 125 mW"]],
+      qs: [["What is the LED's typical forward voltage?", 1.9, "V"], ["What's the most current it can take continuously?", 20, "mA", { noPrefix: true }], ["How many mAh can you actually use from the 9 V battery?", 440, "mAh", { noPrefix: true }]] },
+    bench: { cols: 6, rows: 7, tools: ["wire", "bat", "res", "led"], bats: [9], leds: ["red"],
+      goal: "Design the beacon. Kestrel needs to see it from 280 m, and it must last 24 hours on one battery.",
+      spec: ["Seen from 280 m or more", "Lasts 24 h or more on 440 mAh", "LED current at or under its 20 mA maximum", "Resistor under half its ¼ W rating (125 mW)", "Nothing burnt out"],
+      hints: ["Turn the two targets into currents. Range: 80 × √I ≥ 280, so I ≥ (280 ÷ 80)². Runtime: 440 ÷ I ≥ 24.", "The resistor takes whatever voltage the LED doesn't: R = (9 − 1.9) ÷ I.", "Aim between 12.3 mA and 18.3 mA. Work out R for the middle, then pick the nearest E12 value and check both ends again."],
+      check(d) {
+        const L = parts(d, "led")[0], I = L && !L[0].blown ? cur(d.res, L[1]) : 0, r = parts(d, "res")[0], P = r ? cur(d.res, r[1]) ** 2 * r[0].v : 0;
+        const range = 80 * Math.sqrt(I * 1000), hours = I ? 440 / (I * 1000) : 0;
+        return [row("Visible from", Math.round(range) + " m", range >= 280, "280 m+"), row("Runtime", I ? hours.toFixed(1) + " h" : "–", I && hours >= 24, "24 h+"),
+          row("LED current", fI(I), I > 0 && I <= 0.02, "≤ 20 mA"), row("Resistor power", r ? (P * 1000).toFixed(0) + " mW" : "no resistor", r && P <= 0.125, "≤ 125 mW"), row("Burnt parts", anyBlown(d) ? "yes" : "none", !anyBlown(d), "none")];
+      } },
+    field: { scene: "beacon", stat: (d) => { const L = parts(d, "led")[0]; return L ? 80 * Math.sqrt(cur(d.res, L[1]) * 1000) / 280 : 0; } },
+    real: { tool: "Tinkercad Circuits", url: "https://www.tinkercad.com/circuits",
+      how: "<ol><li>Add a <b>9V Battery</b>, a <b>Resistor</b> set to your value, and a red <b>LED</b> (bent leg = anode, to the + side).</li><li>Put one multimeter in series on current, and another across the resistor on voltage.</li><li>Start the simulation and read both.</li></ol>",
+      inputs: [["i", "LED current", "mA"], ["v", "Voltage across the resistor", "V"]],
+      verify(x, d) {
+        const R = parts(d, "res")[0] ? parts(d, "res")[0][0].v : 0;
+        if (Math.abs(x.v - x.i / 1000 * R) > 0.05 * x.v + 0.05) return [false, `Those readings don't fit Ohm's law for your ${fR(R)} resistor: ${x.i} mA × ${fR(R)} = ${(x.i / 1000 * R).toFixed(2)} V, not ${x.v} V. Is the resistor in Tinkercad the same value?`];
+        if (x.i < 12.25 || x.i > 18.3) return [false, `${x.i} mA is outside the 12.3 to 18.3 mA window in Tinkercad. Its LED model is slightly different from the Bench's: check your resistor still meets the spec there.`];
+        return [true, `Ohm's law holds: ${x.i} mA × ${fR(R)} ≈ ${x.v} V, and the current is inside the window in a second simulator too.`];
+      } },
+    debrief(d) {
+      const L = parts(d, "led")[0], r = parts(d, "res")[0], I = cur(d.res, L[1]), R = r[0].v;
+      return `<p>Targets → currents. Range: 80√I ≥ 280 → √I ≥ 3.5 → <b>I ≥ 12.25 mA</b>. Runtime: 📄 440 mAh ÷ I ≥ 24 h → <b>I ≤ 18.3 mA</b>.</p>
+        <p>Resistor: <b>R = (9 − 1.9) ÷ I</b>. For 15 mA: 7.1 ÷ 0.015 = 473 Ω. Your choice: 🏷️ ${fR(R)}.</p>
+        <p>💻 Your design: I = 7.1 ÷ (${R} + 12 Ω LED resistance) ≈ <b>${fI(I)}</b> → range ${Math.round(80 * Math.sqrt(I * 1000))} m, runtime ${(440 / (I * 1000)).toFixed(1)} h.</p>
+        <p>Resistor heat: P = I² × R = (${(I * 1000).toFixed(1)} mA)² × ${R} = <b>${(I * I * R * 1000).toFixed(0)} mW</b>, under the 125 mW you allowed.</p>`;
+    } });
+
+  M.push({ id: "visor", act: 1, n: 2, title: "Visor reference", icon: "🥽", rig: "visor", salvage: 20,
+    blurb: "The visor's light sensor needs a steady 3.3 V from a 9 V battery.",
+    story: [
+      ["kestrel", "Nice beacon. Your visor, though. It's just safety goggles with tape on."],
+      ["juno", "It's a prototype. The light sensor I salvaged wants a 3.3 V reference, and all I've got is 9 V."],
+      ["ohmi", "Two resistors can share 9 V in any ratio you choose. Choose carefully: too much current drains the battery, too little and the reference wobbles."]],
+    ideas: [["b-series", 2], ["b-divider", 3]],
+    sheet: { title: "Light sensor input: datasheet extract", rows: [["Reference input (REF)", "3.20 V to 3.40 V"], ["Divider current, recommended", "0.2 mA to 1.0 mA"], ["Supply", "9 V"], ["Resistors", "E12 values"]],
+      qs: [["What's the lowest reference voltage the sensor accepts?", 3.2, "V"], ["What's the most divider current recommended, in mA?", 1, "mA", { noPrefix: true }]] },
+    bench: { cols: 6, rows: 7, tools: ["wire", "bat", "res"], bats: [9],
+      goal: "Build a two-resistor divider across the 9 V battery. The voltage at the middle, measured from the battery's −, is the visor's reference.",
+      spec: ["Exactly two resistors, in series across the battery", "Middle point between 3.20 V and 3.40 V", "Divider current between 0.2 mA and 1.0 mA"],
+      hints: ["Vout = 9 × R2 ÷ (R1 + R2), where R2 is the bottom resistor (the one joined to the battery's −).", "You want R2 ÷ (R1 + R2) = 3.3 ÷ 9 ≈ 0.367. Current = 9 ÷ (R1 + R2), so R1 + R2 must be between 9 kΩ and 45 kΩ.", "Pick R1 + R2 around 18 kΩ, then R2 ≈ 0.367 × 18k ≈ 6.6 kΩ. Find E12 pairs near that and check both numbers."],
+      check(d) {
+        const rs = parts(d, "res"), bv = parts(d, "bat")[0] ? parts(d, "bat")[0][0].v : 9, I = batI(d);
+        const mids = rs.flatMap(([c]) => [d.res.v(c.a), d.res.v(c.b)]).filter((v) => v > 0.05 && v < bv - 0.05);
+        const vo = mids.length && mids.every((v) => Math.abs(v - mids[0]) < 0.01) ? mids[0] : null;
+        return [row("Resistors", rs.length + "", rs.length === 2, "2"), row("Reference voltage", vo == null ? "no middle point" : fV(vo), vo != null && vo >= 3.2 && vo <= 3.4, "3.20–3.40 V"), row("Divider current", fI(I), I >= 0.0002 && I <= 0.001, "0.2–1.0 mA")];
+      } },
+    field: { scene: "visor", stat: (d) => { const rs = parts(d, "res"); const mids = rs.flatMap(([c]) => [d.res.v(c.a), d.res.v(c.b)]).filter((v) => v > 0.05 && v < 8.95); return mids.length ? mids[0] / 3.3 : 0; } },
+    real: { tool: "Tinkercad Circuits", url: "https://www.tinkercad.com/circuits",
+      how: "<ol><li>Add a <b>9V Battery</b> and your two <b>Resistors</b> in series across it.</li><li>Multimeter on voltage from the middle point to the battery's −. Second multimeter on current, in series with the divider.</li><li>Start the simulation and read both.</li></ol>",
+      inputs: [["v", "Voltage at the middle point", "V"], ["i", "Divider current", "mA"]],
+      verify(x, d) {
+        const rs = parts(d, "res").map(([c]) => c), bot = rs.find((c) => Math.min(d.res.v(c.a), d.res.v(c.b)) < 0.05), top = rs.find((c) => c !== bot);
+        if (!bot || !top) return [false, "Finish the Bench design first."];
+        const vo = 9 * bot.v / (top.v + bot.v), io = 9 / (top.v + bot.v) * 1000;
+        if (Math.abs(x.v - vo) > 0.03 * vo) return [false, `With ${fR(top.v)} on top and ${fR(bot.v)} below, the middle should read 9 × ${fR(bot.v)} ÷ ${fR(top.v + bot.v)} = ${vo.toFixed(2)} V. Check your Tinkercad values.`];
+        if (Math.abs(x.i - io) > 0.05 * io) return [false, `The current should be 9 ÷ ${fR(top.v + bot.v)} = ${io.toFixed(2)} mA. Is the meter on current and in series?`];
+        return [true, `Both readings match the divider formula for your design.`];
+      } },
+    debrief(d) {
+      const rs = parts(d, "res").map(([c]) => c), bot = rs.find((c) => Math.min(d.res.v(c.a), d.res.v(c.b)) < 0.05) || rs[1], top = rs.find((c) => c !== bot);
+      const vo = 9 * bot.v / (top.v + bot.v);
+      return `<p>Same current through both (series): <b>I = 9 ÷ (R1 + R2) = 9 ÷ ${fR(top.v + bot.v)} = ${fI(9 / (top.v + bot.v))}</b>.</p>
+        <p>The bottom resistor's share: <b>Vout = I × R2 = 9 × ${fR(bot.v)} ÷ ${fR(top.v + bot.v)} = ${vo.toFixed(3)} V</b>.</p>
+        <p>The ratio sets the voltage; the total sets the current. That's why you had two numbers to hit, and why there's more than one right answer.</p>
+        <p class="hint">Real resistors are ±5%. Worst case, 3.3 V could drift by about ±0.2 V, which is outside this sensor's window. In a later act you'll fix that properly with a regulator.</p>`;
+    } });
+
+  M.push({ id: "wings", act: 1, n: 3, title: "Commission: Kestrel's wing lights", icon: "🪽", team: "kestrel", salvage: 30, commission: true,
+    blurb: "Navigation lights for a glider: red, green and white, 12 hours on a tiny battery.",
+    story: [
+      ["kestrel", "Commission for you, engineer. I fly at night now. Planes carry a red light on the left wingtip, green on the right, white at the tail. I want the same."],
+      ["kestrel", "One 3.7 V, 500 mAh LiPo. Twelve-hour patrols. Each light between 8 and 15 mA, or I either can't be seen or I'm a lighthouse."],
+      ["ohmi", "Three LEDs with three different forward voltages on one battery. One resistor will not do. Each needs its own."]],
+    ideas: [["b-parallel", 2], ["b-battery", 2]],
+    sheet: { title: "Wing light parts: datasheet extracts", rows: [["Battery", "3.7 V LiPo, 500 mAh (use 80%: 400 mAh)"], ["Red LED Vf", "1.9 V"], ["Green LED Vf", "2.1 V"], ["White LED Vf", "3.0 V"], ["Each light", "8 mA to 15 mA"], ["Patrol", "12 hours"]],
+      qs: [["Most total current that still lasts 12 hours, in mA?", 33.3, "mA", { tol: 0.02 }], ["Voltage left for the white LED's resistor?", 0.7, "V"]] },
+    bench: { cols: 8, rows: 7, tools: ["wire", "bat", "res", "led"], bats: [3.7], leds: ["red", "green", "white"],
+      goal: "Fit one red, one green and one white LED, each on its own branch with its own resistor, all from the one 3.7 V battery.",
+      spec: ["One red, one green and one white LED lit", "Every LED between 8 and 15 mA", "Each LED has its own resistor (3 resistors)", "Total under 33.3 mA, so it lasts 12 h on 400 mAh"],
+      hints: ["Parallel branches all get the full 3.7 V. Work out each branch on its own: R = (3.7 − Vf) ÷ I.", "The white LED has only 0.7 V to spare, so its resistor is small and its current is sensitive. Start there.", "Budget: 33.3 mA ÷ 3 ≈ 11 mA each. Then pick E12 values and add up the three real currents. Each LED also has about 12 Ω of its own."],
+      check(d) {
+        const leds = parts(d, "led"), lit = (col) => leds.filter(([c, i]) => c.col === col && !c.blown && cur(d.res, i) > 0.002);
+        const all = leds.map(([c, i]) => cur(d.res, i)), I = batI(d);
+        const have = ["red", "green", "white"].every((c) => lit(c).length === 1) && leds.length === 3;
+        return [row("Lights", ["red", "green", "white"].map((c) => lit(c).length ? c : "no " + c).join(", "), have, "red, green, white"), row("Each light", all.length ? all.map((a) => mA(a) + " mA").join(" · ") : "–", all.length === 3 && all.every((a) => a >= 0.008 && a <= 0.015), "8–15 mA each"),
+          row("Resistors", parts(d, "res").length + "", parts(d, "res").length === 3, "3"), row("Total current", fI(I) + (I ? ` → ${(0.4 / I).toFixed(1)} h` : ""), I > 0 && I <= 0.0333, "≤ 33.3 mA (12 h)")];
+      } },
+    field: { scene: "wings", stat: (d) => { const I = batI(d); return I ? (0.4 / I) / 12 : 0; } },
+    real: { tool: "Tinkercad Circuits", url: "https://www.tinkercad.com/circuits",
+      how: "<ol><li>Tinkercad has no 3.7 V LiPo, so add a <b>Power Supply</b> and set it to 3.7 V. Its display shows the current it's giving.</li><li>Build your three branches: each a resistor and an LED (red, green, white) side by side across the supply.</li><li>Start the simulation. Read the total current, and put a multimeter across the white LED's resistor.</li></ol>",
+      inputs: [["i", "Total current from the supply", "mA"], ["v", "Voltage across the white LED's resistor", "V"]],
+      verify(x, d) {
+        const I = batI(d) * 1000;
+        if (x.i > 33.3) return [false, `${x.i} mA won't last 12 hours (400 ÷ ${x.i} = ${(400 / x.i).toFixed(1)} h). Tinkercad's LED models differ a little from the Bench: adjust your resistors until it passes there too.`];
+        if (Math.abs(x.i - I) > 0.15 * I) return [false, `Your Bench design draws ${I.toFixed(1)} mA, but Tinkercad shows ${x.i} mA. That's too far apart for the same circuit. Check the resistor values and LED colours.`];
+        if (x.v > 1) return [false, "The white LED's resistor can only have about 0.7 V across it (3.7 − 3.0). Check where the meter is."];
+        return [true, `Total ${x.i} mA → ${(400 / x.i).toFixed(1)} hours. Kestrel's cleared for night patrol.`];
+      } },
+    debrief(d) {
+      const leds = parts(d, "led"), I = batI(d);
+      const lines = leds.map(([c, i]) => `<li>${c.col}: (3.7 − ${S().LED[c.col].vf}) ÷ (R + 12 Ω) = <b>${fI(cur(d.res, i))}</b></li>`).join("");
+      return `<p>In parallel, every branch has the full 3.7 V, so each one is its own little LED-resistor sum:</p><ul>${lines}</ul>
+        <p>Currents add at the battery: <b>${fI(I)}</b> total. Runtime = 📄 400 mAh ÷ ${(I * 1000).toFixed(1)} mA = <b>${(0.4 / I).toFixed(1)} h</b>.</p>
+        <p>Why not one shared resistor? The LEDs have different forward voltages. On one resistor the red LED (lowest Vf) would hog the current and the white one might not light at all.</p>`;
+    } });
+
+  // Predict first: before the power goes on, you type what you expect. The Bench only
+  // passes a design whose prediction was within 10%, so the maths can't be skipped.
+  const lampI = (d) => { const l = parts(d, "lamp")[0]; return l ? mA(cur(d.res, l[1])) : 0; };
+  const PRED = {
+    wake: ["Lamp current", "mA", lampI],
+    torch: ["Lamp current with the switch on", "mA", (d, V) => lampI(V((c) => { if (c.t === "sw") c.on = true; }))],
+    fuse: ["Lamp current in normal use", "mA", (d, V) => lampI(V((c) => { if (c.t === "sw") c.on = false; }))],
+    beacon: ["LED current", "mA", (d) => { const l = parts(d, "led")[0]; return l ? mA(cur(d.res, l[1])) : 0; }],
+    visor: ["Reference voltage at the middle point", "V", (d) => { const m = parts(d, "res").flatMap(([c]) => [d.res.v(c.a), d.res.v(c.b)]).filter((v) => v > 0.05 && v < 8.95); return m.length ? +m[0].toFixed(3) : 0; }],
+    wings: ["Total current from the battery", "mA", (d) => mA(batI(d))]
+  };
+  M.forEach((m) => { if (m.bench && PRED[m.id]) { const [label, u, get] = PRED[m.id]; m.bench.predict = { label, u, get }; } });
+
+  // ---------- Acts ----------
+  const ACTS = [
+    { n: 0, name: "Lights Out", tier: "zero", blurb: "The night of the Sparkfall. Wake OHMI and get through the dark.", boss: "zero", missions: ["wake", "units", "torch", "fuse"] },
+    { n: 1, name: "Rooftop Run", tier: "basics", blurb: "Ohm's law, LEDs and dividers. Meet Kestrel.", boss: null, missions: ["beacon", "visor", "wings"], more: "The rest of Act 1, with the Glitch boss fight, arrives in the next update." },
+    { n: 2, name: "The Grapple", tier: "parts", locked: true, blurb: "Capacitors, inductors, transistors. Brownout drains every battery." },
+    { n: 3, name: "Brains for the Rig", tier: "mcu", locked: true, blurb: "Arduino and ESP32: sensors, servos, team comms. Latch locks the doors." },
+    { n: 4, name: "Signal War", tier: "deg1", locked: true, blurb: "AC, filters and resonance. Flux jams the city's radio." },
+    { n: 5, name: "Gate Logic", tier: "deg2", locked: true, blurb: "Amplifiers, op-amps and logic. Feedback overloads everything." },
+    { n: 6, name: "Skyline", tier: "deg3", locked: true, blurb: "FFT, PID, power and radio: hover boots, drone wingman, LiDAR." },
+    { n: 7, name: "Spark Shield", tier: "pro", locked: true, blurb: "Design the board the whole city builds. Face Null." }
+  ];
+
+  const BOSS_STORY = { zero: [
+    ["glitch", "Bzzt. Every torch in the hospital store: I broke one wire in each. Fix one before the next floor goes dark, engineer."],
+    ["ohmi", "This is the store's emergency torch. It has every part it needs. Something is missing from the loop."]] };
+
+  return { CAST, TEAM, RIG, MISSIONS: M, byId: Object.fromEntries(M.map((m) => [m.id, m])), ACTS, BOSS_STORY, W };
+})();

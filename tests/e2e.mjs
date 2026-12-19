@@ -424,6 +424,78 @@ for (const size of SIZES) {
   expect(log.join() === "half:60%,installed,relaunch", "update: didn't download, install and restart: " + log.join());
   await page.close();
 }
+// Sparkfall: play the first mission end to end (story, ideas, sheet, Bench with predict
+// first, field test, real-software check, debrief), at phone and desktop sizes.
+for (const size of [SIZES[0], SIZES[2]]) {
+  const tag = "sparkfall " + size.name;
+  const page = await browser.newPage({ viewport: { width: size.width, height: size.height } });
+  page.on("pageerror", (e) => errors.push(`${tag} pageerror: ${e.message}`));
+  page.on("console", (m) => { if (m.type() === "error") errors.push(`${tag} console: ${m.text()}`); });
+  const shot = async (n) => { if (shots) await page.screenshot({ path: `${shots}/${tag.replace(" ", "-")}-${n}.png`, fullPage: true }); };
+  await page.goto(base + "#home"); await page.waitForTimeout(200);
+  expect(await page.locator("#s-home .sf-home").count() === 1, `${tag}: no Sparkfall card on Home`);
+  await page.goto(base + "#sparkfall"); await page.waitForTimeout(200);
+  expect((await page.locator("#s-sparkfall").innerText()).includes("Wake OHMI"), `${tag}: hub doesn't offer the first mission`);
+  await shot("hub");
+  await page.goto(base + "#sparkfall/m/wake/0"); await page.waitForTimeout(200);
+  await page.click("#sf-next"); await page.waitForTimeout(200);
+  // Ideas: the questions are random, so mark them answered the way the card would.
+  for (const id of ["z-charge", "z-circuits"]) {
+    expect(await page.locator("#sf-q .qtext").count() === 1, `${tag}: idea ${id} has no question card`);
+    await page.evaluate((id) => { const s = EB.get("sf", {}); s.m = s.m || {}; s.m.wake = Object.assign(s.m.wake || {}, { ["idea:" + id]: 2 }); EB.set("sf", s); }, id);
+    await page.evaluate(() => { location.hash = location.hash + "x"; }); await page.waitForTimeout(50);
+    await page.goBack(); await page.waitForTimeout(200);
+    expect(!(await page.locator("#sf-next").isDisabled()), `${tag}: idea ${id} didn't unlock Next`);
+    await page.click("#sf-next"); await page.waitForTimeout(200);
+  }
+  // Spec sheet: a wrong answer is refused, right ones unlock Next.
+  const qs = page.locator(".sf-q");
+  await qs.nth(0).locator("input").fill("5"); await qs.nth(0).locator("button").click();
+  expect((await qs.nth(0).innerText()).includes("Not that"), `${tag}: wrong sheet answer accepted`);
+  await qs.nth(0).locator("input").fill("3"); await qs.nth(0).locator("button").click();
+  await qs.nth(1).locator("input").fill("0.5*1000"); await qs.nth(1).locator("button").click();
+  expect(!(await page.locator("#sf-next").isDisabled()), `${tag}: sheet answers didn't unlock Next`);
+  await page.click("#sf-next"); await page.waitForTimeout(300);
+  // Bench: build battery + lamp in one loop by tapping dots.
+  const cv = page.locator("#bn-cv"), box = await cv.boundingBox(), sz = box.width / 6;
+  const dot = (x, y) => cv.click({ position: { x: (x + 0.5) * sz, y: (y + 0.5) * sz } });
+  const tool = (t) => page.click(`#bn-tools [data-t="${t}"]`);
+  await tool("bat"); await dot(1, 2); await dot(1, 3);
+  await tool("lamp"); await dot(4, 2); await dot(4, 3);
+  await tool("wire"); await dot(1, 2); await dot(1, 1); await dot(4, 1); await dot(4, 2);
+  await tool("wire"); await dot(4, 3); await dot(4, 4); await dot(1, 4); await dot(1, 3);
+  // The 1.5 V battery is too weak: power on with a prediction and see it fail.
+  await page.fill("#bn-pred", "80"); await page.click("#bn-power"); await page.waitForTimeout(150);
+  expect((await page.locator("#bn-out").innerText()).includes("Spec check"), `${tag}: weak battery passed the spec`);
+  // No peeking: the same design can't get a new prediction.
+  await page.fill("#bn-pred", "82.2"); await page.click("#bn-power"); await page.waitForTimeout(150);
+  expect(await page.inputValue("#bn-pred") === "80", `${tag}: prediction changed without a design change`);
+  await tool("edit"); await dot(1, 2.5); await page.waitForTimeout(100);
+  await page.selectOption("#bn-edit #ed-v", "3"); await page.waitForTimeout(100);
+  await page.fill("#bn-pred", "3/18*1000"); await page.click("#bn-power"); await page.waitForTimeout(150);
+  await shot("bench");
+  expect(await page.locator("#bn-go").count() === 1, `${tag}: the right design didn't pass: ` + (await page.locator("#bn-out").innerText()).slice(0, 300));
+  await page.click("#bn-go"); await page.waitForTimeout(4800);
+  expect((await page.locator("#sf-res").innerText()).includes("passed"), `${tag}: field test didn't pass`);
+  await shot("field");
+  await page.click("#sf-next"); await page.waitForTimeout(200);
+  // Real software: readings that don't agree are refused; good ones pass.
+  await page.fill('input[data-k="v"]', "3"); await page.fill('input[data-k="i"]', "160"); await page.fill('input[data-k="p"]', "300");
+  await page.click("#rl-go"); await page.waitForTimeout(100);
+  expect((await page.locator("#rl-out").innerText()).includes("✘"), `${tag}: inconsistent readings accepted`);
+  await page.fill('input[data-k="p"]', "480"); await page.click("#rl-go"); await page.waitForTimeout(100);
+  expect((await page.locator("#rl-out").innerText()).includes("✔"), `${tag}: good readings refused`);
+  await page.click("#sf-next"); await page.waitForTimeout(200);
+  await page.click("#db-go"); await page.waitForTimeout(200);
+  await shot("debrief");
+  const sf = await page.evaluate(() => EB.get("sf", {}));
+  expect(sf.m.wake && sf.m.wake.done && sf.rig.includes("core"), `${tag}: mission didn't complete or add the OHMI clip`);
+  await page.goto(base + "#sparkfall"); await page.waitForTimeout(200);
+  expect((await page.locator("#s-sparkfall .nextstep").innerText()).includes("Mixed signals"), `${tag}: next mission not offered`);
+  for (const r of ["rig", "team", "m/units/0"]) { await page.goto(base + "#sparkfall/" + r); await page.waitForTimeout(150); }
+  await shot("rig");
+  await page.close();
+}
 await browser.close();
 server.close();
 if (errors.length) { console.error(errors.join("\n")); process.exit(1); }

@@ -17,7 +17,7 @@ const ctx = {
 };
 ctx.window = ctx;
 vm.createContext(ctx);
-for (const f of ["core.js", "colours.js", "sim.js", "learn-core.js", "learn-data.js", "missions.js", "qol.js", "numbers.js"]) {
+for (const f of ["core.js", "colours.js", "sim.js", "learn-core.js", "learn-data.js", "missions.js", "qol.js", "numbers.js", "sparkfall-data.js"]) {
   vm.runInContext(fs.readFileSync(new URL(`../app/js/${f}`, import.meta.url), "utf8"), ctx, { filename: f });
 }
 const { EB } = ctx;
@@ -324,4 +324,28 @@ test("answers can be sums", () => {
   const cases = { "1+1": 2, "(9-2)/470*1000": 14.8936, "4k7*2": 9400, "20mA": 0.02, "7 ÷ 470 × 1000": 14.8936, "(3-2.28)/0.0359 Ω": 20.0557, "-5": -5 };
   for (const [s, v] of Object.entries(cases)) assert.ok(Math.abs(EB.M.answer(s) - v) < Math.abs(v) * 1e-4, s);
   assert.ok(isNaN(EB.M.answer("abc")) && isNaN(EB.M.answer("1/0")));
+});
+
+test("Sparkfall: a good design passes each Bench spec and a careless one fails", () => {
+  const W = (a, b) => ({ t: "wire", a, b }), S = EB.Sim, SF = EB.SF;
+  const run = (comps) => { let res = S.solve(comps); for (let r = 0; r < 6; r++) { if (!S.damage(comps, res).failed.length) break; res = S.solve(comps); } return { comps, res }; };
+  const V = (comps) => (fn) => { const c = JSON.parse(JSON.stringify(comps)); c.forEach(fn); return run(c); };
+  const passes = (id, comps) => SF.byId[id].bench.check(run(JSON.parse(JSON.stringify(comps))), V(comps)).every((r) => r.ok);
+  const ring = (mid) => [{ t: "bat", a: [1, 2], b: [1, 3], v: mid.v }, W([1, 2], [1, 1]), ...mid.top, W([3, 1], [4, 1]), W([4, 1], [4, 2]), mid.part, W([4, 3], [4, 4]), W([4, 4], [1, 4]), W([1, 4], [1, 3])];
+  const beacon = (R) => ring({ v: 9, top: [{ t: "res", a: [1, 1], b: [2, 1], v: R, w: 0.25 }, W([2, 1], [3, 1])], part: { t: "led", a: [4, 2], b: [4, 3], col: "red" } });
+  assert.ok(passes("beacon", beacon(470)));
+  assert.ok(!passes("beacon", beacon(330)), "330 Ω drains the battery too fast");
+  assert.ok(!passes("beacon", beacon(680)), "680 Ω is too dim to be seen at 280 m");
+  const wake = (v) => ring({ v, top: [W([1, 1], [2, 1]), W([2, 1], [3, 1])], part: { t: "lamp", a: [4, 2], b: [4, 3], v: 3, p: 0.5 } });
+  assert.ok(passes("wake", wake(3)));
+  assert.ok(!passes("wake", wake(9)), "9 V snaps the 3 V filament");
+  // Torch: switch in series passes; a switch across the lamp is a short.
+  const torch = ring({ v: 3, top: [{ t: "sw", a: [1, 1], b: [2, 1], on: false }, W([2, 1], [3, 1])], part: { t: "lamp", a: [4, 2], b: [4, 3], v: 3, p: 0.5 } });
+  assert.ok(passes("torch", torch));
+  const shorted = ring({ v: 3, top: [W([1, 1], [2, 1]), W([2, 1], [3, 1])], part: { t: "lamp", a: [4, 2], b: [4, 3], v: 3, p: 0.5 } }).concat([W([4, 2], [5, 2]), { t: "sw", a: [5, 2], b: [5, 3], on: false }, W([5, 3], [4, 3])]);
+  assert.ok(!passes("torch", shorted));
+  // Visor: 12k over 6k8 is inside the window; 10k over 10k isn't.
+  const visor = (r1, r2) => [{ t: "bat", a: [1, 2], b: [1, 3], v: 9 }, W([1, 2], [1, 1]), W([1, 1], [2, 1]), W([2, 1], [3, 1]), { t: "res", a: [3, 1], b: [3, 2], v: r1, w: 0.25 }, { t: "res", a: [3, 2], b: [3, 3], v: r2, w: 0.25 }, W([3, 3], [3, 4]), W([3, 4], [2, 4]), W([2, 4], [1, 4]), W([1, 4], [1, 3])];
+  assert.ok(passes("visor", visor(12000, 6800)));
+  assert.ok(!passes("visor", visor(10000, 10000)));
 });
