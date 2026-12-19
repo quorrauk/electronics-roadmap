@@ -243,6 +243,24 @@ for (const size of SIZES) {
   await page.locator("#s-learn .notebook summary").click();
   await page.fill("#s-learn .notebook textarea", "Used a 220 ohm resistor. Worked first time.");
   await page.waitForTimeout(600);
+  // Pictures in notes: add from a file, paste a screenshot, open it, remove one.
+  await page.setInputFiles("#s-learn .notebook input[data-notepic]", { name: "build.png", mimeType: "image/png", buffer: PNG });
+  await page.waitForTimeout(300);
+  await page.evaluate(async (b64) => {
+    const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const dt = new DataTransfer(); dt.items.add(new File([bin], "shot.png", { type: "image/png" }));
+    const t = document.querySelector("#s-learn .notebook textarea");
+    t.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
+  }, PNG.toString("base64"));
+  await page.waitForTimeout(300);
+  expect(await page.locator("#s-learn .notebook .nb-pics img").count() === 2, `${tag}: pictures didn't go into the notes`);
+  expect((await page.locator("#s-learn .notebook textarea").inputValue()).includes("220 ohm"), `${tag}: adding a picture lost the note text`);
+  await page.locator("#s-learn .nb-pics a").first().click(); await page.waitForTimeout(100);
+  expect(await page.locator(".nb-view img").isVisible(), `${tag}: picture didn't open full size`);
+  await shot("notes-picture");
+  await page.locator(".nb-view").click();
+  await page.locator("#s-learn [data-delpic]").first().click(); await page.waitForTimeout(100);
+  expect(await page.locator("#s-learn .notebook .nb-pics img").count() === 1, `${tag}: picture didn't delete`);
   // Whiteboard: a sum, saved to this step's notes; star a formula.
   await page.locator("#s-learn h1").click(); await page.keyboard.press("w"); await page.waitForTimeout(150);
   await page.click("#wb [data-t=calc]"); await page.fill("#wb-in", "(5-2)/20m"); await page.click("#wb-eq");
@@ -256,6 +274,7 @@ for (const size of SIZES) {
   await page.goto(base + "#notebook"); await page.waitForTimeout(150);
   const nb = await page.locator("#s-notebook").innerText();
   expect(nb.includes("220 ohm") && nb.includes("(5-2)/20m"), `${tag}: notebook missing note or whiteboard working`);
+  expect(await page.locator("#s-notebook .nb-pics img").count() === 1, `${tag}: notebook page missing the picture`);
   await page.goto(base + "#bookmarks"); await page.waitForTimeout(150);
   expect(await page.locator("#s-bookmarks .formula").count() === 1, `${tag}: starred formula missing`);
   await page.keyboard.press("?"); expect(await page.locator("#keys-pop").isVisible(), `${tag}: shortcuts pop-up`); await page.keyboard.press("Escape");
