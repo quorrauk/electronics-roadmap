@@ -17,7 +17,7 @@ const ctx = {
 };
 ctx.window = ctx;
 vm.createContext(ctx);
-for (const f of ["core.js", "colours.js", "sim.js", "learn-core.js", "learn-data.js", "missions.js", "qol.js"]) {
+for (const f of ["core.js", "colours.js", "sim.js", "learn-core.js", "learn-data.js", "missions.js", "qol.js", "numbers.js"]) {
   vm.runInContext(fs.readFileSync(new URL(`../app/js/${f}`, import.meta.url), "utf8"), ctx, { filename: f });
 }
 const { EB } = ctx;
@@ -243,4 +243,27 @@ test("transfer codes round-trip and backups of all profiles restore", async () =
 test("home tasks are gated and safe", () => {
   for (const h of EB.HUNT) assert.ok(EB.COURSE.some((t) => t.id === h.tier), h.id);
   for (const h of EB.HUNT.filter((x) => /open|inside|strip/i.test(x.task))) assert.ok(h.safety, `${h.id} needs a safety note`);
+});
+
+test("'where the numbers come from' covers real Tinkercad steps and every sum works", () => {
+  const rm = fs.readFileSync(new URL("../app/data/roadmap.js", import.meta.url), "utf8");
+  const w = {}; vm.runInNewContext(rm, { window: w });
+  const tc = w.ROADMAP.courses.find((c) => c.id === "tinkercad"), ns = tc.parts.flatMap((p) => p.steps.map((s) => s.n));
+  for (const n of [2, 3, 4, 6, 7]) {
+    const d = EB.numbersFor(`c:tinkercad:${n}`);
+    assert.ok(d && ns.includes(n), `step ${n}`);
+    // Use the middle of each measurement's allowed range as a sample reading.
+    const v = {}; for (const q of d.qs) if (q.type === "measure") v[q.id] = q.id === "i" ? 20 : (q.min + q.max) / 2;
+    if (n === 2) { v.vf = 2.28; v.i = 35.9; }
+    for (const q of d.qs) {
+      if (q.type === "choice") { assert.ok(q.answer < q.options.length && q.why); continue; }
+      if (q.type !== "calc") continue;
+      const x = q.f(v); assert.ok(Number.isFinite(x) && x > 0, `${n}/${q.id}`);
+      assert.ok(q.hints.length && /<b>/.test(q.working(v)), `${n}/${q.id} working`);
+      for (const need of q.needs || []) assert.ok(d.qs.some((o) => o.type === "measure" && o.id === need), `${n}/${q.id} needs ${need}`);
+    }
+  }
+  // Steveland's real case: 3 V coin cell, Vf 2.28 V, 35.9 mA → about 20 Ω inside the battery.
+  const rint = EB.numbersFor("c:tinkercad:2").qs.find((q) => q.id === "rint");
+  assert.ok(Math.abs(rint.f({ vf: 2.28, i: 35.9 }) - 20.06) < 0.1);
 });
