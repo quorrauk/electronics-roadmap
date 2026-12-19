@@ -232,7 +232,7 @@
     next();
   }
 
-  const state = (key) => Object.assign({ v: {}, ok: {}, ans: {}, pos: 0, pr: {}, cd: {}, chs: {} }, EB.get("numbers", {})[key] || {});
+  const state = (key) => Object.assign({ v: {}, ok: {}, ans: {}, pos: 0, pr: {}, cd: {}, chs: {}, sh: {} }, EB.get("numbers", {})[key] || {});
   const save = (key, s) => { const all = EB.get("numbers", {}); all[key] = s; EB.set("numbers", all); };
   const num = (s) => (EB.M && EB.M.answer ? EB.M.answer(s, true) : parseFloat(s));
   const close = (got, want, q) => Math.abs(got - want) <= Math.max(Math.abs(want) * (q.tol || 0.05), q.abs || 0);
@@ -325,7 +325,7 @@
       "left",
       idea("Ohm's law finds it", "You now know the voltage across the hidden resistance and the current through it. <b>R = V ÷ I</b> (in volts and amps)."),
       "rint",
-      idea("Is it real?", "A CR2032 datasheet says roughly 10 to 40 Ω inside. If yours is in that range, you've just measured something you can't see.", "Search “CR2032 datasheet internal resistance”."),
+      idea("Is it real?", "A CR2032 datasheet says roughly 10 to 30 Ω inside. If yours is in that range, you've just measured something you can't see.", "Search “CR2032 datasheet internal resistance”."),
       { practice: "internal", n: 2 },
       "pred100",
       { challenge: "underN" }, { challenge: "twoLeds" },
@@ -333,6 +333,7 @@
     "c:tinkercad:3": [
       idea("Why a resistor now?", "A 9 V battery has almost no hidden resistance. Without a resistor the current would be huge and the LED would pop. The resistor <b>sets the current</b>.", "Tinkercad shows a little explosion without it. A real LED just dies."),
       idea("Share the voltage", "Round the loop: 9 V = LED (about 2 V) + resistor. So the resistor gets 9 − 2 = 7 V, and Ohm's law turns that into a current."),
+      { sheet: "led" },
       "pred",
       { practice: "loop", n: 2 },
       idea("Measure to check", "Your prediction used a guess (2 V). Measuring tells you the truth, and the two should be close."),
@@ -404,6 +405,150 @@
       { challenge: "toggle" }, { challenge: "countPress" },
     ],
   };
+  // ---------- Datasheets: example excerpts laid out like the real thing ----------
+  // Typical figures for common parts. Real datasheets differ a little between makers.
+  const T = ["Parameter", "Symbol", "Min", "Typ", "Max", "Unit"];
+  const DS = {
+    led: { title: "5 mm red LED", where: "Search the part number (or “5mm red LED datasheet”) and open the PDF from the maker or the shop.",
+      sections: [["Absolute maximum ratings (never go past these)", [["Continuous forward current", "IF", "", "", "25", "mA"], ["Peak forward current (short pulses)", "IFP", "", "", "100", "mA"], ["Reverse voltage", "VR", "", "", "5", "V"]]],
+        ["Electrical characteristics (at 20 mA, 25 °C)", [["Forward voltage", "VF", "1.8", "2.0", "2.4", "V"], ["Brightness", "IV", "150", "250", "", "mcd"]]]],
+      qs: [{ ask: "Find the forward voltage you'd design with (the Typ column).", want: 2.0, unit: "V", row: "VF", why: "VF Typ = 2.0 V. That's the “about 2 V” the maths uses. Real ones vary from 1.8 to 2.4 V, which is why your measured Vf may differ." },
+        { ask: "Find the most current it can take all the time.", want: 25, unit: "mA", row: "IF", why: "IF max = 25 mA. Designers stay below it, usually 10 to 20 mA. The 100 mA peak is only for tiny pulses." }] },
+    coin: { title: "CR2032 lithium coin cell", where: "Search “CR2032 datasheet” (Energizer, Panasonic and Murata all publish one).",
+      sections: [["Ratings", [["Nominal voltage", "V", "", "3.0", "", "V"], ["Capacity (to 2.0 V)", "C", "", "225", "", "mAh"], ["Max continuous current", "I", "", "", "3", "mA"], ["Max pulse current", "Ipulse", "", "", "15", "mA"], ["Internal resistance (new)", "Ri", "10", "", "30", "Ω"]]]],
+      qs: [{ ask: "Find the most current it's meant to give continuously.", want: 3, unit: "mA", row: "I", why: "Only about 3 mA! Your Tinkercad LED drew far more. A real coin cell would sag and run flat quickly: that's the hidden resistance at work." },
+        { ask: "Roughly how many hours would it last at 3 mA? (capacity ÷ current)", want: 75, unit: "h", row: "C", why: "225 mAh ÷ 3 mA = 75 hours. Capacity is in mAh, so mAh ÷ mA = hours." }] },
+    uno: { title: "ATmega328P (the Uno's chip), I/O pins", where: "Search “ATmega328P datasheet”, then the chapter “Electrical Characteristics”.",
+      sections: [["Absolute maximum ratings", [["Supply voltage", "VCC", "1.8", "5", "5.5", "V"], ["DC current per I/O pin", "IIO", "", "", "40", "mA"], ["Total current, all pins (VCC/GND)", "ICC", "", "", "200", "mA"]]],
+        ["DC characteristics (VCC = 5 V)", [["Output high voltage (at 20 mA)", "VOH", "4.2", "", "", "V"], ["I/O pin pull-up resistor", "RPU", "20", "", "50", "kΩ"]]]],
+      qs: [{ ask: "Find the absolute most current one pin can give.", want: 40, unit: "mA", row: "IIO", why: "40 mA is the absolute maximum: the edge of damage. Design for 20 mA or less per pin." },
+        { ask: "Find the smallest the pull-up resistor can be.", want: 20, unit: "kΩ", row: "RPU", why: "20 kΩ. For the worst case (most current), use the smallest resistance: 5 ÷ 20,000 = 0.25 mA." },
+        { ask: "Delivering 20 mA, how low can a HIGH pin's voltage drop to?", want: 4.2, unit: "V", row: "VOH", why: "VOH min = 4.2 V. A loaded pin doesn't give a perfect 5 V, so real currents come out a little lower than the 5 V maths says." }] },
+    esp: { title: "ESP32 GPIO pins", where: "Search “ESP32 datasheet” (Espressif), section “DC Characteristics”.",
+      sections: [["DC characteristics (3.3 V)", [["Supply voltage", "VDD", "3.0", "3.3", "3.6", "V"], ["Output high voltage", "VOH", "2.64", "", "", "V"], ["High-level source current", "IOH", "", "40", "", "mA"], ["Internal pull-up resistor", "RPU", "", "45", "", "kΩ"]]]],
+      qs: [{ ask: "Find the ESP32's normal supply voltage.", want: 3.3, unit: "V", row: "VDD", why: "3.3 V. Never feed 5 V into an ESP32 pin." },
+        { ask: "Find the internal pull-up resistance.", want: 45, unit: "kΩ", row: "RPU", why: "About 45 kΩ, so a pressed button draws 3.3 ÷ 45,000 ≈ 0.073 mA." }] },
+    servo: { title: "SG90 micro servo", where: "Search “SG90 servo datasheet” (it's a one-page sheet).",
+      sections: [["Specifications", [["Operating voltage", "V", "4.8", "", "6", "V"], ["Speed (at 4.8 V, no load)", "", "", "0.1", "", "s per 60°"], ["Running current", "I", "100", "", "250", "mA"], ["Stall current", "Istall", "", "650", "", "mA"]]]],
+      qs: [{ ask: "Find the most current it can draw when it's stuck (stalled).", want: 650, unit: "mA", row: "Istall", why: "About 650 mA. An Uno pin gives 40 mA at most, so the servo's power must come from 5V, never a pin." },
+        { ask: "From the speed figure, what's the fastest it can turn 180°? (180 ÷ 60 × 0.1)", want: 0.3, unit: "s", row: "Speed (at 4.8 V, no load)", why: "0.3 s. Your code's 1.8 s sweep is well inside what the servo can do." }] },
+    ldr: { title: "GL5528 photoresistor (LDR)", where: "Search “GL5528 datasheet”.",
+      sections: [["Characteristics", [["Light resistance (10 lux)", "RL", "10", "", "20", "kΩ"], ["Dark resistance (after 10 s)", "RD", "1", "", "", "MΩ"], ["Max voltage", "", "", "", "150", "V"], ["Max power", "P", "", "", "100", "mW"]]]],
+      qs: [{ ask: "Find its resistance in the dark.", want: 1, unit: "MΩ", row: "RD", why: "At least 1 MΩ (1,000,000 Ω). Huge, so the divider's middle voltage drops near 0 V in the dark." },
+        { ask: "In room light (10 lux), what's the most its resistance can be?", want: 20, unit: "kΩ", row: "RL", why: "10 to 20 kΩ. That's why a 10 kΩ partner resistor works well: it's in the same range." }] },
+    nine: { title: "9 V alkaline battery (PP3)", where: "Search “9V alkaline battery datasheet” (Duracell or Energizer).",
+      sections: [["Ratings", [["Nominal voltage", "V", "", "9", "", "V"], ["Capacity (to 4.8 V, 25 mA)", "C", "", "550", "", "mAh"], ["Internal resistance (new)", "Ri", "1", "", "2", "Ω"]]]],
+      qs: [{ ask: "Find its capacity.", want: 550, unit: "mAh", row: "C", why: "About 550 mAh. At 15 mA that's 550 ÷ 15 ≈ 37 hours." },
+        { ask: "Find the most its internal resistance is when new.", want: 2, unit: "Ω", row: "Ri", why: "About 2 Ω: tiny next to a 470 Ω resistor, so you can ignore it here (unlike the coin cell)." }] },
+  };
+
+  // ---------- Fully worked maths: every line shown, every figure sourced ----------
+  const SRC = { ds: (p, row) => `<span class="nm-src">📄 ${esc(DS[p].title)}: ${esc(row)}</span>`, meter: (w) => `<span class="nm-src">📏 ${esc(w)}</span>`, label: (w) => `<span class="nm-src">🏷️ ${esc(w)}</span>`, code: (w) => `<span class="nm-src">💻 ${esc(w)}</span>` };
+  const WORKED = {
+    "c:tinkercad:2": (v) => { const vf = v.vf ?? 2.28, i = v.i ?? 35.9, left = 3 - vf, r = left / (i / 1000); return { title: "Find the battery's hidden resistance", lines: [
+      ["In words", "The battery's push is shared between the LED and the battery's own insides. Whatever the LED doesn't use is lost inside the battery."],
+      ["The facts", `Battery: 3.0 V ${SRC.label("printed on the cell")} · LED: Vf = ${vf} V ${SRC.meter(v.vf != null ? "your meter" : "example meter reading")} · Current: ${i} mA ${SRC.meter(v.i != null ? "your Tinkercad reading" : "example Tinkercad reading")}`],
+      ["Units first", `Ohm's law needs amps: ${i} mA ÷ 1,000 = ${i / 1000} A.`],
+      ["Step 1: the left-over voltage", `V_hidden = 3.0 − ${vf} = <b>${f2(left)} V</b>`],
+      ["Step 2: Ohm's law", `R = V ÷ I = ${f2(left)} ÷ ${i / 1000} = <b>${f3(r)} Ω</b>`],
+      ["Does it make sense?", `The coin cell datasheet says 10 to 30 Ω ${SRC.ds("coin", "Internal resistance")}. ${r >= 8 && r <= 45 ? "Yours fits. ✔" : "Yours is a bit outside that: Tinkercad's model is simpler than a real cell, and that's fine."}`]] }; },
+    "c:tinkercad:3": (v) => { const vf = v.vf ?? 2.0, i = (9 - vf) / 470; return { title: "Predict the current with 470 Ω", lines: [
+      ["In words", "The battery's 9 V is shared between the LED and the resistor. The resistor gets the rest, and Ohm's law turns its voltage into the current."],
+      ["The facts", `Battery: 9 V ${SRC.label("printed on it")} · LED: Vf = ${vf} V ${v.vf != null ? SRC.meter("your meter") : SRC.ds("led", "VF typ")} · Resistor: 470 Ω ${SRC.label("the value you set / colour bands")}`],
+      ["Step 1: the resistor's voltage", `V_R = 9 − ${vf} = <b>${f2(9 - vf)} V</b>`],
+      ["Step 2: Ohm's law", `I = V ÷ R = ${f2(9 - vf)} ÷ 470 = ${+i.toPrecision(3)} A`],
+      ["Units", `× 1,000 to get mA: <b>${f3(i * 1000)} mA</b>`],
+      ["Does it make sense?", `Under the LED's 25 mA max ${SRC.ds("led", "IF max")}, and your meter reading (coming up) should land close to it. ✔ The 9 V battery's 1 to 2 Ω inside ${SRC.ds("nine", "Internal resistance")} is tiny next to 470 Ω, so we ignore it.`]] }; },
+    "c:tinkercad:4": () => ({ title: "Is 220 Ω safe on an Uno pin?", lines: [
+      ["In words", "The pin is the battery now. Same loop maths, then check the answer against both datasheets."],
+      ["The facts", `Pin HIGH ≈ 5 V ${SRC.ds("uno", "VCC")} · LED Vf = 2.0 V ${SRC.ds("led", "VF typ")} · 220 Ω ${SRC.label("resistor value")}`],
+      ["Step 1", "V_R = 5 − 2.0 = <b>3.0 V</b>"],
+      ["Step 2", "I = 3.0 ÷ 220 = 0.0136 A = <b>13.6 mA</b>"],
+      ["Check the LED", `13.6 mA < 25 mA ${SRC.ds("led", "IF max")} ✔`],
+      ["Check the pin", `13.6 mA < 40 mA ${SRC.ds("uno", "IIO max")} ✔ (and under the 20 mA designers aim for)`],
+      ["The fine print", `A loaded pin can sag to 4.2 V ${SRC.ds("uno", "VOH min")}, so the real current may be a bit lower: (4.2 − 2) ÷ 220 = 10 mA. Still lights fine.`]] }),
+    "c:tinkercad:5": () => ({ title: "How many blinks a second?", lines: [
+      ["In words", "One blink is the on-time plus the off-time. Count how many of those fit in one second."],
+      ["The facts", `delay(200) on, delay(200) off ${SRC.code("your code")}`],
+      ["Step 1: one blink", "200 + 200 = <b>400 ms</b>"],
+      ["Units", "400 ms ÷ 1,000 = <b>0.4 s</b>"],
+      ["Step 2: per second", "1 ÷ 0.4 = <b>2.5 blinks a second</b>"],
+      ["Does it make sense?", "In 2 seconds you should count 5 blinks. ✔"]] }),
+    "c:tinkercad:6": () => ({ title: "How much current flows through a pressed button?", lines: [
+      ["In words", "Pressed, the only thing between 5 V and GND is the pull-up inside the chip. For the worst case, use its smallest value."],
+      ["The facts", `5 V ${SRC.ds("uno", "VCC")} · R_PU = 20 to 50 kΩ ${SRC.ds("uno", "RPU")}`],
+      ["Units", "20 kΩ = 20,000 Ω"],
+      ["Worst case", "I = 5 ÷ 20,000 = 0.00025 A = <b>0.25 mA</b>"],
+      ["Best case", "I = 5 ÷ 50,000 = <b>0.1 mA</b>"],
+      ["Does it make sense?", "Both are tiny, so pressing the button is perfectly safe. ✔ Datasheets give a range; you pick the end that matters for your question."]] }),
+    "c:tinkercad:7": () => ({ title: "From the knob's voltage to the LED's brightness", lines: [
+      ["In words", "analogRead turns 0–5 V into 0–1023. map() turns 0–1023 into 0–255 for analogWrite."],
+      ["The facts", `Example: 2.5 V on the middle leg ${SRC.meter("meter on V")} · 5 V reference ${SRC.ds("uno", "VCC")} · 1023 is the top reading ${SRC.code("analogRead")}`],
+      ["Step 1: what fraction?", "2.5 ÷ 5 = 0.5 (half way)"],
+      ["Step 2: the reading", "0.5 × 1023 = <b>511.5 → 511</b>"],
+      ["Step 3: the brightness", "511 × 255 ÷ 1023 = <b>127</b> out of 255"],
+      ["Does it make sense?", "Half the voltage → half the reading → half brightness. ✔"]] }),
+    "c:tinkercad:8": () => ({ title: "How long is one sweep?", lines: [
+      ["In words", "Steps × the wait per step."],
+      ["The facts", `180 steps of 1° ${SRC.code("the for loop")} · delay(10) per step ${SRC.code("your code")} · SG90 fastest: 0.1 s per 60° ${SRC.ds("servo", "Speed")}`],
+      ["Step 1", "180 × 10 ms = <b>1,800 ms</b>"],
+      ["Units", "1,800 ÷ 1,000 = <b>1.8 s</b>"],
+      ["Can the servo keep up?", "Fastest 180° = 180 ÷ 60 × 0.1 = 0.3 s. 1.8 s is slower than that, so yes. ✔"],
+      ["Power", `It can draw up to 650 mA when stuck ${SRC.ds("servo", "Stall current")}. A pin gives 40 mA max ${SRC.ds("uno", "IIO")}, so power comes from 5V.`]] }),
+    "c:tinkercad:9": () => ({ title: "What voltage does A0 see, light and dark?", lines: [
+      ["In words", "Two resistors in series share the voltage in proportion to their size. The board measures the middle."],
+      ["The facts", `5 V ${SRC.ds("uno", "VCC")} · LDR on top: 10 kΩ in room light, 1 MΩ dark ${SRC.ds("ldr", "RL, RD")} · 10 kΩ on the bottom ${SRC.label("your resistor")}`],
+      ["The rule", "Vout = Vin × R_bottom ÷ (R_top + R_bottom)"],
+      ["Room light", "5 × 10 ÷ (10 + 10) = <b>2.5 V</b> → reading about 511"],
+      ["Dark", "1 MΩ = 1,000 kΩ. 5 × 10 ÷ (1,000 + 10) = <b>0.05 V</b> → reading about 10"],
+      ["Does it make sense?", "Light → big number, dark → small number, so “dark” means a reading below your threshold. ✔"]] }),
+    "c:wokwi:2": () => ({ title: "Why is the ESP32's LED dimmer?", lines: [
+      ["In words", "Same loop maths, but the pin only pushes 3.3 V."],
+      ["The facts", `Pin HIGH = 3.3 V ${SRC.ds("esp", "VDD")} · red LED Vf ≈ 2.0 V ${SRC.ds("led", "VF typ")} · 220 Ω`],
+      ["Step 1", "V_R = 3.3 − 2.0 = <b>1.3 V</b>"],
+      ["Step 2", "I = 1.3 ÷ 220 = 0.0059 A = <b>5.9 mA</b>"],
+      ["Compare", "On an Uno it was 13.6 mA. Less than half the current, so dimmer. ✔"],
+      ["The fine print", `A loaded ESP32 pin can sag to 2.64 V ${SRC.ds("esp", "VOH min")}: (2.64 − 2) ÷ 220 = 2.9 mA. Use 100–150 Ω if you want it brighter.`]] }),
+    "c:wokwi:4": () => ({ title: "The ESP32's button current", lines: [
+      ["The facts", `3.3 V ${SRC.ds("esp", "VDD")} · pull-up ≈ 45 kΩ ${SRC.ds("esp", "RPU")}`],
+      ["Units", "45 kΩ = 45,000 Ω"],
+      ["Ohm's law", "I = 3.3 ÷ 45,000 = 0.000073 A = <b>0.073 mA</b> (73 µA)"],
+      ["Does it make sense?", "Tiny, so it's safe. ✔"]] }),
+  };
+  EB.numbersSheets = DS; EB.numbersWorked = WORKED;
+  function sheetHtml(id, s, i, cur) {
+    const d = DS[id], got = (s.sh[i] || []);
+    const hl = new Set(got.map((k) => d.qs[k].row));
+    return `<div class="nm-item nm-sheet${cur ? " nm-cur" : ""}" data-i="${i}"><p class="nm-ihead">📄 <b>Read the datasheet: ${esc(d.title)}</b> <small>${got.length} of ${d.qs.length} found</small></p>
+      <p class="hint">Example excerpt with typical figures, laid out like the real thing. ${esc(d.where)}</p>
+      <div class="tablewrap"><table class="nm-ds">${d.sections.map(([h, rows]) => `<tr><th colspan="6" class="nm-dsh">${esc(h)}</th></tr><tr>${T.map((c) => `<th>${esc(c)}</th>`).join("")}</tr>${rows.map((r) => `<tr class="${hl.has(r[1]) || hl.has(r[0]) ? "nm-hl" : ""}">${r.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}`).join("")}</table></div>
+      <p class="hint"><b>Min / Typ / Max:</b> design with <b>Typ</b>; check your answer stays inside <b>Min</b> and <b>Max</b>. Absolute maximum = the edge of damage.</p>
+      ${d.qs.map((q, k) => `<div class="nm-dsq" data-k="${k}"><p class="nm-ask">🔎 ${esc(q.ask)}</p>${got.includes(k) ? `<p class="nm-out">✅ ${esc(q.why)}</p>` : `<div class="row nm-in"><input inputmode="text" autocomplete="off" aria-label="${esc(q.ask)}" placeholder="Find it in the table"><span class="nm-unit">${esc(q.unit)}</span><button class="btn small" data-dgo>Check</button><button class="btn small ghost" data-dshow>Show me</button></div><p class="nm-out"></p>`}</div>`).join("")}
+      ${cur && got.length >= d.qs.length ? `<button class="btn small" data-next>Next →</button>` : ""}</div>`;
+  }
+  function workedHtml(key, s, i, cur) {
+    const w = WORKED[key](s.v);
+    return `<div class="nm-item nm-worked${cur ? " nm-cur" : ""}" data-i="${i}"><p class="nm-ihead">📐 <b>Worked example: ${esc(w.title)}</b></p>
+      <ol class="nm-lines">${w.lines.map(([h, b]) => `<li><b>${esc(h)}${/[?:]$/.test(h) ? "" : ":"}</b> ${b}</li>`).join("")}</ol>
+      <p class="hint">📄 = from a datasheet · 📏 = measured · 🏷️ = printed on the part or set by you · 💻 = from your code</p>
+      ${cur ? `<button class="btn small" data-next>I follow it →</button>` : ""}</div>`;
+  }
+  function wireSheets(box, key, flow, redraw) {
+    $$(".nm-sheet", box).forEach((el) => {
+      const i = +el.dataset.i, d = DS[flow[i].sheet];
+      $$(".nm-dsq", el).forEach((qe) => {
+        const k = +qe.dataset.k, q = d.qs[k], inp = $("input", qe), out = $(".nm-out", qe); if (!inp) return;
+        const ok = () => { const s = state(key); s.sh[i] = [...new Set([...(s.sh[i] || []), k])]; save(key, s); redraw(); };
+        inp.onkeydown = (e) => { if (e.key === "Enter") $("[data-dgo]", qe).click(); };
+        $("[data-dgo]", qe).onclick = () => { const x = num(inp.value); if (isNaN(x)) { out.textContent = "Type the number from the table."; return; }
+          if (Math.abs(x - q.want) <= Math.abs(q.want) * 0.03) { EB.addXP(3, "Read the datasheet"); ok(); } else out.textContent = `Not that one. Look for the row named in the question (symbol ${q.row}), then the right column.`; };
+        $("[data-dshow]", qe).onclick = () => { out.innerHTML = `It's <b>${q.want} ${esc(q.unit)}</b> (row ${esc(q.row)}). ${esc(q.why)} <button class="btn small ghost" data-dok>Got it →</button>`; $("[data-dok]", out).onclick = ok; };
+      });
+    });
+  }
+  // Put each step's datasheet(s) and its worked example just before its first practice.
+  const SHEETS_FOR = { "c:tinkercad:2": ["coin"], "c:tinkercad:3": ["nine"], "c:tinkercad:4": ["uno"], "c:tinkercad:6": [], "c:tinkercad:8": ["servo"], "c:tinkercad:9": ["ldr"], "c:wokwi:2": ["esp"] };
+  Object.keys(WORKED).forEach((k) => { const f = FLOW[k]; if (!f) return; let at = f.findIndex((x) => x && x.practice); if (at < 0) at = f.length; f.splice(at, 0, ...(SHEETS_FOR[k] || []).map((id) => ({ sheet: id })), { worked: true }); });
   EB.numbersFlow = (key) => FLOW[key] || null;
   EB.numbersPractice = PRACTICE;
   EB.numbersChallenges = CH;
@@ -413,7 +558,7 @@
     return `<details class="nm-part"><summary>${p.icon} <b>${esc(p.name)}</b> <small>${esc(p.num)}</small></summary>
       <p><b>Where the number comes from:</b> ${esc(p.from)}</p><p><b>The bit people miss:</b> ${esc(p.hidden)}</p><p class="hint">🔎 ${esc(p.look)}</p></details>`;
   }
-  const isDone = (it, s, i) => typeof it === "string" ? !!s.ok[it] : it.idea ? s.pos > i : it.practice ? (s.pr[i] || 0) >= it.n || s.pos > i : it.challenge ? !!s.cd[i] || s.pos > i : true;
+  const isDone = (it, s, i) => typeof it === "string" ? !!s.ok[it] : it.idea ? s.pos > i : it.practice ? (s.pr[i] || 0) >= it.n || s.pos > i : it.challenge ? !!s.cd[i] || s.pos > i : s.pos > i;
   const scored = (flow) => flow.filter((it) => typeof it === "string" || it.challenge);
 
   function qHtml(q, s, current) {
@@ -434,6 +579,8 @@
       return `<div class="nm-item nm-idea${cur ? " nm-cur" : ""}" data-i="${i}"><p class="nm-ihead">💡 <b>New idea: ${esc(it.idea)}</b></p><p>${say}</p>
         ${it.know ? `<p class="nm-know">🕵️ <b>How would you know?</b> ${esc(it.know)}</p>` : ""}${cur ? `<button class="btn small" data-next>Got it →</button>` : ""}</div>`;
     }
+    if (it.sheet) return sheetHtml(it.sheet, s, i, cur);
+    if (it.worked) return workedHtml(key, s, i, cur);
     if (it.practice) {
       const got = s.pr[i] || 0;
       return `<div class="nm-item nm-prac${cur ? " nm-cur" : ""}" data-i="${i}"><p class="nm-ihead">🏋️ <b>Practice</b> <small>${Math.min(got, it.n)} of ${it.n} right · new numbers every time</small></p><div class="nm-pq"></div>
@@ -467,7 +614,7 @@
     const redraw = (scroll) => { const w = document.createElement("div"); w.innerHTML = EB.numbersHtml(key); const nb = w.firstElementChild; nb.open = true; box.replaceWith(nb); EB.wireNumbers(root, key); if (scroll) { const c = $("#nm .nm-cur", root); if (c && c.scrollIntoView) c.scrollIntoView({ behavior: "smooth", block: "center" }); } };
     const advance = (i) => { const s = state(key); if (s.pos === i) s.pos = i + 1; save(key, s); redraw(true); };
     $$("[data-next]", box).forEach((b) => b.onclick = () => advance(+b.closest(".nm-item").dataset.i));
-    const rs = $("[data-restart]", box); if (rs) rs.onclick = () => { save(key, { v: {}, ok: {}, ans: {}, pos: 0, pr: {}, cd: {}, chs: {} }); redraw(true); };
+    const rs = $("[data-restart]", box); if (rs) rs.onclick = () => { save(key, { v: {}, ok: {}, ans: {}, pos: 0, pr: {}, cd: {}, chs: {}, sh: {} }); redraw(true); };
     // Questions
     $$(".nm-q", box).forEach((el) => {
       const i = +el.closest(".nm-item").dataset.i, q = d.qs.find((x) => x.id === el.dataset.q), out = $(".nm-out", el);
@@ -518,6 +665,7 @@
       };
       next();
     });
+    wireSheets(box, key, flow, () => redraw());
     // Challenges
     $$(".nm-ch", box).forEach((el) => {
       const i = +el.dataset.i, out = $(".nm-out", el); let h = 0;

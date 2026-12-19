@@ -432,6 +432,15 @@ html.offline .top::after { content: "📴 offline"; position: absolute; left: 50
 .nm-know { background: var(--panel-2); border-radius: 8px; padding: .4rem .6rem; }
 .nm-ch .row, .nm-idea .btn { margin-top: .3rem; }
 .nm-end { margin-top: .8rem; }
+.nm-ds { border-collapse: collapse; width: 100%; font-size: .85rem; margin: .4rem 0; background: #fff; color: #111; border-radius: 6px; overflow: hidden; }
+.nm-ds th, .nm-ds td { border: 1px solid #c9cfd8; padding: .25rem .4rem; text-align: left; }
+.nm-ds th { background: #e9edf3; font-weight: 600; }
+.nm-ds .nm-dsh { background: #2b3a55; color: #fff; }
+.nm-ds tr.nm-hl td { background: #fff3c4; font-weight: 600; }
+.nm-dsq { margin-top: .5rem; }
+.nm-lines { margin: .3rem 0 .4rem; padding-left: 1.3rem; }
+.nm-lines li { margin: .35rem 0; line-height: 1.5; }
+.nm-src { display: inline-block; font-size: .78rem; color: var(--muted); background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px; padding: 0 .45rem; margin: 0 .1rem; white-space: normal; }
 .nm-cards { margin-top: .8rem; }
 .nm-cards > summary { cursor: pointer; }
 .nm-q.nm-wait { opacity: .75; }
