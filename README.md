@@ -57,7 +57,7 @@ Build these in order. Full details (parts, costs, links) are on the site.
 
 ## What's in it
 
-- **Roadmap**: five stages, from foundations to microcontrollers, PCB design in KiCad, wearables & armour, then glasses/AI/integration.
+- **Roadmap**: thirteen sections in `data/learn-path.js`, from circuits to the networked suit. Each section has one milestone build, a software-first pass in Tinkercad, Wokwi, KiCad or Fusion, and optional practice projects that use the same skill. The scene colour band is the Wokwi rebuild in the LED section, then the real bracelet after Bluetooth.
 - **Step-by-step guides** (`guide.html?p=<id>`, content in `data/guides.js`): numbered instructions, checkpoints and hidden hints for each project.
 - **Side quests**: 80 optional guided builds (Step 1 spin-offs, showcase builds, goth, furry, sci-fi props, adult lifestyle and more), plus an idea bank. Guides in `data/side-guides.js`, `data/more-guides.js` and `data/scifi-guides.js`.
 - **Project catalogue**: 148 projects across 13 tracks, including the 32-step path, 80 side quests and 36 degree levels. Each has level, skills, parts, rough GBP cost, time and starter links. Filter by track, level or keyword, and tick projects off as you build them (saved in your browser).

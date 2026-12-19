@@ -126,6 +126,29 @@ test("sandbox: parts fail when pushed too far", () => {
   assert.equal(EB.Sim.damage(l3, EB.Sim.solve(l3)).failed.length, 0);
 });
 
+test("learn path places every project once, with one milestone per section", () => {
+  const c = { GUIDES: {}, ONLINE: {}, console };
+  c.window = c;
+  vm.createContext(c);
+  for (const f of ["projects.js", "degree-a.js", "degree-b.js", "learn-path.js"]) {
+    vm.runInContext(fs.readFileSync(new URL(`../data/${f}`, import.meta.url), "utf8"), c, { filename: f });
+  }
+  const ids = new Set(c.PROJECTS.map((p) => p.id));
+  const seen = new Set();
+  assert.equal(c.LEARN_PATH.length, 13);
+  for (const s of c.LEARN_PATH) {
+    assert.ok(ids.has(s.milestone), s.id);
+    for (const id of [s.milestone, ...(s.required || []), ...(s.practice || [])]) {
+      assert.ok(ids.has(id), `${s.id} ${id}`);
+      assert.ok(!seen.has(id), `${id} appears twice`);
+      seen.add(id);
+    }
+  }
+  assert.equal(seen.size, ids.size);
+  assert.equal(c.LEARN_PATH.find((s) => s.id === "leds").featured.href, "scene-colour.html");
+  assert.equal(c.LEARN_PATH.find((s) => s.id === "phone").milestone, "signal-band");
+});
+
 test("app data contains no adult lifestyle content", () => {
   const src = fs.readFileSync(new URL("../app/data/roadmap.js", import.meta.url), "utf8");
   assert.ok(!/\b(bdsm|swinger|safeword|kink|fetish|adult lifestyle)\b/i.test(src));
@@ -154,6 +177,11 @@ test("guide data: tool courses are there, safe, and every guide build exists", (
   assert.ok(R.partCats.length >= 20, "parts box categories missing");
   for (const c of R.partCats) new RegExp(c[4], c[5]);
   for (const id of ["flight-goggles", "scout-drone", "robot-skull"]) assert.ok(ids.has(id), id);
+  assert.equal(R.learn.length, 13);
+  assert.equal(R.learn[0].milestone, "breadboard-basics");
+  assert.equal(R.learn.find((s) => s.id === "phone").milestone, "ble-remote");
+  assert.ok(!JSON.stringify(R.learn).includes("signal-band"));
+  assert.ok(!JSON.stringify(R.learn).includes("scene-colour"));
 });
 
 // Run the damage model to a steady state, like the sandbox does.

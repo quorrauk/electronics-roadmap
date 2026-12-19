@@ -174,6 +174,15 @@
     $("g-nav").innerHTML = `<a class="btn ghost" href="guide.html?p=${base}">← Step ${p.after}: ${esc(byId[base].title)}</a><a class="btn" href="index.html#side-quests">More side quests →</a>`;
     return;
   }
+  const milestones = (window.LEARN_PATH || []).map((s) => s.milestone);
+  const mi = milestones.indexOf(id);
+  if (mi >= 0) {
+    const prevM = milestones[mi - 1], nextM = milestones[mi + 1];
+    $("g-nav").innerHTML =
+      (prevM ? `<a class="btn ghost" href="guide.html?p=${prevM}">← ${esc(byId[prevM].title)}</a>` : `<a class="btn ghost" href="index.html#roadmap">← Path</a>`) +
+      (nextM ? `<a class="btn" href="guide.html?p=${nextM}">${esc(byId[nextM].title)} →</a>` : `<a class="btn" href="index.html#roadmap">Back to the path →</a>`);
+    return;
+  }
   const prev = order[stepNo - 2], next = order[stepNo];
   $("g-nav").innerHTML =
     (prev ? `<a class="btn ghost" href="guide.html?p=${prev}">← Step ${stepNo - 1}: ${esc(byId[prev].title)}</a>` : "<span></span>") +

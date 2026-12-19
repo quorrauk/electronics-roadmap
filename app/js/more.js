@@ -164,14 +164,30 @@
     function render() {
       if (!RD.projects.length) { root.innerHTML = `<h1>🔧 Projects</h1><p class="warn">Couldn't load the project list. Open the app online once so it can save a copy.</p>`; return; }
       const all = projects(), byId = Object.fromEntries(all.map((p) => [p.id, p])), b = built();
-      let h = `<h1>🔧 Projects</h1><p class="lead">Every build in one place, to pick and choose. The main ones also appear in order in your <a href="#learn">step-by-step guide</a>.</p>` + EB.partsBoxHtml();
+      let h = `<h1>🔧 Projects</h1><p class="lead">Sections in skill order. Each one has a milestone: design it in the simulator, then build it for real. Practice projects are optional. The same order is in your <a href="#learn">step-by-step guide</a>.</p>` + EB.partsBoxHtml();
       const ready = all.filter((p) => !b.has(p.id) && EB.canBuild(p));
       if (ready.length) h += `<details class="card"><summary>✅ You have the parts for ${ready.length} build${ready.length > 1 ? "s" : ""}</summary>${ready.map((p) => card(p, b)).join("")}</details>`;
-      PATH.forEach((ids, i) => {
-        const ps = ids.map((id) => byId[id]).filter(Boolean);
-        const n = ps.filter((p) => b.has(p.id)).length;
-        h += `<h2>Stage ${i + 1}: ${STAGES[i] || ""} <small>${n}/${ps.length}</small></h2>${ps.map((p) => card(p, b)).join("")}`;
-      });
+      const sections = RD.learn && RD.learn.length ? RD.learn : null;
+      if (sections) {
+        h += `<p class="hint">One milestone per section. Do the software pass first, then the real build. Practice projects are optional.</p>`;
+        sections.forEach((s, i) => {
+          const mile = byId[s.milestone];
+          const doneN = [s.milestone, ...(s.required || [])].filter((id) => b.has(id)).length;
+          const needN = 1 + (s.required || []).length;
+          h += `<h2>${i + 1}. ${esc(s.title)} <small>${doneN}/${needN}</small></h2>`;
+          h += `<p class="hint"><b>Software first.</b> ${esc(s.software)}</p>`;
+          (s.required || []).forEach((id) => { if (byId[id]) h += card(byId[id], b); });
+          if (mile) h += card(mile, b);
+          const practice = (s.practice || []).map((id) => byId[id]).filter(Boolean);
+          if (practice.length) h += `<details class="group"><summary>Practice in this section <small>${practice.filter((p) => b.has(p.id)).length}/${practice.length}</small></summary>${practice.map((p) => card(p, b)).join("")}</details>`;
+        });
+      } else {
+        PATH.forEach((ids, i) => {
+          const ps = ids.map((id) => byId[id]).filter(Boolean);
+          const n = ps.filter((p) => b.has(p.id)).length;
+          h += `<h2>Stage ${i + 1}: ${STAGES[i] || ""} <small>${n}/${ps.length}</small></h2>${ps.map((p) => card(p, b)).join("")}`;
+        });
+      }
       if (DEGREE.length) {
         h += `<h2>🎓 Degree path</h2><p class="hint">University-level tracks, each level with a hands-on prototype. They match the degree stages of the <a href="#learn">guide</a>.</p>`;
         DEGREE.forEach((g) => {

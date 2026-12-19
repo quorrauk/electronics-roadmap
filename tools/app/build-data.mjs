@@ -10,7 +10,7 @@ const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../.
 const ctx = { GUIDES: {}, ONLINE: {}, console };
 ctx.window = ctx;
 vm.createContext(ctx);
-for (const f of ["data/projects.js", "data/degree-a.js", "data/degree-b.js"]) {
+for (const f of ["data/projects.js", "data/degree-a.js", "data/degree-b.js", "data/learn-path.js"]) {
   vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), ctx, { filename: f });
 }
 
@@ -29,7 +29,21 @@ const data = {
   projects,
   path: ctx.PATH.map((stage) => stage.filter((id) => ids.has(id))),
   side: ctx.SIDE.filter((g) => !isAdultGroup(g)).map((g) => ({ title: g.title, blurb: g.blurb, ids: g.ids.filter((id) => ids.has(id)) })),
-  degree: (ctx.DEGREE || []).map((g) => ({ title: g.title, blurb: g.blurb, ids: g.ids.filter((id) => ids.has(id)) }))
+  degree: (ctx.DEGREE || []).map((g) => ({ title: g.title, blurb: g.blurb, ids: g.ids.filter((id) => ids.has(id)) })),
+  learn: (ctx.LEARN_PATH || []).map((s) => {
+    const milestone = ids.has(s.milestone) ? s.milestone : s.appMilestone;
+    const keepId = (id) => ids.has(id) && id !== milestone;
+    return {
+      id: s.id,
+      title: s.title,
+      milestone,
+      software: s.appSoftware || s.software,
+      tool: s.appTool || s.tool || null,
+      featured: null,
+      required: (s.required || []).filter(keepId),
+      practice: (s.practice || []).filter((id) => ids.has(id))
+    };
+  }).filter((s) => s.milestone && ids.has(s.milestone))
 };
 
 // Tool courses (Tinkercad, Wokwi): pull each part and step out of the generated pages,

@@ -73,17 +73,36 @@
     updateProgress();
   }
 
+  function projectLine(id, role) {
+    const p = byId[id];
+    if (!p) return "";
+    const later = ModeSwitch.get() === "online" && ONLINE[id] && ONLINE[id].mode === "parts";
+    return `<li class="${done.has(id) ? "done" : ""}${later ? " needs-parts" : ""}${role === "milestone" ? " milestone-item" : ""}"><a href="guide.html?p=${id}">${esc(p.title)}</a>${p.exact ? ` <a class="exact-pill" href="${p.exact}">🛠️ Exact build</a>` : ""}${later ? ' <span class="later-pill">later, with parts</span>' : ""}
+      <span class="step-meta">${role === "milestone" ? "Milestone · " : role === "required" ? "Needed first · " : ""}${ONLINE[id] ? ({ online: "💻 Online", mixed: "💻🔧 Part online", parts: "🔧 Real parts" })[ONLINE[id].mode] + " · " : ""}${LEVELS[p.level]} · ${esc(p.cost)}</span></li>`;
+  }
+
   function renderPath() {
-    document.querySelectorAll("ol.path").forEach((ol) => {
-      const ids = PATH[+ol.dataset.stage - 1] || [];
-      ol.start = STEP[ids[0]];
-      ol.innerHTML = ids.map((id) => {
-        const p = byId[id], t = TRACKS[p.track];
-        const later = ModeSwitch.get() === "online" && ONLINE[id] && ONLINE[id].mode === "parts";
-        return `<li class="${done.has(id) ? "done" : ""}${later ? " needs-parts" : ""}"><a href="guide.html?p=${id}">${esc(p.title)}</a>${p.exact ? ` <a class="exact-pill" href="${p.exact}">🛠️ Exact build</a>` : ""}${later ? ' <span class="later-pill">later, with parts</span>' : ""}
-          <span class="step-meta">${ONLINE[id] ? ({ online: "💻 Online", mixed: "💻🔧 Part online", parts: "🔧 Real parts" })[ONLINE[id].mode] + " · " : ""}${LEVELS[p.level]} · ${esc(p.cost)}</span></li>`;
-      }).join("");
-    });
+    const box = document.getElementById("learn-stages");
+    if (!box || !window.LEARN_PATH) return;
+    const sections = LEARN_PATH;
+    box.innerHTML = sections.map((s, i) => {
+      const tool = s.tool ? `<a class="stage-link" href="${esc(s.tool.href)}"${/^https?:/.test(s.tool.href) ? ' target="_blank" rel="noopener"' : ""}>${esc(s.tool.label)}</a>` : "";
+      const featured = s.featured ? `<p class="featured"><a href="${esc(s.featured.href)}">${esc(s.featured.label)}</a></p>` : "";
+      const practice = (s.practice || []).map((id) => projectLine(id, "practice")).filter(Boolean);
+      return `<li class="stage" id="section-${esc(s.id)}">
+        <div class="stage-num">${i + 1}</div>
+        <div>
+          <h3>${esc(s.title)}</h3>
+          <p class="software"><strong>Software first.</strong> ${esc(s.software)}</p>
+          ${tool ? `<p>${tool}</p>` : ""}
+          ${featured}
+          ${(s.required || []).length ? `<p class="path-label">Needed first</p><ul class="path plain">${s.required.map((id) => projectLine(id, "required")).join("")}</ul>` : ""}
+          <p class="milestone">Milestone</p>
+          <ul class="path plain">${projectLine(s.milestone, "milestone")}</ul>
+          ${practice.length ? `<details class="practice"><summary>Practice in this section (${practice.length})</summary><ol class="path">${practice.join("")}</ol></details>` : ""}
+        </div>
+      </li>`;
+    }).join("");
   }
 
   function renderSide() {
