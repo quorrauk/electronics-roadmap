@@ -73,67 +73,21 @@
 
     <section id="roadmap">
       <h2>Your step-by-step path</h2>
-      <p class="section-lede">Work down the numbered steps: 32 projects, in order, from your first LED to AI glasses and a networked suit. Tap any step to open its step-by-step guide. Each stage unlocks the next. Home automation runs alongside from Stage 2, because it's a great place to use every new skill in something you'll use every day.</p>
+      <p class="section-lede">Thirteen sections, in skill order, from your first LED to a networked suit. Each section has one milestone build. Design it in the simulator first, then build it for real. The other projects in the section use the same new skill and are optional practice.</p>
       <div class="card howto-home">
         <h3>How to use this site</h3>
         <ol>
-          <li>Start at <strong>Step 1</strong> below and tap it to open its guide.</li>
-          <li>Each guide walks you through the build one instruction at a time, with a checkpoint to confirm you got it right and a hidden hint if you get stuck.</li>
-          <li>Tick steps off as you go. When you finish, the guide links straight to the next step.</li>
+          <li>Start at <strong>section 1</strong> and open the milestone guide.</li>
+          <li>Do the software pass first: Tinkercad, Wokwi, KiCad or Fusion, as the section says. Read the new lines of code before you run them.</li>
+          <li>Then build the milestone for real. Tick it off when it works. Practice projects in that section are optional.</li>
         </ol>
         <h3>No parts yet? Start online</h3>
         <p>Each step is marked <strong>💻 Online</strong>, <strong>💻🔧 Part online</strong> or <strong>🔧 Real parts</strong>, and every guide says which simulator to use: <a href="https://www.tinkercad.com/circuits">Tinkercad Circuits</a> for breadboard circuits, <a href="https://www.falstad.com/circuit/">Falstad</a> to watch current flow, and <a href="https://wokwi.com/">Wokwi</a> for Arduino, ESP32 and Pico code.</p>
         <p>Use the <strong>💻 Online first / 🔧 Real parts</strong> switch at the top of the page. In online mode, steps and sub-steps that need real parts are greyed out so you can skip them and come back later. Flip the switch once your parts arrive.</p>
-        <p><strong>When to switch:</strong> Step 1 and Step 3 work fully online. <strong>Step 2 (soldering) is the first that needs real tools</strong>, so order an iron, a multimeter and a starter kit when you reach it. While you wait for delivery, carry on with the online parts of Steps 5, 7, 8 and 10.</p>
+        <p><strong>When to switch:</strong> Section 1 works fully online. <strong>Soldering, in section 2, is the first skill that needs real tools</strong>, so order an iron, a multimeter and a starter kit when you reach it. While you wait, carry on with the online parts of the later sections.</p>
         <p class="online-key">You don't have to wait for parts to make progress.</p>
       </div>
-      <ol class="stages">
-        <li class="stage">
-          <div class="stage-num">1</div>
-          <div>
-            <h3>Foundations <small>weeks 1–4</small></h3>
-            <p>Ohm's law, reading schematics, multimeter, soldering, transistors and power/batteries.</p>
-            <p class="milestone">Milestone: you can build a circuit from a schematic and explain why each part is there.</p>
-            <ol class="path" data-stage="1"></ol>
-          </div>
-        </li>
-        <li class="stage">
-          <div class="stage-num">2</div>
-          <div>
-            <h3>Microcontrollers <small>months 1–3</small></h3>
-            <p>Arduino, then ESP32 and Pico: sensors, displays, LEDs, servos, Wi-Fi and Bluetooth.</p>
-            <p class="milestone">Milestone: an ESP32 project you control from your phone.</p>
-            <ol class="path" data-stage="2"></ol>
-          </div>
-        </li>
-        <li class="stage">
-          <div class="stage-num">3</div>
-          <div>
-            <h3>PCB design in KiCad <small>months 3–6</small></h3>
-            <p>Schematic capture, layout, design rules, ordering boards, SMD soldering, then factory assembly.</p>
-            <p class="milestone">Milestone: your own ESP32 board with USB-C and battery charging, working first or second time.</p>
-            <ol class="path" data-stage="3"></ol>
-          </div>
-        </li>
-        <li class="stage">
-          <div class="stage-num">4</div>
-          <div>
-            <h3>Wearables & armour <small>months 6–12</small></h3>
-            <p>Small batteries, LEDs, sound, servos and CAD for enclosures. Put it on your body and make it survive.</p>
-            <p class="milestone">Milestone: a motorised helmet or smartwatch running on a board you designed.</p>
-            <ol class="path" data-stage="4"></ol>
-          </div>
-        </li>
-        <li class="stage">
-          <div class="stage-num">5</div>
-          <div>
-            <h3>Glasses, AI & integration <small>12 months +</small></h3>
-            <p>Micro-displays and optics, on-device ML, voice control and linking many boards into one system.</p>
-            <p class="milestone">Milestone: AI camera glasses or a networked suit with voice commands.</p>
-            <ol class="path" data-stage="5"></ol>
-          </div>
-        </li>
-      </ol>
+      <ol class="stages" id="learn-stages"></ol>
     </section>
 
     <section id="badges">
@@ -323,6 +277,7 @@
   </footer>
 
   <script src="data/projects.js"></script>
+  <script src="data/learn-path.js"></script>
   <script src="data/exact-builds.js"></script>
   <script src="data/guides.js"></script>
   <script src="data/side-guides.js"></script>
