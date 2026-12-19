@@ -143,7 +143,7 @@ def render(P):
                 f'<p class="check"><strong>✅ Done when:</strong> A <code>libraries.txt</code> tab lists {"it" if len(sim["libs"]) == 1 else "them"}.</p>'))
         dj = diagram(board, sim['parts'], sim['wires'], sim.get('board_attrs'))
         online.append(st('Paste the circuit',
-            '<p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you.</p>' + codebox('🔌 diagram.json', dj)
+            '<p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you. Then open the file again and find one wire: which part, which pin. If that is new, <a href="wokwi.html">Wokwi Level 2</a> reads a diagram.json line by line.</p>' + codebox('🔌 diagram.json', dj)
             + f'<p class="check"><strong>✅ Done when:</strong> {sim.get("see", "You can see the board and all the parts, joined by coloured wires. Drag parts apart if they overlap; the wires follow.")}</p>'))
         online.append(st('Paste the code',
             f'<p>Open <code>{sim.get("file", "sketch.ino")}</code>, delete what\'s there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p>' + codebox(f'⌨️ {sim.get("file", "sketch.ino")} (the full program)', src(sim['code']))))

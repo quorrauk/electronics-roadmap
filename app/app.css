@@ -530,6 +530,9 @@ html.popout body { padding: 0; }
 .sf-spec tr.ok td:first-child { color: var(--ok); } .sf-spec tr.bad td:first-child { color: var(--bad); }
 .sf-spec th { font-weight: 500; }
 .sf-q p { margin: 0 0 .4rem; } .sf-q .fb { margin: .3rem 0 0; min-height: 1em; }
+.sf-worked h3 { margin: .2rem 0 .4rem; }
+.sf-lines { margin: .4rem 0 .6rem; padding-left: 1.2rem; }
+.sf-lines li { margin: .45rem 0; }
 .sf-predict label, .sf-in { display: block; margin-bottom: .5rem; }
 .sf-field canvas { display: block; width: 100%; border-radius: 10px; }
 .sf-rig svg { display: block; max-width: 260px; margin: 0 auto; }

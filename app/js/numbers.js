@@ -11,7 +11,7 @@
       hidden: "A hidden resistance inside it, roughly 10 to 40 Ω when new (more as it runs down). It's why a coin cell can light an LED without a resistor: the battery itself limits the current.",
       look: "Search “CR2032 datasheet”, then look for “internal resistance” or “pulse current”." },
     nine: { icon: "🔋", name: "9 V battery", num: "9 V", from: "Printed on it.",
-      hidden: "Its internal resistance is only about 1 to 2 Ω, tiny next to a 470 Ω resistor, so you can usually ignore it.",
+      hidden: "Its internal resistance is only about 1 to 2 Ω, tiny next to a 470 Ω resistor, so you can usually ignore it. The Sparkfall Bench uses 0.2 Ω as a simple model, so a short circuit there reads higher than a real 9 V battery would.",
       look: "Search “9V alkaline battery datasheet internal resistance”." },
     led: { icon: "💡", name: "LED", num: "Forward voltage (Vf) and max current", from: "The datasheet, or measure it. Vf is the voltage the LED “uses up” when it's lit. It's roughly fixed, whatever the current.",
       hidden: "Typical Vf by colour: red about 1.8 to 2.2 V, yellow and orange about 2 V, green about 2 to 3.2 V (it depends on the type), blue and white about 2.8 to 3.4 V. A standard 5 mm LED wants 20 mA or less: that's why Tinkercad warns you above 20 mA.",
