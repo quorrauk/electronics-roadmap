@@ -60,6 +60,11 @@ learner's current tier, so ideas aren't introduced too early.
 - Mission steps: story, idea (a guide lesson via `EB.qcard`; right answers also count in `learn`), spec sheet, worked example (the calculation from those figures, then one check question), Bench, field test, real software, debrief.
 - Bench designs are solved with `EB.Sim`; each mission's `bench.check(d, V)` returns spec rows, and `V(fn)` re-solves a copy with switches changed (on/off, fault). A design passes only with a prediction within 10% (`bench.predict`), and a powered design can't change its prediction. The prediction lock is saved with the design, so a reload cannot change it.
 - Real-software checks (`real.verify`) compare typed readings with the learner's own design and the physics. No AI decides pass or fail.
+- Act 1 runs beacon, visor, wings, heat, bands and junction, then the basics sandbox boss (`BOSS_STORY.basics`).
+
+## Learning check
+- `#check` (`js/check.js`) summarises lesson mastery, saved simulator predictions, Sparkfall Bench predictions re-solved from the locked design, reviews due, and stage quizzes.
+- `#check/redo/<lesson>` asks a fresh question with the worked answer hidden until submit. A miss is scheduled for review the next day.
 - Progress lives in `sf` (missions, salvage, bosses, rig). Boss fights reuse `EB.BOSSES` through the sandbox.
 
 ## Data (localStorage)

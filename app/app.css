@@ -240,6 +240,7 @@ html[data-platform="desktop"] main { max-width: 760px; }
 .moretools > summary { cursor: pointer; font-weight: 600; }
 .moretools > summary small { display: block; font-weight: 400; }
 body:has(.screen:not([hidden]) .stepbar) #wb-fab { bottom: calc(196px + env(safe-area-inset-bottom)); }
+body:has(.screen:not([hidden]) .stepbar) #s-sparkfall { padding-bottom: 5.5rem; }
 @media (max-width: 1099px) {
   body:has(.screen:not([hidden]) .stepbar) #toasts { top: calc(58px + env(safe-area-inset-top)); bottom: auto; }
 }
@@ -552,6 +553,12 @@ html.popout body { padding: 0; }
 .sf-spec th { font-weight: 500; }
 .sf-q p { margin: 0 0 .4rem; } .sf-q .fb { margin: .3rem 0 0; min-height: 1em; }
 .sf-worked h3 { margin: .2rem 0 .4rem; }
+.sf-bands { display: grid; gap: .2rem; margin: .4rem 0 .6rem; }
+.sf-bands p { margin: .4rem 0 0; }
+.chk-list { list-style: none; padding: 0; margin: .4rem 0; }
+.chk-list li { display: grid; gap: .1rem; padding: .45rem 0; border-bottom: 1px solid var(--line); }
+.chk-list small { color: var(--muted); }
+.chk-pick { display: flex; flex-wrap: wrap; gap: .4rem; }
 .sf-lines { margin: .4rem 0 .6rem; padding-left: 1.2rem; }
 .sf-lines li { margin: .45rem 0; }
 .sf-predict label, .sf-in { display: block; margin-bottom: .5rem; }

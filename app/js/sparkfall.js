@@ -170,7 +170,7 @@ EB.screen("sparkfall", function (root) {
 
   function sheetStep(m, st, el, complete) {
     const sh = m.sheet, p = prog(m.id), right = p.sheet || {};
-    el.innerHTML = `<div class="card sf-sheet"><p class="hint">📄 ${esc(sh.title)}</p><table>${sh.rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("")}</table></div>
+    el.innerHTML = `<div class="card sf-sheet"><p class="hint">📄 ${esc(sh.title)}</p>${sh.extra || ""}<table>${sh.rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("")}</table></div>
       <p class="lead">Find the figures you'll need. Type numbers or sums.</p>
       ${sh.qs.map(([q, , u], j) => `<div class="card sf-q" data-j="${j}"><p>${esc(q)}</p><div class="row ans"><input inputmode="text" autocomplete="off" value="${right[j] != null ? esc(right[j]) : ""}"${right[j] != null ? " disabled" : ""}><span class="unit">${esc(u)}</span><button class="btn small">Check</button></div><p class="fb">${right[j] != null ? "✔" : ""}</p></div>`).join("")}`;
     const check = () => { if (sh.qs.every((_, j) => prog(m.id).sheet && prog(m.id).sheet[j] != null)) complete("Figures found"); };
@@ -532,6 +532,29 @@ EB.screen("sparkfall", function (root) {
         g.fillStyle = "#1a2333"; g.fillRect(20, h - 24, w - 40, 10); g.fillStyle = pass ? "#4ade80" : "#f87171"; g.fillRect(20, h - 24, (w - 40) * Math.max(0, 1 - ease(x) / Math.max(k, 0.01)), 10);
         g.fillStyle = "#e6ecf5"; g.font = "12px system-ui"; g.fillText(`Patrol hour ${Math.min(12, Math.floor(ease(x) * 12))} of 12 · battery lasts ${hours.toFixed(1)} h`, 20, h - 30);
         if (x > 0.9) label(pass ? "Twelve-hour patrol: lights all night" : "Lights die before dawn", pass ? "#4ade80" : "#f87171");
+      } else if (kind === "heat") {
+        skyline(g, w, h, 0.02);
+        const hot = Math.max(0, 1.4 - k), glow = Math.min(1, hot);
+        g.fillStyle = "#3a2a22"; g.fillRect(w / 2 - 70, h - 120, 140, 36);
+        g.fillStyle = `rgba(255,${Math.round(180 - 120 * glow)},80,${0.35 + 0.5 * glow})`;
+        g.fillRect(w / 2 - 54, h - 112, 108, 20);
+        g.fillStyle = "#e6ecf5"; g.font = "13px system-ui"; g.fillText(pass ? "Each resistor stays cool enough to hold" : "One resistor is doing too much of the heat", 36, h - 40);
+        if (x > 0.85) label(pass ? "Dummy load holding" : "Resistor too hot", pass ? "#4ade80" : "#f87171");
+      } else if (kind === "bands") {
+        skyline(g, w, h, 0.02);
+        const on = k > 0.7 && k < 1.35;
+        g.fillStyle = "#222b3d"; g.fillRect(w / 2 - 8, h - 150, 16, 150);
+        if (on) { const gr = g.createRadialGradient(w / 2, h - 150, 1, w / 2, h - 150, 28); gr.addColorStop(0, "#ff3b3b"); gr.addColorStop(1, "transparent"); g.fillStyle = gr; g.beginPath(); g.arc(w / 2, h - 150, 28, 0, 7); g.fill(); }
+        if (x > 0.85) label(pass ? "Hatch marker: visible up close" : k > 1.35 ? "Too bright: it gives the hatch away" : "Too dim to find the hatch", pass ? "#4ade80" : "#f87171");
+      } else if (kind === "junction") {
+        skyline(g, w, h, 0.02);
+        const lit = k > 0.85 && k < 1.2;
+        [[w * 0.32, "#ff3b3b"], [w * 0.68, "#ff3b3b"]].forEach(([x0, col]) => {
+          g.fillStyle = "#222b3d"; g.fillRect(x0 - 6, h - 140, 12, 140);
+          if (lit) { g.fillStyle = col; g.beginPath(); g.arc(x0, h - 140, 8, 0, 7); g.fill(); }
+        });
+        g.strokeStyle = "#4fd1ff"; g.lineWidth = 2; g.beginPath(); g.moveTo(w * 0.32, h - 20); g.lineTo(w * 0.68, h - 20); g.stroke();
+        if (x > 0.85) label(pass ? "Both hatches lit, return carries the sum" : "The markers or the return current are wrong", pass ? "#4ade80" : "#f87171");
       }
       if (x < 1) requestAnimationFrame(frame); else { run = false; onEnd(); }
     }

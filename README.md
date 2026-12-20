@@ -6,6 +6,12 @@ It's a plain static site (no build step) made for GitHub Pages.
 
 ## What changed
 
+### Learning check, and the rest of Sparkfall Act 1
+
+- Sparkbench has a **Learning check** at `#check`, linked from the guide and from More. It lists saved predictions, Sparkfall Bench predictions against the locked design, reviews that are due, and each stage quiz. **Redo without the worked example** asks a fresh question from a lesson you have started. The working appears only after the answer. A miss goes back into the review queue.
+- Sparkfall Act 1 now continues after Kestrel's wing lights. **The hot resistor** teaches power and why one ¼ W resistor cooks. **The burnt labels** is resistor colour bands, then the 4.7 kΩ marker. **Two feeds, one return** is Kirchhoff: two branch currents add in the return. Each has a spec sheet, a worked example, a Bench prediction, and a Tinkercad rebuild.
+- Finishing those missions unlocks the Act 1 boss: Glitch's 47 Ω LED killer, the same sandbox fight as the guide's basics boss.
+
 ### Tutorials you can follow inside the programs
 
 - The homepage section is called **Tutorials**, and `tutorials.html` lists each program.
@@ -106,7 +112,7 @@ Settings → Pages → Source: *Deploy from a branch* → Branch: `main`, folder
 
 A step-by-step learning app built from this site. **PC first** (a Windows installer built by GitHub Actions: Actions → "PC app (Windows installer)"), then Android and Google Play from the same code (`native/`, Tauri 2). It also runs in the browser at `/app/` and works offline.
 
-- **Sparkfall (story mode)**: play Juno Vale, an inventor with no powers, who saves Brightwater by designing gadgets. Each mission teaches guide lessons (progress counts in both), then a spec sheet, a worked calculation from those figures, a design on a blank Bench to a strict spec (predict first, then power on), a field test driven by your own numbers, a rebuild in Tinkercad or Falstad with the readings typed in (checked against your design, not by AI), and the worked maths from your own design. Act 0 and the start of Act 1 are in so far; Acts 2 to 7 follow the course stages. Story and missions: `app/js/sparkfall-data.js`.
+- **Sparkfall (story mode)**: play Juno Vale, an inventor with no powers, who saves Brightwater by designing gadgets. Each mission teaches guide lessons (progress counts in both), then a spec sheet, a worked calculation from those figures, a design on a blank Bench to a strict spec (predict first, then power on), a field test driven by your own numbers, a rebuild in Tinkercad or Falstad with the readings typed in (checked against your design, not by AI), and the worked maths from your own design. Act 0 and Act 1 are in, including the Glitch boss; Acts 2 to 7 follow the course stages. Story and missions: `app/js/sparkfall-data.js`.
 - **Step-by-step guide**: tell it where you're starting (or take a quick check), then follow one list from zero to degree level: hands-on Tinkercad and Wokwi steps, short lessons with fresh questions and worked answers, and real builds, each stage ending with a "put it all together" project.
 - **Help on every step**: a "Stuck?" panel with likely problems for that step, tap-to-explain jargon, "explain it back" before the answer is shown, a parts box that checks each build's parts list, and a photo check of your build.
 - **Stages you earn**: each stage ends with a boss fight and a stage quiz; passing unlocks the next stage and gives a certificate. Predict-first simulator steps, spaced review of anything you got wrong, a safety coach, and a costed UK shopping list per stage.

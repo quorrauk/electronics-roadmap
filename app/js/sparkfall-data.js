@@ -394,6 +394,176 @@ EB.SF = (function () {
         <p>Why not one shared resistor? The LEDs have different forward voltages. On one resistor the red LED (lowest Vf) would hog the current and the white one might not light at all.</p>`;
     } });
 
+  M.push({ id: "heat", act: 1, n: 4, title: "The hot resistor", icon: "♨️", salvage: 20,
+    blurb: "A dummy load for the depot battery. One resistor cooks. Two can share the heat.",
+    story: [
+      ["kestrel", "The depot battery needs a dummy load: something that draws a steady current so we can see the battery sag. Every resistor I fit gets too hot to hold."],
+      ["juno", "The salvage box is all quarter-watt parts. If one resistor has to turn the whole lot into heat, it cooks."],
+      ["ohmi", "Power is voltage times current. Split the same current across two resistors in series and each one only gets half the voltage, and half the heat."]],
+    ideas: [["b-power", 3]],
+    sheet: { title: "Depot dummy load: spec sheet", rows: [["Battery", "9 V"], ["Target current", "22 mA to 28 mA"], ["Resistors in salvage", "E12 values, ¼ W (250 mW). Keep each under half: 125 mW"], ["Why half", "A resistor run at its full rating gets hot enough to burn a finger and drift in value"]],
+      qs: [["At 25 mA from 9 V, how many milliwatts does the whole load turn into heat?", 225, "mW", { noPrefix: true }], ["What is half of a quarter-watt rating, in milliwatts?", 125, "mW", { noPrefix: true }]] },
+    worked: { title: "Why one resistor cooks",
+      lead: "Find the resistance the current needs, then check the heat. If one part is over 125 mW, share the job.",
+      lines: [
+        ["The resistance", "📄 Target about 25 mA from 9 V. <b>R = V ÷ I = 9 ÷ 0.025 = 360 Ω</b>. 360 Ω is not an E12 value. 330 Ω and 390 Ω are the neighbours."],
+        ["One 330 Ω resistor", "📄 Ignoring the battery's own resistance for a moment, <b>I = 9 ÷ 330 = 27.3 mA</b>, inside 22 to 28 mA. Heat: <b>P = V² ÷ R = 81 ÷ 330 = 0.245 W = 245 mW</b>. That is under the 250 mW rating, and well over the 125 mW you are allowed."],
+        ["Share it", "Two resistors in series carry the same current. If each is 180 Ω, the total is 360 Ω and each gets half of 9 V, which is 4.5 V."],
+        ["Heat in each half", "<b>I = 9 ÷ 360 = 25 mA</b>. <b>P = I² × R = 0.025² × 180 = 0.1125 W = 112.5 mW</b>. Each resistor stays under 125 mW."],
+        ["The battery takes a little", "The Bench battery has about 0.2 Ω inside it, so the real current is a little under 25 mA. Still inside the window, and each resistor is a little cooler."],
+        ["Your turn", "Build a series pair on the Bench, predict the current, and check that neither resistor is over 125 mW before you lock the design."]
+      ],
+      q: ["Two 180 Ω resistors in series on 9 V: how many milliwatts does one of them turn into heat?", 112.5, "mW", { tol: 0.03, noPrefix: true }] },
+    bench: { cols: 6, rows: 7, tools: ["wire", "bat", "res"], bats: [9],
+      goal: "Draw 22 mA to 28 mA from the 9 V battery with resistors that each stay at or under 125 mW.",
+      spec: ["Exactly two resistors, in series, so they share the current", "Current from the battery between 22 mA and 28 mA", "Each resistor at or under 125 mW", "Nothing burnt out"],
+      hints: ["Current in a single loop is I = 9 ÷ (R1 + R2), a little less once the battery's 0.2 Ω is counted.", "Heat in one resistor is P = I² × R. Keep each one at or under 0.125 W.", "Two equal resistors near 180 Ω give about 25 mA and about 113 mW each. Check the pair you actually pick."],
+      check(d) {
+        const rs = parts(d, "res"), I = batI(d);
+        const powers = rs.map(([c, i]) => cur(d.res, i) ** 2 * c.v);
+        const same = rs.length === 2 && rs.every(([, i]) => Math.abs(cur(d.res, i) - I) < 0.002) && I > 0.001;
+        const hot = powers.length ? Math.max(...powers) : 0;
+        return [row("Resistors", rs.length + "", rs.length === 2, "2"), row("Wiring", same ? "one series path" : "not one series path", same, "series"),
+          row("Current", fI(I), I >= 0.022 && I <= 0.028, "22–28 mA"), row("Hottest resistor", powers.length ? (hot * 1000).toFixed(0) + " mW" : "–", powers.length === 2 && powers.every((p) => p <= 0.125), "≤ 125 mW each"),
+          row("Burnt parts", anyBlown(d) ? "yes" : "none", !anyBlown(d), "none")];
+      } },
+    field: { scene: "heat", stat: (d) => { const rs = parts(d, "res"); const hot = rs.length ? Math.max(...rs.map(([c, i]) => cur(d.res, i) ** 2 * c.v)) : 1; return hot ? 0.125 / hot : 0; } },
+    real: { tool: "Tinkercad Circuits", url: "https://www.tinkercad.com/circuits",
+      course: ["Tinkercad Level 2: resistors, a breadboard and a multimeter", "tinkercad.html"],
+      how: "<ol><li>Add a <b>9V Battery</b> and your two <b>Resistors</b> in series across it, the same values as the Bench.</li><li>Add a multimeter and click it. Set it to <b>Current</b>. Delete the wire from the second resistor back to the battery −. Wire that resistor leg to the meter’s <b>red</b> terminal, and the meter’s <b>black</b> terminal to the battery −. Current enters at red and leaves at black.</li><li>Add a second multimeter, set it to <b>Voltage</b>, red on the leg of the first resistor nearer the battery +, black on the other leg of that same resistor.</li><li>Start the simulation. Read the current, and the voltage across that one resistor.</li></ol>",
+      inputs: [["i", "Current from the battery", "mA"], ["v", "Voltage across one resistor", "V"]],
+      verify(x, d) {
+        const rs = parts(d, "res");
+        if (rs.length !== 2) return [false, "Finish the Bench design first."];
+        const I = batI(d) * 1000;
+        if (x.i < 22 || x.i > 28) return [false, `${x.i} mA is outside the 22 to 28 mA window. Check both resistor values.`];
+        if (I && Math.abs(x.i - I) > Math.max(0.12 * I, 2)) return [false, `Your Bench design draws about ${I.toFixed(1)} mA, but Tinkercad shows ${x.i} mA. Build the same two values.`];
+        const p = x.v * x.i;
+        if (p > 125) return [false, `That resistor is turning ${x.v} V × ${x.i} mA = ${p.toFixed(0)} mW into heat, over 125 mW. The voltage meter has to be across one resistor, not across both.`];
+        if (!(x.v > 2 && x.v < 7)) return [false, "The voltage across one of two series resistors on 9 V should be a few volts, not the whole battery and not a fraction of a volt. Check the probes."];
+        return [true, `${x.i} mA, and that resistor is turning ${p.toFixed(0)} mW into heat. Both stay cool enough to hold.`];
+      } },
+    debrief(d) {
+      const rs = parts(d, "res"), I = batI(d);
+      const lines = rs.map(([c, i]) => { const Ii = cur(d.res, i), P = Ii * Ii * c.v; return `<li>🏷️ ${fR(c.v)}: I = ${fI(Ii)}, P = I²R = <b>${(P * 1000).toFixed(0)} mW</b></li>`; }).join("");
+      const one = rs.length === 1 ? rs[0][0].v : rs.reduce((s, [c]) => s + c.v, 0);
+      return `<p>Target current about 25 mA from 📄 9 V needs about <b>R = 9 ÷ 0.025 = 360 Ω</b>.</p>
+        <p>One resistor doing that job would turn about <b>P = V × I ≈ 9 × 0.025 = 0.225 W</b> into heat, over the 125 mW half-rating.</p>
+        <p>Your series pair, total about ${fR(one)}, draws <b>${fI(I)}</b>:</p><ul>${lines}</ul>
+        <p>Same current, shared voltage, shared heat. That is why the load can run without cooking a quarter-watt part.</p>`;
+    } });
+
+  const band = (bands) => EB.Colour.svg(bands);
+  M.push({ id: "bands", act: 1, n: 5, title: "The burnt labels", icon: "🎨", salvage: 20,
+    blurb: "Glitch scorched the labels off a bag of resistors. Read the bands, then use the one the marker needs.",
+    story: [
+      ["kestrel", "The roof marker needs a dim tell-tale, about a milliamp and a half, so a patrol can see the hatch and nobody else can. The resistors are in this bag."],
+      ["juno", "The labels are burnt off. All that's left is the coloured bands."],
+      ["ohmi", "Four bands: two digits, a multiplier, then the tolerance, set apart on the right. Read from the digit end. Gold is never a digit."]],
+    ideas: [["b-colours", 3]],
+    sheet: { title: "Three resistors from the bag", extra: `<div class="sf-bands"><p><b>A</b></p>${band(["yellow", "violet", "red", "gold"])}<p><b>B</b></p>${band(["brown", "black", "red", "gold"])}<p><b>C</b></p>${band(["red", "red", "brown", "gold"])}</div>`,
+      rows: [["Marker supply", "9 V"], ["Red LED Vf", "1.9 V"], ["Marker current", "about 1.5 mA, so the hatch is visible up close and dim from the street"], ["Tolerance band", "gold means ±5%. Read the value from the first three bands"]],
+      qs: [["Resistor A: yellow, violet, red, gold. Value in ohms?", 4700, "Ω", { noPrefix: true }], ["Resistor B: brown, black, red, gold. Value in ohms?", 1000, "Ω", { noPrefix: true }], ["Resistor C: red, red, brown, gold. Value in ohms?", 220, "Ω", { noPrefix: true }]] },
+    worked: { title: "Reading resistor A",
+      lead: "Turn the bands into digits, multiply, then check the current that value would give the marker.",
+      lines: [
+        ["Which end", "The gold band is the tolerance. It sits apart, on the right. Start at the other end."],
+        ["The digits", "Yellow is 4. Violet is 7. The first two bands make <b>47</b>."],
+        ["The multiplier", "Red is ×100, which is two zeros. <b>47 × 100 = 4,700 Ω</b>. Gold is ±5%, so a real part can sit a little either side of 4,700 Ω."],
+        ["The marker current", "📄 The red LED uses 1.9 V, so the resistor gets 9 − 1.9 = 7.1 V. The LED also has about 12 Ω of its own. <b>I = 7.1 ÷ (4700 + 12) ≈ 0.0015 A = 1.5 mA</b>."],
+        ["The other two", "B is 10 × 100 = 1,000 Ω, about 7 mA with this LED: brighter than the marker wants. C is 22 × 10 = 220 Ω, about 31 mA, over the LED's 20 mA limit."],
+        ["Your turn", "Fit resistor A and the red LED on the Bench. Predict the current before you power on."]
+      ],
+      q: ["Orange, orange, brown, gold. What value, in ohms?", 330, "Ω", { noPrefix: true }] },
+    bench: { cols: 6, rows: 7, tools: ["wire", "bat", "res", "led"], bats: [9], leds: ["red"],
+      goal: "Light the roof marker from 9 V with resistor A, the 4.7 kΩ part, and one red LED.",
+      spec: ["One resistor, and it is 4.7 kΩ", "One red LED, lit", "LED current between 1.2 mA and 1.8 mA", "Nothing burnt out"],
+      hints: ["Resistor A is yellow, violet, red, gold: 4, 7, then ×100.", "I = (9 − 1.9) ÷ (R + 12 Ω). 4.7 kΩ lands near 1.5 mA.", "Select the resistor and set 4.7 kΩ. A 1 kΩ or 220 Ω part will not meet the current window."],
+      check(d) {
+        const rs = parts(d, "res"), leds = parts(d, "led"), L = leds[0];
+        const I = L && !L[0].blown ? cur(d.res, L[1]) : 0;
+        const okR = rs.length === 1 && rs[0][0].v === 4700;
+        const okL = leds.length === 1 && L[0].col === "red" && !L[0].blown && I > 0.0005;
+        return [row("Resistor", rs.length === 1 ? fR(rs[0][0].v) : rs.length + " resistors", okR, "4.7 kΩ"),
+          row("LED", okL ? "red, lit" : "not the marker", okL, "one red LED"),
+          row("LED current", fI(I), I >= 0.0012 && I <= 0.0018, "1.2–1.8 mA"),
+          row("Burnt parts", anyBlown(d) ? "yes" : "none", !anyBlown(d), "none")];
+      } },
+    field: { scene: "bands", stat: (d) => { const L = parts(d, "led")[0]; return L ? cur(d.res, L[1]) / 0.0015 : 0; } },
+    real: { tool: "Tinkercad Circuits", url: "https://www.tinkercad.com/circuits",
+      course: ["Tinkercad Level 2: resistors, a breadboard and a multimeter", "tinkercad.html"],
+      how: "<ol><li>Add a <b>9V Battery</b>, a <b>Resistor</b> set to 4.7 kΩ, and a red <b>LED</b> (bent leg, the anode, toward the + side).</li><li>Wire them in one loop. Add one multimeter and click it. Set it to <b>Current</b>. Delete the wire from the LED cathode back to the battery −. Wire the cathode to the meter’s <b>red</b> terminal, and the meter’s <b>black</b> terminal to the battery −.</li><li>Start the simulation and read the current.</li></ol>",
+      inputs: [["i", "LED current", "mA"]],
+      verify(x, d) {
+        const L = parts(d, "led")[0], I = L ? cur(d.res, L[1]) * 1000 : 0;
+        if (x.i < 1.2 || x.i > 1.8) return [false, `${x.i} mA is outside the 1.2 to 1.8 mA marker window. Tinkercad's LED is a little different from the Bench: the resistor still has to be 4.7 kΩ, and the reading has to land near 1.5 mA.`];
+        if (I && Math.abs(x.i - I) > 0.4) return [false, `Your Bench design draws about ${I.toFixed(2)} mA, but you typed ${x.i} mA. Measure the same circuit.`];
+        return [true, `${x.i} mA. The bands on resistor A were the whole job: 4.7 kΩ is the part that makes this current.`];
+      } },
+    debrief(d) {
+      const r = parts(d, "res")[0], L = parts(d, "led")[0], I = L ? cur(d.res, L[1]) : 0;
+      return `<p>Resistor A: yellow 4, violet 7, red ×100, gold ±5%. <b>47 × 100 = 4,700 Ω</b>.</p>
+        <p>💻 Your design: R = ${r ? fR(r[0].v) : "–"}, LED current <b>${fI(I)}</b>.</p>
+        <p>B at 1 kΩ would be brighter than the hatch marker wants. C at 220 Ω would push the LED past 20 mA. The bands are how you tell them apart when the label is gone.</p>`;
+    } });
+
+  M.push({ id: "junction", act: 1, n: 6, title: "Two feeds, one return", icon: "🔀", salvage: 25,
+    blurb: "Two marker lamps share a battery. The return cable has to carry both currents.",
+    story: [
+      ["kestrel", "Two hatches, two markers, one battery. I measured each lamp, then the cable back to the battery. The numbers don't match unless I add them."],
+      ["juno", "They shouldn't match one lamp. Both currents meet in the return."],
+      ["ohmi", "Current into a junction equals current out. And around each loop, the voltage drops add up to the battery."]],
+    ideas: [["b-kcl", 3]],
+    sheet: { title: "Hatch markers: measured so far", rows: [["Battery", "9 V"], ["Red LED Vf", "1.9 V"], ["Hatch A resistor", "470 Ω"], ["Hatch B resistor", "680 Ω"], ["Each LED", "about 12 Ω of its own"], ["Safe LED current", "up to 20 mA"]],
+      qs: [["Hatch A takes 14.7 mA and hatch B takes 10.3 mA. What current, in mA, is in the wire back to the battery?", 25, "mA", { tol: 0.02 }], ["On the hatch A loop, how many volts are left for the resistor and the LED's own 12 Ω, after the LED's 1.9 V?", 7.1, "V"]] },
+    worked: { title: "Adding the two branch currents",
+      lead: "Each hatch is its own loop. The battery wire carries both. Work one branch, then add.",
+      lines: [
+        ["Hatch A", "📄 Voltage left after the LED: 9 − 1.9 = 7.1 V. Resistance in that branch: 470 + 12 = 482 Ω. <b>I = 7.1 ÷ 482 ≈ 0.0147 A = 14.7 mA</b>."],
+        ["Hatch B", "Same 7.1 V, resistance 680 + 12 = 692 Ω. <b>I = 7.1 ÷ 692 ≈ 0.0103 A = 10.3 mA</b>."],
+        ["The junction", "Both branch currents join in the return. <b>14.7 + 10.3 = 25.0 mA</b>. The battery has to supply that total."],
+        ["The loop", "Around hatch A, the drops add back to the supply: 1.9 V on the LED, and 7.1 V on the 470 Ω and the LED's 12 Ω. Nothing is left over."],
+        ["A wrong picture", "The two LEDs are not in series. Each branch gets the full 9 V. Putting them in series would share the 9 V and both would be dim, or dark."],
+        ["Your turn", "Build both branches in parallel on the Bench. Predict the total battery current before you power on."]
+      ],
+      q: ["One branch carries 8 mA and the other carries 6 mA. What current, in mA, leaves the junction?", 14, "mA", { noPrefix: true }] },
+    bench: { cols: 6, rows: 7, tools: ["wire", "bat", "res", "led"], bats: [9], leds: ["red"],
+      goal: "Wire two red marker LEDs in parallel from the 9 V battery. Hatch A uses 470 Ω. Hatch B uses 680 Ω.",
+      spec: ["Two red LEDs, both lit", "One 470 Ω resistor and one 680 Ω resistor", "Each LED between 8 mA and 18 mA", "Battery current equals the two LED currents added", "Nothing burnt out"],
+      hints: ["Parallel branches each get the full 9 V. Do not put the two LEDs in one series string.", "Hatch A: (9 − 1.9) ÷ (470 + 12). Hatch B: (9 − 1.9) ÷ (680 + 12).", "The return wire carries the sum. Predict that sum, in mA, before you power on."],
+      check(d) {
+        const leds = parts(d, "led"), rs = parts(d, "res").map(([c]) => c.v).sort((a, b) => a - b);
+        const currents = leds.map(([, i]) => cur(d.res, i));
+        const lit = leds.filter(([c, i]) => c.col === "red" && !c.blown && cur(d.res, i) >= 0.008 && cur(d.res, i) <= 0.018);
+        const sum = currents.reduce((a, b) => a + b, 0), I = batI(d);
+        const values = rs.length === 2 && rs[0] === 470 && rs[1] === 680;
+        return [row("Markers", lit.length + " lit", leds.length === 2 && lit.length === 2, "2 red LEDs"),
+          row("Resistors", rs.length ? rs.map(fR).join(" + ") : "none", values, "470 Ω and 680 Ω"),
+          row("Each LED", currents.length ? currents.map((a) => mA(a) + " mA").join(" · ") : "–", currents.length === 2 && currents.every((a) => a >= 0.008 && a <= 0.018), "8–18 mA each"),
+          row("Battery current", fI(I) + (sum ? ` (branches add to ${fI(sum)})` : ""), I > 0 && Math.abs(I - sum) < 0.001, "sum of the branches"),
+          row("Burnt parts", anyBlown(d) ? "yes" : "none", !anyBlown(d), "none")];
+      } },
+    field: { scene: "junction", stat: (d) => { const I = batI(d); return I ? I / 0.025 : 0; } },
+    real: { tool: "Tinkercad Circuits", url: "https://www.tinkercad.com/circuits",
+      course: ["Tinkercad Level 2: resistors, a breadboard and a multimeter", "tinkercad.html"],
+      how: "<ol><li>Add a <b>9V Battery</b>. Build hatch A: a 470 Ω resistor and a red LED. Build hatch B beside it: a 680 Ω resistor and a red LED. Both branches join the battery + and the battery −.</li><li>Start the simulation and note that both LEDs light. Stop.</li><li>Measure hatch A. Add a multimeter, set it to <b>Current</b>, and put it in the gap on hatch A's return, red toward the LED, black toward the battery −. Start, read it, stop, and put the wire back.</li><li>Do the same for hatch B. Then put the current meter in the single wire back to the battery − and read the total.</li></ol>",
+      inputs: [["a", "Hatch A current", "mA"], ["b", "Hatch B current", "mA"], ["i", "Total current back to the battery", "mA"]],
+      verify(x) {
+        if (Math.abs(x.i - (x.a + x.b)) > 0.8) return [false, `The two branches add to ${(x.a + x.b).toFixed(1)} mA, but the total you typed is ${x.i} mA. Current into the junction has to equal current out.`];
+        if (x.a < 8 || x.a > 18 || x.b < 8 || x.b > 18) return [false, "Each marker should sit between 8 mA and 18 mA. Check the 470 Ω branch and the 680 Ω branch separately."];
+        if (x.a < x.b) return [false, "Hatch A has the smaller resistor, so it should carry the larger current. Check which reading is which."];
+        return [true, `${x.a} mA + ${x.b} mA = ${(x.a + x.b).toFixed(1)} mA, and the return reads ${x.i} mA. The junction adds up.`];
+      } },
+    debrief(d) {
+      const leds = parts(d, "led"), I = batI(d);
+      const lines = leds.map(([c, i]) => `<li>${c.col} LED: <b>${fI(cur(d.res, i))}</b></li>`).join("");
+      const sum = leds.reduce((s, [, i]) => s + cur(d.res, i), 0);
+      return `<p>Each branch gets the full 📄 9 V. After the LED's 1.9 V, 7.1 V is left for the resistor and the LED's own 12 Ω.</p>
+        <ul>${lines}</ul>
+        <p>Those branch currents add at the junction: <b>${fI(sum)}</b>. The battery supplies <b>${fI(I)}</b>.</p>
+        <p>Around either loop, the LED drop plus the resistor drop equals the battery. That is Kirchhoff's voltage law, and the currents adding is his current law.</p>`;
+    } });
+
   // Predict first: before the power goes on, you type what you expect. The Bench only
   // passes a design whose prediction was within 10%, so the maths can't be skipped.
   const lampI = (d) => { const l = parts(d, "lamp")[0]; return l ? mA(cur(d.res, l[1])) : 0; };
@@ -403,14 +573,17 @@ EB.SF = (function () {
     fuse: ["Lamp current in normal use", "mA", (d, V) => lampI(V((c) => { if (c.t === "sw") c.on = false; }))],
     beacon: ["LED current", "mA", (d) => { const l = parts(d, "led")[0]; return l ? mA(cur(d.res, l[1])) : 0; }],
     visor: ["Reference voltage at the middle point", "V", (d) => { const m = parts(d, "res").flatMap(([c]) => [d.res.v(c.a), d.res.v(c.b)]).filter((v) => v > 0.05 && v < 8.95); return m.length ? +m[0].toFixed(3) : 0; }],
-    wings: ["Total current from the battery", "mA", (d) => mA(batI(d))]
+    wings: ["Total current from the battery", "mA", (d) => mA(batI(d))],
+    heat: ["Current from the battery", "mA", (d) => mA(batI(d))],
+    bands: ["LED current", "mA", (d) => { const l = parts(d, "led")[0]; return l ? mA(cur(d.res, l[1])) : 0; }],
+    junction: ["Total current from the battery", "mA", (d) => mA(batI(d))]
   };
   M.forEach((m) => { if (m.bench && PRED[m.id]) { const [label, u, get] = PRED[m.id]; m.bench.predict = { label, u, get }; } });
 
   // ---------- Acts ----------
   const ACTS = [
     { n: 0, name: "Lights Out", tier: "zero", blurb: "The night of the Sparkfall. Wake OHMI and get through the dark.", boss: "zero", missions: ["wake", "units", "torch", "fuse"] },
-    { n: 1, name: "Rooftop Run", tier: "basics", blurb: "Ohm's law, LEDs and dividers. Meet Kestrel.", boss: null, missions: ["beacon", "visor", "wings"], more: "The rest of Act 1, with the Glitch boss fight, arrives in the next update." },
+    { n: 1, name: "Rooftop Run", tier: "basics", blurb: "Ohm's law, LEDs, dividers, resistor heat, colour bands and junctions. Meet Kestrel, then face Glitch.", boss: "basics", missions: ["beacon", "visor", "wings", "heat", "bands", "junction"] },
     { n: 2, name: "The Grapple", tier: "parts", locked: true, blurb: "Capacitors, inductors, transistors. Brownout drains every battery." },
     { n: 3, name: "Brains for the Rig", tier: "mcu", locked: true, blurb: "Arduino and ESP32: sensors, servos, team comms. Latch locks the doors." },
     { n: 4, name: "Signal War", tier: "deg1", locked: true, blurb: "AC, filters and resonance. Flux jams the city's radio." },
@@ -421,7 +594,11 @@ EB.SF = (function () {
 
   const BOSS_STORY = { zero: [
     ["glitch", "Bzzt. Every torch in the hospital store: I broke one wire in each. Fix one before the next floor goes dark, engineer."],
-    ["ohmi", "This is the store's emergency torch. It has every part it needs. Something is missing from the loop."]] };
+    ["ohmi", "This is the store's emergency torch. It has every part it needs. Something is missing from the loop."]],
+    basics: [
+      ["glitch", "You lit the rooftops. Cute. I swapped every dropping resistor for 47 ohms. Watch the LEDs pop."],
+      ["kestrel", "The marker lights on the depot are dying one by one. Fix one circuit so the LED lives, and I'll hold the roof."],
+      ["ohmi", "A 47 ohm resistor on 9 V asks for far more than 20 mA. Work out the resistor that keeps the LED between 5 and 20 mA, then fit it."]] };
 
   return { CAST, TEAM, RIG, MISSIONS: M, byId: Object.fromEntries(M.map((m) => [m.id, m])), ACTS, BOSS_STORY, W };
 })();

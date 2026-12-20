@@ -36,7 +36,7 @@ for (const size of SIZES) {
   // Jump the guide to a step by marking every step before it as skipped.
   const skipTo = (route) => page.evaluate((r) => { EB.ensure("learn"); const s = EB.guideSteps(), i = s.findIndex((x) => x.route === r); EB.set("skipped", Object.fromEntries(s.slice(0, i).map((x) => [x.route, "2026-01-01"]))); }, route);
   const shot = async (n) => { if (shots) await page.screenshot({ path: `${shots}/${tag}-${n}.png` }); };
-  for (const s of ["home", "howto", "howto/battery", "learn", "learn/b-ohm", "learn/mix", "tutorials", "tutorials/meter", "tutorials/meter/3", "scanner", "sandbox", "clinic", "scope", "trainer", "paths", "wishlist", "badges", "settings", "profiles", "workshop", "search", "bookmarks", "notebook", "wiring", "recap", "hunt", "teach", "encyclopedia", "datasheet", "symbols", "solder", "briefs", "challenges", "tutor", "map", "portfolio"]) {
+  for (const s of ["home", "howto", "howto/battery", "learn", "learn/b-ohm", "learn/mix", "tutorials", "tutorials/meter", "tutorials/meter/3", "scanner", "sandbox", "clinic", "scope", "trainer", "paths", "wishlist", "badges", "settings", "profiles", "workshop", "search", "bookmarks", "notebook", "wiring", "recap", "hunt", "teach", "encyclopedia", "datasheet", "symbols", "solder", "briefs", "challenges", "tutor", "map", "portfolio", "check", "check/redo"]) {
     await page.goto(base + "#" + s);
     await page.waitForTimeout(200);
   }
@@ -509,7 +509,33 @@ for (const size of [SIZES[0], SIZES[2]]) {
   await page.goto(base + "#sparkfall"); await page.waitForTimeout(200);
   expect((await page.locator("#s-sparkfall .nextstep").innerText()).includes("Mixed signals"), `${tag}: next mission not offered`);
   for (const r of ["rig", "team", "m/units/0"]) { await page.goto(base + "#sparkfall/" + r); await page.waitForTimeout(150); }
-  await shot("rig");
+  await page.goto(base + "#sparkfall"); await page.waitForTimeout(200);
+  await page.locator("#s-sparkfall details.sf-act").nth(1).locator("summary").click();
+  const act1 = await page.locator("#s-sparkfall details.sf-act").nth(1).innerText();
+  expect(act1.includes("The hot resistor"), `${tag}: Act 1 does not list the heat mission`);
+  expect(act1.includes("Two feeds, one return"), `${tag}: Act 1 does not list the junction mission`);
+  expect(act1.includes("Boss fight"), `${tag}: Act 1 does not list the boss fight`);
+  await page.close();
+}
+// Learning check: predictions, reviews, quizzes, and a redo that hides the working until the answer.
+for (const size of [SIZES[0], SIZES[2]]) {
+  const tag = "check " + size.name;
+  const page = await browser.newPage({ viewport: { width: size.width, height: size.height } });
+  page.on("pageerror", (e) => errors.push(`${tag} pageerror: ${e.message}`));
+  await page.goto(base + "#check"); await page.waitForTimeout(250);
+  const text = await page.locator("#s-check").innerText();
+  expect(text.includes("Learning check") && text.includes("Redo without the worked example"), `${tag}: learning check page missing`);
+  expect(text.includes("Stage quizzes") && text.includes("Predictions"), `${tag}: check page missing quizzes or predictions`);
+  await page.evaluate(() => { EB.set("learn", { "b-ohm": 1 }); });
+  await page.goto(base + "#check/redo"); await page.waitForTimeout(200);
+  expect((await page.locator("#s-check").innerText()).includes("Ohm"), `${tag}: redo does not offer a started lesson`);
+  await page.goto(base + "#check/redo/b-ohm"); await page.waitForTimeout(200);
+  expect(await page.locator("#s-check .work").count() === 0, `${tag}: worked answer showed before the redo was answered`);
+  await page.click("#ck-no"); await page.waitForTimeout(150);
+  expect(await page.locator("#s-check .work").count() === 1, `${tag}: worked answer stayed hidden after the redo`);
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 2);
+  expect(!wide, `${tag}: learning check scrolls sideways`);
+  if (shots) await page.screenshot({ path: `${shots}/${tag.replace(" ", "-")}.png`, fullPage: true });
   await page.close();
 }
 await browser.close();
