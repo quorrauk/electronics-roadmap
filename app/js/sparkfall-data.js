@@ -85,7 +85,7 @@ EB.SF = (function () {
     field: { scene: "core", stat: (d) => Math.min(1.6, lampPct(d)[0] || 0) },
     real: { tool: "Tinkercad Circuits", url: "https://www.tinkercad.com/circuits",
       course: ["Tinkercad Level 2: resistors, a breadboard and a multimeter", "tinkercad.html"],
-      how: "<ol><li>New circuit. Add a <b>Light bulb</b> and batteries that give the same voltage as your Bench design (two 1.5 V batteries in series make 3 V).</li><li>Wire them in one loop. Add a <b>Multimeter</b> on voltage across the bulb, and a second multimeter on current in the loop (in series, between the battery and the bulb).</li><li>Start the simulation and read both meters.</li></ol>",
+      how: "<ol><li>New circuit. Add a <b>Light bulb</b> and batteries that give the same voltage as your Bench design (two 1.5 V batteries in series make 3 V).</li><li>Wire them in one loop. Add a <b>Multimeter</b>, click it, set it to <b>Voltage</b>, and wire red to one side of the bulb and black to the other. Add a second multimeter and click it. Set it to <b>Current</b>. Delete the wire from the bulb back to the battery −. Wire that bulb terminal to the current meter’s <b>red</b> terminal, and the current meter’s <b>black</b> terminal to the battery −.</li><li>Start the simulation and read both meters.</li></ol>",
       inputs: [["v", "Voltage across the bulb", "V"], ["i", "Current through the bulb", "mA"], ["p", "Power: work it out from your two readings", "mW"]],
       verify(x, d) {
         const bv = parts(d, "bat")[0] ? parts(d, "bat")[0][0].v : 0;
@@ -156,7 +156,7 @@ EB.SF = (function () {
       } },
     field: { scene: "torch", stat: (d, V) => Math.min(1.6, lampPct(V((c) => { if (c.t === "sw") c.on = true; }))[0] || 0) },
     real: { tool: "Tinkercad Circuits", url: "https://www.tinkercad.com/circuits",
-      how: "<ol><li>Build your torch: two 1.5 V batteries in series, a <b>Slideswitch</b> and a <b>Light bulb</b>. A slideswitch has three pins: use the middle pin and one end pin.</li><li>Put a multimeter on current in the loop. Start the simulation with the switch on and read it.</li><li>Now slide the switch off. Put a multimeter on voltage <b>across the switch</b> (one probe each side of it) and read it.</li></ol>",
+      how: "<ol><li>Build your torch: two 1.5 V batteries in series, a <b>Slideswitch</b> and a <b>Light bulb</b>. A slideswitch has three pins: use the middle pin and one end pin.</li><li>Stop the simulation. Add a multimeter and click it. Set it to <b>Current</b>. Delete the wire from the bulb back to the battery −. Wire that bulb terminal to the meter’s <b>red</b> terminal, and the meter’s <b>black</b> terminal to the battery −. Start the simulation with the switch on and read it.</li><li>Slide the switch off. Add a second multimeter, set it to <b>Voltage</b>, and wire its red and black terminals to the two sides of the switch. Start the simulation and read it.</li></ol>",
       inputs: [["i", "Current with the switch on", "mA"], ["v", "Voltage across the switch when it's off", "V"]],
       course: ["Tinkercad Level 2: resistors, a breadboard and a multimeter", "tinkercad.html"],
       verify(x, d) {
@@ -266,7 +266,7 @@ EB.SF = (function () {
     field: { scene: "beacon", stat: (d) => { const L = parts(d, "led")[0]; return L ? 80 * Math.sqrt(cur(d.res, L[1]) * 1000) / 280 : 0; } },
     real: { tool: "Tinkercad Circuits", url: "https://www.tinkercad.com/circuits",
       course: ["Tinkercad Level 2: resistors, a breadboard and a multimeter", "tinkercad.html"],
-      how: "<ol><li>Add a <b>9V Battery</b>, a <b>Resistor</b> set to your value, and a red <b>LED</b> (bent leg = anode, to the + side).</li><li>Put one multimeter in series on current, and another across the resistor on voltage.</li><li>Start the simulation and read both.</li></ol>",
+      how: "<ol><li>Add a <b>9V Battery</b>, a <b>Resistor</b> set to your value, and a red <b>LED</b> (bent leg = anode, to the + side).</li><li>Add one multimeter and click it. Set it to <b>Current</b>. Delete the wire from the LED cathode back to the battery −. Wire the cathode to the meter’s <b>red</b> terminal, and the meter’s <b>black</b> terminal to the battery −. Add another multimeter, set it to <b>Voltage</b>, red on the resistor leg nearer the battery +, black on the other resistor leg.</li><li>Start the simulation and read both.</li></ol>",
       inputs: [["i", "LED current", "mA"], ["v", "Voltage across the resistor", "V"]],
       verify(x, d) {
         const R = parts(d, "res")[0] ? parts(d, "res")[0][0].v : 0;
@@ -314,7 +314,7 @@ EB.SF = (function () {
     field: { scene: "visor", stat: (d) => { const rs = parts(d, "res"); const mids = rs.flatMap(([c]) => [d.res.v(c.a), d.res.v(c.b)]).filter((v) => v > 0.05 && v < 8.95); return mids.length ? mids[0] / 3.3 : 0; } },
     real: { tool: "Tinkercad Circuits", url: "https://www.tinkercad.com/circuits",
       course: ["Tinkercad Level 2: resistors, a breadboard and a multimeter", "tinkercad.html"],
-      how: "<ol><li>Add a <b>9V Battery</b> and your two <b>Resistors</b> in series across it.</li><li>Multimeter on voltage from the middle point to the battery's −. Second multimeter on current, in series with the divider.</li><li>Start the simulation and read both.</li></ol>",
+      how: "<ol><li>Add a <b>9V Battery</b> and your two <b>Resistors</b> in series across it.</li><li>Add a multimeter, set it to <b>Voltage</b>, red on the middle point, black on the battery −. Add a second multimeter and click it. Set it to <b>Current</b>. Delete the wire from the bottom resistor back to the battery −. Wire that resistor leg to the current meter’s <b>red</b> terminal, and the current meter’s <b>black</b> terminal to the battery −.</li><li>Start the simulation and read both.</li></ol>",
       inputs: [["v", "Voltage at the middle point", "V"], ["i", "Divider current", "mA"]],
       verify(x, d) {
         const rs = parts(d, "res").map(([c]) => c), bot = rs.find((c) => Math.min(d.res.v(c.a), d.res.v(c.b)) < 0.05), top = rs.find((c) => c !== bot);
@@ -371,7 +371,7 @@ EB.SF = (function () {
       } },
     field: { scene: "wings", stat: (d) => { const I = batI(d); return I ? (0.4 / I) / 12 : 0; } },
     real: { tool: "Tinkercad Circuits", url: "https://www.tinkercad.com/circuits",
-      how: "<ol><li>Tinkercad has no 3.7 V LiPo, so add a <b>Power Supply</b> and set it to 3.7 V. Its display shows the current it's giving.</li><li>Build your three branches: each a resistor and an LED (red, green, white) side by side across the supply.</li><li>Start the simulation. Read the total current, and put a multimeter across the white LED's resistor.</li></ol>",
+      how: "<ol><li>Tinkercad has no 3.7 V LiPo, so add a <b>Power Supply</b> and set it to 3.7 V. Its display shows the current it's giving.</li><li>Build your three branches: each a resistor and an LED (red, green, white) side by side across the supply.</li><li>Start the simulation and read the total current on the power supply. Stop. Add a multimeter, set it to <b>Voltage</b>, and wire red and black to the two legs of the white LED's resistor. Start again and read it.</li></ol>",
       inputs: [["i", "Total current from the supply", "mA"], ["v", "Voltage across the white LED's resistor", "V"]],
       course: ["Tinkercad Level 2: resistors, a breadboard and a multimeter", "tinkercad.html"],
       verify(x, d) {

@@ -149,7 +149,8 @@ footer { text-align: center; color: var(--muted); padding: 3rem 1rem; font-size:
 .lede-left { color: var(--muted); margin: 0 0 1rem; }
 .progress-wrap.left { justify-content: flex-start; }
 #g-fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--ok)); transition: width .3s; }
-.guide-main { max-width: 820px; margin: 0 auto; padding: 0 1.1rem 3rem; display: grid; gap: 1rem; }
+.guide-main { max-width: 820px; margin: 0 auto; padding: 0 1.1rem 3rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.guide-main > * { min-width: 0; }
 .guide-main .card h2 { font-size: 1.2rem; margin: 0 0 .5rem; }
 .howto ol { margin: 0; padding-left: 1.2rem; }
 .howto li { margin: .3rem 0; }
@@ -246,6 +247,7 @@ footer { text-align: center; color: var(--muted); padding: 3rem 1rem; font-size:
 /* Exact-build pages (scene-colour.html) */
 .sc-steps { padding-left: 1.3rem; }
 .sc-steps > li { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: .8rem 1rem; margin: 0 0 .9rem; min-width: 0; }
+.sc-steps > li.g-step { display: block; }
 .sc-steps > li.done { opacity: .7; }
 .sc-steps .tick { display: flex; gap: .5rem; align-items: center; cursor: pointer; }
 .sc-steps .tick input { width: 1.1rem; height: 1.1rem; }

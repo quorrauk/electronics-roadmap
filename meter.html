@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Use a multimeter · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="tutorials.html">← Tutorials</a>
+    <div class="meta"><span class="tag">Tutorial · step by step</span></div>
+    <h1>Use a multimeter</h1>
+    <p class="lede-left">The clicks for a meter in Tinkercad, then the same three jobs on a real meter: voltage across a part, current in the loop, resistance with the power off.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>How this tutorial works</h2>
+<ul>
+<li>Do the Tinkercad half first. Every later page that says “measure” means these clicks.</li>
+<li>Voltage: meter across the part, circuit still wired, simulation running.</li>
+<li>Current: stop, break one wire, put the meter in the gap, then start.</li>
+<li>Resistance: part disconnected from power, meter across the part.</li>
+<li>Wokwi has no multimeter. It does not calculate the current in an LED. Measure that circuit in Tinkercad.</li>
+</ul></section>
+    <h2>📟 Part A: The meter in Tinkercad</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Find the Multimeter in Tinkercad</strong></label><div class="sc-body"><ol>
+<li>Open <a href="https://www.tinkercad.com/circuits" target="_blank" rel="noopener">Tinkercad Circuits</a> and sign in. A personal account is free.</li>
+<li>On the dashboard, open <strong>Circuits</strong>, then <strong>Create new Circuit</strong>. A blank workplane opens. If the button says <strong>Create → Circuit</strong>, that is the same thing.</li>
+<li>Look at the right-hand panel. That is the parts drawer. Click the search box at the top of it and type <strong>Multimeter</strong>.</li>
+<li>Drag the <strong>Multimeter</strong> onto the empty workplane, to the right of where the circuit will go.</li>
+<li>Click the multimeter once. A small panel opens. That panel is where you choose what the meter measures. Tinkercad calls the choices voltage, current and resistance. On the panel they may be written <strong>Voltage</strong>, <strong>Current</strong> and <strong>Resistance</strong>, or <strong>V</strong>, <strong>A</strong> and <strong>Ω</strong>.</li>
+<li>Find the two terminals on the meter. The red one is <strong>+</strong>. The black one is <strong>−</strong>. You wire those two terminals into the circuit. There are no separate probe leads to plug in.</li>
+</ol>
+<p class="check"><strong>✅ Done when:</strong> A multimeter is on the workplane, you have opened its panel, and you can point to the red terminal and the black terminal.</p>
+<p class="why">🤔 <strong>Why click the meter?</strong> A meter left on the wrong mode gives a number that answers a different question. Voltage, current and resistance are three different jobs.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Measure a voltage: red on the higher side</strong></label><div class="sc-body"><p>Voltage is the difference between two points. The meter sits <em>across</em> those two points. The rest of the circuit stays wired as it was.</p>
+<ol>
+<li>Build a tiny test circuit: drag in a <strong>9V Battery</strong>. Do not add anything else yet.</li>
+<li>Click the multimeter and set the mode to <strong>Voltage</strong> (V).</li>
+<li>Click the battery's <strong>+</strong> terminal, then click the meter's <strong>red</strong> terminal. A wire appears.</li>
+<li>Click the battery's <strong>−</strong> terminal, then click the meter's <strong>black</strong> terminal.</li>
+<li>Click <strong>Start Simulation</strong> at the top right. The meter display only shows a reading while the simulation is running.</li>
+<li>Read the display. It should say about <strong>9 V</strong>. If it says about <strong>−9 V</strong>, the red and black wires are swapped. Stop the simulation, swap them, and start again. A minus sign means the leads are the wrong way round. It does not mean the battery is broken.</li>
+</ol>
+<p class="check"><strong>✅ Done when:</strong> The meter reads about 9 V with red on battery + and black on battery −, and about −9 V when you swap the two meter wires.</p>
+<p class="why">🤔 <strong>Why across?</strong> Voltage is measured between two points. The meter compares them. It does not need to be cut into the path.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Measure a current: the meter becomes part of the wire</strong></label><div class="sc-body"><p>Current is how much charge flows along one path. The meter has to sit <em>in</em> that path, so the current flows through the meter. This is the step the shorter courses used to skip.</p>
+<ol>
+<li>Click <strong>Stop Simulation</strong> before you move any wire.</li>
+<li>Delete the two meter wires. Click a wire, then press <strong>Delete</strong>, or use the bin on the toolbar.</li>
+<li>Drag in a <strong>Resistor</strong>. Click the resistor and set it to <strong>470</strong> Ω. Check the unit says Ω, not kΩ.</li>
+<li>Drag in a red <strong>LED</strong>. Hover a leg: the bent leg is the anode (+). The straight leg is the cathode (−).</li>
+<li>Wire the loop in this order, one click on each end:
+  <ol>
+  <li>Battery + → resistor, one end.</li>
+  <li>Resistor, other end → LED anode.</li>
+  <li>LED cathode → meter <strong>red</strong> terminal. Current enters the meter at the red terminal.</li>
+  <li>Meter <strong>black</strong> terminal → battery −. Current leaves the meter at the black terminal and returns to the battery.</li>
+  </ol>
+  The meter is now the last piece of the loop. Current has to pass through it to get back to the battery.</li>
+<li>Click the multimeter and set the mode to <strong>Current</strong> (A).</li>
+<li>Click <strong>Start Simulation</strong>. Read the display. It should be a few milliamps, often written like <strong>14.9 mA</strong>. If it shows amps, multiply by 1000 to get milliamps: 0.015 A is 15 mA.</li>
+<li>Stop the simulation. Change the resistor to <strong>1</strong> kΩ. Start again. The current should roughly halve, and the LED should look dimmer.</li>
+</ol>
+<p class="warn"><strong>Do not</strong> leave the meter on Current and wire it straight across the battery, from + to −. On current, the meter is nearly a plain wire. That is a short circuit. On a real meter it blows the meter's fuse.</p>
+<p class="check"><strong>✅ Done when:</strong> With 470 Ω the meter shows a current near 15 mA, and with 1 kΩ it shows about half of that. You can say why the meter had to be in the loop.</p>
+<details class="worked" open><summary>What you're looking for, and the worked example</summary>
+<p><strong>What you're looking for.</strong> A current you predicted, with the LED still under about 20 mA.</p>
+<p><strong>Worked example.</strong></p>
+<ol>
+<li>Battery 9 V. A red LED uses about 2 V. The resistor gets 9 − 2 = 7 V.</li>
+<li>470 Ω: I = 7 ÷ 470 = 0.0149 A = 14.9 mA.</li>
+<li>1 kΩ = 1000 Ω: I = 7 ÷ 1000 = 0.007 A = 7 mA.</li>
+</ol>
+<p>Predict the number, then start the simulation and compare. A reading within about 1 mA is the LED's real forward voltage being a little off 2 V.</p>
+</details></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Measure a resistance with the power off</strong></label><div class="sc-body"><ol>
+<li>Click <strong>Stop Simulation</strong>.</li>
+<li>Delete the resistor's wires so the resistor is not connected to the battery or the LED. A resistance reading is only meaningful when the part is not being powered by the rest of the circuit.</li>
+<li>Click the multimeter and set the mode to <strong>Resistance</strong> (Ω).</li>
+<li>Wire the meter's red terminal to one leg of the resistor, and the black terminal to the other leg.</li>
+<li>Start the simulation and read the display. A resistor set to 470 Ω should read 470. A resistor set to 1 kΩ should read 1000, or 1 kΩ.</li>
+<li>Stop the simulation. Click the resistor, set it back to 470 Ω, and measure again.</li>
+</ol>
+<p class="check"><strong>✅ Done when:</strong> The meter shows the same resistance you typed into the resistor's box.</p>
+<p class="why">🤔 <strong>Why unplug it?</strong> If the resistor is still in a powered loop, the meter is no longer measuring that resistor alone.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Measure one part in a finished LED circuit</strong></label><div class="sc-body"><p>Use this whenever a later page says “measure the voltage” or “measure the current” and does not repeat the clicks.</p>
+<ol>
+<li>Stop the simulation.</li>
+<li><strong>Voltage across the LED:</strong> leave the circuit wired. Set a multimeter to Voltage. Red terminal to the LED anode (bent leg). Black terminal to the LED cathode (straight leg). Start the simulation. A lit red LED usually reads about 1.8 V to 2.2 V.</li>
+<li><strong>Voltage across the resistor:</strong> leave the circuit wired. Red on the resistor leg nearer the battery +, black on the other resistor leg. The two voltages, LED plus resistor, should add up to the battery voltage.</li>
+<li><strong>Current in the loop:</strong> stop. Delete the wire from the LED cathode back to battery −. Click the meter and set it to <strong>Current</strong>. Wire the LED cathode to the meter’s <strong>red</strong> terminal, and the meter’s <strong>black</strong> terminal to battery −. Current enters at red and leaves at black. Start the simulation.</li>
+<li>Write the reading down before you change anything. Then do the sum and compare.</li>
+</ol>
+<p class="check"><strong>✅ Done when:</strong> You have one voltage reading across the LED and one current reading through the loop, and you can say which meter mode and which two points each reading used.</p></div></li></ol><h2>🔧 Part B: A real meter on the bench</h2><ol class="sc-steps" start="6"><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Set up a real meter before the first reading</strong></label><div class="sc-body"><p>A real meter has leads you plug in, and a dial you turn. The labels differ a little between meters. Read the labels on <em>your</em> meter before you turn the dial. Do this with the meter switched off.</p>
+<ol>
+<li>Find the sockets along the bottom.
+  <ul>
+  <li><strong>COM</strong> is the common socket. The <strong>black</strong> lead stays here for every measurement in this tutorial.</li>
+  <li><strong>VΩmA</strong> (sometimes marked V/Ω/mA) is where the <strong>red</strong> lead goes for voltage, resistance, continuity, and small currents.</li>
+  <li><strong>10A</strong> or <strong>20A</strong> is only for large currents. Leave it empty for these circuits. The LED circuits here are milliamps, so the red lead stays in VΩmA.</li>
+  </ul></li>
+<li>Push the black lead into COM and the red lead into VΩmA. Tug each lead gently. It should stay in.</li>
+<li>Switch the meter on. If the screen stays blank, check the battery hatch on the back.</li>
+<li>Find the dial symbols you will use:
+  <ul>
+  <li><strong>V</strong> with a straight line and a dashed line under it: DC voltage. Use this, not the V with a wavy line. The wavy line is AC, for mains, and these builds do not use it.</li>
+  <li><strong>mA</strong> or <strong>A</strong>: current. Pick the range that is bigger than the current you expect. For an LED, 200 mA is a safe starting range if your meter has ranges. If the screen shows 1 or OL, the range is too small: stop and choose the next range up.</li>
+  <li><strong>Ω</strong>: resistance.</li>
+  <li>The sound-wave or speaker symbol: continuity. It beeps when the two probes are connected by metal.</li>
+  </ul></li>
+<li>Touch the two metal probe tips together with the dial on continuity. It should beep. That proves the leads, the fuse for that socket, and the meter.</li>
+</ol>
+<p class="warn">Nothing in this course uses mains electricity. Do not measure a wall socket, a plug, or anything wired into the house. If a meter has a 10A socket, a mistake there can still damage the meter. Keep the red lead in VΩmA unless a later page tells you otherwise.</p>
+<p class="check"><strong>✅ Done when:</strong> Black is in COM, red is in VΩmA, and the meter beeps when the probes touch on continuity.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Measure a real DC voltage</strong></label><div class="sc-body"><p>Same idea as Tinkercad: voltage is across two points. The circuit stays powered and stays wired.</p>
+<ol>
+<li>Turn the dial to DC voltage. If your meter has ranges, start at 20 V. A 5 V rail and a 9 V battery both fit under 20 V.</li>
+<li>Power the circuit. For the breadboard lab, that is the USB power module set to 5 V, with its jumpers on 5 V.</li>
+<li>Hold the probes by the plastic handles. Do not touch the metal tips.</li>
+<li>Touch the <strong>black</strong> probe to the point you are treating as 0 V. On a breadboard that is the blue (−) rail.</li>
+<li>Touch the <strong>red</strong> probe to the point you want to measure. On the red (+) rail, the meter should read about 5 V.</li>
+<li>To measure across one part, put one probe on each leg of that part. Red on the leg nearer the supply +, black on the other leg. A minus reading means the probes are swapped.</li>
+<li>Write the number down, including the unit on the screen: V or mV. 200 mV is 0.2 V.</li>
+</ol>
+<p class="check"><strong>✅ Done when:</strong> You have measured the supply, then the voltage across the resistor, then the voltage across the LED, and the two part voltages add up to about the supply.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Measure a real current without blowing the fuse</strong></label><div class="sc-body"><p>Current is the measurement that punishes a guess. The meter must be in the path, and the red lead must be in the current socket that matches the dial.</p>
+<ol>
+<li>Switch the circuit off, or unplug the USB. Do not move meter leads in a live current measurement if you can avoid it.</li>
+<li>Check the red lead is in <strong>VΩmA</strong>, not in the 10A socket, and not left in the voltage habit while the dial says mA. On many meters the dial and the socket have to agree. If yours has a separate mA socket, use that socket and put the red lead there.</li>
+<li>Turn the dial to <strong>mA</strong>. Choose a range above the current you expect. For the 330 Ω LED circuit, expect about 9 mA, so a 20 mA or 200 mA range is fine.</li>
+<li>Break the loop at one point. On the breadboard, pull the wire that returns from the LED to the blue rail.</li>
+<li>Put the meter in that gap. A short jumper from the LED cathode to the <strong>red</strong> probe, and the <strong>black</strong> probe to the blue rail. Current enters at the red lead and leaves at the black lead. A minus reading means the probes are swapped.</li>
+<li>Power the circuit and read the screen. Write down the unit. 9.1 mA is the reading you want. 0.009 A is the same current.</li>
+<li>Switch off before you take the meter out and put the original wire back.</li>
+</ol>
+<p class="warn"><strong>Never</strong> put the probes across a battery or a power rail while the dial is on current. That shorts the supply through the meter and blows the fuse. If the meter later reads nothing on current but still works on voltage, the current fuse is the first thing to suspect.</p>
+<p class="check"><strong>✅ Done when:</strong> You measured the LED current with the meter in the loop, then put the wire back, and the LED still lights.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Measure a resistor, and use the beep test</strong></label><div class="sc-body"><ol>
+<li>Take the resistor out of the circuit, or at least disconnect the power. A resistor still soldered into a powered board will not read its own value.</li>
+<li>Turn the dial to <strong>Ω</strong>. If there are ranges, start on the range above the value you expect. 470 Ω fits a 2 kΩ range. 10 kΩ needs a 20 kΩ range.</li>
+<li>Red lead stays in VΩmA. Black stays in COM.</li>
+<li>Touch one probe to each leg of the resistor. Hold the resistor body, not the metal legs, so your fingers do not sit across the probes and add their own resistance.</li>
+<li>Read the screen. 0.47 kΩ and 470 Ω are the same value. OL or 1 on the left means the range is too small, or a probe is not touching.</li>
+<li>For the breadboard beep test, turn the dial to continuity. Touch the probes together: beep. Poke a jumper into two holes and probe the jumpers. Same short row: beep. Across the centre gap: silence. Along a rail: beep, unless that rail is split in the middle.</li>
+</ol>
+<p class="check"><strong>✅ Done when:</strong> You measured one loose resistor, and the breadboard beep test told you which holes are joined.</p></div></li></ol>
+    <nav class="g-nav"><a class="btn ghost" href="tutorials.html">← Tutorials</a><a class="btn" href="tinkercad.html">Tinkercad tutorial →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-meter";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

@@ -12,8 +12,8 @@
 </head>
 <body class="guide-page">
   <header class="guide-head">
-    <a class="back" href="index.html#learn-tools">← Learn the tools</a>
-    <div class="meta"><span class="tag">Tool course · 🧰 Learn the tools</span></div>
+    <a class="back" href="tutorials.html">← Tutorials</a>
+    <div class="meta"><span class="tag">Tutorial · step by step</span></div>
     <h1>Learn KiCad</h1>
     <p class="lede-left">Draw a circuit, check the numbers, turn it into a board, and know what each error is asking you to look at. Then do the LED badge project for real.</p>
     <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
@@ -26,42 +26,63 @@
 <li>The first real project after this course is <a href="build-kicad-led-badge.html">First PCB: LED badge</a>.</li></ul>
 <p class="muted">Time: about an evening per level. A wrong footprint is cheaper to find here than after the boards arrive.</p></section>
     <h2>🟩 From a blank sheet to a board you can order</h2><ol class="sc-steps" start="1">
-<li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Level 0: Find the three editors</strong></label><div class="sc-body"><ol>
-<li>Open KiCad and choose <strong>File → New Project</strong>. Call it <code>learn-kicad</code>.</li>
-<li>Open the <strong>Schematic Editor</strong>. This is the circuit: symbols and wires. A wire is a connection, not a copper track yet.</li>
-<li>Open the <strong>PCB Editor</strong>. This is the board: footprints, copper and the outline.</li>
-<li>Find <strong>Inspect → Electrical Rules Checker</strong> in the schematic, and <strong>Inspect → Design Rules Checker</strong> in the PCB editor.</li></ol>
+<li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Level 0: Find the three editors</strong></label><div class="sc-body"><ol class="clicks">
+<li>Install KiCad 9 or newer from <a href="https://www.kicad.org/download/" target="_blank" rel="noopener">kicad.org/download</a> and open it.</li>
+<li>Choose <strong>File → New Project</strong>. Name it <code>learn-kicad</code> and save it in a folder you can find again.</li>
+<li>In the project window, double-click <strong>Schematic Editor</strong>. This drawing is the connections.</li>
+<li>Go back to the project window and double-click <strong>PCB Editor</strong>. This drawing is the copper.</li>
+<li>In the schematic, open <strong>Inspect → Electrical Rules Checker</strong>. In the PCB editor, open <strong>Inspect → Design Rules Checker</strong>. You do not need to run them yet. You only need to know where they are.</li>
+</ol>
 <p class="check"><strong>✅ Done when:</strong> You can open the schematic editor and the PCB editor from the project, and point to ERC and DRC.</p>
-<p class="why">🤔 <strong>Why two drawings?</strong> The schematic says what is connected. The board says where the copper goes. ERC checks the first. DRC checks the second.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Level 1: A schematic, and the resistor sum</strong></label><div class="sc-body"><p>Place a battery, a resistor and an LED. Press <strong>A</strong> to add a symbol. Search <code>Battery_Cell</code>, <code>R</code> and <code>LED</code>. Press <strong>W</strong> to wire them in one loop: battery +, resistor, LED anode, LED cathode, battery −. Press <strong>E</strong> on the resistor and set the value to <code>100</code>.</p>
+<p class="why">🤔 <strong>Why two drawings?</strong> The schematic says what is connected. The board says where the copper goes. ERC checks the first. DRC checks the second.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Level 1: A schematic, and the resistor sum</strong></label><div class="sc-body"><ol class="clicks">
+<li>Open the Schematic Editor.</li>
+<li>Press <strong>A</strong>, or click the symbol icon on the right toolbar. Search <code>Battery_Cell</code> and place it. Press A again, search <code>R</code>, and place a resistor. Press A again, search <code>LED</code>, and place an LED.</li>
+<li>Press <strong>W</strong> to start a wire. Click a pin, then click the next pin. Wire one loop: battery +, resistor, LED anode, LED cathode, battery −.</li>
+<li>Press <strong>Esc</strong> to stop wiring.</li>
+<li>Click the resistor, press <strong>E</strong>, and set the value to <code>100</code>.</li>
+<li>KiCad does not measure current. To check the sum, build the same loop in Tinkercad with a 3 V cell and a 100 Ω resistor, and use the <a href="meter.html">multimeter tutorial</a>.</li>
+</ol>
 <details class="worked" open><summary>What you're looking for, and the worked example</summary>
 <p><strong>What you're looking for.</strong> A resistor that keeps the LED current between about 5 mA and 15 mA on a 3 V coin cell.</p>
 <p><strong>Worked example.</strong></p>
-<ol>
-<li>Coin cell: 3.0 V. Red LED: about 2.0 V. The resistor gets 3.0 − 2.0 = 1.0 V.</li>
-<li>Aim for 10 mA = 0.010 A. R = V ÷ I = 1.0 ÷ 0.010 = 100 Ω.</li>
-<li>Check the current the other way: I = 1.0 ÷ 100 = 0.010 A = 10 mA. Inside the window.</li>
-<li>Power in the resistor: P = I² × R = 0.010² × 100 = 0.01 W. A normal resistor can take that.</li>
-<li>If you had used 470 Ω, I = 1.0 ÷ 470 = 2.1 mA. The LED would light, but dimly. The sum tells you that before you order the board.</li>
-</ol>
+
 <p>Build the same loop in Tinkercad with a 3 V cell and a 100 Ω resistor. Measure the current. It should land near 10 mA. KiCad will not measure it for you.</p>
 </details>
-<p class="check"><strong>✅ Done when:</strong> The schematic is one loop, the resistor says 100, and you can say why that value, not 470 Ω, suits a 3 V cell.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Level 2: Read an ERC error</strong></label><div class="sc-body"><p>Run <strong>Inspect → Electrical Rules Checker → Run ERC</strong>. An error is a connection the checker cannot trust. Read the message, click it, and look at the pin it points to.</p>
+<p class="check"><strong>✅ Done when:</strong> The schematic is one loop, the resistor says 100, and you can say why that value, not 470 Ω, suits a 3 V cell.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Level 2: Read an ERC error</strong></label><div class="sc-body"><ol class="clicks">
+<li>Open <strong>Inspect → Electrical Rules Checker</strong>.</li>
+<li>Click <strong>Run ERC</strong>.</li>
+<li>Click an error in the list. The schematic jumps to the pin it is talking about.</li>
+<li>A pin that is meant to stay unused: select it and press <strong>Q</strong> to add a no-connect flag.</li>
+<li>If a power pin is not driven, add a power symbol, or place <code>PWR_FLAG</code> on the battery + and on GND.</li>
+<li>Run ERC again. Repeat until the error count is 0.</li>
+</ol><p>An error is a connection the checker cannot trust. Read the message, click it, and look at the pin it points to.</p>
 <ul>
 <li><strong>Pin not connected:</strong> a pin has no wire and no no-connect flag. Wire it, or press <strong>Q</strong> if it is meant to stay unused.</li>
 <li><strong>Input power pin not driven:</strong> a power pin has no supply symbol. Add <code>PWR_FLAG</code> on the battery + and on GND, or use power symbols.</li>
 <li><strong>Pins of different types connected:</strong> often a power pin wired straight to a signal. Check you picked the right pin.</li>
 </ul>
 <p class="check"><strong>✅ Done when:</strong> ERC reports 0 errors. You can explain the last error you fixed, in one sentence.</p>
-<p class="why">🤔 <strong>Why fix ERC before footprints?</strong> A board made from a broken schematic is a broken board. The checker is looking for missing connections, not for pretty wires.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Level 3: Footprints are the real parts</strong></label><div class="sc-body"><p>A symbol is the idea of a part. A footprint is the copper and holes your real part needs. Open <strong>Tools → Assign Footprints</strong>.</p>
+<p class="why">🤔 <strong>Why fix ERC before footprints?</strong> A board made from a broken schematic is a broken board. The checker is looking for missing connections, not for pretty wires.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Level 3: Footprints are the real parts</strong></label><div class="sc-body"><ol class="clicks">
+<li>Open <strong>Tools → Assign Footprints</strong>.</li>
+<li>Click the resistor row. In the footprint list, choose <code>Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal</code>. The 7.62 mm is the hole spacing.</li>
+<li>Click the LED row and choose <code>LED_THT:LED_D5.0mm</code>.</li>
+<li>Click the battery row and choose the coin-cell holder you will actually buy.</li>
+<li>Select the LED footprint and open the footprint viewer. Find the pad marked 1. That pad is the anode.</li>
+<li>Click <strong>Apply, Save Schematic &amp; Continue</strong>, or the matching save button in your version, then close the tool.</li>
+</ol><p>A symbol is the idea of a part. A footprint is the copper and holes your real part needs.</p>
 <ul>
 <li>Resistor: <code>Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal</code>. The 7.62 mm is the hole spacing. Measure a real resistor's legs if you have one.</li>
 <li>LED: <code>LED_THT:LED_D5.0mm</code>. The longer leg is the anode. The footprint marks pin 1.</li>
 <li>Coin cell: pick the holder you will actually buy, and check its datasheet drawing against the footprint viewer.</li>
 </ul>
-<p class="check"><strong>✅ Done when:</strong> Every symbol has a footprint, and you have opened the footprint viewer on the LED and found the anode pad.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Level 4: Lay out the board, and size the track</strong></label><div class="sc-body"><ol>
-<li>In the PCB editor press <strong>F8</strong> to bring the footprints in. The thin lines are the ratsnest: connections you still have to route.</li>
-<li>On <strong>Edge.Cuts</strong>, draw a closed outline, about 40 mm across.</li>
-<li>Place the parts, then route with <strong>X</strong>. A ratsnest line disappears when that connection is made in copper.</li>
+<p class="check"><strong>✅ Done when:</strong> Every symbol has a footprint, and you have opened the footprint viewer on the LED and found the anode pad.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Level 4: Lay out the board, and size the track</strong></label><div class="sc-body"><ol class="clicks">
+<li>Open the PCB Editor.</li>
+<li>Press <strong>F8</strong>, or choose <strong>Tools → Update PCB from Schematic</strong>. Click <strong>Update PCB</strong>. The footprints appear, joined by thin ratsnest lines.</li>
+<li>In the layer list on the right, click <strong>Edge.Cuts</strong>.</li>
+<li>Choose the rectangle or line tool and draw a closed outline about 40 mm across. The outline must join up. A gap is a board with no edge.</li>
+<li>Drag each footprint onto the board, inside the outline.</li>
+<li>Press <strong>X</strong> and click a pad, then click the pad at the other end of a ratsnest line, to route a track. The thin line disappears when the copper joins those pads.</li>
+<li>Set the track width to 0.5 mm in the track-width box before you route, or select a finished track and edit its width.</li>
 </ol>
 <details class="worked" open><summary>What you're looking for, and the worked example</summary>
 <p><strong>What you're looking for.</strong> No ratsnest lines left, and tracks wide enough for the current. For this LED loop the current is only 10 mA, so width is about fitting the factory, not about heating.</p>
@@ -74,33 +95,40 @@
 </ol>
 <p>Look at the ratsnest before you look at the 3D view. A pretty board with one line left is an unfinished circuit.</p>
 </details>
-<p class="check"><strong>✅ Done when:</strong> The outline is closed, every ratsnest line is gone, and you can say why 0.5 mm is enough for 10 mA.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Level 5: DRC, then the files the factory reads</strong></label><div class="sc-body"><p>Set <strong>Board Setup → Design Rules</strong>: minimum track 0.15 mm, clearance 0.15 mm, via hole 0.3 mm, via diameter 0.6 mm. Run <strong>DRC</strong>.</p>
+<p class="check"><strong>✅ Done when:</strong> The outline is closed, every ratsnest line is gone, and you can say why 0.5 mm is enough for 10 mA.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Level 5: DRC, then the files the factory reads</strong></label><div class="sc-body"><ol class="clicks">
+<li>Open <strong>File → Board Setup</strong>. Open the design-rules page. Set minimum track width 0.15 mm, clearance 0.15 mm, via hole 0.3 mm and via diameter 0.6 mm. Click OK.</li>
+<li>Open <strong>Inspect → Design Rules Checker</strong> and click <strong>Run DRC</strong>.</li>
+<li>Click each error and fix that place on the board. Run DRC again until errors and unconnected items are both 0.</li>
+<li>Choose <strong>File → Fabrication Outputs → Gerbers</strong>. Tick the copper layers, the solder mask, the silkscreen and Edge.Cuts. Click <strong>Plot</strong>.</li>
+<li>In the same outputs window, click <strong>Generate Drill Files</strong> and generate them.</li>
+<li>Open the Gerber viewer from the fabrication menu, or open KiCad’s GerbView, and load the plotted files. Check the outline, the pads and the holes.</li>
+</ol>
 <ul>
 <li><strong>Clearance:</strong> two bits of copper are closer than the factory can reliably keep apart. Move one.</li>
 <li><strong>Unconnected:</strong> a ratsnest line is still there. Route it.</li>
 <li><strong>Courtyard overlap:</strong> two parts occupy the same space. One of them will not fit.</li>
 </ul>
-<p>Then <strong>File → Fabrication Outputs → Gerbers</strong>, plot copper, mask, silkscreen and Edge.Cuts, and generate the drill file. Open the result in the Gerber viewer.</p>
 <details class="worked" open><summary>What you're looking for, and the worked example</summary>
 <p><strong>What you're looking for.</strong> In the Gerber viewer: the board shape, every pad, every track, holes that match the pads, and text you can read. A missing Edge.Cuts layer is a board with no outline.</p>
 <p><strong>Worked example.</strong> Count the LED pads in the viewer. One 5 mm LED has 2 pads. If you see 1, a pad did not plot. Count the drill hits. Each through-hole pad should have a hole. If the hole count is short, the drill file is incomplete.</p>
 </details>
-<p class="check"><strong>✅ Done when:</strong> DRC shows 0 errors and 0 unconnected items, and the Gerber viewer shows the outline, the pads and the holes.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Level 6: Change one number, and prove it</strong></label><div class="sc-body"><p>No new clicks to copy. Change the resistor on your schematic from 100 Ω to 220 Ω. Update the value, run ERC again, and update the PCB if the footprint did not change.</p>
+<p class="check"><strong>✅ Done when:</strong> DRC shows 0 errors and 0 unconnected items, and the Gerber viewer shows the outline, the pads and the holes.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Level 6: Change one number, and prove it</strong></label><div class="sc-body"><ol class="clicks">
+<li>Open the schematic. Click the resistor, press <strong>E</strong>, and change 100 to <strong>220</strong>.</li>
+<li>Save the schematic. Run ERC again.</li>
+<li>Open the PCB Editor and press F8. The footprint stays the same, because a 220 Ω resistor of this size uses the same holes. Update the PCB anyway, so the value on the board matches.</li>
+<li>Work out the new current before you trust it: 1.0 V ÷ 220 Ω = 4.5 mA.</li>
+<li>Build both resistor values in Tinkercad and measure the current with the <a href="meter.html">multimeter tutorial</a>. The meter is the check. KiCad will not measure it.</li>
+</ol>
 <details class="worked" open><summary>What you're looking for, and the worked example</summary>
 <p><strong>What you're looking for.</strong> The new current, worked out before you trust the board.</p>
 <p><strong>Worked example.</strong></p>
-<ol>
-<li>Still 3.0 V and a red LED at about 2.0 V. The resistor still gets 1.0 V.</li>
-<li>I = 1.0 ÷ 220 = 0.0045 A = 4.5 mA.</li>
-<li>That is under 5 mA. The LED will be dim. 100 Ω was the better choice for this cell.</li>
-<li>Build both values in Tinkercad and measure. The meter should agree with the sum, within the LED's real forward voltage.</li>
-</ol>
+
 </details>
 <p class="check"><strong>✅ Done when:</strong> You can state the 220 Ω current, say why it is dim, and show the matching Tinkercad reading. Then start <a href="build-kicad-led-badge.html">the LED badge</a>.</p></div></li></ol>
     <section class="challenge"><h2>🏆 Where next</h2><ul>
 <li>Build the same 3 V LED loop in <a href="https://www.tinkercad.com/circuits" target="_blank" rel="noopener">Tinkercad</a> and measure the current. The meter is the check on the sum.</li>
 <li>Then do <a href="build-kicad-led-badge.html">First PCB: LED badge</a>: the same KiCad flow, with a 555 and two LEDs.</li></ul></section>
-    <nav class="g-nav"><a class="btn ghost" href="index.html#learn-tools">← Learn the tools</a><a class="btn" href="build-kicad-led-badge.html">LED badge project →</a></nav>
+    <nav class="g-nav"><a class="btn ghost" href="tutorials.html">← Tutorials</a><a class="btn" href="build-kicad-led-badge.html">LED badge project →</a></nav>
   </main>
   <script>
   (function () {
