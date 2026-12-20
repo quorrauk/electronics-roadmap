@@ -6,6 +6,16 @@ It's a plain static site (no build step) made for GitHub Pages.
 
 ## What changed
 
+### Tutorials you can follow inside the programs
+
+- The homepage section is called **Tutorials**, and `tutorials.html` lists each program.
+- Tinkercad, Wokwi and KiCad levels now start with the clicks: which menu, which part, which terminal.
+- `meter.html` shows the Tinkercad multimeter, then a real meter: black lead in COM, red lead in VΩmA, voltage across a part, current only with the meter in the gap. Current enters at the red terminal or red probe and leaves at the black one.
+- `falstad.html` and `fusion.html` are new. Wokwi has no multimeter, and the Wokwi tutorial says to measure current in Tinkercad.
+- Sparkbench has a Tutorials screen. Every step is open, and a tick counts in the guide.
+- Sparkbench is version 1.3.1. The offline cache name is `sparkbench-v22`. The Windows installer on the releases page is still 1.3.0 until a new build is published.
+
+
 This is the record of the learning-path, worked-example and Sparkbench look changes.
 
 ### Worked examples, from the spec sheet to the tools

@@ -163,6 +163,12 @@ test("guide data: tool courses are there, safe, and every guide build exists", (
   assert.equal(courses.tinkercad.parts.flatMap((p) => p.steps).length, 15);
   assert.equal(courses.wokwi.parts.flatMap((p) => p.steps).length, 12);
   assert.equal(courses.kicad.parts.flatMap((p) => p.steps).length, 7);
+  assert.equal(courses.meter.parts.flatMap((p) => p.steps).length, 9);
+  assert.equal(courses.falstad.parts.flatMap((p) => p.steps).length, 3);
+  assert.equal(courses.fusion.parts.flatMap((p) => p.steps).length, 4);
+  assert.ok(courses.tinkercad.parts.flatMap((p) => p.steps).every((s) => /class="clicks"/.test(s.html)), "every Tinkercad step lists the clicks");
+  assert.ok(/Current/.test(courses.tinkercad.parts[0].steps[2].html) && /black terminal/.test(courses.tinkercad.parts[0].steps[2].html), "Tinkercad level 2 says how to wire the meter for current");
+  assert.ok(/COM/.test(courses.meter.parts[1].steps[0].html) && /VΩmA/.test(courses.meter.parts[1].steps[0].html), "real meter step names the sockets");
   assert.ok(courses.tinkercad.parts.flatMap((p) => p.steps).some((s) => /Worked example/.test(s.html)), "Tinkercad steps need a worked example");
   assert.ok(courses.kicad.parts.flatMap((p) => p.steps).some((s) => /100 Ω/.test(s.html)), "KiCad course needs the resistor worked example");
   for (const x of R.courses) for (const p of x.parts) for (const s of p.steps) {

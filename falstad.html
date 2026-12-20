@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Learn Falstad · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="tutorials.html">← Tutorials</a>
+    <div class="meta"><span class="tag">Tutorial · step by step</span></div>
+    <h1>Learn Falstad</h1>
+    <p class="lede-left">Draw a circuit, run it, and read the voltage and current by hovering a part. The yellow dots are the current.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>How this tutorial works</h2>
+<ul>
+<li>Falstad runs in the browser. Use it when a section says to watch the current flow.</li>
+<li>Each step is a menu path, then a check.</li>
+<li>Falstad does not replace the multimeter tutorial. It is the place to see the current move.</li>
+</ul></section>
+    <h2>〰 Draw it, then hover a part</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Open a blank circuit and find the menus</strong></label><div class="sc-body"><ol>
+<li>Open the <a href="https://www.falstad.com/circuit/circuitjs.html" target="_blank" rel="noopener">Falstad circuit simulator</a>. It runs in the browser. No account.</li>
+<li>Along the top, find the menus <strong>Circuits</strong>, <strong>Draw</strong>, <strong>Scopes</strong> and <strong>Options</strong>.</li>
+<li>Open <strong>Circuits → Blank Circuit</strong>. The work area clears.</li>
+<li>The moving yellow dots are current. Faster dots mean more current. The dots show direction as well as speed.</li>
+<li>Hover the pointer over a part after the circuit is running. Falstad shows that part's voltage and current.</li>
+</ol>
+<p class="check"><strong>✅ Done when:</strong> You have a blank circuit, and you can open the Draw menu.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Draw a 5 V resistor loop and watch the current</strong></label><div class="sc-body"><ol>
+<li>Choose <strong>Draw → Inputs and Sources → Add DC Voltage Source</strong>.</li>
+<li>Drag on the work area to place it. A short drag makes a small source. The + end is marked.</li>
+<li>Double-click the source. Set the voltage to <strong>5</strong>. Close the box.</li>
+<li>Choose <strong>Draw → Passive Components → Add Resistor</strong>. Drag to place it beside the source.</li>
+<li>Double-click the resistor. Set resistance to <strong>330</strong>. Falstad uses ohms. Close the box.</li>
+<li>Choose <strong>Draw → Outputs and Labels → Add Ground</strong>. Place a ground on the bottom wire of the source. Falstad treats ground as 0 V.</li>
+<li>Drag from the end of one part to the end of the next to draw a wire. Ends that touch are joined. A wire that only crosses another wire is not joined unless the ends meet.</li>
+<li>Join the loop: source + to one end of the resistor, the other end of the resistor back to source −, and ground on the − side.</li>
+<li>Watch the yellow dots. Hover the resistor. Write down the current.</li>
+</ol>
+<p class="check"><strong>✅ Done when:</strong> Dots move round one closed loop, and the resistor current is close to 5 ÷ 330 = 0.015 A, which is 15 mA.</p>
+<details class="worked" open><summary>What you're looking for, and the worked example</summary>
+<p><strong>What you're looking for.</strong> Current set by the resistor, because this first loop has no LED.</p>
+<p><strong>Worked example.</strong></p>
+<ol>
+<li>Voltage 5 V. Resistance 330 Ω.</li>
+<li>I = V ÷ R = 5 ÷ 330 = 0.0152 A = 15.2 mA.</li>
+<li>Change the resistor to 1000 Ω. I = 5 ÷ 1000 = 0.005 A = 5 mA. The dots slow down.</li>
+</ol>
+<p>Change one value, predict the new current, then hover the resistor and compare.</p>
+</details></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Add an LED and read each part</strong></label><div class="sc-body"><ol>
+<li>Delete the plain resistor loop, or start <strong>Circuits → Blank Circuit</strong> again.</li>
+<li>Place a DC source set to 5 V, a resistor set to 330 Ω, and <strong>Draw → Outputs and Labels → Add LED</strong>.</li>
+<li>Wire them in one loop: source + → resistor → LED anode → LED cathode → source −. Double-click the LED if you need to check which end is the anode.</li>
+<li>Add a ground on the source −.</li>
+<li>Hover the LED and write down its voltage and current. Hover the resistor and write down its voltage.</li>
+<li>The LED voltage plus the resistor voltage should be about 5 V. That is the same check as the multimeter tutorial, without placing a meter.</li>
+</ol>
+<p class="check"><strong>✅ Done when:</strong> The LED is lit, the dots move, and the two part voltages add up to about 5 V.</p>
+<p class="why">🤔 <strong>Why Falstad here?</strong> Tinkercad is where you place a meter and read it. Falstad is where you watch the current move and hover a part to see its numbers.</p></div></li></ol>
+    <nav class="g-nav"><a class="btn ghost" href="tutorials.html">← Tutorials</a><a class="btn" href="meter.html">Multimeter tutorial →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-falstad";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Learn Fusion · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="tutorials.html">← Tutorials</a>
+    <div class="meta"><span class="tag">Tutorial · step by step</span></div>
+    <h1>Learn Fusion</h1>
+    <p class="lede-left">Start a design in millimetres, sketch a sized rectangle, extrude it, cut a hole, and export a file a printer can open.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>How this tutorial works</h2>
+<ul>
+<li>Fusion is the tool for cases, hinges and armour parts. Boards stay in KiCad.</li>
+<li>The free personal-use licence is enough for these shapes.</li>
+<li>Each step names the menu. If your copy uses a slightly different name, press S and type the command.</li>
+<li>After this tutorial, the helmet section asks you to design the hinge the same way.</li>
+</ul></section>
+    <h2>🧊 From a blank design to a print file</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Start a design and set millimetres</strong></label><div class="sc-body"><ol>
+<li>Install Fusion from <a href="https://www.autodesk.com/products/fusion-360/personal" target="_blank" rel="noopener">Autodesk Fusion for personal use</a>, or open it if it is already installed. Sign in.</li>
+<li>Choose <strong>File → New Design</strong>. If Fusion asks for a design type, choose a plain design, not an assembly.</li>
+<li>Look at the top toolbar. The workspace name should be <strong>Design</strong>. If it says something else, open the workspace menu at the left of the toolbar and choose Design.</li>
+<li>Open <strong>Document Settings</strong> in the Browser on the left. Click <strong>Units</strong>, then <strong>Change Active Units</strong>, and set the length to <strong>millimetre</strong>. The cases on this course are drawn in millimetres.</li>
+<li>The Browser lists the parts of the design. The ViewCube at the top right snaps the view to Front, Top and Right. The Home icon beside it returns to the starting view.</li>
+<li>Hold the middle mouse button to pan. Roll the wheel to zoom. Hold Shift and the middle button to orbit. On a trackpad, use the Fusion orbit control if the middle button is awkward.</li>
+</ol>
+<p class="check"><strong>✅ Done when:</strong> A new design is open, the units are millimetres, and you can orbit back to the home view.</p>
+<p class="hint">If a menu name on your copy is slightly different, press <strong>S</strong> and type the command name, for example <strong>Extrude</strong>. Fusion's search runs the command.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Sketch a rectangle and give it a size</strong></label><div class="sc-body"><ol>
+<li>Click <strong>Create Sketch</strong> on the toolbar.</li>
+<li>Click the bottom plane. Fusion names the planes XY, XZ and YZ. The bottom, flat plane is the one to start on. The view turns to look straight at it.</li>
+<li>Click <strong>Create → Rectangle → 2-Point Rectangle</strong>, or press <strong>R</strong> if that is the shortcut shown in the menu.</li>
+<li>Click once for the first corner, move, and click for the opposite corner. A rectangle appears.</li>
+<li>Press <strong>D</strong> for Sketch Dimension. Click the bottom edge, move the pointer away, click to place the dimension, and type <strong>60</strong>. Press Enter. That edge is now 60 mm.</li>
+<li>Press D again. Click the side edge, place the dimension, and type <strong>40</strong>. Press Enter.</li>
+<li>Click <strong>Finish Sketch</strong> on the toolbar. The rectangle stays, and the sketch tools leave.</li>
+</ol>
+<p class="check"><strong>✅ Done when:</strong> A 60 mm by 40 mm rectangle is in the Browser as a sketch, and you can see both dimensions.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Extrude the sketch into a solid</strong></label><div class="sc-body"><ol>
+<li>Click <strong>Create → Extrude</strong>, or press <strong>E</strong>.</li>
+<li>Click the rectangle if it is not already highlighted. The profile is selected when it shades.</li>
+<li>In the Extrude box, set the distance to <strong>8</strong> mm. The preview rises off the sketch.</li>
+<li>Leave Operation as <strong>New Body</strong>.</li>
+<li>Click <strong>OK</strong>. You now have a solid block, 60 × 40 × 8 mm.</li>
+<li>Orbit the view and check the height. If it went the wrong way, undo and extrude again with the direction flipped.</li>
+</ol>
+<p class="check"><strong>✅ Done when:</strong> One solid body is in the Browser, and its height is 8 mm.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Cut a hole, then save a file a printer can open</strong></label><div class="sc-body"><ol>
+<li>Click <strong>Create → Hole</strong>.</li>
+<li>Click the top face of the block. A hole preview appears.</li>
+<li>Drag the hole toward the centre, or set its position from the edges if the Hole box shows those distances. A first practice hole can sit in the middle.</li>
+<li>Set the hole diameter to <strong>3</strong> mm and the depth so it goes right through the 8 mm block.</li>
+<li>Click <strong>OK</strong>. Orbit underneath and check you can see through the hole.</li>
+<li>To keep the design, choose <strong>File → Save</strong> and name it.</li>
+<li>To make a print file, choose <strong>File → Export</strong>, set the type to <strong>STL</strong> or <strong>3MF</strong>, and save it. That file is what a slicer opens. Fusion's own design file is not the print file.</li>
+</ol>
+<p class="check"><strong>✅ Done when:</strong> The block has a 3 mm hole through it, and you have an STL or 3MF file of that body.</p>
+<p class="why">🤔 <strong>Why this order?</strong> Sketch, size, extrude, then cut. The helmet and the cases later use the same order, with more sketches.</p></div></li></ol>
+    <nav class="g-nav"><a class="btn ghost" href="tutorials.html">← Tutorials</a><a class="btn" href="kicad.html">KiCad tutorial →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-fusion";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

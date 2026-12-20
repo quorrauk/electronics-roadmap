@@ -52,7 +52,7 @@ const SITE = "https://quorrauk.github.io/electronics-roadmap/";
 function course(file, id, name, icon, url) {
   const html = fs.readFileSync(path.join(root, file), "utf8");
   const parts = [];
-  const partRe = /<h2>([^<]+)<\/h2>(?:<p class="muted">[\s\S]*?<\/p>)?<ol class="sc-steps"[^>]*>([\s\S]*?)<\/ol>(?=\s*(?:<h2>|<\/section>|<section|$))/g;
+  const partRe = /<h2>([^<]+)<\/h2>(?:<p class="muted">[\s\S]*?<\/p>)?<ol class="sc-steps"[^>]*>([\s\S]*?)<\/ol>(?=\s*(?:<h2>|<\/section>|<section|<nav|$))/g;
   let m;
   while ((m = partRe.exec(html))) {
     const steps = [];
@@ -81,9 +81,12 @@ function clean(h) {
   data.commonParts = hq.COMMON_PARTS; // the wishlist's common components
 }
 data.courses = [
+  course("meter.html", "meter", "Multimeter", "📟", "https://www.tinkercad.com/circuits"),
   course("tinkercad.html", "tinkercad", "Tinkercad", "🖥️", "https://www.tinkercad.com/"),
   course("wokwi.html", "wokwi", "Wokwi", "🔌", "https://wokwi.com/"),
-  course("kicad.html", "kicad", "KiCad", "🟩", "https://www.kicad.org/")
+  course("falstad.html", "falstad", "Falstad", "〰", "https://www.falstad.com/circuit/circuitjs.html"),
+  course("kicad.html", "kicad", "KiCad", "🟩", "https://www.kicad.org/"),
+  course("fusion.html", "fusion", "Fusion", "🧊", "https://www.autodesk.com/products/fusion-360/personal")
 ];
 
 // Exact step-by-step builds: every build-<id>.html page (plus the hand-made exact pages for kept projects),

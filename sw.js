@@ -2,7 +2,7 @@
 // Pages: network first, so you see updates when online, with the saved copy when offline.
 // Everything else: the saved copy first, refreshed in the background.
 // Anything under /app/ belongs to the separate app and is left alone.
-const CACHE = "roadmap-e33c9d5c95";
+const CACHE = "roadmap-6491050334";
 const FILES = [
   "./",
   "assets/app.js",
@@ -31,6 +31,8 @@ const FILES = [
   "data/projects.js",
   "data/scifi-guides.js",
   "data/side-guides.js",
+  "falstad.html",
+  "fusion.html",
   "gem-gauntlet.html",
   "guide.html",
   "haunted-portrait.html",
@@ -40,6 +42,7 @@ const FILES = [
   "kicad.html",
   "light-harp.html",
   "manifest.webmanifest",
+  "meter.html",
   "pet-collar.html",
   "pet-translator.html",
   "reactor.html",
@@ -48,6 +51,7 @@ const FILES = [
   "storm-hammer.html",
   "team-communicator.html",
   "tinkercad.html",
+  "tutorials.html",
   "wall-ghost.html",
   "weather-cloud.html",
   "wokwi.html"
