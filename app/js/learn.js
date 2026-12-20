@@ -207,7 +207,7 @@ EB.screen("learn", function (root) {
       ${dueReviews().length ? `<a class="card review-due" href="#learn/review"><b>🔁 Review time: ${dueReviews().length} topic${dueReviews().length > 1 ? "s" : ""} to revisit</b><span class="hint">Things you found tricky come back a few days later. That's how they stick.</span></a>` : ""}
       <div class="card"><p>Rank: <b class="accent">${rank(n)}</b> · <span class="sb-mono">${doneCount}/${STEPS.length}</span> steps done · <span class="sb-mono">${n}</span> lessons mastered</p>
         <div class="xpbig">${EB.meter(doneCount, Math.max(1, STEPS.length), { segments: 24 })}</div>
-        <div class="row"><a class="btn small ghost" href="#tutorials">🧰 Tutorials</a><a class="btn small ghost" href="#map">🗺️ Skill map</a><a class="btn small ghost" href="#portfolio">🎓 Portfolio</a><button class="btn small ghost" id="ln-mix">🎲 Mixed practice</button><button class="btn small ghost" id="ln-wb">✏️ Whiteboard</button><button class="btn small ghost" id="ln-start">🎯 Starting point: ${esc(startName)}</button></div></div>
+        <div class="row"><a class="btn small ghost" href="#check">✅ Learning check</a><a class="btn small ghost" href="#tutorials">🧰 Tutorials</a><a class="btn small ghost" href="#map">🗺️ Skill map</a><a class="btn small ghost" href="#portfolio">🎓 Portfolio</a><button class="btn small ghost" id="ln-mix">🎲 Mixed practice</button><button class="btn small ghost" id="ln-wb">✏️ Whiteboard</button><button class="btn small ghost" id="ln-start">🎯 Starting point: ${esc(startName)}</button></div></div>
       ${T.map((t) => {
         const steps = STEPS.filter((st) => st.tier === t);
         const done = steps.filter(isDone).length;

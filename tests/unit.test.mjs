@@ -399,6 +399,42 @@ test("Sparkfall: a good design passes each Bench spec and a careless one fails",
   };
   assert.ok(!passes("wings", wings(56)), "56 Ω white is too dim if Vf is 3.2 V");
   assert.ok(passes("wings", wings(47)), "47 Ω white should hold 8 mA at 3.2 V");
+  // Heat: two 180 Ω resistors share the current. One 330 Ω resistor draws a legal current and cooks.
+  const heat = (vals) => {
+    const comps = [{ t: "bat", a: [1, 2], b: [1, 3], v: 9 }, W([1, 2], [1, 1])];
+    let x = 1;
+    vals.forEach((v) => { comps.push({ t: "res", a: [x, 1], b: [x + 1, 1], v, w: 0.25 }); x++; });
+    comps.push(W([x, 1], [x, 2]), W([x, 2], [x, 3]), W([x, 3], [1, 3]));
+    return comps;
+  };
+  assert.ok(passes("heat", heat([180, 180])));
+  assert.ok(!passes("heat", heat([330])), "one 330 Ω resistor is over 125 mW");
+  // Bands: the marker wants the 4.7 kΩ resistor read from yellow, violet, red, gold.
+  const bands = (R) => ring({ v: 9, top: [{ t: "res", a: [1, 1], b: [2, 1], v: R, w: 0.25 }, W([2, 1], [3, 1])], part: { t: "led", a: [4, 2], b: [4, 3], col: "red" } });
+  assert.ok(passes("bands", bands(4700)));
+  assert.ok(!passes("bands", bands(1000)), "1 kΩ is brighter than the hatch marker");
+  // Junction: 470 Ω and 680 Ω branches in parallel. The battery current is the sum.
+  const junction = [
+    { t: "bat", a: [0, 1], b: [0, 2], v: 9 },
+    W([0, 1], [1, 1]), W([1, 1], [2, 1]),
+    { t: "res", a: [1, 1], b: [1, 2], v: 470, w: 0.25 }, { t: "led", a: [1, 2], b: [1, 3], col: "red" }, W([1, 3], [0, 3]),
+    { t: "res", a: [2, 1], b: [2, 2], v: 680, w: 0.25 }, { t: "led", a: [2, 2], b: [2, 3], col: "red" }, W([2, 3], [0, 3]),
+    W([0, 3], [0, 2])
+  ];
+  assert.ok(passes("junction", junction));
+  const seriesLeds = ring({ v: 9, top: [{ t: "res", a: [1, 1], b: [2, 1], v: 470, w: 0.25 }, W([2, 1], [3, 1])], part: { t: "led", a: [4, 2], b: [4, 3], col: "red" } });
+  assert.ok(!passes("junction", seriesLeds), "one branch is not two hatch markers");
+});
+
+test("Sparkfall Act 1 continues through heat, bands, junction and the Glitch boss", () => {
+  const act = EB.SF.ACTS.find((a) => a.n === 1);
+  assert.equal(act.missions.join(), "beacon,visor,wings,heat,bands,junction");
+  assert.equal(act.boss, "basics");
+  assert.ok(EB.SF.BOSS_STORY.basics && EB.SF.BOSS_STORY.basics.length >= 2);
+  assert.equal(EB.Colour.decode(["yellow", "violet", "red", "gold"]).ohms, 4700);
+  assert.equal(EB.SF.byId.heat.worked.q[1], 112.5);
+  assert.equal(EB.SF.byId.bands.sheet.qs[0][1], 4700);
+  assert.equal(EB.SF.byId.junction.worked.q[1], 14);
 });
 
 test("segmented meter lights cyan then orange and clamps the value", () => {
@@ -411,6 +447,12 @@ test("segmented meter lights cyan then orange and clamps the value", () => {
   const full = EB.meter(99, 10, { segments: 8 });
   assert.match(full, /aria-valuenow="10"/);
   assert.equal((full.match(/is-on-/g) || []).length, 8);
+});
+
+test("learning check script is loaded by the app shell", () => {
+  const html = fs.readFileSync(new URL("../app/index.html", import.meta.url), "utf8");
+  assert.match(html, /js\/check\.js/);
+  assert.match(html, /id="s-check"/);
 });
 
 test("Sparkfall: every mission has a worked example between the sheet and the Bench", () => {
