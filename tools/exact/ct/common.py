@@ -1,16 +1,16 @@
 # Shared helpers for the "Code the chips" track. Each lesson is a plain dict, turned into JSON by tools/exact/codetrack.py.
 import textwrap
 
-def L(id, title, idea, why, predict, sketch, circuit, explain, done, challenges, bug, quiz, look):
+def L(id, title, idea, why, predict, sketch, circuit, explain, done, challenges, bug, quiz, look, libs=()):
     code, q, opts, a, pwhy = predict
     fixed, old, new, symptom, bwhy = bug
     return dict(id=id, title=title, idea=idea.strip(), why=why, predict=dict(code=code.strip(), q=q, opts=opts, a=a, why=pwhy),
                 sketch=sketch.strip(), circuit=circuit, explain=explain, done=done, challenges=challenges,
                 bug=dict(fixed=fixed.strip(), old=old, new=new, symptom=symptom, why=bwhy),
-                quiz=[dict(q=x[0], opts=x[1], a=x[2], why=x[3]) for x in quiz], look=look)
+                quiz=[dict(q=x[0], opts=x[1], a=x[2], why=x[3]) for x in quiz], look=look, libs=list(libs))
 
-def Boss(build, title, brief, hints, circuit, starter, solution, done, real):
-    return dict(build=build, title=title, brief=brief.strip(), hints=hints, circuit=circuit, starter=starter.strip(),
+def Boss(build, title, brief, hints, circuit, starter, solution, done, real, libs=()):
+    return dict(libs=list(libs), build=build, title=title, brief=brief.strip(), hints=hints, circuit=circuit, starter=starter.strip(),
                 solution=solution.strip(), done=done, real=real)
 
 # Circuits: (parts, wires). Parts are (id, wokwi type, attrs, label). The Uno is always "uno".
@@ -40,3 +40,24 @@ def join(*bits):
     parts, wires = [], []
     for p, w in bits: parts += p; wires += w
     return parts, wires
+
+# Stage B parts. I2C on the Uno is A4 (SDA) and A5 (SCL).
+def servo(id, pin, label='Servo'):
+    return [(id, 'wokwi-servo', {}, label)], [(f'{id}:PWM', f'uno:{pin}', 'orange'), (f'{id}:V+', 'uno:5V', 'red'), (f'{id}:GND', 'uno:GND.1', 'black')]
+
+def ring(id, pin, n=16):
+    return [(id, 'wokwi-led-ring', {'pixels': n}, f'{n}-LED NeoPixel ring')], [(f'{id}:DIN', f'uno:{pin}', 'green'), (f'{id}:VCC', 'uno:5V', 'red'), (f'{id}:GND', 'uno:GND.2', 'black')]
+
+def oled(id='oled'):
+    return [(id, 'board-ssd1306', {'i2cAddress': '0x3c'}, '0.96" OLED screen (I²C, SSD1306)')], [(f'{id}:SDA', 'uno:A4', 'blue'), (f'{id}:SCL', 'uno:A5', 'purple'), (f'{id}:VCC', 'uno:5V', 'red'), (f'{id}:GND', 'uno:GND.3', 'black')]
+
+def mpu(id='imu'):
+    return [(id, 'wokwi-mpu6050', {}, 'MPU6050 motion sensor (I²C)')], [(f'{id}:SDA', 'uno:A4', 'blue'), (f'{id}:SCL', 'uno:A5', 'purple'), (f'{id}:VCC', 'uno:5V', 'red'), (f'{id}:GND', 'uno:GND.3', 'black')]
+
+def rtc(id='rtc'):
+    return [(id, 'wokwi-ds1307', {}, 'DS1307 real-time clock (I²C)')], [(f'{id}:SDA', 'uno:A4', 'blue'), (f'{id}:SCL', 'uno:A5', 'purple'), (f'{id}:5V', 'uno:5V', 'red'), (f'{id}:GND', 'uno:GND.3', 'black')]
+
+def tft(id='tft'):
+    return [(id, 'wokwi-ili9341', {}, '2.4" colour TFT (SPI, ILI9341)')], [
+        (f'{id}:CS', 'uno:10', 'orange'), (f'{id}:D/C', 'uno:9', 'yellow'), (f'{id}:MOSI', 'uno:11', 'blue'), (f'{id}:SCK', 'uno:13', 'purple'),
+        (f'{id}:MISO', 'uno:12', 'gray'), (f'{id}:RST', 'uno:8', 'white'), (f'{id}:LED', 'uno:5V', 'red'), (f'{id}:VCC', 'uno:5V', 'red'), (f'{id}:GND', 'uno:GND.2', 'black')]

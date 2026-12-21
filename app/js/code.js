@@ -40,8 +40,6 @@ EB.screen("code", function (root) {
     afterBoss: (lv) => { const i = C.all().indexOf(lv), nx = C.all()[i + 1]; return nx ? `Level ${esc(nx.title)} is open.` : "More levels are on the way."; }
   };
   const COMING = [
-    ["🧩", "C3 · Talking to parts", "Libraries, servos, NeoPixels, I²C screens and sensors, SPI displays, sound modules."],
-    ["📄", "C4 · Read a datasheet, drive a new chip", "Registers, bits and masks, and your own driver for a chip you've never used."],
     ["📡", "C5 · ESP32 and wireless", "Your XIAO ESP32-S3: Wi-Fi, a phone page for a prop, ESP-NOW, Bluetooth."],
     ["🏗️", "C6 · Bigger code", "Classes, multiple files, PlatformIO with Wokwi, git and debugging."],
     ["🚀", "C7 · Pro firmware", "Interrupts, FreeRTOS, deep sleep, over-the-air updates."]
@@ -51,7 +49,7 @@ EB.screen("code", function (root) {
     const p = host.getProgress(), nx = C.next(p), c = C.counts(p);
     root.innerHTML = `<h1>💻 Code the chips</h1>
       <p class="lead">Program Arduino and ESP32 boards properly, one small idea at a time. Every lesson runs in Wokwi first: no board or parts needed.</p>
-      ${EB.meter(c.done, c.total, { segments: 21 })}<p class="hint sb-mono">${c.done} of ${c.total} lessons and boss challenges</p>
+      ${EB.meter(c.done, c.total, { segments: Math.min(32, c.total) })}<p class="hint sb-mono">${c.done} of ${c.total} lessons and boss challenges</p>
       ${nx ? `<a class="card nextstep" href="#code/${nx.kind === "lesson" ? "lesson/" + nx.l.id : "boss/" + nx.lv.id}"><small>${c.done ? "Carry on" : "Start here"}</small><b>${esc(nx.kind === "lesson" ? nx.l.title : nx.lv.boss.title)}</b><span class="hint">${esc(nx.lv.icon + " " + nx.lv.title)}</span><span class="btn">${c.done ? "Continue →" : "Start →"}</span></a>` : `<p class="card">🏆 Every level so far is done. More are on the way.</p>`}
       <div class="ct-levels">${C.all().map((lv) => `<section class="card ct-level"><h3>${esc(lv.icon + " " + lv.title)}</h3><p class="hint">${esc(lv.blurb)}</p>
         <ul class="ct-items">${lv.lessons.map((l, k) => {
