@@ -2,7 +2,7 @@
 window.EB = (function () {
   // ---------- Config ----------
   const CONFIG = Object.freeze({
-    VERSION: "1.7.0",
+    VERSION: "1.8.0",
     SITE_URL: "https://quorrauk.github.io/electronics-roadmap/",
     // Set this to your deployed AI proxy (see server/ai-proxy) to turn on AI identify
     // for everyone without shipping an API key. Empty = learners can paste their own key.

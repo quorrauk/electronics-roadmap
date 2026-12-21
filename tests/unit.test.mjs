@@ -17,7 +17,7 @@ const ctx = {
 };
 ctx.window = ctx;
 vm.createContext(ctx);
-for (const f of ["core.js", "colours.js", "sim.js", "learn-core.js", "learn-data.js", "missions.js", "qol.js", "numbers.js", "sparkfall-data.js"]) {
+for (const f of ["core.js", "colours.js", "sim.js", "learn-core.js", "learn-data.js", "missions.js", "qol.js", "numbers.js", "sparkfall-data.js", "sparkfall-novel-data.js"]) {
   vm.runInContext(fs.readFileSync(new URL(`../app/js/${f}`, import.meta.url), "utf8"), ctx, { filename: f });
 }
 const { EB } = ctx;
@@ -529,4 +529,54 @@ test("code drills: every generator makes a question its own answer passes, and w
   }
   assert.equal(D.roll(() => false, 5).length, 0);
   assert.ok(D.roll((id) => id === "c0-2", 5).every((q) => q.after === "c0-2"));
+});
+
+test("Sparkfall novel: Patch's designs pass every chapter Bench, and careless ones fail", () => {
+  const S = EB.Sim, N = EB.SFN, W = (a, b) => ({ t: "wire", a, b });
+  const run = (comps) => { let res = S.solve(comps); for (let r = 0; r < 6; r++) { if (!S.damage(comps, res).failed.length) break; res = S.solve(comps); } return { comps, res }; };
+  const V = (comps) => (fn) => { const c = JSON.parse(JSON.stringify(comps)); c.forEach(fn); return run(c); };
+  const check = (id, comps) => N.BENCH[id].check(run(JSON.parse(JSON.stringify(comps))), V(comps));
+  for (const id of Object.keys(N.BENCH)) {
+    const rows = check(id, N.BENCH[id].patch());
+    assert.ok(rows.every((r) => r.ok), id + ": " + JSON.stringify(rows.filter((r) => !r.ok)));
+    const pred = N.BENCH[id].predict.get(run(N.BENCH[id].patch()), V(N.BENCH[id].patch()));
+    assert.ok(pred > 0, id + " predicts a current");
+  }
+  // Chapter 1: 9 V snaps the 3 V filament.
+  const core9 = N.BENCH["n1-core"].patch(); core9[0].v = 9;
+  assert.ok(!check("n1-core", core9).every((r) => r.ok));
+  // Chapter 2: 47 Ω pushes the white LED past 20 mA; 120 Ω is too dim.
+  for (const R of [47, 120]) { const t = N.BENCH["n2-torch"].patch(); t.find((c) => c.t === "res").v = R; assert.ok(!check("n2-torch", t).every((r) => r.ok), R + " Ω"); }
+  // Chapter 3: 100 Ω on red drains the pack in under 12 hours.
+  const band = N.BENCH["n3-band"].patch(); band.filter((c) => c.t === "res")[2].v = 100;
+  assert.ok(!check("n3-band", band).every((r) => r.ok));
+  // Chapter 3: one shared switch lights all three at once, which fails "one switch, one colour".
+  const shared = N.BENCH["n3-band"].patch().map((c) => c.t === "sw" && c.a[0] !== 1 ? W(c.a, c.b) : c);
+  assert.ok(!check("n3-band", shared)[0].ok);
+});
+
+test("Sparkfall novel: the telemetry check is forgiving but strict on the spec", () => {
+  const ok = (t) => EB.SFN.checkFirstWords(t)[0];
+  assert.ok(ok("Hello, chip!\nBLINK 0\nBLINK 1000\nBLINK 2001\nBLINK 3000"));
+  assert.ok(ok("  hello chip  \n\n[12:00:01.123] blink   0\nled on\nBLINK 1003\nblink 2004\nBLINK 3002\n"), "spaces, case, timestamps and extra lines");
+  assert.ok(!ok("Hello, chip!\nBLINK 0\nHello, chip!\nBLINK 1000\nBLINK 2000\nBLINK 3000"), "greeting in loop()");
+  assert.ok(!ok("Hello, chip!\nBLINK 0\nBLINK 500\nBLINK 1000\nBLINK 1500"), "blinks twice a second");
+  assert.ok(!ok("BLINK 0\nBLINK 1000\nBLINK 2000\nBLINK 3000"), "no greeting");
+  assert.ok(!ok("Hello, chip!\nBLINK 0\nBLINK 1000"), "too few blinks");
+  assert.ok(ok(EB.SFN.SOLVED4.includes("delay(500)") ? "Hello, chip!\nBLINK 0\nBLINK 1000\nBLINK 2000\nBLINK 3000" : ""));
+});
+
+test("Sparkfall novel: every chapter's maths generator gives a checkable answer", () => {
+  for (const [k, g] of Object.entries(EB.SFN.G)) for (let i = 0; i < 30; i++) {
+    const q = g();
+    assert.ok(typeof q.q === "string" && q.q.length > 10, k);
+    assert.ok(isFinite(q.a) && q.a > 0, k + " answer " + q.a);
+    assert.ok(q.work && q.work.length > 10, k + " work");
+  }
+  for (const c of EB.SFN.CH) {
+    for (const b of c.blocks) if (b.k === "maths") b.gens.forEach((g) => assert.ok(EB.SFN.G[g], c.n + ": " + g));
+    for (const b of c.blocks) if (b.k === "bench") assert.ok(EB.SFN.BENCH[b.id], c.n + ": " + b.id);
+    assert.ok(c.shard && c.transmission && c.real && typeof c.notebook === "function");
+  }
+  assert.equal(EB.SFN.CH.length, 4);
 });

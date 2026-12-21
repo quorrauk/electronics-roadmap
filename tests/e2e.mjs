@@ -508,7 +508,7 @@ for (const size of [SIZES[0], SIZES[2]]) {
   const sf = await page.evaluate(() => EB.get("sf", {}));
   expect(sf.m.wake && sf.m.wake.done && sf.rig.includes("core"), `${tag}: mission didn't complete or add the OHMI clip`);
   await page.goto(base + "#sparkfall"); await page.waitForTimeout(200);
-  expect((await page.locator("#s-sparkfall .nextstep").innerText()).includes("Mixed signals"), `${tag}: next mission not offered`);
+  expect((await page.locator("#s-sparkfall .sf-nextm").innerText()).includes("Mixed signals"), `${tag}: next mission not offered`);
   for (const r of ["rig", "team", "m/units/0"]) { await page.goto(base + "#sparkfall/" + r); await page.waitForTimeout(150); }
   await page.goto(base + "#sparkfall"); await page.waitForTimeout(200);
   await page.locator("#s-sparkfall details.sf-act").nth(1).locator("summary").click();
@@ -516,6 +516,111 @@ for (const size of [SIZES[0], SIZES[2]]) {
   expect(act1.includes("The hot resistor"), `${tag}: Act 1 does not list the heat mission`);
   expect(act1.includes("Two feeds, one return"), `${tag}: Act 1 does not list the junction mission`);
   expect(act1.includes("Boss fight"), `${tag}: Act 1 does not list the boss fight`);
+  await page.close();
+}
+// Sparkfall, the novel: read Chapter 1 end to end (scenes, idea, maths with random
+// numbers, estimate, Bench with Patch's note, real software), then the code blocks of
+// Chapter 4 (predict, Wokwi telemetry, bug hunt), at phone and desktop sizes.
+for (const size of [SIZES[0], SIZES[2]]) {
+  const tag = "novel " + size.name;
+  const page = await browser.newPage({ viewport: { width: size.width, height: size.height } });
+  page.on("pageerror", (e) => errors.push(`${tag} pageerror: ${e.message}`));
+  page.on("console", (m) => { if (m.type() === "error") errors.push(`${tag} console: ${m.text()}`); });
+  const shot = async (n) => { if (shots) await page.screenshot({ path: `${shots}/${tag.replace(" ", "-")}-${n}.png`, fullPage: true }); };
+  const last = () => page.locator("#nv-blocks .nv-block").last();
+  const readOn = async () => { await last().locator(".nv-on").click(); await page.waitForTimeout(120); };
+  const kind = async () => (await last().getAttribute("class")).replace("nv-block nv-", "");
+  const answerMaths = async (n) => {
+    for (;;) {
+      const inp = last().locator(".nv-q input:not([disabled])");
+      if (!(await inp.count())) break;
+      const a = await page.evaluate((n) => { const c = EB.get("sf", {}).novel.ch[n], k = c.at; return c.mx[k].q.a; }, n);
+      await inp.fill(String(a)); await last().locator(".nv-q button").click(); await page.waitForTimeout(120);
+      if ((await kind()) !== "maths") break;
+    }
+  };
+  await page.goto(base + "#home"); await page.waitForTimeout(200);
+  expect((await page.locator("#s-home .sf-home").innerText()).includes("Chapter 1"), `${tag}: Home doesn't offer Chapter 1`);
+  await page.goto(base + "#sparkfall"); await page.waitForTimeout(200);
+  const hub = await page.locator("#s-sparkfall").innerText();
+  expect(hub.includes("The Night It Went Dark") && hub.includes("First Words") && hub.includes("Bench missions"), `${tag}: hub doesn't list the novel and the missions`);
+  await page.goto(base + "#sparkfall/ch/4"); await page.waitForTimeout(200);
+  expect((await page.evaluate(() => location.hash)) === "#sparkfall", `${tag}: Chapter 4 opened before Chapter 3 was read`);
+  await page.goto(base + "#sparkfall/ch/1"); await page.waitForTimeout(250);
+  expect((await page.locator("#s-sparkfall h1").innerText()).includes("The Night It Went Dark"), `${tag}: Chapter 1 didn't open`);
+  await readOn(); await readOn();
+  // Idea card: mark the lesson's questions answered the way the card would, then reload.
+  expect((await kind()) === "idea", `${tag}: no idea card after the first scenes`);
+  await page.evaluate(() => { const s = EB.get("sf", {}); s.novel.ch[1].idea = { "z-units": 2 }; EB.set("sf", s); });
+  await page.reload(); await page.waitForTimeout(300);
+  expect((await kind()) === "maths", `${tag}: idea card didn't open the maths`);
+  // A wrong answer three times brings OHMI's worked version with different numbers.
+  for (let t = 0; t < 3; t++) { await last().locator(".nv-q input:not([disabled])").fill("123456"); await last().locator(".nv-q button").click(); await page.waitForTimeout(60); }
+  expect((await last().innerText()).includes("worked version with different numbers"), `${tag}: no worked version after three tries`);
+  await answerMaths(1);
+  expect((await kind()) === "estimate", `${tag}: maths didn't lead to the estimate`);
+  await last().locator("input").fill("100"); await last().locator("button").click(); await page.waitForTimeout(120);
+  await readOn();
+  expect((await kind()) === "bench" && await page.locator("#bn-cv").count() === 1, `${tag}: no Bench in Chapter 1`);
+  expect((await page.locator("#bn-hint").innerText()).includes("free"), `${tag}: hints aren't free in the novel`);
+  // Five failed power-ons bring Patch's note, which puts a working design on the Bench.
+  const cv = page.locator("#bn-cv"), box = await cv.boundingBox(), sz = box.width / 6;
+  const dot = (x, y) => cv.click({ position: { x: (x + 0.5) * sz, y: (y + 0.5) * sz } });
+  await page.click('#bn-tools [data-t="lamp"]'); await dot(4, 2); await dot(4, 3);
+  for (let t = 0; t < 5; t++) { await page.fill("#bn-pred", String(10 + t)); await page.click("#bn-power"); await page.waitForTimeout(80); if (t < 4) { await page.click('#bn-tools [data-t="lamp"]'); await dot(2, 2 + (t % 2)); await dot(2, 3 + (t % 2)); } }
+  expect(await page.locator("#bn-patch").count() === 1, `${tag}: Patch's note didn't appear after five failed tests`);
+  await page.click("#bn-patch"); await page.waitForTimeout(150);
+  const note = await page.locator("#bn-stuck").innerText();
+  const want = note.match(/about ([\d.]+)/);
+  expect(!!want, `${tag}: Patch's note gives no figure: ${note}`);
+  await page.fill("#bn-pred", want ? want[1] : "0"); await page.click("#bn-power"); await page.waitForTimeout(150);
+  expect(await page.locator("#bn-go").count() === 1, `${tag}: Patch's design didn't pass: ` + (await page.locator("#bn-out").innerText()).slice(0, 300));
+  await shot("bench");
+  await page.click("#bn-go"); await page.waitForTimeout(200);
+  expect((await kind()) === "scene", `${tag}: Bench didn't open the next scene`);
+  await readOn();
+  // Real software: a reading with current when the switch is off is refused.
+  await last().locator('input[data-k="on"]').fill("160"); await last().locator('input[data-k="off"]').fill("5");
+  await last().locator(".nv-check").click(); await page.waitForTimeout(80);
+  expect((await last().innerText()).includes("✘"), `${tag}: current with the switch off was accepted`);
+  await last().locator('input[data-k="off"]').fill("0"); await last().locator(".nv-check").click(); await page.waitForTimeout(250);
+  expect((await page.locator("#nv-end").innerText()).includes("End of Chapter 1"), `${tag}: Chapter 1 didn't finish`);
+  expect((await page.locator("#nv-end").innerText()).includes("assisted"), `${tag}: Patch's help isn't marked as assisted`);
+  await page.click("#nv-stamp"); await page.waitForTimeout(100);
+  expect((await page.locator("#nv-end").innerText()).includes("Stamped"), `${tag}: built-for-real stamp didn't save`);
+  await shot("end");
+  await page.goto(base + "#sparkfall/notebook"); await page.waitForTimeout(200);
+  const nb = await page.locator("#s-sparkfall").innerText();
+  expect(nb.includes("I guessed 100 mA") && nb.includes("Assisted"), `${tag}: notebook doesn't show the estimate and the assisted mark`);
+  // Chapters 2 and 3 read: jump to Chapter 4's code blocks.
+  await page.evaluate(() => { const s = EB.get("sf", {}); s.novel.ch[2] = { done: "2026-12-21", at: 99 }; s.novel.ch[3] = { done: "2026-12-21", at: 99 }; s.novel.ch[4] = { at: 3 }; EB.set("sf", s); });
+  await page.goto(base + "#sparkfall/ch/4"); await page.waitForTimeout(250);
+  await readOn();
+  expect((await kind()) === "predict", `${tag}: no predict block in Chapter 4`);
+  await last().locator("input").nth(0).fill("1"); await last().locator("input").nth(1).fill("3");
+  await last().locator(".nv-lock").click(); await page.waitForTimeout(120);
+  expect((await page.locator("#nv-b4").innerText()).includes("Let's see who's right"), `${tag}: a wrong prediction wasn't answered kindly`);
+  await readOn();
+  expect((await kind()) === "wokwi", `${tag}: no Wokwi block`);
+  await last().locator(".nv-paste").fill("Hello, chip!\nBLINK 0\nHello, chip!\nBLINK 1000\nBLINK 2000\nBLINK 3000");
+  await last().locator(".nv-check").click(); await page.waitForTimeout(80);
+  expect((await last().innerText()).includes("2 times"), `${tag}: greeting in loop() wasn't caught`);
+  await last().locator(".nv-paste").fill("[00:00:00.010] hello, CHIP!\n\nBLINK   2\nled on\nblink 1003\nBLINK 2001\nBLINK 3002");
+  await last().locator(".nv-check").click(); await page.waitForTimeout(150);
+  expect((await page.locator("#nv-b6").innerText()).includes("✔"), `${tag}: forgiving telemetry was refused`);
+  await readOn();
+  expect((await kind()) === "bug", `${tag}: no bug hunt`);
+  await last().locator(".nv-line").nth(7).click(); await page.waitForTimeout(60);
+  expect((await last().innerText()).includes("turns the LED on"), `${tag}: wrong line not explained`);
+  await last().locator(".nv-line").nth(9).click(); await page.waitForTimeout(150);
+  expect((await page.locator("#nv-b8").innerText()).includes("Found it"), `${tag}: the broken line wasn't accepted`);
+  await shot("bug");
+  await answerMaths(4);
+  expect((await kind()) === "scene", `${tag}: Dez's questions didn't finish`);
+  await readOn();
+  expect((await page.locator("#nv-end").innerText()).includes("End of Chapter 4"), `${tag}: Chapter 4 didn't finish`);
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 2);
+  expect(!wide, `${tag}: the chapter scrolls sideways`);
   await page.close();
 }
 // Learning check: predictions, reviews, quizzes, and a redo that hides the working until the answer.
