@@ -2,12 +2,13 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
-## Code the chips: the microcontroller coding track (levels C0 to C2)
+## Code the chips: the microcontroller coding track, levels C0 to C2 (Sparkbench 1.5.0)
 
 - New coding track on the site (`code.html`, linked from Tutorials) and in Sparkbench (`#code`, on Home, More and the guide). It teaches Arduino programming on the Uno in Wokwi, so no board is needed: C0 Hello, chip (setup/loop, variables, if, loops, functions, arrays), C1 Pins in and out (LEDs, buttons, debouncing, knobs, PWM, map) and C2 Time and states (millis, several timers, timeouts, state machines, short and long presses).
 - Each lesson has 7 steps that unlock in turn: idea, predict first, a Wokwi build with starter code and TODOs, a random challenge, a tap-the-line bug hunt, a quiz, and "where you'll use it" links to real builds. In the app, lessons open in order and each level ends with a boss challenge: Morse beacon, RGB mood mixer and the steady-hand game, each linked to its full build page.
 - It flows with the rest: guide project steps and app build pages list the code lessons they need, and some Sparkfall debriefs (Wake OHMI, Wrist torch, Signal beacon, Kestrel's wing lights) offer a code side quest.
 - Lessons are data in `tools/exact/ct/`; `python3 tools/exact/codetrack.py` writes `data/code-track.js` and copies the shared renderer to the app. `tools/exact/ct-compile.sh` compiles all 60 sketches (full, starter, bug fix, boss) for the Uno.
+- Sparkbench is version 1.5.0. The offline cache name is `sparkbench-v25`.
 
 ## Maths and logic track, Stage A (Sparkbench 1.4.0)
 
