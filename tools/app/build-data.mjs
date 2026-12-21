@@ -126,6 +126,16 @@ data.courses = [
   console.log(`app/data/builds.js: ${Object.keys(builds).length} exact builds (${(bout.length / 1024).toFixed(0)} KB)`);
 }
 
+// The coding track (Code the chips): data/code-track.js is made by tools/exact/codetrack.py, which also copies its renderer
+// to app/js/code-core.js. Copy the data as-is, after the same adult-content check.
+{
+  const ct = fs.readFileSync(path.join(root, "data/code-track.js"), "utf8");
+  const bannedC = /\b(bdsm|swinger|safeword|kink|fetish|adult lifestyle)\b/i;
+  if (bannedC.test(ct)) { console.error("Adult content found in the coding track:", ct.match(bannedC)[0]); process.exit(1); }
+  fs.writeFileSync(path.join(root, "app/data/code-track.js"), ct);
+  console.log(`app/data/code-track.js copied (${(ct.length / 1024).toFixed(0)} KB)`);
+}
+
 // Safety net: fail the build if anything adult slipped through.
 const text = JSON.stringify(data);
 const banned = /\b(bdsm|swinger|safeword|kink|fetish|adult lifestyle)\b/i;

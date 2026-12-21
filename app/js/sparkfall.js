@@ -387,6 +387,7 @@ EB.screen("sparkfall", function (root) {
     el.innerHTML = `<div class="card work"><p class="hint">📝 Debrief · the maths behind your design (📄 from the sheet, 📏 measured, 🏷️ a part's label, 💻 worked out)</p>${m.debrief(d, V)}</div>
       ${p.done ? `<div class="card"><p class="ok">✅ Mission complete${p.tests ? ` in ${p.passedTests || p.tests} power-on test${(p.passedTests || p.tests) === 1 ? "" : "s"}` : ""}.</p>${rigPart ? `<p>🦾 On the Rig: <b>${esc(rigPart.name)}</b> (${esc(rigPart.where)}).</p>` : ""}${m.team ? `<p>👥 Kestrel's kit: <b>wing lights</b>.</p>` : ""}</div>`
         : `<button class="btn big" id="db-go">${rigPart ? `🦾 Bolt the ${esc(rigPart.name.toLowerCase())} onto the Rig` : m.team ? "📦 Hand it over" : "✅ Finish the mission"}</button>`}
+      ${p.done && EB.codeForMission ? EB.codeForMission(m.id) : ""}
       <div class="row"><a class="btn ghost" href="#sparkfall">Back to Sparkfall</a>${p.done && next() && next().kind === "m" ? `<a class="btn" href="#sparkfall/m/${next().m.id}">Next: ${esc(next().m.title)} →</a>` : ""}</div>`;
     const go = $("#db-go");
     if (go) go.onclick = () => {

@@ -207,7 +207,7 @@ EB.screen("learn", function (root) {
       ${dueReviews().length ? `<a class="card review-due" href="#learn/review"><b>🔁 Review time: ${dueReviews().length} topic${dueReviews().length > 1 ? "s" : ""} to revisit</b><span class="hint">Things you found tricky come back a few days later. That's how they stick.</span></a>` : ""}
       <div class="card"><p>Rank: <b class="accent">${rank(n)}</b> · <span class="sb-mono">${doneCount}/${STEPS.length}</span> steps done · <span class="sb-mono">${n}</span> lessons mastered</p>
         <div class="xpbig">${EB.meter(doneCount, Math.max(1, STEPS.length), { segments: 24 })}</div>
-        <div class="row"><a class="btn small ghost" href="#check">✅ Learning check</a><a class="btn small ghost" href="#tutorials">🧰 Tutorials</a><a class="btn small ghost" href="#map">🗺️ Skill map</a><a class="btn small ghost" href="#portfolio">🎓 Portfolio</a><button class="btn small ghost" id="ln-mix">🎲 Mixed practice</button><button class="btn small ghost" id="ln-wb">✏️ Whiteboard</button><button class="btn small ghost" id="ln-start">🎯 Starting point: ${esc(startName)}</button></div></div>
+        <div class="row"><a class="btn small ghost" href="#check">✅ Learning check</a><a class="btn small ghost" href="#tutorials">🧰 Tutorials</a><a class="btn small ghost" href="#code">💻 Code the chips</a><a class="btn small ghost" href="#map">🗺️ Skill map</a><a class="btn small ghost" href="#portfolio">🎓 Portfolio</a><button class="btn small ghost" id="ln-mix">🎲 Mixed practice</button><button class="btn small ghost" id="ln-wb">✏️ Whiteboard</button><button class="btn small ghost" id="ln-start">🎯 Starting point: ${esc(startName)}</button></div></div>
       ${T.map((t) => {
         const steps = STEPS.filter((st) => st.tier === t);
         const done = steps.filter(isDone).length;
@@ -354,6 +354,7 @@ EB.screen("learn", function (root) {
         <p class="hint">${"●".repeat(p.level)}${"○".repeat(Math.max(0, 5 - p.level))} · ${esc(p.cost || "")} · ${esc(p.time || "")}</p>
         <div class="row">${EB.buildLink(p.id)}<a class="btn${EB.hasBuild(p.id) ? " ghost" : ""}" href="${EB.guideUrl(p.id)}" data-ext>${EB.hasBuild(p.id) ? "Hints-only guide ↗" : "Open the step-by-step build guide ↗"}</a></div>
         <p class="hint">${EB.hasBuild(p.id) ? "The step-by-step build starts with an online prototype you can do for free, then the real parts, wiring, code and assembly." : "Most builds can be prototyped online first; the guide shows which steps."}</p></div>
+      ${EB.codeLinks ? EB.codeLinks(p.id) : ""}
       ${EB.safetyHtml(p.title + " " + p.summary + " " + (p.parts || []).join(" "))}
       ${EB.partsHtml(p.parts, p)}
       ${EB.stuckHtml(st)}

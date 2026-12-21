@@ -36,7 +36,7 @@ for (const size of SIZES) {
   // Jump the guide to a step by marking every step before it as skipped.
   const skipTo = (route) => page.evaluate((r) => { EB.ensure("learn"); const s = EB.guideSteps(), i = s.findIndex((x) => x.route === r); EB.set("skipped", Object.fromEntries(s.slice(0, i).map((x) => [x.route, "2026-01-01"]))); }, route);
   const shot = async (n) => { if (shots) await page.screenshot({ path: `${shots}/${tag}-${n}.png` }); };
-  for (const s of ["home", "howto", "howto/battery", "learn", "learn/b-ohm", "learn/mix", "tutorials", "tutorials/meter", "tutorials/meter/3", "scanner", "sandbox", "clinic", "scope", "trainer", "paths", "wishlist", "badges", "settings", "profiles", "workshop", "search", "bookmarks", "notebook", "wiring", "recap", "hunt", "teach", "encyclopedia", "datasheet", "symbols", "solder", "briefs", "challenges", "tutor", "map", "portfolio", "check", "check/redo"]) {
+  for (const s of ["home", "howto", "howto/battery", "learn", "learn/b-ohm", "learn/mix", "tutorials", "tutorials/meter", "tutorials/meter/3", "scanner", "sandbox", "clinic", "scope", "trainer", "paths", "wishlist", "badges", "settings", "profiles", "workshop", "search", "bookmarks", "notebook", "wiring", "recap", "hunt", "teach", "encyclopedia", "datasheet", "symbols", "solder", "briefs", "challenges", "tutor", "map", "portfolio", "check", "check/redo", "code", "code/lesson/c0-1"]) {
     await page.goto(base + "#" + s);
     await page.waitForTimeout(200);
   }
@@ -536,6 +536,43 @@ for (const size of [SIZES[0], SIZES[2]]) {
   const wide = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 2);
   expect(!wide, `${tag}: learning check scrolls sideways`);
   if (shots) await page.screenshot({ path: `${shots}/${tag.replace(" ", "-")}.png`, fullPage: true });
+  await page.close();
+}
+// Code the chips: lessons in strict order, each one's 7 steps unlock in turn, and the boss opens after the level.
+for (const size of [SIZES[0], SIZES[2]]) {
+  const tag = "code " + size.name;
+  const page = await browser.newPage({ viewport: { width: size.width, height: size.height } });
+  page.on("pageerror", (e) => errors.push(`${tag} pageerror: ${e.message}`));
+  page.on("console", (m) => { if (m.type() === "error") errors.push(`${tag} console: ${m.text()}`); });
+  await page.goto(base + "#code"); await page.waitForTimeout(250);
+  const home = await page.locator("#s-code").innerText();
+  expect(home.includes("Code the chips") && home.includes("C2 · Time and states"), `${tag}: coding track levels missing`);
+  expect(await page.locator("#s-code .ct-lock").count() > 10, `${tag}: later lessons are not locked`);
+  await page.goto(base + "#code/lesson/c0-2"); await page.waitForTimeout(200);
+  expect((location => location)(await page.evaluate(() => location.hash)) === "#code", `${tag}: a locked lesson opened`);
+  await page.goto(base + "#code/lesson/c0-1"); await page.waitForTimeout(200);
+  const l = await page.evaluate(() => CTCore.find("c0-1").l);
+  const next = async () => { await page.click("#s-code .ct-step.current [data-act=next]"); await page.waitForTimeout(60); };
+  await next();
+  await page.click("#s-code [data-act=predict] >> nth=0"); await next();
+  expect(await page.locator("#s-code .ct-code").count() >= 1, `${tag}: build step has no code`); await next();
+  await page.click("#s-code [data-act=reroll]"); await next();
+  await page.click(`#s-code [data-act=bug][data-n="${l.bug.line}"]`); await next();
+  for (let n = 0; n < l.quiz.length; n++) await page.click(`#s-code [data-act=quiz][data-n="${n}"][data-k="${l.quiz[n].a}"]`);
+  await next(); await next();
+  expect(await page.evaluate(() => EB.get("codeTrack", {})["c0-1"]) === 7, `${tag}: lesson not recorded as finished`);
+  expect(await page.locator("#ct-fwd a").count() === 1, `${tag}: next lesson did not unlock`);
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 2);
+  expect(!wide, `${tag}: a lesson scrolls sideways`);
+  if (shots) await page.screenshot({ path: `${shots}/${tag.replace(" ", "-")}.png`, fullPage: true });
+  await page.evaluate(() => { const p = {}; CTCore.all()[0].lessons.forEach((x) => { p[x.id] = 7; }); EB.set("codeTrack", p); });
+  await page.goto(base + "#code/boss/c0"); await page.waitForTimeout(200);
+  await page.click("#s-code [data-act=hint]"); await page.click("#s-code [data-act=beat]"); await page.waitForTimeout(100);
+  expect(await page.evaluate(() => CTCore.unlocked(EB.get("codeTrack", {}), "c1-1")), `${tag}: beating the boss did not open level C1`);
+  await page.goto(base + "#build/steady-hand"); await page.waitForTimeout(200);
+  expect((await page.locator("#s-build").innerText()).includes("The code skills for this build"), `${tag}: build page does not link its code lessons`);
+  await page.click('#s-build a[href="#code/boss/c2"]'); await page.waitForTimeout(150);
+  expect(await page.evaluate(() => location.hash) === "#code", `${tag}: a locked boss opened from a build page`);
   await page.close();
 }
 await browser.close();
