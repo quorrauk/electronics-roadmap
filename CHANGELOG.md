@@ -2,6 +2,14 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
+## Code the chips, levels C3 and C4 (Sparkbench 1.6.0)
+
+- **C3 · Talking to parts:** libraries and servos, NeoPixels, I²C and a bus scanner, an OLED gauge, the MPU6050 motion sensor, and an SPI colour screen that only redraws what changes. Boss: roving robot eyes (two servos, a NeoPixel ring and a talk button, all without delay()), linked to the robot skull build.
+- **C4 · Read a datasheet, drive a new chip:** bits, bytes and hex; reading a register with raw Wire; waking a chip and joining 16-bit readings; BCD and the DS1307 clock-halt bit; bit-banging a 74HC595; and writing your own driver with a struct. Boss: an MPU6050 driver and tilt alarm written from a register-map excerpt, linked to the spell gloves.
+- Lessons that need libraries now say which ones to add in Wokwi's Library Manager.
+- `tools/exact/ct-compile.sh [prefix]` compiles one level; all 100 sketches compile for the Uno (Servo, Adafruit NeoPixel, SSD1306, GFX, ILI9341, MPU6050).
+- Sparkbench is version 1.6.0. The offline cache name is `sparkbench-v26`.
+
 ## Code the chips: the microcontroller coding track, levels C0 to C2 (Sparkbench 1.5.0)
 
 - New coding track on the site (`code.html`, linked from Tutorials) and in Sparkbench (`#code`, on Home, More and the guide). It teaches Arduino programming on the Uno in Wokwi, so no board is needed: C0 Hello, chip (setup/loop, variables, if, loops, functions, arrays), C1 Pins in and out (LEDs, buttons, debouncing, knobs, PWM, map) and C2 Time and states (millis, several timers, timeouts, state machines, short and long presses).

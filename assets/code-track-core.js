@@ -56,6 +56,7 @@ window.CTCore = (function () {
     return { done, total };
   }
 
+  const libsStep = (x) => x.libs && x.libs.length ? `<li>Open the <strong>Library Manager</strong> tab (📚) above the code, press <strong>+</strong>, and add ${x.libs.map((n) => `<strong>${esc(n)}</strong>`).join(", ")}. (Wokwi saves the list in a file called libraries.txt.)</li>` : "";
   function circuitBlock(x, intro) {
     if (!x.diagram) return `<p>No extra parts: this lesson uses the LED built into the Uno (marked <strong>L</strong>, on pin 13) and the Serial Monitor.</p>`;
     return `<p>${intro}</p><p><strong>Parts:</strong> ${x.parts.map(esc).join(", ")}.</p>${code(x.diagram, "diagram.json")}
@@ -78,7 +79,7 @@ window.CTCore = (function () {
       }
       case 2: return `<ol class="ct-list"><li>${ext(W, "Open a new Arduino Uno project in Wokwi ↗")} (sign in so you can save it).</li>
           ${l.diagram ? "<li>Click the <strong>diagram.json</strong> tab, select everything and paste the circuit below over it.</li>" : ""}
-          <li>Click the <strong>sketch.ino</strong> tab and paste the starter code over it.</li>
+          ${libsStep(l)}<li>Click the <strong>sketch.ino</strong> tab and paste the starter code over it.</li>
           <li>Do each <code>// TODO</code> yourself, then press the green <strong>▶</strong>. The Serial Monitor opens under the board.</li></ol>
         ${circuitBlock(l, "The circuit:")}
         ${code(l.starter, "sketch.ino (starter)")}
@@ -179,7 +180,7 @@ window.CTCore = (function () {
       const p = host.getProgress(), done = bossDone(p, lv);
       root.innerHTML = `<div class="ct-lesson"><p class="ct-small">${esc(lv.icon + " " + lv.title)} · boss challenge</p><h2 class="ct-title">👾 ${esc(b.title)}</h2>
         <div class="ct-step current"><h3>The brief</h3>${b.brief}<p class="ct-small">No step-by-step this time: you write it. Plan it on paper first, then build it a piece at a time and test each piece.</p></div>
-        <div class="ct-step current"><h3>Your bench in Wokwi</h3><p>${ext(CODE_TRACK.wokwiNew, "Open a new Arduino Uno project ↗")}, paste the circuit into diagram.json and the skeleton into sketch.ino.</p>
+        <div class="ct-step current"><h3>Your bench in Wokwi</h3><p>${ext(CODE_TRACK.wokwiNew, "Open a new Arduino Uno project ↗")}, paste the circuit into diagram.json and the skeleton into sketch.ino.</p>${b.libs && b.libs.length ? `<ol class="ct-list">${libsStep(b)}</ol>` : ""}
           ${circuitBlock(b, "The circuit (already wired for you):")}${code(b.starter, "sketch.ino (skeleton only)")}
           <p>💡 <strong>Hints</strong> (one at a time, only if you're stuck):</p><ol class="ct-list">${b.hints.slice(0, shown).map((x) => `<li>${x}</li>`).join("")}</ol>
           ${shown < b.hints.length ? `<button type="button" class="btn ghost" data-act="hint">Show hint ${shown + 1} of ${b.hints.length}</button>` : ""}

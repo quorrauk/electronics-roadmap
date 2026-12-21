@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 sys.path.insert(0, HERE)
 
-LEVELS = ['c0', 'c1', 'c2']
+LEVELS = ['c0', 'c1', 'c2', 'c3', 'c4']
 PINS = json.load(open(os.path.join(HERE, 'wokwi-pins.json')))
 # Site-only projects (never shown in the app), so never used as examples here.
 ADULT = {'signal-band', 'dnd-sign', 'mood-lighting', 'club-harness', 'checkin-buzzers', 'safeword-band', 'scene-timer', 'partner-heartrate', 'time-lock-box'}
@@ -38,6 +38,16 @@ USED = {
     'c2-4': [('haunted-cabinet', 'idle, triggered and cooldown states'), ('proton-pack', 'power-up, idle, firing and venting states'), ('repulsor', 'charge, blast and recharge')],
     'c2-5': [('charge-card', 'tap and hold do different things'), ('optic-visor', 'hold to power up the blast')],
     'c2-6': [('flight-goggles', 'one button steps through HUD modes'), ('led-wings', 'light modes chosen with a button')],
+    'c3-1': [('robot-skull', 'eye and jaw servos'), ('servo-helmet', 'the faceplate opens on servos'), ('animatronic-tail', 'servos wag the tail and turn the ears')],
+    'c3-2': [('heartbeat-reactor', 'the reactor ring is NeoPixels'), ('led-wings', 'every feather is an addressable LED'), ('light-blade', 'the blade is a NeoPixel strip')],
+    'c3-3': [('arduino-starter', 'the screen and sensor share the I²C bus'), ('smd-breakout', 'your own breakout board answers on I²C')],
+    'c3-4': [('prop-blaster', 'the ammo counter is an OLED'), ('flight-goggles', 'the HUD is an OLED'), ('arduino-starter', 'readings and a graph on an OLED')],
+    'c3-5': [('spell-gloves', 'gestures come from an MPU6050'), ('light-blade', 'swings are spotted by the gyro'), ('fitness-band', 'steps come from the accelerometer')],
+    'c4-1': [('smd-breakout', 'the CRC check is bit shifting and XOR'), ('ghost-meter', 'the compass is configured with a byte of bit fields')],
+    'c4-2': [('ghost-meter', 'the compass chip is read register by register, no library'), ('smd-breakout', 'your SHT40 breakout is driven straight from its datasheet')],
+    'c4-3': [('ghost-meter', 'X, Y and Z come back as pairs of bytes to join and scale')],
+    'c4-6': [('smd-breakout', 'a small driver for your own sensor board'), ('ghost-meter', 'the compass code is a tiny driver')],
+    'c3-6': [('radar-screen', 'the radar sweep is drawn on an SPI screen'), ('smartwatch', 'the watch face is an SPI display'), ('tricorder', 'readings on a colour screen')],
 }
 
 def split_sketch(src):
@@ -117,7 +127,7 @@ def lesson_out(l, sketches):
     out = dict(id=l['id'], title=l['title'], idea=l['idea'], why=l['why'], predict=l['predict'], starter=starter,
                explain=[[a, b] for a, b in l['explain']], done=l['done'], challenges=l['challenges'],
                bug=dict(code=broken, line=bad_line, symptom=l['bug']['symptom'], why=l['bug']['why']),
-               quiz=l['quiz'], look=l['look'], used=used)
+               quiz=l['quiz'], look=l['look'], used=used, libs=l.get('libs', []))
     if l['circuit'][0]:
         out.update(diagram=diagram(l['circuit']), parts=part_list(l['circuit']), wiring=wiring(l['circuit']))
     return out
@@ -126,7 +136,7 @@ def boss_out(b, lid, sketches):
     sketches[lid + '-boss-starter'] = b['starter']
     sketches[lid + '-boss-solution'] = b['solution']
     if not os.path.exists(os.path.join(ROOT, f'build-{b["build"]}.html')): raise SystemExit(f'No build page for {b["build"]}')
-    return dict(build=b['build'], title=b['title'], brief=b['brief'], hints=b['hints'], starter=b['starter'], done=b['done'], real=b['real'],
+    return dict(libs=b.get('libs', []), build=b['build'], title=b['title'], brief=b['brief'], hints=b['hints'], starter=b['starter'], done=b['done'], real=b['real'],
                 diagram=diagram(b['circuit']), parts=part_list(b['circuit']), wiring=wiring(b['circuit']))
 
 def build_titles():
