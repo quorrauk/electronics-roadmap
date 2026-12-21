@@ -19,7 +19,7 @@ It's a plain static site (no build step) made for GitHub Pages.
 - `meter.html` shows the Tinkercad multimeter, then a real meter: black lead in COM, red lead in VΩmA, voltage across a part, current only with the meter in the gap. Current enters at the red terminal or red probe and leaves at the black one.
 - `falstad.html` and `fusion.html` are new. Wokwi has no multimeter, and the Wokwi tutorial says to measure current in Tinkercad.
 - Sparkbench has a Tutorials screen. Every step is open, and a tick counts in the guide.
-- Sparkbench is version 1.3.1. The offline cache name is `sparkbench-v22`. The Windows installer on the releases page is still 1.3.0 until a new build is published.
+- Sparkbench is version 1.3.2. The offline cache name is `sparkbench-v23`. Pushing the `v1.3.2` tag builds the Windows installer and the signed updater files.
 
 
 This is the record of the learning-path, worked-example and Sparkbench look changes.
@@ -68,7 +68,7 @@ Sparkbench now reads as a bench instrument rather than a flat dark page.
 - The parts list prints as a bench sheet: navigation and buttons drop away, and parts already marked bought are left off.
 - There are no decorative controls. Nothing that looks like a switch or a dial is there unless it does something.
 
-Sparkbench is version 1.3.0. The offline cache name is `sparkbench-v21`.
+Sparkbench is version 1.3.2. The offline cache name is `sparkbench-v23`.
 
 ## The step-by-step path
 
