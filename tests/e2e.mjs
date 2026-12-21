@@ -8,6 +8,7 @@ import { createRequire } from "node:module";
 let pw;
 try { pw = await import("playwright"); } catch { pw = createRequire(path.join(process.env.NODE_PATH || ".", "_.js"))("playwright"); }
 const { chromium } = pw;
+import { playModule } from "./maths-play.mjs";
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../app");
 const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json" };
@@ -538,6 +539,66 @@ for (const size of [SIZES[0], SIZES[2]]) {
   if (shots) await page.screenshot({ path: `${shots}/${tag.replace(" ", "-")}.png`, fullPage: true });
   await page.close();
 }
+// ---------- Maths track ----------
+// Every module plays through at phone size; the screens, header buttons and guide step at all three sizes.
+for (const size of SIZES) {
+  const page = await browser.newPage({ viewport: { width: size.width, height: size.height } });
+  const tag = size.name + " maths";
+  page.on("pageerror", (e) => errors.push(`${tag} pageerror: ${e.message}`));
+  page.on("console", (m) => { if (m.type() === "error") errors.push(`${tag} console: ${m.text()}`); });
+  await page.goto(base + "#maths"); await page.waitForTimeout(200);
+  expect(await page.locator("#s-maths .mrow").count() >= 7, `${tag}: maths track lists too few modules`);
+  const mods = size.name === "phone" ? ["m0", "m1", "m2", "torch", "m3", "m4", "m5"] : ["m0"];
+  for (const id of mods) {
+    await page.goto(base + "#maths/" + id); await page.waitForTimeout(150);
+    const ok = await playModule(page, "#s-maths", (m) => errors.push(`${tag} ${id}: ${m}`));
+    expect(ok && await page.evaluate((i) => EB.mathsDone(i), id), `${tag}: module ${id} did not finish`);
+  }
+  // Dragging tiles builds the equation (mouse here; the same pointer code handles touch).
+  await page.evaluate(() => { const s = EB.get("maths", {}); s.m2 = Object.assign({}, s.m2, { i: 6 }); delete s.m2.done; EB.set("maths", s); });
+  await page.goto(base + "#home"); await page.goto(base + "#maths/m2"); await page.waitForTimeout(200);
+  for (const t of ["(", "Vs", "−", "Vf", ")", "÷", "I"]) {
+    const s = await page.locator("#s-maths .eq-tray .eq-tile", { hasText: t }).first().boundingBox(), d = await page.locator("#s-maths .eq-line").boundingBox();
+    await page.mouse.move(s.x + s.width / 2, s.y + s.height / 2); await page.mouse.down();
+    await page.mouse.move(s.x + 20, s.y - 20, { steps: 3 }); await page.mouse.move(d.x + d.width - 8, d.y + d.height / 2, { steps: 5 }); await page.mouse.up();
+  }
+  expect((await page.locator("#s-maths .eq-live").innerText()).includes("66.7 Ω"), `${tag}: dragged equation did not give 66.7 Ω`);
+  await page.click("#s-maths [data-eq=check]");
+  expect(await page.locator("#s-maths .eq-out .ok").count() === 1, `${tag}: dragged equation not accepted`);
+  // Wrong order: the unit strip says so before checking.
+  await page.click("#s-maths [data-eq=clear]");
+  await page.click("#s-maths [data-m=type]"); await page.fill("#s-maths .eq-in", "I / (Vs - Vf)");
+  expect((await page.locator("#s-maths .eq-live").innerText()).includes("✗"), `${tag}: upside-down equation not flagged`);
+  for (const s of ["drill", "sheet", "diagrams", "journal"]) { await page.goto(base + "#maths/" + s); await page.waitForTimeout(150); }
+  await page.goto(base + "#maths/diagrams"); await page.waitForTimeout(200);
+  await page.locator("#s-maths .bb-hole[data-h='c7']").first().click();
+  expect((await page.locator("#s-maths .bb-info").first().innerText()).includes("column 7"), `${tag}: tapping a hole did not show its column`);
+  await page.goto(base + "#maths/sheet"); await page.waitForTimeout(150);
+  expect((await page.locator("#s-maths .fsheet").innerText()).includes("k ×1,000"), `${tag}: formula sheet missing the prefixes after M0`);
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 2);
+  expect(!wide, `${tag}: maths screens scroll sideways`);
+  // One tap from anywhere: the reference panel and the Bench.
+  await page.goto(base + "#learn"); await page.waitForTimeout(150);
+  await page.click("#hdr-ref"); await page.waitForTimeout(100);
+  expect(await page.locator("#refp:not([hidden])").count() === 1, `${tag}: reference panel did not open`);
+  for (const t of ["prefix", "vf", "circuits", "calc", "sheet"]) await page.click(`#refp [data-rt=${t}]`);
+  await page.click("#refp-x");
+  if (size.name === "phone") {
+    await page.goto(base + "#maths/m1"); await page.waitForTimeout(150);
+    await page.click("#hdr-bench"); await page.waitForTimeout(200);
+    expect(page.url().endsWith("#sandbox"), `${tag}: Bench button did not open the Bench`);
+    await page.click("#bench-back a"); await page.waitForTimeout(150);
+    expect(page.url().endsWith("#maths/m1"), `${tag}: Bench did not go back to where you were`);
+  }
+  // The guide runs the module inside its own step.
+  await page.evaluate(() => { EB.set("start", "zero"); EB.ensure("learn"); const s = EB.guideSteps(), i = s.findIndex((x) => x.route === "m/m0"); EB.set("skipped", Object.fromEntries(s.slice(0, i).map((x) => [x.route, "2026-01-01"]))); });
+  await page.goto(base + "#learn/m/m0"); await page.waitForTimeout(200);
+  expect(await page.locator("#s-learn #gm .m-head").count() === 1, `${tag}: guide step does not show the maths module`);
+  expect(await page.locator("#s-learn .stepbar #sb-next").count() === 1, `${tag}: finished maths module does not unlock Next in the guide`);
+  if (shots) await page.screenshot({ path: `${shots}/${tag.replace(" ", "-")}.png`, fullPage: true });
+  await page.close();
+}
+
 // Code the chips: lessons in strict order, each one's 7 steps unlock in turn, and the boss opens after the level.
 for (const size of [SIZES[0], SIZES[2]]) {
   const tag = "code " + size.name;

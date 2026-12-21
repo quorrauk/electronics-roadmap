@@ -325,7 +325,7 @@ EB.Sim = (function () {
   }
 
   // Values offered in pickers.
-  const RVALUES = [10, 22, 47, 100, 150, 220, 330, 470, 680, 1000, 2200, 4700, 10000, 22000, 47000, 100000, 1000000];
+  const RVALUES = [10, 22, 47, 68, 100, 150, 220, 330, 470, 680, 1000, 2200, 4700, 10000, 22000, 47000, 100000, 1000000];
 
   return { solve, damage, Board, LED, LED_MAX, fmtV, fmtI, fmtW, RVALUES, key, lampR };
 })();
