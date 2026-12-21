@@ -515,3 +515,18 @@ test("breadboard diagrams only use real holes", () => {
   assert.equal(EB.BB.group("c7").join(), "a7,b7,c7,d7,e7");
   assert.equal(EB.BB.group("-t3").length, 16);
 });
+
+test("code drills: every generator makes a question its own answer passes, and wrong answers fail", () => {
+  const c = { window: {}, Math }; vm.createContext(c);
+  vm.runInContext(fs.readFileSync(new URL("../app/js/code-drills.js", import.meta.url), "utf8"), c);
+  const D = c.window.CTDrills;
+  for (const g of D.GENS) for (let i = 0; i < 30; i++) {
+    const q = D.make(g);
+    assert.ok(q.code.includes("void setup()") && q.answer && q.work, g.id);
+    assert.ok(D.check(q, q.answer), `${g.id}: own answer fails`);
+    assert.ok(D.check(q, "  " + q.answer.toLowerCase().split(" ").join(",  ") + " "), `${g.id}: spacing or case matters`);
+    assert.ok(!D.check(q, q.answer + " 1"), `${g.id}: extra output passes`);
+  }
+  assert.equal(D.roll(() => false, 5).length, 0);
+  assert.ok(D.roll((id) => id === "c0-2", 5).every((q) => q.after === "c0-2"));
+});

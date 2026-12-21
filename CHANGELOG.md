@@ -2,6 +2,15 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
+## Code review, drills and spaced review for Code the chips (Sparkbench 1.7.0)
+
+- **Ask OHMI to review my code** (app): on every Wokwi build, challenge and boss, paste your sketch and Claude, as OHMI, says what works, asks one question about the most important problem and gives one hint. It never writes the fix and never marks pass or fail. Optional "explain it back" checks your explanation against what the code really does. Uses your own key or the AI proxy (new `review` mode in `server/ai-proxy`).
+- **What does this print?** Daily drill of 5 short sketches with random numbers (integer division, loops, arrays, map, millis rollover, switch fall-through, hex, bits, BCD and more), only from lessons you've finished. Streak in the Learning check. Also on `code.html`, one at a time. `node tools/exact/ct-drills-check.mjs` compiles hundreds of generated questions with g++ and checks every answer.
+- **Code review in the Learning check** (`#check/code`): predictions, quiz questions and bug hunts from finished lessons come back at 1, 3, 7, 14, 30 and 60 days; a miss comes back tomorrow.
+- Website build pages now show "Learn the code first" with the lessons that teach their code (`data/code-links.js`, written by `codetrack.py`).
+- Story plan for a code-driven Sparkfall book, for review: https://claude.ai/artifact/JroejyoYbu5dqJGpZiaU8E
+- Sparkbench is version 1.7.0. The offline cache name is `sparkbench-v27`.
+
 ## Code the chips, levels C3 and C4 (Sparkbench 1.6.0)
 
 - **C3 · Talking to parts:** libraries and servos, NeoPixels, I²C and a bus scanner, an OLED gauge, the MPU6050 motion sensor, and an SPI colour screen that only redraws what changes. Boss: roving robot eyes (two servos, a NeoPixel ring and a talk button, all without delay()), linked to the robot skull build.

@@ -57,6 +57,7 @@ window.CTCore = (function () {
   }
 
   const libsStep = (x) => x.libs && x.libs.length ? `<li>Open the <strong>Library Manager</strong> tab (📚) above the code, press <strong>+</strong>, and add ${x.libs.map((n) => `<strong>${esc(n)}</strong>`).join(", ")}. (Wokwi saves the list in a file called libraries.txt.)</li>` : "";
+  const plain = (h) => String(h).replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
   function circuitBlock(x, intro) {
     if (!x.diagram) return `<p>No extra parts: this lesson uses the LED built into the Uno (marked <strong>L</strong>, on pin 13) and the Serial Monitor.</p>`;
     return `<p>${intro}</p><p><strong>Parts:</strong> ${x.parts.map(esc).join(", ")}.</p>${code(x.diagram, "diagram.json")}
@@ -86,12 +87,14 @@ window.CTCore = (function () {
         <details class="ct-more" open><summary>What each bit means</summary><table class="ct-table"><tr><th>This bit</th><th>Means</th></tr>${l.explain.map((e) => `<tr><td><code>${esc(e[0])}</code></td><td>${e[1]}</td></tr>`).join("")}</table></details>
         <p class="ct-check"><strong>✅ Done when:</strong> ${l.done}</p>
         <p class="ct-small">Stuck on a TODO? Re-read the idea card and the table first. In the app, 🧑‍🏫 Ask the bench gives hints, never the answer.</p>
+        ${host.review ? host.review(l.id + ":build", `Lesson "${l.title}" (${lv.title}). Finish the TODOs in the starter sketch. Done when: ${plain(l.done)}`) : ""}
         <button type="button" class="btn ct-next" data-act="next">✅ Done it</button>`;
       case 3: {
         const c = st.challenge || (st.challenge = rollChallenge(l.challenges));
         return `<p>Change your sketch to do this. Each time you open it you may get a different one.</p>
           <p class="ct-task"><strong>${c.t}</strong></p>
           <p class="ct-check"><strong>✅ Done when:</strong> ${c.done}</p>
+          ${host.review ? host.review(l.id + ":challenge", `Lesson "${l.title}" challenge: ${plain(c.t)} Done when: ${plain(c.done)}`) : ""}
           <div class="ct-row"><button type="button" class="btn ghost" data-act="reroll">🎲 Give me another</button><button type="button" class="btn ct-next" data-act="next">✅ Done it</button></div>`;
       }
       case 4: {
@@ -184,7 +187,8 @@ window.CTCore = (function () {
           ${circuitBlock(b, "The circuit (already wired for you):")}${code(b.starter, "sketch.ino (skeleton only)")}
           <p>💡 <strong>Hints</strong> (one at a time, only if you're stuck):</p><ol class="ct-list">${b.hints.slice(0, shown).map((x) => `<li>${x}</li>`).join("")}</ol>
           ${shown < b.hints.length ? `<button type="button" class="btn ghost" data-act="hint">Show hint ${shown + 1} of ${b.hints.length}</button>` : ""}
-          <p class="ct-check"><strong>✅ Done when:</strong> ${b.done}</p></div>
+          <p class="ct-check"><strong>✅ Done when:</strong> ${b.done}</p>
+          ${host.review ? host.review(lv.id + ":boss", `Boss challenge "${b.title}" (${lv.title}): ${plain(b.brief)} Done when: ${plain(b.done)}`) : ""}</div>
         <div class="ct-step current"><h3>🧩 Where this goes next</h3><p>This challenge is the code at the heart of ${link(b.build)}. ${b.real}</p><p>Its build page has the full step-by-step: the parts, the real wiring and how to put it together.</p></div>
         ${done ? `<p class="ct-result ok">🏆 Boss beaten.${host.afterBoss ? " " + host.afterBoss(lv) : ""}</p>` : `<button type="button" class="btn" data-act="beat">🏆 I beat the boss</button>`}</div>`;
     }
