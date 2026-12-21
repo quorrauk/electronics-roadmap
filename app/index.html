@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
-  <header class="top"><a href="#home" class="logo">⚡ Sparkbench</a><span class="hdr-tools"><a href="#search" class="hbtn" aria-label="Search" title="Search (/)">🔎</a><button class="hbtn" id="hdr-star" aria-label="Bookmark this page" title="Bookmark (s)" hidden>☆</button><button class="hbtn" id="hdr-say" aria-label="Read this page aloud" title="Read aloud (r)" hidden>🔊</button></span><a href="#profiles" class="who" id="who" aria-label="Switch profile"></a><a href="#settings" class="gear" aria-label="Settings">⚙️</a><a href="#badges" id="xpbar" aria-label="Level and XP"></a></header>
+  <header class="top"><a href="#home" class="logo">⚡ <span class="logo-t">Sparkbench</span></a><span class="hdr-tools"><button class="hbtn" id="hdr-ref" aria-label="Reference: formulas, prefixes, LED Vf, circuits" title="Reference (formulas, prefixes, Vf)">📐</button><button class="hbtn" id="hdr-bench" aria-label="Open the Bench" title="Bench: prototype quickly">🔧</button><a href="#search" class="hbtn" aria-label="Search" title="Search (/)">🔎</a><button class="hbtn" id="hdr-star" aria-label="Bookmark this page" title="Bookmark (s)" hidden>☆</button><button class="hbtn" id="hdr-say" aria-label="Read this page aloud" title="Read aloud (r)" hidden>🔊</button></span><a href="#profiles" class="who" id="who" aria-label="Switch profile"></a><a href="#settings" class="gear" aria-label="Settings">⚙️</a><a href="#badges" id="xpbar" aria-label="Level and XP"></a></header>
   <main>
     <section class="screen" id="s-home"></section>
     <section class="screen" id="s-learn" hidden></section>
@@ -53,6 +53,7 @@
     <section class="screen" id="s-sparkfall" hidden></section>
     <section class="screen" id="s-tutorials" hidden></section>
     <section class="screen" id="s-check" hidden></section>
+    <section class="screen" id="s-maths" hidden></section>
   </main>
   <nav class="tabs" aria-label="Main">
     <a href="#home"><span class="tab-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 11.5 12 5l8 6.5V20H4z"/><path d="M9 20v-6h6v6"/></svg></span>Home</a>
@@ -92,6 +93,10 @@
   <script src="js/sparkfall-data.js"></script>
   <script src="js/sparkfall.js"></script>
   <script src="js/check.js"></script>
+  <script src="js/eqb.js"></script>
+  <script src="js/bb.js"></script>
+  <script src="js/maths-data.js"></script>
+  <script src="js/maths.js"></script>
   <script src="js/boot.js"></script>
 </body>
 </html>

@@ -52,8 +52,11 @@ EB.screen("learn", function (root) {
     const lessons = t.lessons.map((l) => ({ key: "l:" + l.id, kind: "lesson", l, title: l.title }));
     // Spread the mixed steps evenly through the lessons.
     const out = [...plan.first], m = plan.mixed;
+    // Maths modules sit straight after the lesson they build on (and a demo after its module).
+    const maths = (after) => ((EB.MATHS && EB.MATHS.MODULES) || []).filter((m) => m.after === after)
+      .flatMap((m) => [{ key: "m:" + m.id, kind: "maths", mod: m, title: `${m.code}: ${m.title}`, icon: m.icon }, ...maths(m.id)]);
     lessons.forEach((l, i) => {
-      out.push(l);
+      out.push(l, ...maths(l.l.id));
       const from = Math.round(i * m.length / lessons.length), to = Math.round((i + 1) * m.length / lessons.length);
       out.push(...m.slice(from, to));
     });
@@ -69,12 +72,13 @@ EB.screen("learn", function (root) {
     build: { icon: "🔧", name: "Build it" },
     capstone: { icon: "🏆", name: "Put it all together" },
     boss: { icon: "👾", name: "Boss fight" },
-    gate: { icon: "🎓", name: "Stage quiz" }
+    gate: { icon: "🎓", name: "Stage quiz" },
+    maths: { icon: "🧮", name: "Maths module" }
   };
   const STEPS = T.flatMap((t) => tierSteps(t).map((st) => Object.assign(st, { tier: t })));
   STEPS.forEach((st, i) => {
     st.i = i;
-    st.route = st.kind === "lesson" ? st.l.id : st.kind === "course" ? `c/${st.course.id}/${st.st.n}` : st.kind === "boss" ? `boss/${st.tier.id}` : st.kind === "gate" ? `gate/${st.tier.id}` : `p/${st.p.id}`;
+    st.route = st.kind === "lesson" ? st.l.id : st.kind === "course" ? `c/${st.course.id}/${st.st.n}` : st.kind === "boss" ? `boss/${st.tier.id}` : st.kind === "gate" ? `gate/${st.tier.id}` : st.kind === "maths" ? `m/${st.mod.id}` : `p/${st.p.id}`;
     if (st.kind === "course") st.icon = st.course.icon;
     if (st.capstone) st.icon = "🏆";
   });
@@ -85,6 +89,7 @@ EB.screen("learn", function (root) {
     if (st.kind === "course") return !!ticks()[st.key];
     if (st.kind === "boss") return !!EB.get("bosses", {})[st.tier.id];
     if (st.kind === "gate") return !!EB.get("gates", {})[st.tier.id];
+    if (st.kind === "maths") return !!(EB.mathsDone && EB.mathsDone(st.mod.id));
     return EB.built ? EB.built().has(st.p.id) : false;
   }
   // ---------- Mastery gates ----------
@@ -172,10 +177,11 @@ EB.screen("learn", function (root) {
     let right;
     const nextBtn = next ? `<a class="btn" id="sb-next" href="#learn/${next.route}">Next step →</a>` : `<a class="btn" href="#learn">🏆 Finished!</a>`;
     if (isDone(st)) right = nextBtn;
-    else if (skipped()[st.route] && (st.kind === "lesson" || st.kind === "boss" || st.kind === "gate")) right = `<span class="hint">Skipped for now</span>${nextBtn}`;
+    else if (skipped()[st.route] && (st.kind === "lesson" || st.kind === "boss" || st.kind === "gate" || st.kind === "maths")) right = `<span class="hint">Skipped for now</span>${nextBtn}`;
     else if (st.kind === "course") right = `<button class="btn" id="sb-done">✅ Done it: next step →</button>`;
     else if (st.kind === "build") right = `${skipped()[st.route] ? "" : `<button class="btn small ghost" id="sb-skip">Skip for now</button>`}<button class="btn" id="sb-built">✅ I built it →</button>`;
     else if (st.kind === "gate") right = `<span class="hint">Pass the quiz to go on</span>`;
+    else if (st.kind === "maths") right = `<span class="hint">Finish the module to go on</span><button class="btn small ghost" id="sb-skip">Skip for now</button>`;
     else right = `<span class="hint">${st.kind === "lesson" ? `Get ${NEED} right to go on` : "Win to go on"}</span><button class="btn small ghost" id="sb-skip">Skip</button>`;
     return `<div class="stepbar" id="stepbar">${prev ? `<a class="btn small ghost" href="#learn/${prev.route}">← Back</a>` : `<a class="btn small ghost" href="#learn">← Guide</a>`}<span class="sb-n">${st.i + 1} / ${STEPS.length}</span><div class="sb-r">${right}</div></div>`;
   }
@@ -207,7 +213,7 @@ EB.screen("learn", function (root) {
       ${dueReviews().length ? `<a class="card review-due" href="#learn/review"><b>🔁 Review time: ${dueReviews().length} topic${dueReviews().length > 1 ? "s" : ""} to revisit</b><span class="hint">Things you found tricky come back a few days later. That's how they stick.</span></a>` : ""}
       <div class="card"><p>Rank: <b class="accent">${rank(n)}</b> · <span class="sb-mono">${doneCount}/${STEPS.length}</span> steps done · <span class="sb-mono">${n}</span> lessons mastered</p>
         <div class="xpbig">${EB.meter(doneCount, Math.max(1, STEPS.length), { segments: 24 })}</div>
-        <div class="row"><a class="btn small ghost" href="#check">✅ Learning check</a><a class="btn small ghost" href="#tutorials">🧰 Tutorials</a><a class="btn small ghost" href="#map">🗺️ Skill map</a><a class="btn small ghost" href="#portfolio">🎓 Portfolio</a><button class="btn small ghost" id="ln-mix">🎲 Mixed practice</button><button class="btn small ghost" id="ln-wb">✏️ Whiteboard</button><button class="btn small ghost" id="ln-start">🎯 Starting point: ${esc(startName)}</button></div></div>
+        <div class="row"><a class="btn small ghost" href="#maths">🧮 Maths track</a><a class="btn small ghost" href="#check">✅ Learning check</a><a class="btn small ghost" href="#tutorials">🧰 Tutorials</a><a class="btn small ghost" href="#map">🗺️ Skill map</a><a class="btn small ghost" href="#portfolio">🎓 Portfolio</a><button class="btn small ghost" id="ln-mix">🎲 Mixed practice</button><button class="btn small ghost" id="ln-wb">✏️ Whiteboard</button><button class="btn small ghost" id="ln-start">🎯 Starting point: ${esc(startName)}</button></div></div>
       ${T.map((t) => {
         const steps = STEPS.filter((st) => st.tier === t);
         const done = steps.filter(isDone).length;
@@ -566,6 +572,17 @@ EB.screen("learn", function (root) {
     });
   }
 
+  // ---------- A maths module as a guide step ----------
+  // The whole module runs inside the step; finishing it unlocks Next.
+  function mathsView(id) {
+    const st = stepByKey["m:" + id];
+    if (!st) return home();
+    if (stepLocked(st)) return lockCard(st);
+    root.innerHTML = `${crumbs(st)}<div id="gm"></div>${stepBar(st)}`;
+    wireBar(st);
+    EB.mathsRunner($("#gm", root), st.mod, { guide: true, onDone: () => { syncStats(); refreshBar(st); } });
+  }
+
   // ---------- Spaced review session ----------
   function reviewView() {
     const due = dueReviews();
@@ -628,6 +645,7 @@ EB.screen("learn", function (root) {
     else if (sub === "p") buildView(parts[2]);
     else if (sub === "boss") bossView(parts[2]);
     else if (sub === "gate") gateView(parts[2]);
+    else if (sub === "m") mathsView(parts[2]);
     else if (sub === "review") reviewView();
     else if (sub === "cert") certView(parts[2]);
     else if (sub === "shop") shopView(parts[2]);

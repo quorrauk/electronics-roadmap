@@ -74,6 +74,7 @@
       root.innerHTML = `<h1>🧰 More tools</h1>
         <p class="lead">Practice, reference and extras, whenever you want them. The guide is always one tap away on Home.</p>
         <div class="tiles">
+          <a href="#maths" class="tile wide"><span>🧮</span><b>Maths and logic track</b><small>Units, Ohm, forward voltage, power, series and parallel. Build the equations, then predict and measure. Daily drill too.</small></a>
           <a href="#tutorials" class="tile wide"><span>🧰</span><b>Tutorials</b><small>Tinkercad, the multimeter, Wokwi, Falstad, KiCad and Fusion. Every step says what to click.</small></a>
           <a href="#learn" class="tile wide"><span>🧭</span><b>The whole guide</b><small>Every stage and step, and how far you've got.</small></a>
           <a href="#check" class="tile wide"><span>✅</span><b>Learning check</b><small>Predictions, reviews, stage quizzes, and a redo with the worked example hidden.</small></a>

@@ -1,0 +1,7 @@
+/* The maths page reuses the Sparkbench styles; this only undoes the app's tab-bar spacing. */
+body.maths-page { padding: 0 0 2rem; }
+body.maths-page main { max-width: 860px; }
+.mp-toc { display: flex; flex-wrap: wrap; gap: .4rem; }
+.mp-mod > summary { cursor: pointer; display: flex; gap: .7rem; align-items: center; }
+.mp-mod > summary h2 { margin: 0; font-size: 1.15rem; }
+.mp-mod .mcard { background: var(--panel-2); }

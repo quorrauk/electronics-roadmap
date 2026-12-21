@@ -465,3 +465,53 @@ test("Sparkfall: every mission has a worked example between the sheet and the Be
   }
   assert.equal(EB.SF.byId.wake.worked.q[1], 25);
 });
+
+// ---------- Maths track ----------
+for (const f of ["eqb.js", "bb.js", "maths-data.js"]) vm.runInContext(fs.readFileSync(new URL(`../app/js/${f}`, import.meta.url), "utf8"), ctx, { filename: f });
+
+test("equation builder works out the value and the unit", () => {
+  const Q = EB.EQ, vars = { Vs: { v: 3, u: "V" }, Vf: { v: 2, u: "V" }, I: { v: 0.015, u: "A" } };
+  const r = Q.evaluate(Q.tokenize("(Vs - Vf) / I", vars), vars);
+  assert.ok(Math.abs(r.v - 66.667) < 0.01);
+  assert.equal(Q.unitName(r.d), "Ω");
+  const bad = Q.evaluate(Q.tokenize("Vs - Vf / I", vars), vars);
+  assert.match(bad.err, /can't take Ω away from V/);
+  assert.match(bad.tip, /brackets/);
+  const up = Q.evaluate(Q.tokenize("I / (Vs - Vf)", vars), vars);
+  assert.equal(Q.unitName(up.d), "S");
+  assert.ok(!Q.same(up.d, Q.dimOf("Ω")));
+  const typed = Q.evaluate(Q.tokenize("(3V - 2V) / 15mA", {}), {});
+  assert.ok(Math.abs(typed.v - 66.667) < 0.01);
+  assert.equal(Q.unitName(typed.d), "Ω");
+  const pw = { I: { v: 0.07, u: "A" }, R: { v: 100, u: "Ω" } };
+  const p = Q.evaluate(Q.tokenize("I^2 * R", pw), pw);
+  assert.ok(Math.abs(p.v - 0.49) < 1e-9);
+  assert.equal(Q.unitName(p.d), "W");
+  assert.match(Q.evaluate(Q.tokenize("I R", pw), pw).err, /operator/);
+  assert.throws(() => Q.tokenize("alert(1)", pw));
+});
+
+test("every builder step's own solution passes its unit check", () => {
+  for (const m of EB.MATHS.MODULES) for (const st of m.steps.filter((s) => s.t === "build")) {
+    const r = EB.EQ.evaluate(EB.EQ.tokenize(st.spec.solution, st.spec.vars), st.spec.vars);
+    assert.ok(!r.err && isFinite(r.v), `${m.id}: ${st.spec.solution}`);
+    assert.ok(EB.EQ.same(r.d, EB.EQ.dimOf(st.spec.unit)), `${m.id}: ${st.spec.solution} is not in ${st.spec.unit}`);
+  }
+});
+
+test("maths practice questions are always answerable", () => {
+  for (const m of EB.MATHS.MODULES) for (const g of m.gens) for (let i = 0; i < 40; i++) {
+    const q = g();
+    if (q.kind === "choice") { assert.ok(q.answer >= 0 && q.answer < q.options.length, m.id); continue; }
+    assert.ok(isFinite(q.a) && q.a > 0, `${m.id}: ${q.q}`);
+    // The answer, typed back the way a learner would, must be accepted.
+    const typed = q.kind === "plain" ? String(EB.M.round(q.a, 4)) : EB.M.eng(q.a, q.unit).replace(/\s/g, "");
+    assert.ok(EB.M.close(EB.M.answer(typed, q.kind === "plain"), q.a, q.tol || 0.02), `${m.id}: ${typed} for ${q.q}`);
+  }
+});
+
+test("breadboard diagrams only use real holes", () => {
+  for (const [id, d] of Object.entries(EB.BB.D)) for (const p of d.parts) for (const h of [p.a, p.b].filter(Boolean)) assert.ok(EB.BB.group(h).length >= 5, `${id}: ${h}`);
+  assert.equal(EB.BB.group("c7").join(), "a7,b7,c7,d7,e7");
+  assert.equal(EB.BB.group("-t3").length, 16);
+});

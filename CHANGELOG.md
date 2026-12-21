@@ -2,6 +2,20 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
+## Maths and logic track, Stage A (Sparkbench 1.4.0)
+
+- New **Maths track** at `#maths` in Sparkbench and `maths.html` on the site. Stage A has M0 Units and prefixes, M1 Ohm's law, M2 Forward voltage, the Pocket torch demo, M3 Power, M4 Series and M5 Parallel.
+- Each module runs one step at a time and the next step opens when this one is done. An idea card has "How would you know?" and a question. Then a worked example with each figure tagged (datasheet, on the part, measured, worked out, your choice), then building the equation, then 10 practice questions with fresh numbers. You need 8 right, and 2 questions come from earlier modules. Modules with a circuit end with predict, measure in Tinkercad or the Bench, and compare.
+- **Equation builder**: drag tiles into the equation or tap them, or switch to typing (`(Vs - Vf) / I`, `(3V-2V)/15mA`). It shows the value and the unit as you build. It says when the unit is wrong, when it comes out upside down, and when brackets are missing (“you can't take Ω away from V”). The **rearranger** moves a symbol across the equals sign and says what that did to both sides.
+- **Units**: base units first, then the shortcut pairs (V ÷ kΩ = mA). Every calculation asks for an estimate first and says how close it was. An answer typed without its prefix gets a hint (“did you mean 14.7 mA?”).
+- **Forward voltage**: four ways to find Vf, best first: the datasheet, the meter's diode mode, measuring it lit, then the colour table. Your 3 V battery example is the worked example, including why white LEDs barely light on 3 V.
+- **Breadboard diagrams**: one loop, series, series LEDs, parallel LEDs, a shared resistor (wrong), a divider, both legs in one column (wrong) and the meter in the gap. Each shows the schematic, the breadboard and the current as moving dots. Tap a hole to see what it is joined to.
+- **Pocket torch demo**: a 3 V battery and a red LED, worked from start to finish. Then a white LED on 5 V, two LEDs in series and two in parallel, with less help each time.
+- **Daily drill** (5 questions, weighted to past misses), **mistake journal** (tags prefix slips), **formula sheet** that fills in as modules finish and prints on one page.
+- **One tap from anywhere**: 📐 in the header opens a reference panel (your sheet, prefixes, LED Vf, circuits, a calculator). 🔧 opens the Bench in its own window on a PC, or jumps there on a phone with a button back to where you were.
+- The guide now includes each module as a step right after the lesson it builds on.
+- Sparkbench is version 1.4.0. The offline cache name is `sparkbench-v24`.
+
 ## Learning check, and the rest of Sparkfall Act 1
 
 - Sparkbench has a **Learning check** at `#check`, linked from the guide and from More. It lists saved predictions, Sparkfall Bench predictions against the locked design, reviews that are due, and each stage quiz. **Redo without the worked example** asks a fresh question from a lesson you have started. The working appears only after the answer. A miss goes back into the review queue.
