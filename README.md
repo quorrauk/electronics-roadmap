@@ -83,6 +83,7 @@ Settings → Pages → Source: *Deploy from a branch* → Branch: `main`, folder
 A step-by-step learning app built from this site. **PC first** (a Windows installer built by GitHub Actions: Actions → "PC app (Windows installer)"), then Android and Google Play from the same code (`native/`, Tauri 2). It also runs in the browser at `/app/` and works offline.
 
 - **Sparkfall (story mode)**: play Juno Vale, an inventor with no powers, who saves Brightwater by designing gadgets. Each mission teaches guide lessons (progress counts in both), then a spec sheet, a worked calculation from those figures, a design on a blank Bench to a strict spec (predict first, then power on), a field test driven by your own numbers, a rebuild in Tinkercad or Falstad with the readings typed in (checked against your design, not by AI), and the worked maths from your own design. Act 0 and Act 1 are in, including the Glitch boss; Acts 2 to 7 follow the course stages. Story and missions: `app/js/sparkfall-data.js`.
+- **Maths and logic track** (`#maths`, also `maths.html` on the site): modules M0 to M5 and the Pocket torch demo, each run one step at a time: an idea card with "How would you know?", a worked example with every figure's source, the equation builder (drag tiles or type; it shows the unit as you build and flags wrong units), the rearranger, breadboard diagrams, then 10 random practice questions (8 to pass, 2 from earlier modules, estimate first) and predict, build, measure. The modules are also steps in the guide, straight after the lesson they build on. Daily drill, mistake journal and a printable formula sheet that fills in as modules finish. 📐 in the header opens the reference panel and 🔧 opens the Bench from any screen. Modules: `app/js/maths-data.js`; builder `app/js/eqb.js`; diagrams `app/js/bb.js`; screens `app/js/maths.js`.
 - **Step-by-step guide**: tell it where you're starting (or take a quick check), then follow one list from zero to degree level: hands-on Tinkercad and Wokwi steps, short lessons with fresh questions and worked answers, and real builds, each stage ending with a "put it all together" project.
 - **Help on every step**: a "Stuck?" panel with likely problems for that step, tap-to-explain jargon, "explain it back" before the answer is shown, a parts box that checks each build's parts list, and a photo check of your build.
 - **Stages you earn**: each stage ends with a boss fight and a stage quiz; passing unlocks the next stage and gives a certificate. Predict-first simulator steps, spaced review of anything you got wrong, a safety coach, and a costed UK shopping list per stage.
@@ -106,7 +107,7 @@ A step-by-step learning app built from this site. **PC first** (a Windows instal
 
 ### Releasing
 
-Bump the version, then push a tag such as `v1.3.2`. The "PC app (Windows installer)" workflow builds the installer and the signed updater files. Sparkbench is version 1.3.2 and the offline cache name is `sparkbench-v23`. Architecture, security and full release steps: `app/docs/architecture.md`.
+Bump the version, then push a tag such as `v1.3.2`. The "PC app (Windows installer)" workflow builds the installer and the signed updater files. Sparkbench is version 1.4.0 and the offline cache name is `sparkbench-v24`. Architecture, security and full release steps: `app/docs/architecture.md`.
 
 ### AI proxy (`server/ai-proxy`)
 
