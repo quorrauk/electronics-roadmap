@@ -1,44 +1,16 @@
 # Electronics Roadmap
 
-A personal learning roadmap and project catalogue for getting from breadboard basics to designing my own PCBs, and on to wearables, Iron Man–style armour, smart glasses, AI gadgets and home automation.
+A personal learning roadmap and project catalogue for getting from breadboard basics to designing my own PCBs, and on to wearables, Iron Man–style armour, smart glasses, AI gadgets and home automation. It also holds **Sparkbench**, a step-by-step learning app built from the same content.
 
-It's a plain static site (no build step) made for GitHub Pages.
+- Live site: https://quorrauk.github.io/electronics-roadmap/
+- Sparkbench in the browser: https://quorrauk.github.io/electronics-roadmap/app/
+- What's new: [CHANGELOG.md](CHANGELOG.md)
 
-## What changed
+The website is a plain static site (no build step) made for GitHub Pages.
 
-### Learning check, and the rest of Sparkfall Act 1
+## The step-by-step path
 
-- Sparkbench has a **Learning check** at `#check`, linked from the guide and from More. It lists saved predictions, Sparkfall Bench predictions against the locked design, reviews that are due, and each stage quiz. **Redo without the worked example** asks a fresh question from a lesson you have started. The working appears only after the answer. A miss goes back into the review queue.
-- Sparkfall Act 1 now continues after Kestrel's wing lights. **The hot resistor** teaches power and why one ¼ W resistor cooks. **The burnt labels** is resistor colour bands, then the 4.7 kΩ marker. **Two feeds, one return** is Kirchhoff: two branch currents add in the return. Each has a spec sheet, a worked example, a Bench prediction, and a Tinkercad rebuild.
-- Finishing those missions unlocks the Act 1 boss: Glitch's 47 Ω LED killer, the same sandbox fight as the guide's basics boss.
-
-### Tutorials you can follow inside the programs
-
-- The homepage section is called **Tutorials**, and `tutorials.html` lists each program.
-- Tinkercad, Wokwi and KiCad levels now start with the clicks: which menu, which part, which terminal.
-- `meter.html` shows the Tinkercad multimeter, then a real meter: black lead in COM, red lead in VΩmA, voltage across a part, current only with the meter in the gap. Current enters at the red terminal or red probe and leaves at the black one.
-- `falstad.html` and `fusion.html` are new. Wokwi has no multimeter, and the Wokwi tutorial says to measure current in Tinkercad.
-- Sparkbench has a Tutorials screen. Every step is open, and a tick counts in the guide.
-- Sparkbench is version 1.3.2. The offline cache name is `sparkbench-v23`. Pushing the `v1.3.2` tag builds the Windows installer and the signed updater files.
-
-
-This is the record of the learning-path, worked-example and Sparkbench look changes.
-
-### Worked examples, from the spec sheet to the tools
-
-A spec sheet gives the figures. The worked example shows the sum. The bench or the simulator is where you apply it and check it.
-
-- Every Sparkfall mission now has a worked example after the spec sheet. For Wake OHMI that is the lamp resistance, then 25% power on 1.5 V, 100% on 3 V, and 900% on 9 V, before the blank Bench.
-- Later missions show the method and check one value. The final resistor or divider choice stays on the Bench.
-- The check question has to be answered before Next unlocks. Old saves move onto the new step, so a finished sheet does not skip the working, and a powered design keeps its prediction lock after a reload.
-- Tinkercad and Wokwi circuit levels on the website say what reading to look for and show the sum. Sparkbench already walked some of those steps that way.
-- `kicad.html` is a 7-level course: schematic, the 3 V resistor sum, ERC, footprints, layout and track width, DRC and Gerbers, then change 100 Ω to 220 Ω and predict 4.5 mA. It is linked from Learn the tools, and the guide uses it before the badge build.
-- Exact-build part cards that were blank now say what the part is and why it is there.
-- Review fixes in the same pass: torch and fuse checks compare typed readings with the locked design; wing lights must still give the white LED at least 8 mA if Vf is 3.2 V (56 Ω fails, 47 Ω can pass); the AI proxy measures the body that arrived; `tools/exact/check.sh` also compile-checks `code/b` sketches.
-
-### One milestone per section
-
-The homepage path and Sparkbench Projects now follow skill order. Each section has one milestone, a software pass first, and optional practice projects.
+The homepage path and Sparkbench Projects follow skill order, in thirteen sections (`data/learn-path.js`). Each section has one milestone build, a software pass first, and optional practice projects that use the same skill. Milestone guides link to the next milestone.
 
 1. Circuits, before code — breadboard LED and resistor lab. Tinkercad, then the real breadboard.
 2. Switching and power — 555 timer. Soldering and the bench supply come first.
@@ -54,25 +26,7 @@ The homepage path and Sparkbench Projects now follow skill order. Each section h
 12. Mechanisms and fitted cases — motorised helmet, designed in Fusion first.
 13. Glasses, AI and the suit — networked suit.
 
-The 148 projects are each in one section. Milestone guides link to the next milestone. The app guide’s build list uses the same order.
-
-### Sparkbench instrument look
-
-Sparkbench now reads as a bench instrument rather than a flat dark page.
-
-- Warm top bar and, on a wide screen, a warm left rail. The page itself stays a dark workbench with a faint dot grid. On a phone the tab bar stays at the bottom.
-- Level, XP and step counts use a segmented meter and tabular figures. Cyan fills the first part of the meter, orange the rest.
-- The next step is the marked card, and the main action is orange with dark text, so the label stays readable.
-- Tab icons are line drawings. Guide, Scan, Build, Fix and Projects have a faint schematic mark in the corner.
-- Light theme, text size, easy-read and reduced motion still work. The website shares the same colours. Unlocked colour themes still change the website accents.
-- The parts list prints as a bench sheet: navigation and buttons drop away, and parts already marked bought are left off.
-- There are no decorative controls. Nothing that looks like a switch or a dial is there unless it does something.
-
-Sparkbench is version 1.3.2. The offline cache name is `sparkbench-v23`.
-
-## The step-by-step path
-
-Follow the thirteen sections above, in that order. Full details (parts, costs, links) are on the site.
+Full details (parts, costs, links) are on the site.
 
 ## What's in it
 
@@ -81,10 +35,26 @@ Follow the thirteen sections above, in that order. Full details (parts, costs, l
 - **Side quests**: 80 optional guided builds (Step 1 spin-offs, showcase builds, goth, furry, sci-fi props, adult lifestyle and more), plus an idea bank. Guides in `data/side-guides.js`, `data/more-guides.js` and `data/scifi-guides.js`.
 - **Project catalogue**: 148 projects across 13 tracks, including the 32-step path, 80 side quests and 36 degree levels. Each has level, skills, parts, rough GBP cost, time and starter links. Filter by track, level or keyword, and tick projects off as you build them (saved in your browser).
 - **Degree path**: 36 university-level levels in 9 tracks (maths, circuit theory, analogue, digital/FPGA, signals and control, power and RF, embedded, PCB pro, professional skills and capstone). Each ramps gently and ends with a prototype, online or real. Defined in `data/degree-a.js` and `data/degree-b.js` with `addDegreeTrack(title, blurb, levels)`, which adds the projects (`degree: true`), guides, ONLINE entries and `window.DEGREE` groups. Finishing them all gives the Graduate Engineer rank.
-- **Exact builds**: `scene-colour.html`, `team-communicator.html`, `smart-visor.html`, `reactor.html` (the chest reactor), `pet-collar.html`, `light-harp.html`, `haunted-portrait.html`, `gem-gauntlet.html`, `storm-hammer.html`, `weather-cloud.html`, `wall-ghost.html` and `pet-translator.html` are fully spelled-out builds, generated by `tools/exact/*.py` from the sketches in `tools/exact/code/` (run `python3 tools/exact/<name>.py`; `tools/exact/check.sh` compile-checks the sketches against stub headers). The scene colour page is (Wokwi diagram.json, complete code, wiring tables, bracelet and pendant). Degree levels get "Watch and read" YouTube and course links from `data/degree-videos.js`.
-- **Tool courses**: `tinkercad.html`, `wokwi.html` and `kicad.html`. Circuit and board levels say what reading to look for and show the sum worked through, so a simulation or a board can be checked rather than only copied.
+- **Exact builds**: fully spelled-out step-by-step pages. Each one has Part A, prototype it online (Wokwi diagram.json and full code, or exact Tinkercad, Falstad or KiCad steps); Part B, make it real (what each part is, shopping list, upload, wiring table, power); and Part C, assembly, safety, "what else you can do" and challenges. See [Exact build pages](#exact-build-pages) below.
+- **Zero to mega hero** (`hero.html`): 18 levels from motors, light and sensors to a repulsor, repair skills, a spinning "vinyl" LED display, then fantasy, real-tech and sci-fi inventions. Generated by `tools/exact/hero.py`.
+- **Tool courses and tutorials**: `tinkercad.html`, `wokwi.html`, `kicad.html` (7 levels, schematic to Gerbers), `falstad.html`, `fusion.html` and `meter.html` (Tinkercad multimeter, then a real meter). `tutorials.html` lists them all, and each level starts with the clicks: which menu, which part, which terminal. Circuit and board levels say what reading to look for and show the sum worked through, so a simulation or a board can be checked rather than only copied.
+- **Watch and read**: degree levels get YouTube and course links from `data/degree-videos.js`.
 - **Learning resources**, including Paul McWhorter's lessons (toptechboy.com) linked from the matching steps.
 - **Starter toolkit**, software (KiCad for boards, Fusion for enclosures and armour), UK suppliers, the best learning resources, and safety notes.
+
+## Exact build pages
+
+Every project except the 36 degree levels has its own exact page. The pages are generated, so edit the generator and its sketches, not the HTML.
+
+- **100 `build-<id>.html` pages**, generated from specs. Each project is a small spec in `tools/exact/b/*.py` (one file per group, such as `g1a_foundations.py`), with sketches in `tools/exact/code/b/`. `tools/exact/builds.py` turns the specs into pages and writes `data/exact-builds.js` (`window.EXACT_BUILDS`), which the site and the app use to link to them. The Wokwi diagram.json and the wiring table come from one list of wires, so they always match. Run `python3 tools/exact/builds.py` for all groups, or `python3 tools/exact/builds.py g1a_foundations` for one.
+- **12 hand-made showcase builds**: `scene-colour.html` (the signal-colour bracelet and pendant), `team-communicator.html`, `smart-visor.html`, `reactor.html` (the chest reactor), `pet-collar.html`, `light-harp.html`, `haunted-portrait.html`, `gem-gauntlet.html`, `storm-hammer.html`, `weather-cloud.html`, `wall-ghost.html` and `pet-translator.html`. Each comes from its own script in `tools/exact/` (for example `scene.py`, `reactor.py`) and the sketches in `tools/exact/code/`. Run `python3 tools/exact/<name>.py`.
+- `tools/exact/check.sh` compile-checks every sketch, including `code/b`, against stub headers. The sketches have not yet been tested in Wokwi or on real hardware.
+
+## Tool course scripts
+
+- `tools/write-tutorials.py` writes `tutorials.html` and the click-by-click tool pages.
+- `tools/expand-courses.py` adds click-by-click lists to the existing courses. Safe to run again.
+- `tools/course-worked.py` adds the "what to look for" and worked-example blocks to course steps. Safe to run again.
 
 ## Guide depth
 
@@ -124,4 +94,20 @@ A step-by-step learning app built from this site. **PC first** (a Windows instal
 - **Profiles** for several learners on one device; XP, levels and badges.
 - No adult lifestyle content (it stays on the website).
 
-Tests: `npm test` (unit) and `node tests/e2e.mjs` (phone, laptop and desktop sizes). App data: `npm run app:data`. Architecture, security and release steps: `app/docs/architecture.md`.
+### Commands
+
+| Command | What it does |
+| --- | --- |
+| `npm test` | Unit tests. |
+| `npm run test:e2e` | Browser tests at phone, laptop and desktop sizes (`tests/e2e.mjs`). |
+| `npm run app:data` | Rebuilds the app's data from the site's `data/` files. CI checks it is up to date and has no adult content. |
+| `npm run desktop:dev` | Runs the PC app (Tauri) in development. |
+| `npm run desktop:build` | Builds the PC app locally. |
+
+### Releasing
+
+Bump the version, then push a tag such as `v1.3.2`. The "PC app (Windows installer)" workflow builds the installer and the signed updater files. Sparkbench is version 1.3.2 and the offline cache name is `sparkbench-v23`. Architecture, security and full release steps: `app/docs/architecture.md`.
+
+### AI proxy (`server/ai-proxy`)
+
+A small Cloudflare Worker that lets Sparkbench's **AI identify** work without an API key in the app. It holds the key as a secret, accepts only small JPEG photos from the app's own origins, rate-limits each IP and uses a fixed tutor prompt. It is not deployed yet. Deploy steps are in `server/ai-proxy/README.md`.
