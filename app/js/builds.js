@@ -26,6 +26,7 @@
       root.innerHTML = `<p class="hint"><a href="#paths">← Projects</a></p>
         <h1>🛠️ ${esc(b.title)}</h1><p class="lead">${b.lede}</p>
         <div class="card course-body">${b.howto}</div>
+        ${EB.codeLinks ? EB.codeLinks(id) : ""}
         <div class="card"><div class="bprog"><i style="width:${Math.round(100 * t.size / total)}%"></i></div><p class="hint" id="bp-n">${t.size} of ${total} steps done</p>
           <div class="row"><a class="btn small ghost" href="${b.url}" data-ext>Open on the website ↗</a></div></div>
         ${b.parts.map((p, pi) => `<details class="card bpart"${pi === firstOpen ? " open" : ""}>

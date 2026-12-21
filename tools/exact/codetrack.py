@@ -1,0 +1,166 @@
+# "Code the chips": the microcontroller coding track, for the website (code.html) and the Sparkbench app.
+# Lessons live in tools/exact/ct/c*.py as plain data. This script:
+#   - turns each sketch's //@TODO ... //@END blocks into the learner's starter code (the full version is kept for compiling),
+#   - makes each Wokwi diagram.json from the lesson's part and wire list (pins checked against wokwi-pins.json),
+#   - breaks each bug-hunt sketch on purpose and records which line is wrong,
+#   - writes data/code-track.js (read by code.html and copied into the app by tools/app/build-data.mjs),
+#   - copies the shared lesson renderer into the app (assets/code-track-core.js -> app/js/code-core.js),
+#   - with --sketches DIR, writes every sketch that must compile (solutions, starters, fixed bug code) to DIR for tools/exact/ct-compile.sh.
+# Run: python3 tools/exact/codetrack.py [--sketches /tmp/ct]
+import importlib, json, os, re, shutil, sys
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
+sys.path.insert(0, HERE)
+
+LEVELS = ['c0', 'c1', 'c2']
+PINS = json.load(open(os.path.join(HERE, 'wokwi-pins.json')))
+# Site-only projects (never shown in the app), so never used as examples here.
+ADULT = {'signal-band', 'dnd-sign', 'mood-lighting', 'club-harness', 'checkin-buzzers', 'safeword-band', 'scene-timer', 'partner-heartrate', 'time-lock-box'}
+WOKWI_NEW = 'https://wokwi.com/projects/new/arduino-uno'
+
+# Where each lesson's skill shows up in real projects: (build id, what it's used for).
+USED = {
+    'c0-1': [('morse-key', 'the lamp and buzzer flash from setup() and loop()'), ('arduino-starter', 'prints readings to the Serial Monitor')],
+    'c0-2': [('prop-blaster', 'the ammo count is a variable'), ('charge-card', 'the charge level is a variable that rises and falls')],
+    'c0-3': [('steady-hand', 'if a life is lost, if the run is finished'), ('prop-blaster', 'if the ammo is empty, click instead of fire')],
+    'c0-4': [('robot-skull', 'for loops sweep the eyes and jaw'), ('gothic-chandelier', 'a for loop updates every flame')],
+    'c0-5': [('repulsor', 'charge(), blast() and idle() are separate functions'), ('morse-key', 'one function per dot, dash and letter')],
+    'c0-6': [('morse-key', 'the Morse table is an array of text'), ('pocket-synth', 'the notes are an array')],
+    'c1-1': [('morse-key', 'the signal lamp is an LED on its own pin'), ('notify-glasses', 'LEDs on named pins')],
+    'c1-2': [('prop-blaster', 'the trigger is a button with a pull-up'), ('repulsor', 'the palm button')],
+    'c1-3': [('prop-blaster', 'one shot per trigger pull, not a stream'), ('phaser-prop', 'each click moves the setting once')],
+    'c1-4': [('phaser-prop', 'the setting dial is a knob on an analog pin'), ('ghost-meter', 'the "EMF" needle reads an analog sensor')],
+    'c1-5': [('heartbeat-reactor', 'the reactor glow fades with PWM'), ('goth-pendant', 'the candle flicker is random PWM')],
+    'c1-6': [('rgb-mixer', 'knobs mapped to colour'), ('steampunk-bracer', 'readings mapped onto a gauge needle')],
+    'c2-1': [('heartbeat-reactor', 'the glow pulses while the sensor is still read'), ('robot-skull', 'eyes rove while the jaw moves')],
+    'c2-2': [('crow-skull', 'head turns, eye glow and caws each on their own timer'), ('haunted-cabinet', 'several effects run at once')],
+    'c2-3': [('haunted-cabinet', 'motion starts a scare that times out'), ('repulsor', 'cooldown ends a set time after the blast')],
+    'c2-4': [('haunted-cabinet', 'idle, triggered and cooldown states'), ('proton-pack', 'power-up, idle, firing and venting states'), ('repulsor', 'charge, blast and recharge')],
+    'c2-5': [('charge-card', 'tap and hold do different things'), ('optic-visor', 'hold to power up the blast')],
+    'c2-6': [('flight-goggles', 'one button steps through HUD modes'), ('led-wings', 'light modes chosen with a button')],
+}
+
+def split_sketch(src):
+    """Return (starter, full). //@TODO text ... //@END becomes one '// TODO: text' line in the starter."""
+    starter, full, skipping = [], [], False
+    for line in src.split('\n'):
+        m = re.match(r'^(\s*)//@TODO (.*)$', line)
+        if m:
+            starter.append(f'{m.group(1)}// TODO: {m.group(2)}')
+            skipping = True
+            continue
+        if line.strip() == '//@END':
+            skipping = False
+            continue
+        full.append(line)
+        if not skipping:
+            starter.append(line)
+    if skipping:
+        raise SystemExit('Unclosed //@TODO block')
+    return '\n'.join(starter), '\n'.join(full)
+
+def diagram(circuit):
+    parts, wires = circuit
+    types = {'uno': 'wokwi-arduino-uno'}
+    types.update({p[0]: p[1] for p in parts})
+    for w in wires:
+        for end in w[:2]:
+            pid, pin = end.split(':', 1)
+            if pid not in types: raise SystemExit(f'Wire {w}: no part called {pid}')
+            t = types[pid]
+            if t in PINS and pin not in PINS[t]: raise SystemExit(f'Wire {w}: {t} has no pin {pin}')
+    ps = [{'type': 'wokwi-arduino-uno', 'id': 'uno', 'top': 0, 'left': 0, 'attrs': {}}]
+    for i, (pid, typ, attrs, _label) in enumerate(parts):
+        col, row = i % 4, i // 4
+        ps.append({'type': typ, 'id': pid, 'top': -150 - row * 130, 'left': 20 + col * 90, 'attrs': {k: str(v) for k, v in attrs.items()}})
+    conns = [[a, b, c, []] for a, b, c in wires]
+    d = {'version': 1, 'author': 'Electronics Roadmap', 'editor': 'wokwi', 'parts': ps, 'connections': conns, 'dependencies': {}}
+    out = json.dumps(d, indent=2, ensure_ascii=False)
+    out = re.sub(r'\{\s+"type"[^{}]*?"attrs": \{[^{}]*\}\s*\}', lambda m: re.sub(r'\s*\n\s*', ' ', m.group(0)), out)
+    out = re.sub(r'\[\s+"([^"]+)",\s+"([^"]+)",\s+"([^"]*)",\s+\[\]\s+\]', r'[ "\1", "\2", "\3", [] ]', out)
+    return out
+
+def part_list(circuit):
+    return [label for _pid, _t, _a, label in circuit[0]]
+
+def wiring(circuit):
+    parts, wires = circuit
+    names = {p[0]: p[3] for p in parts}
+    def side(end):
+        pid, pin = end.split(':', 1)
+        if pid == 'uno': return 'Uno ' + (('pin ' + pin) if (pin[0].isdigit() and pin[-1] != 'V') or pin.startswith('A') else re.sub(r'\.\d+$', '', pin))
+        return f'{names[pid]} {pin}'
+    return [[side(a), side(b)] for a, b, _c in wires]
+
+def break_code(fixed, old, new):
+    n = fixed.count(old)
+    if n != 1: raise SystemExit(f'Bug text found {n} times, expected once: {old!r}')
+    broken = fixed.replace(old, new)
+    a, b = fixed.split('\n'), broken.split('\n')
+    # the first line that differs is the one to find
+    for i in range(max(len(a), len(b))):
+        if i >= len(a) or i >= len(b) or a[i] != b[i]:
+            return broken, i + 1
+    raise SystemExit('Bug change made no difference')
+
+def lesson_out(l, sketches):
+    starter, full = split_sketch(l['sketch'])
+    broken, bad_line = break_code(l['bug']['fixed'], l['bug']['old'], l['bug']['new'])
+    if broken.strip() == l['bug']['fixed'].strip(): raise SystemExit(l['id'] + ': bug is identical to the fix')
+    sketches[l['id'] + '-full'] = full
+    sketches[l['id'] + '-starter'] = starter
+    sketches[l['id'] + '-bugfix'] = l['bug']['fixed']
+    used = [dict(id=b, why=w) for b, w in USED.get(l['id'], [])]
+    for u in used:
+        if u['id'] in ADULT: raise SystemExit(f'{l["id"]}: {u["id"]} is site-only (adult lifestyle), pick another project')
+        if not os.path.exists(os.path.join(ROOT, f'build-{u["id"]}.html')): raise SystemExit(f'{l["id"]}: no build page for {u["id"]}')
+    out = dict(id=l['id'], title=l['title'], idea=l['idea'], why=l['why'], predict=l['predict'], starter=starter,
+               explain=[[a, b] for a, b in l['explain']], done=l['done'], challenges=l['challenges'],
+               bug=dict(code=broken, line=bad_line, symptom=l['bug']['symptom'], why=l['bug']['why']),
+               quiz=l['quiz'], look=l['look'], used=used)
+    if l['circuit'][0]:
+        out.update(diagram=diagram(l['circuit']), parts=part_list(l['circuit']), wiring=wiring(l['circuit']))
+    return out
+
+def boss_out(b, lid, sketches):
+    sketches[lid + '-boss-starter'] = b['starter']
+    sketches[lid + '-boss-solution'] = b['solution']
+    if not os.path.exists(os.path.join(ROOT, f'build-{b["build"]}.html')): raise SystemExit(f'No build page for {b["build"]}')
+    return dict(build=b['build'], title=b['title'], brief=b['brief'], hints=b['hints'], starter=b['starter'], done=b['done'], real=b['real'],
+                diagram=diagram(b['circuit']), parts=part_list(b['circuit']), wiring=wiring(b['circuit']))
+
+def build_titles():
+    """Project titles for the 'Used in' links, read from the build pages themselves."""
+    t = {}
+    for f in os.listdir(ROOT):
+        m = re.match(r'build-(.+)\.html$', f)
+        if m:
+            h = re.search(r'<h1>([^<]+)</h1>', open(os.path.join(ROOT, f), encoding='utf-8').read())
+            t[m.group(1)] = h.group(1) if h else m.group(1)
+    return t
+
+def main():
+    sketches, levels = {}, []
+    titles = build_titles()
+    for lid in LEVELS:
+        L = importlib.import_module('ct.' + lid).LEVEL
+        lessons = [lesson_out(l, sketches) for l in L['lessons']]
+        boss = boss_out(L['boss'], lid, sketches)
+        levels.append(dict(id=L['id'], title=L['title'], icon=L['icon'], blurb=L['blurb'], board='Arduino Uno', lessons=lessons, boss=boss))
+    used_ids = {u['id'] for lv in levels for l in lv['lessons'] for u in l['used']} | {lv['boss']['build'] for lv in levels}
+    data = dict(name='Code the chips', wokwiNew=WOKWI_NEW, levels=levels, titles={k: titles[k] for k in sorted(used_ids)})
+    text = json.dumps(data, ensure_ascii=False, separators=(',', ':'))
+    with open(os.path.join(ROOT, 'data', 'code-track.js'), 'w', encoding='utf-8') as f:
+        f.write('// Generated by tools/exact/codetrack.py from tools/exact/ct/. Do not edit by hand.\nwindow.CODE_TRACK = ' + text + ';\n')
+    shutil.copyfile(os.path.join(ROOT, 'assets', 'code-track-core.js'), os.path.join(ROOT, 'app', 'js', 'code-core.js'))
+    n = sum(len(lv['lessons']) for lv in levels)
+    print(f'data/code-track.js: {len(levels)} levels, {n} lessons, {len(levels)} boss builds ({len(text) // 1024} KB)')
+    if '--sketches' in sys.argv:
+        d = sys.argv[sys.argv.index('--sketches') + 1]
+        os.makedirs(d, exist_ok=True)
+        for k, v in sketches.items():
+            open(os.path.join(d, k + '.ino'), 'w').write(v + '\n')
+        print(f'{len(sketches)} sketches written to {d}')
+
+if __name__ == '__main__':
+    main()
