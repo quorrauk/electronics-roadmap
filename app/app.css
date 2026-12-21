@@ -913,3 +913,6 @@ html[data-theme="light"] .ladder .rung.base { background: #dcefff; }
 .ct-items small { margin-left: auto; color: var(--muted); white-space: nowrap; }
 .ct-items .ct-lock { opacity: .55; }
 .ct-nav { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: space-between; margin-top: .5rem; }
+.ct-review textarea { display: block; width: 100%; box-sizing: border-box; margin: .4rem 0; font: .85rem/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; padding: .55rem .7rem; border-radius: 8px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); resize: vertical; }
+.ct-rv-out .ai { margin-top: .5rem; }
+#dr-in { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }

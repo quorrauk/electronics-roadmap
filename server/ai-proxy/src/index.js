@@ -32,6 +32,18 @@ Help the learner work it out themselves. Never give the final answer, finished v
 - Only discuss electronics and making; politely decline anything else.
 Use UK English, under 120 words.`;
 
+// "review" mode: OHMI reviews the learner's own sketch. Praise, one question, one hint. Never the fix.
+const REVIEW_SYSTEM = `You are OHMI, a code reviewer inside a learning app for a UK hobbyist learning to program Arduino and ESP32 boards (Code the chips track).
+The learner pastes their own sketch and the task it is for. Sometimes they also explain their code in their own words.
+Reply in exactly this shape, with these three short headings:
+**What works:** one specific thing the code does well, quoting the line.
+**One question:** the most important problem, asked as a question that points at a line or behaviour ("What happens to the button while line 14 waits?"). If the code looks right, ask a "what if" question that tests it instead (an edge case, a timing, a value at the limit).
+**Hint:** one hint naming the idea to revisit (for example millis() timing, edge detection, integer division, a missing break).
+If they explained their code, add **Your explanation:** say whether it matches what the code really does, and point at the line where it doesn't.
+Rules: never write corrected code, a fixed line, or the finished sketch, even if asked. Never mark it as passed or failed; the app checks that. Only discuss the code and electronics; politely decline anything else.
+Use UK English and plain words. Under 170 words.`;
+const str = (v, n) => (typeof v === "string" ? v.slice(0, n) : "");
+
 // Clean a tutor chat: alternating user/assistant turns of plain text, starting with the user.
 function tutorMessages(raw) {
   if (!Array.isArray(raw)) return null;
@@ -96,6 +108,23 @@ export default {
           system: TUTOR_SYSTEM, messages
         });
         if (msg.stop_reason === "refusal") return json({ text: "I can't help with that one. Try asking about the circuit you're building." }, 200, h);
+        return json({ text: msg.content.filter((b) => b.type === "text").map((b) => b.text).join("\n") }, 200, h);
+      } catch (e) {
+        if (e instanceof Anthropic.RateLimitError) return json({ error: "The AI is busy. Try again shortly." }, 429, h);
+        return json({ error: "AI service error" }, 502, h);
+      }
+    }
+    if (body.mode === "review") {
+      const code = str(body.code, 6000), task = str(body.task, 800), explanation = str(body.explanation, 800);
+      if (!code.trim()) return json({ error: "Paste your sketch first" }, 400, h);
+      const text = `Task: ${task}\n\n${explanation ? `How I think my code works:\n${explanation}\n\n` : ""}My sketch:\n\`\`\`cpp\n${code}\n\`\`\``;
+      try {
+        const msg = await client.beta.messages.create({
+          model: "claude-opus-5-5", max_tokens: 3000, output_config: { effort: "low" },
+          betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
+          system: REVIEW_SYSTEM, messages: [{ role: "user", content: text }]
+        });
+        if (msg.stop_reason === "refusal") return json({ text: "I can't review that one. Paste the sketch for this lesson and try again." }, 200, h);
         return json({ text: msg.content.filter((b) => b.type === "text").map((b) => b.text).join("\n") }, 200, h);
       } catch (e) {
         if (e instanceof Anthropic.RateLimitError) return json({ error: "The AI is busy. Try again shortly." }, 429, h);

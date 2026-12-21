@@ -133,9 +133,33 @@ window.Game = (function () {
     el.innerHTML = chipHtml(s);
   }
 
+  // On a build page, show which Code the chips lessons teach its code (data/code-links.js, made by tools/exact/codetrack.py).
+  function codeLinks() {
+    const m = location.pathname.match(/build-([\w-]+)\.html$/);
+    if (!m) return;
+    const sc = document.createElement("script");
+    sc.src = "data/code-links.js";
+    sc.onload = () => {
+      const hits = (window.CODE_LINKS || {})[m[1]];
+      const at = document.querySelector("main .howto") || document.querySelector("main h1");
+      if (!hits || !at || document.getElementById("code-links")) return;
+      let p = {}; try { p = JSON.parse(localStorage.getItem("electronics-roadmap-code-track")) || {}; } catch (e) { p = {}; }
+      const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      const sec = document.createElement("section");
+      sec.className = "card howto"; sec.id = "code-links";
+      sec.innerHTML = `<h2>💻 Learn the code first</h2><p class="muted">These <a href="code.html">Code the chips</a> lessons teach the code in this build, one idea at a time, all in Wokwi.</p><ul>${hits.map((h) => {
+        const done = h.k === "lesson" ? (p[h.id] || 0) >= 7 : !!p["boss:" + h.id];
+        return `<li>${done ? "✅" : "○"} <a href="code.html#${h.k === "lesson" ? "lesson" : "boss"}/${esc(h.id)}">${esc(h.t)}</a> <span class="muted">(${esc(h.lv)}: ${esc(h.why)})</span></li>`;
+      }).join("")}</ul>`;
+      at.after(sec);
+    };
+    document.head.appendChild(sc);
+  }
+
   function init() {
     applyTheme();
     check();
+    codeLinks();
     // Ticks and quiz answers are saved on click/change; look a moment later.
     let t;
     const later = () => { clearTimeout(t); t = setTimeout(() => check(), 150); };

@@ -634,6 +634,25 @@ for (const size of [SIZES[0], SIZES[2]]) {
   expect((await page.locator("#s-build").innerText()).includes("The code skills for this build"), `${tag}: build page does not link its code lessons`);
   await page.click('#s-build a[href="#code/boss/c2"]'); await page.waitForTimeout(150);
   expect(await page.evaluate(() => location.hash) === "#code", `${tag}: a locked boss opened from a build page`);
+  // OHMI code review panel sits on the build step (no AI key here, so it explains how to turn it on).
+  await page.goto(base + "#code/lesson/c0-1"); await page.waitForTimeout(200);
+  expect(await page.locator("#s-code .ct-review").count() >= 1, `${tag}: no code review panel`);
+  // Daily drill: 5 questions (answers are checked by tests/unit and tools/exact/ct-drills-check.mjs; here, walk the flow).
+  await page.goto(base + "#check/drill"); await page.waitForTimeout(200);
+  for (let k = 0; k < 5; k++) {
+    if (k === 0) { await page.fill("#dr-in", "nonsense"); await page.click("#dr-go"); } else await page.click("#dr-no");
+    await page.waitForTimeout(40); await page.click("#dr-next"); await page.waitForTimeout(40);
+  }
+  expect((await page.locator("#s-check").innerText()).includes("of 5"), `${tag}: drill did not finish`);
+  expect(await page.evaluate(() => EB.get("codeDrill", {}).streak) === 1, `${tag}: drill streak not saved`);
+  // Code review: finished lessons' questions come back; answer them all.
+  await page.goto(base + "#check/code"); await page.waitForTimeout(200);
+  for (let k = 0; k < 8; k++) {
+    const b = page.locator("#s-check .ct-opt, #s-check .ct-line").first();
+    if (!(await b.count())) break;
+    await b.click(); await page.waitForTimeout(30); await page.click("#cr-next"); await page.waitForTimeout(30);
+  }
+  expect(Object.keys(await page.evaluate(() => EB.get("codeSR", {}))).length >= 4, `${tag}: code review not scheduled`);
   await page.close();
 }
 await browser.close();

@@ -41,7 +41,28 @@
         <ul class="ct-items">${lv.lessons.map((l, k) => { const d = C.lessonDone(p, l.id), s = C.stepsDone(p, l.id);
           return `<li><a href="#lesson/${l.id}"><span class="st">${d ? "✅" : s ? "◐" : "○"}</span><span>${k + 1}. ${esc(l.title)}</span><small>${s}/${C.N}</small></a></li>`; }).join("")}
           <li><a href="#boss/${lv.id}"><span class="st">${C.bossDone(p, lv) ? "🏆" : "👾"}</span><span>${esc(lv.boss.title)}</span><small>boss</small></a></li></ul></section>`).join("")}
-        ${COMING.map(([ic, t, b]) => `<section class="card ct-level"><h3>${ic} ${t} <small class="muted">· coming next</small></h3><p class="muted">${b}</p></section>`).join("")}</div>`;
+        ${COMING.map(([ic, t, b]) => `<section class="card ct-level"><h3>${ic} ${t} <small class="muted">· coming next</small></h3><p class="muted">${b}</p></section>`).join("")}</div>
+      <section class="card howto" id="ct-drill"></section>`;
+    drill();
+  }
+
+  // "What does this print?": one random sketch at a time, using only lessons you've finished.
+  function drill() {
+    const box = document.getElementById("ct-drill"), D = window.CTDrills;
+    if (!box || !D) return;
+    const p = get(), q = D.roll((id) => C.lessonDone(p, id), 1)[0];
+    if (!q) { box.innerHTML = `<h2>🖨️ What does this print?</h2><p class="muted">Short sketches with random numbers: read them like the chip would. Unlocks when you finish the lesson on variables.</p>`; return; }
+    box.innerHTML = `<h2>🖨️ What does this print?</h2><p class="muted">Read it like the chip would, then type exactly what the Serial Monitor shows (separate lines with spaces).</p>
+      <div class="ct-code"><pre><code>${esc(q.code)}</code></pre></div>
+      <div class="ct-row"><input id="dr-in" class="ct-input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="What it prints"><button type="button" class="btn" id="dr-go">Check</button><button type="button" class="btn ghost" id="dr-new">Another</button></div><div id="dr-fb"></div>`;
+    const go = () => {
+      const v = document.getElementById("dr-in").value; if (!v.trim()) return;
+      const ok = D.check(q, v);
+      document.getElementById("dr-fb").innerHTML = `<p class="ct-result ${ok ? "ok" : "bad"}">${ok ? "✅ Right." : `Not quite. It prints <code>${esc(q.answer)}</code>.`}</p><p>${q.work}</p>`;
+    };
+    document.getElementById("dr-go").onclick = go;
+    document.getElementById("dr-in").onkeydown = (e) => { if (e.key === "Enter") go(); };
+    document.getElementById("dr-new").onclick = drill;
   }
 
   function nav(prev, next) {

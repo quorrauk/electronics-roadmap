@@ -26,6 +26,41 @@ EB.codeForMission = (missionId) => {
   return `<a class="card" href="#code/lesson/${m.lesson}"><small>💻 Code side quest</small><b>${EB.esc(f.l.title)}</b><span class="hint">${EB.esc(m.ask)}</span><span class="btn small${done ? " ghost" : ""}">${done ? "✅ Done. Open again" : "Open the lesson →"}</span></a>`;
 };
 
+// OHMI code review panel (Claude): what works, one question, one hint. Never the fix. Text is kept per task while the app is open.
+const CT_REVIEW = {};
+EB.codeReviewPanel = (key, task) => {
+  const r = CT_REVIEW[key] || {}, on = EB.AI && EB.AI.available();
+  return `<details class="ct-more ct-review" data-key="${EB.esc(key)}" data-task="${EB.esc(task)}"${r.out ? " open" : ""}><summary>🤖 Ask OHMI to review my code</summary>
+    ${on ? `<p class="ct-small">Paste your whole sketch. OHMI says what works, asks one question about the most important problem, and gives one hint. It never writes the fix for you.</p>
+      <textarea class="ct-rv-code" rows="8" spellcheck="false" placeholder="Paste your sketch.ino here">${EB.esc(r.code || "")}</textarea>
+      <label class="ct-small">Explain it back (optional): in a sentence or two, how does your code work?</label>
+      <textarea class="ct-rv-explain" rows="2" placeholder="e.g. loop() checks how long it's been since the last blink, and only then flips the LED">${EB.esc(r.explain || "")}</textarea>
+      <div class="ct-row"><button type="button" class="btn ct-rv-go">Review my code</button></div>
+      <div class="ct-rv-out">${r.out || ""}</div>`
+    : `<p class="ct-small">Code review uses Claude. Turn the AI on first: add your key in the scanner's AI identify section. Everything else here works without it.</p>`}</details>`;
+};
+EB.bindCodeReview = (el) => {
+  if (el.dataset.rvBound) return;
+  el.dataset.rvBound = "1";
+  el.addEventListener("input", (e) => {
+    const box = e.target.closest(".ct-review"); if (!box) return;
+    const r = CT_REVIEW[box.dataset.key] || (CT_REVIEW[box.dataset.key] = {});
+    if (e.target.classList.contains("ct-rv-code")) r.code = e.target.value;
+    if (e.target.classList.contains("ct-rv-explain")) r.explain = e.target.value;
+  });
+  el.addEventListener("click", async (e) => {
+    const b = e.target.closest(".ct-rv-go"); if (!b) return;
+    const box = b.closest(".ct-review"), out = box.querySelector(".ct-rv-out");
+    const code = box.querySelector(".ct-rv-code").value.trim(), explain = box.querySelector(".ct-rv-explain").value.trim();
+    if (code.length < 20) { out.innerHTML = `<p class="ct-result bad">Paste your whole sketch first.</p>`; return; }
+    b.disabled = true; out.innerHTML = `<p class="ct-small">OHMI is reading your code…</p>`;
+    const r = CT_REVIEW[box.dataset.key] || (CT_REVIEW[box.dataset.key] = {});
+    try { r.out = `<div class="ai">${EB.AI.md(await EB.AI.review(code, box.dataset.task, explain))}</div>`; EB.addXP(5, "Code reviewed"); }
+    catch (err) { r.out = `<p class="ct-result bad">${EB.AI.errorText(err)}</p>`; }
+    out.innerHTML = r.out; b.disabled = false;
+  });
+};
+
 EB.screen("code", function (root) {
   const { esc } = EB, C = window.CTCore;
   const host = {
@@ -37,6 +72,7 @@ EB.screen("code", function (root) {
       const m = Object.entries(SF_LINKS).find(([, v]) => v.lesson === id);
       return m ? `<p>⚡ <strong>In Sparkfall:</strong> ${esc(m[1].story)} <a href="#sparkfall/m/${m[0]}">Open the mission</a></p>` : "";
     },
+    review: (key, task) => EB.codeReviewPanel(key, task),
     afterBoss: (lv) => { const i = C.all().indexOf(lv), nx = C.all()[i + 1]; return nx ? `Level ${esc(nx.title)} is open.` : "More levels are on the way."; }
   };
   const COMING = [
@@ -51,6 +87,7 @@ EB.screen("code", function (root) {
       <p class="lead">Program Arduino and ESP32 boards properly, one small idea at a time. Every lesson runs in Wokwi first: no board or parts needed.</p>
       ${EB.meter(c.done, c.total, { segments: Math.min(32, c.total) })}<p class="hint sb-mono">${c.done} of ${c.total} lessons and boss challenges</p>
       ${nx ? `<a class="card nextstep" href="#code/${nx.kind === "lesson" ? "lesson/" + nx.l.id : "boss/" + nx.lv.id}"><small>${c.done ? "Carry on" : "Start here"}</small><b>${esc(nx.kind === "lesson" ? nx.l.title : nx.lv.boss.title)}</b><span class="hint">${esc(nx.lv.icon + " " + nx.lv.title)}</span><span class="btn">${c.done ? "Continue →" : "Start →"}</span></a>` : `<p class="card">🏆 Every level so far is done. More are on the way.</p>`}
+      ${c.done ? `<div class="card"><p><b>🧠 Keep it sharp</b></p><div class="row"><a class="btn ghost" href="#check/drill">🖨️ What does this print? (daily drill)</a><a class="btn ghost" href="#check/code">🔁 Review code you've learned</a></div><p class="hint">The drill uses only what you've finished. The review brings back questions and bug hunts just before you'd forget them.</p></div>` : ""}
       <div class="ct-levels">${C.all().map((lv) => `<section class="card ct-level"><h3>${esc(lv.icon + " " + lv.title)}</h3><p class="hint">${esc(lv.blurb)}</p>
         <ul class="ct-items">${lv.lessons.map((l, k) => {
           const open = C.unlocked(p, l.id), d = C.lessonDone(p, l.id), s = C.stepsDone(p, l.id);
@@ -83,6 +120,7 @@ EB.screen("code", function (root) {
     };
     host.onChange = fwd;
     const v = root.querySelector("#ct-view");
+    EB.bindCodeReview(v);
     if (kind === "lesson") C.lesson(v, id, host); else C.boss(v, id, host);
     fwd();
   }

@@ -27,7 +27,16 @@ Your job is to help the learner work it out themselves. Never give the final ans
 - If they ask you to just tell them, give a bigger hint instead and encourage them.
 - Only use ideas suitable for the step they're on; explain any jargon in plain words.
 - If something is dangerous (mains, LiPo, high current), say so clearly first.
-Use UK English, under 120 words.`
+Use UK English, under 120 words.`,
+    review: `You are OHMI, a code reviewer inside a learning app for a UK hobbyist learning to program Arduino and ESP32 boards (Code the chips track).
+The learner pastes their own sketch and the task it is for. Sometimes they also explain their code in their own words.
+Reply in exactly this shape, with these three short headings:
+**What works:** one specific thing the code does well, quoting the line.
+**One question:** the most important problem, asked as a question that points at a line or behaviour ("What happens to the button while line 14 waits?"). If the code looks right, ask a "what if" question that tests it instead (an edge case, a timing, a value at the limit).
+**Hint:** one hint naming the idea to revisit (for example millis() timing, edge detection, integer division, a missing break).
+If they explained their code, add **Your explanation:** say whether it matches what the code really does, and point at the line where it doesn't.
+Rules: never write corrected code, a fixed line, or the finished sketch, even if asked. Never mark it as passed or failed; the app checks that. Only discuss the code and electronics; politely decline anything else.
+Use UK English and plain words. Under 170 words.`
   };
   const key = () => EB.get("key", "");
   function available() { return !!PROXY || KEY_RE.test(key()); }
@@ -101,5 +110,27 @@ Use UK English, under 120 words.`
     if (msg.stop_reason === "refusal") return "I can't help with that one. Try asking about the circuit you're building.";
     return msg.content.filter((b) => b.type === "text").map((b) => b.text).join("\n");
   }
-  return { available, ask, tutor, errorText, md, shrink, PROXY };
+  // OHMI code review: what works, one question, one hint. Never the fix.
+  function reviewText(code, task, explanation) {
+    return `Task: ${String(task).slice(0, 800)}\n\n${explanation ? `How I think my code works:\n${String(explanation).slice(0, 800)}\n\n` : ""}My sketch:\n\`\`\`cpp\n${String(code).slice(0, 6000)}\n\`\`\``;
+  }
+  async function review(code, task, explanation) {
+    if (PROXY) {
+      const r = await fetch(PROXY, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mode: "review", code: String(code).slice(0, 6000), task: String(task).slice(0, 800), explanation: String(explanation || "").slice(0, 800) }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "AI service error " + r.status);
+      return String(j.text || "");
+    }
+    if (!KEY_RE.test(key())) throw new Error("auth: no API key");
+    const { default: Anthropic } = await import("../vendor/anthropic-sdk.mjs");
+    const client = new Anthropic({ apiKey: key(), dangerouslyAllowBrowser: true });
+    const msg = await client.beta.messages.create({
+      model: "claude-opus-5-5", max_tokens: 3000, output_config: { effort: "low" },
+      betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
+      system: PROMPTS.review, messages: [{ role: "user", content: reviewText(code, task, explanation) }]
+    });
+    if (msg.stop_reason === "refusal") return "I can't review that one. Paste the sketch for this lesson and try again.";
+    return msg.content.filter((b) => b.type === "text").map((b) => b.text).join("\n");
+  }
+  return { available, ask, tutor, review, reviewText, errorText, md, shrink, PROXY };
 })();
