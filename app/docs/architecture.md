@@ -56,6 +56,8 @@ Formulas in the whiteboard and the "How do I…?" recipes only show what fits th
 learner's current tier, so ideas aren't introduced too early.
 
 ## Sparkfall (story mode)
+
+- **The novel**: `EB.SFN` (`js/sparkfall-novel-data.js`) holds chapters as a list of blocks (scene, idea, concept, estimate, maths, bench, real, predict, wokwi, bug), Bench specs with Patch's working design, maths generators and the telemetry checker (`checkFirstWords`, unit-tested). `EB.sfNovel(api)` (`js/sparkfall-novel.js`) renders `#sparkfall/ch/<n>` and `#sparkfall/notebook`, reusing the mission Bench (`benchStep` with `freeHints`, `novel`, `onAssist`). Progress: `sf.novel.ch[n]` = { at, done, est, mx, idea, pred, wk, real, assisted, stamp }.
 - `js/sparkfall-data.js` holds the cast, acts and missions; `js/sparkfall.js` runs them (screen `#sparkfall`, missions at `#sparkfall/m/<id>/<step>`).
 - Mission steps: story, idea (a guide lesson via `EB.qcard`; right answers also count in `learn`), spec sheet, worked example (the calculation from those figures, then one check question), Bench, field test, real software, debrief.
 - Bench designs are solved with `EB.Sim`; each mission's `bench.check(d, V)` returns spec rows, and `V(fn)` re-solves a copy with switches changed (on/off, fault). A design passes only with a prediction within 10% (`bench.predict`), and a powered design can't change its prediction. The prediction lock is saved with the design, so a reload cannot change it.

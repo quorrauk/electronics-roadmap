@@ -15,6 +15,7 @@ EB.screen("sparkfall", function (root) {
   const done = (id) => !!prog(id).done;
   const clone = (x) => JSON.parse(JSON.stringify(x));
   let stopAnim = null;
+  if (EB.SFN) Object.assign(SF.CAST, EB.SFN.CAST);
 
   // ---------- Progress through the story ----------
   const actOpen = (a) => !a.locked && (a.n === 0 || actDone(SF.ACTS[a.n - 1]));
@@ -30,6 +31,8 @@ EB.screen("sparkfall", function (root) {
     return null;
   }
   EB.sfHomeCard = () => {
+    const nc = novel && novel.nextCh(), read = nc && ((state().novel || {}).ch || {})[nc.n];
+    if (nc && (read || !Object.keys(state().m).length)) return `<a class="card sf-home" href="#sparkfall/ch/${nc.n}"><small>⚡ Sparkfall · the novel</small><b>${read ? "Keep reading: " : ""}Chapter ${nc.n}: ${esc(nc.title)}</b><span class="hint">A story where your circuits, sums and code save a city.</span><span class="btn">${read ? "Continue →" : "Start reading →"}</span></a>`;
     const n = next(), started = Object.keys(state().m).length > 0;
     const what = n ? (n.kind === "m" ? `${n.m.icon} ${esc(n.m.title)}` : `👾 Boss: Act ${n.a.n}`) : "More acts are on the way";
     return `<a class="card sf-home" href="#sparkfall"><small>⚡ Sparkfall · story mode</small><b>${started ? "Next mission: " + what : "Become Wirelight: save a city with circuits"}</b><span class="hint">Design gadgets, test them, rebuild them in real software.</span><span class="btn">${started ? "Continue →" : "Play →"}</span></a>`;
@@ -51,6 +54,9 @@ EB.screen("sparkfall", function (root) {
   }
   const panels = (lines) => `<div class="sf-panels">${lines.map(([who, text]) => `<div class="sf-panel ${who === "juno" ? "me" : ""}">${face(who)}<div><b>${esc((SF.CAST[who] || {}).name || who)}</b><p>${esc(text)}</p></div></div>`).join("")}</div>`;
 
+  // The novel (chapters, notebook) lives in sparkfall-novel.js and uses these helpers.
+  const novel = EB.sfNovel && EB.SFN ? EB.sfNovel({ root, state, save, panels, face, prog, benchStep: (...a) => benchStep(...a) }) : null;
+
   // ---------- Router ----------
   function render() {
     if (stopAnim) { stopAnim(); stopAnim = null; }
@@ -59,6 +65,8 @@ EB.screen("sparkfall", function (root) {
     if (parts[1] === "boss" && SF.BOSS_STORY[parts[2]]) return boss(parts[2]);
     if (parts[1] === "rig") return rig();
     if (parts[1] === "team") return team();
+    if (novel && parts[1] === "ch" && EB.SFN.byN[parts[2]]) return novel.chapter(+parts[2]);
+    if (novel && parts[1] === "notebook") return novel.notebook();
     hub();
   }
   EB.onShow("sparkfall", render);
@@ -69,9 +77,11 @@ EB.screen("sparkfall", function (root) {
     const s = state(), n = next();
     root.innerHTML = `<div class="sf-banner"><canvas id="sf-sky" aria-hidden="true"></canvas><div><p class="hint">Story mode</p><h1>⚡ Sparkfall</h1>
         <p>Brightwater's power grid has been switched off by Null. You're Juno Vale, a market-stall repairer with a box of salvage and a stubborn streak. Every gadget you design is a real circuit, and your numbers become its stats.</p></div></div>
-      ${n ? `<a class="card nextstep big" href="#sparkfall/${n.kind === "m" ? "m/" + n.m.id : "boss/" + n.a.boss}"><small>${n.kind === "m" ? `Act ${n.m.act} · mission ${n.m.n}` : `Act ${n.a.n} · boss`}</small><b>${n.kind === "m" ? `${n.m.icon} ${esc(n.m.title)}` : "👾 Boss fight"}</b><span class="hint">${n.kind === "m" ? esc(n.m.blurb) : "Use only what you've learnt in this act."}</span><span class="btn">Go →</span></a>`
+      ${novel ? novel.hubSection().big : ""}
+      ${n ? `<a class="card ${novel ? "sf-nextm" : "nextstep big"}" href="#sparkfall/${n.kind === "m" ? "m/" + n.m.id : "boss/" + n.a.boss}"><small>${n.kind === "m" ? `Act ${n.m.act} · mission ${n.m.n}` : `Act ${n.a.n} · boss`}</small><b>${n.kind === "m" ? `${n.m.icon} ${esc(n.m.title)}` : "👾 Boss fight"}</b><span class="hint">${n.kind === "m" ? esc(n.m.blurb) : "Use only what you've learnt in this act."}</span><span class="btn">Go →</span></a>`
         : `<div class="card"><p>🏁 You've played everything in this update. More acts are coming.</p></div>`}
       <div class="row sf-stats"><span>🔩 <b>${s.salvage}</b> salvage</span><a class="btn small ghost" href="#sparkfall/rig">🦾 The Rig</a><a class="btn small ghost" href="#sparkfall/team">👥 The team</a></div>
+      ${novel ? novel.hubSection().rows + `<h2 class="nv-h2">🔧 Bench missions</h2><p class="hint">Stand-alone gadget missions, act by act.</p>` : ""}
       ${SF.ACTS.map((a) => actCard(a)).join("")}
       <p class="hint center">Missions teach the same lessons as the guide, and progress counts in both.</p>`;
     sky($("#sf-sky"));
@@ -229,7 +239,7 @@ EB.screen("sparkfall", function (root) {
   const specTable = (rows) => `<table class="sf-spec">${rows.map((r) => `<tr class="${r.ok ? "ok" : "bad"}"><td>${r.ok ? "✔" : "✘"}</td><th>${esc(r.label)}</th><td>${esc(r.value)}</td><td class="hint">${esc(r.need)}</td></tr>`).join("")}</table>`;
 
   function benchStep(m, st, el, complete, already, goNext) {
-    const B = m.bench, p = prog(m.id);
+    const B = m.bench, p = prog(m.id), cost = m.freeHints ? 0 : HINT_COST;
     const names = { wire: "➖ Wire", bat: "🔋 Battery", res: "〰️ Resistor", led: "💡 LED", lamp: "🔆 Lamp", sw: "🔘 Switch", fuse: "🧯 Fuse" };
     el.innerHTML = `<div class="card"><p><b>Goal.</b> ${esc(B.goal)}</p><p class="hint">Done when: ${B.spec.map(esc).join("; ")}.</p></div>
       <div class="tools" id="bn-tools">${B.tools.map((t, j) => `<button data-t="${t}"${j === 0 ? ` class="on"` : ""}>${names[t]}</button>`).join("")}<button data-t="edit">✋ Select</button><button data-t="erase">🧽 Erase</button></div>
@@ -237,9 +247,9 @@ EB.screen("sparkfall", function (root) {
       <div class="sb-right">
         <div class="card sf-predict"><label>🧮 Predict first: <b>${esc(B.predict.label)}</b><div class="row ans"><input id="bn-pred" inputmode="text" autocomplete="off" placeholder="a number or a sum" value="${esc(p.pred || "")}"><span class="unit">${esc(B.predict.u)}</span></div></label>
           <p class="hint">Work it out from your design before you power on. A design only passes if your prediction is within 10%.</p>
-          <div class="row"><button class="btn" id="bn-power">⚡ Power on</button><button class="btn small ghost" id="bn-hint">💡 OHMI hint (${HINT_COST} 🔩)</button><button class="btn small ghost" id="bn-wb">✏️ Work it out</button></div></div>
+          <div class="row"><button class="btn" id="bn-power">⚡ Power on</button><button class="btn small ghost" id="bn-hint">💡 OHMI hint (${cost ? cost + " 🔩" : "free"})</button><button class="btn small ghost" id="bn-wb">✏️ Work it out</button></div></div>
         <div id="bn-edit" class="card" hidden></div>
-        <div id="bn-out"></div><div id="bn-hints"></div>
+        <div id="bn-out"></div><div id="bn-hints"></div><div id="bn-stuck"></div>
       </div></div>`;
     const board = new Sim.Board($("#bn-cv"), { cols: B.cols, rows: B.rows, onTap });
     board.comps = clone(p.draft || p.design || []);
@@ -252,9 +262,9 @@ EB.screen("sparkfall", function (root) {
     const showHints = () => { const n = prog(m.id).hints || 0; $("#bn-hints").innerHTML = B.hints.slice(0, n).map((h, j) => `<p class="tip">💡 <b>OHMI, hint ${j + 1}.</b> ${esc(h)}</p>`).join(""); $("#bn-hint").hidden = n >= B.hints.length; };
     showHints();
     $("#bn-hint").onclick = () => {
-      const s = state(); if (s.salvage < HINT_COST) { EB.toast(`Hints cost ${HINT_COST} 🔩. Earn salvage by answering idea questions.`); return; }
-      s.salvage -= HINT_COST; save(s); setProg(m.id, { hints: (prog(m.id).hints || 0) + 1 }); showHints();
-      $(".crumbs .hint").textContent = `Act ${m.act} · ${m.commission ? "commission" : "mission " + m.n} · 🔩 ${state().salvage}`;
+      const s = state(); if (s.salvage < cost) { EB.toast(`Hints cost ${cost} 🔩. Earn salvage by answering idea questions.`); return; }
+      s.salvage -= cost; save(s); setProg(m.id, { hints: (prog(m.id).hints || 0) + 1 }); showHints();
+      if (!m.novel) $(".crumbs .hint").textContent = `Act ${m.act} · ${m.commission ? "commission" : "mission " + m.n} · 🔩 ${state().salvage}`;
     };
 
     const adjacent = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) === 1;
@@ -335,6 +345,8 @@ EB.screen("sparkfall", function (root) {
       const close = !isNaN(p) && Math.abs(p - actual) <= Math.max(0.1 * Math.abs(actual), 0.05);
       rows.push({ label: "Your prediction", value: `${isNaN(p) ? "–" : M.round(p, 4)} ${B.predict.u} (actual ${actual} ${B.predict.u})`, ok: close, need: "within 10%" });
       const pass = rows.every((r) => r.ok);
+      if (!quiet && !pass) setProg(m.id, { fails: (prog(m.id).fails || 0) + 1 });
+      stuck();
       out.innerHTML = `${d.msgs.length ? `<div class="card">${d.msgs.slice(0, 4).map(([k, t]) => `<p class="${k === "bad" ? "bad" : k}">${t}</p>`).join("")}</div>` : ""}
         <div class="card"><h3>${pass ? "✅ Meets the spec" : "Spec check"}</h3>${specTable(rows)}
         ${board.comps.some((c) => c.blown) ? `<button class="btn small" id="bn-fix">🛠 Replace the burnt parts</button>` : ""}
@@ -344,6 +356,19 @@ EB.screen("sparkfall", function (root) {
       const go = $("#bn-go");
       if (go) go.onclick = () => { setProg(m.id, { design: clone(board.comps).map((c) => Object.assign(c, { blown: undefined })), passedTests: prog(m.id).tests }); complete("Design locked in"); goNext(); };
     }
+    // Nobody gets trapped: after 3 failed tests OHMI works a version with different
+    // numbers; after 5, Patch's note puts a working design on the Bench (marked assisted).
+    function stuck() {
+      const f = prog(m.id).fails || 0, box = $("#bn-stuck");
+      if (!box || !m.novel) return;
+      let h = "";
+      if (f >= 3 && B.stuck) h += `<div class="tip">${B.stuck}</div>`;
+      if (f >= 5 && B.patch) h += prog(m.id).patched ? `<p class="tip">📝 <b>Patch's note.</b> "This one works. Its ${esc(B.predict.label.toLowerCase())} comes out at about ${B.predict.get(evaluate(clone(B.patch())), variant(B.patch()))} ${esc(B.predict.u)}. Check my sums before you trust me." Type that as your prediction and power on.</p>` : `<button class="btn small ghost" id="bn-patch">📝 Read Patch's note</button>`;
+      box.innerHTML = h;
+      const pb = $("#bn-patch");
+      if (pb) pb.onclick = () => { board.comps = B.patch(); setProg(m.id, { patched: 1 }); if (m.onAssist) m.onAssist(); changed(); stuck(); EB.toast("📝 Patch's design is on the Bench. Your notebook marks this as assisted."); };
+    }
+    stuck();
     $("#bn-power").onclick = () => power(false);
     $("#bn-pred").onchange = () => setProg(m.id, { pred: $("#bn-pred").value });
     changed();
