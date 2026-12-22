@@ -493,7 +493,8 @@ test("equation builder works out the value and the unit", () => {
 
 test("every builder step's own solution passes its unit check", () => {
   for (const m of EB.MATHS.MODULES) for (const st of m.steps.filter((s) => s.t === "build")) {
-    const r = EB.EQ.evaluate(EB.EQ.tokenize(st.spec.solution, st.spec.vars), st.spec.vars);
+    const toks = EB.EQ.tokenize(st.spec.solution, st.spec.vars).map((t) => t.k === "num" && (st.spec.numbers || []).includes(t.text) ? Object.assign(t, { wild: false }) : t);
+    const r = EB.EQ.evaluate(toks, st.spec.vars);
     assert.ok(!r.err && isFinite(r.v), `${m.id}: ${st.spec.solution}`);
     assert.ok(EB.EQ.same(r.d, EB.EQ.dimOf(st.spec.unit)), `${m.id}: ${st.spec.solution} is not in ${st.spec.unit}`);
   }

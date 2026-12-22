@@ -2,13 +2,21 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
-## Code the chips, level C5: ESP32 and wireless (Sparkbench 1.9.0)
+## Code the chips, level C5: ESP32 and wireless (Sparkbench 1.10.0)
 
 - **C5 · ESP32 and wireless**, on the XIAO ESP32-S3 in Wokwi: the new board's pins, 3.3 V and 12-bit readings; joining Wi-Fi without ever freezing (and the time from the internet); a phone web page that shares its commands with the Serial Monitor; settings that survive a power cut (Preferences); badge-to-badge ESP-NOW messages with sequence numbers, ACKs and resends (two badges simulated in one sketch, one switch for real boards); and battery voltage, percentage and low-battery warnings through a divider.
 - **Boss: Team channel**, the core of a communicator badge: green/yellow/red status, delivery confirmation, a 2-second SOS that waits for SEEN, and status remembered after a reboot. Links to the tap badge build.
 - Every coding lesson now says where it happens in the Sparkfall novel: written chapters link straight in, the rest name their chapter and part.
 - Three new "What does this print?" drills (12-bit readings, battery dividers, packet sizes).
 - Levels choose their board; `tools/exact/ct-compile.sh` compiles C5 for the XIAO ESP32-S3 (esp32 core 3.1.1). All 120 coding sketches compile.
+## Maths track Stage B: Kirchhoff, dividers, batteries, RC and the 555 (Sparkbench 1.9.0)
+
+- **M6 Kirchhoff's laws:** KVL round a loop, KCL at a junction, then nodal analysis with two batteries feeding one point (and why the 5 V battery ends up being charged). Fault puzzle: the missing volts.
+- **M7 Dividers and loading:** where the formula comes from, designing a 5 V → 3.3 V divider for an ESP32 pin, LDR light sensors, loading (load ≥ 10 × R2) and the divider that reads 9 V.
+- **M8 Batteries and real sources:** runtime from mAh, series and parallel packs, internal resistance (the coin-cell puzzle, measured on the bench), 7805 datasheet hunt and regulator heat, the LM317, and the torch that dims.
+- **M9 Capacitors, RC and the 555:** τ = R × C, 63% and 5 τ, an NE555 datasheet hunt, the astable blinker (frequency, on/off times, duty), the monostable one-shot, a 555 + 4017 ten-LED chaser, and two 555 fault puzzles. Bench: build the blinker in Tinkercad and time it.
+- New breadboard diagrams: Kirchhoff loop and junction, two sources, LDR divider, loading, internal resistance, 7805 regulator, RC charging, 555 astable and monostable (the chip sits across the centre gap; tap a pin to see its name), and the 4017 chaser. New part drawings: capacitors, LDR, push button, DIP chips and regulators.
+- The equation builder now checks units through fixed numbers in a formula (1.44 and 2 in the 555 formula, 1.1 in the monostable).
 - Sparkbench is version 1.9.0. The offline cache name is `sparkbench-v30`.
 
 ## Code review, drills and spaced review for Code the chips (Sparkbench 1.7.0)
