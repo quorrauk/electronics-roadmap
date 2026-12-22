@@ -280,7 +280,7 @@ EB.sfNovel = function (api) {
     maths(c, b, i, el, isDone, finish) {
       const store = () => Object.assign({}, (chp(c.n).mx || {})[i] || {});
       const put = (o) => { const mx = Object.assign({}, chp(c.n).mx || {}); mx[i] = o; setCh(c.n, { mx }); };
-      const head = b.who ? `<div class="sf-panel">${face(b.who)}<div><b>${esc((EB.SF.CAST[b.who] || {}).name || b.who)}</b><p>${esc(b.lead)}</p></div></div>` : `<p class="hint">🧮 ${esc(b.title)}</p><p>${esc(b.lead)}</p>`;
+      const head = b.who ? `<div class="sf-panel">${face(b.who)}<div><b>${esc((EB.SF.CAST[b.who] || {}).name || b.who)}</b><p>${esc(tpl(b.lead))}</p></div></div>` : `<p class="hint">🧮 ${esc(b.title)}</p><p>${esc(tpl(b.lead))}</p>`;
       el.innerHTML = `<div class="card">${head}<div class="nv-qs"></div></div>`;
       const qs = $(".nv-qs", el);
       const show = (q, ans, state0) => `<div class="sf-q nv-q"><p>${q.q}</p><div class="row ans"><input inputmode="text" autocomplete="off" value="${ans != null ? esc(ans) : ""}"${ans != null ? " disabled" : ""}><span class="unit">${esc(q.u)}</span>${ans != null ? "" : `<button class="btn small">Check</button>`}</div><p class="fb">${state0 || ""}</p></div>`;
@@ -328,7 +328,7 @@ EB.sfNovel = function (api) {
 
     real(c, b, i, el, isDone, finish) {
       const saved = (chp(c.n).real || {})[i] || {};
-      el.innerHTML = `<div class="card"><p class="hint">🖥️ Real software · ${esc(b.tool)}</p><p>${esc(b.lead)}</p><a class="btn" href="${b.url}" data-ext>Open ${esc(b.tool)} ↗</a>${b.how}</div>
+      el.innerHTML = `<div class="card"><p class="hint">🖥️ Real software · ${esc(b.tool)}</p><p>${esc(tpl(b.lead))}</p><a class="btn" href="${b.url}" data-ext>Open ${esc(b.tool)} ↗</a>${b.how}</div>
         <div class="card"><h3>Your readings</h3>${b.inputs.map(([k, label, u]) => `<label class="sf-in">${esc(label)}<div class="row ans"><input data-k="${k}" inputmode="text" autocomplete="off" value="${esc(saved[k] || "")}"${isDone ? " disabled" : ""}><span class="unit">${esc(u)}</span></div></label>`).join("")}
         ${isDone ? `<p class="ok">${(chp(c.n).assisted || {})["real" + i] ? "Skipped for now: the notebook marks it to do." : "✔ Checked."}</p>` : `<div class="row"><button class="btn nv-check">Check my readings</button><button class="btn small ghost nv-skip">Can't open it now: skip</button></div><div class="nv-out"></div>`}</div>`;
       if (isDone) return;
@@ -345,7 +345,7 @@ EB.sfNovel = function (api) {
 
     predict(c, b, i, el, isDone, finish) {
       const saved = (chp(c.n).pred || {})[i];
-      el.innerHTML = `<div class="card"><p class="hint">🔮 Predict first</p><p>${esc(b.lead)}</p><div><button class="copy btn small ghost">Copy</button><pre class="nv-code"><code>${esc(b.code)}</code></pre></div>
+      el.innerHTML = `<div class="card"><p class="hint">🔮 Predict first</p><p>${esc(tpl(b.lead))}</p><div><button class="copy btn small ghost">Copy</button><pre class="nv-code"><code>${esc(b.code)}</code></pre></div>
         ${b.inputs.map(([label], k) => `<label class="sf-in">${esc(label)}<div class="row ans"><input data-k="${k}" inputmode="numeric" autocomplete="off" value="${saved ? esc(saved[k]) : ""}"${saved ? " disabled" : ""}></div></label>`).join("")}
         ${saved ? "" : `<button class="btn nv-lock">Lock in my prediction</button>`}<div class="nv-out"></div></div>`;
       const reveal = (vals) => {
@@ -363,7 +363,7 @@ EB.sfNovel = function (api) {
 
     wokwi(c, b, i, el, isDone, finish) {
       const saved = (chp(c.n).wk || {})[i] || "";
-      el.innerHTML = `<div class="card"><p class="hint">💻 Prototype in Wokwi</p><p>${esc(b.lead)}</p><a class="btn" href="${b.url}" data-ext>Open Wokwi (${esc(b.board || "Arduino Uno")}) ↗</a>${b.how}
+      el.innerHTML = `<div class="card"><p class="hint">💻 Prototype in Wokwi</p><p>${esc(tpl(b.lead))}</p><a class="btn" href="${b.url}" data-ext>Open Wokwi (${esc(b.board || "Arduino Uno")}) ↗</a>${b.how}
           <div><button class="copy btn small ghost">Copy</button><pre class="nv-code"><code>${esc(b.starter)}</code></pre></div></div>
         <div class="card"><h3>Telemetry check</h3><p class="hint">Paste what the Serial Monitor printed. Extra spaces, blank lines, capital letters, timestamps and any other lines you print are all fine.</p>
           <textarea class="nv-paste" rows="7" placeholder="${esc(b.placeholder || "Hello, chip!\nBLINK 0\nBLINK 1000\n…")}"${isDone ? " disabled" : ""}>${esc(saved)}</textarea>
@@ -386,7 +386,7 @@ EB.sfNovel = function (api) {
     },
 
     bug(c, b, i, el, isDone, finish) {
-      el.innerHTML = `<div class="card"><p class="hint">🐞 ${esc(b.lead)}</p><ol class="nv-lines">${b.code.map((l, k) => `<li><button class="nv-line${isDone && k === b.bad ? " bad" : ""}" data-k="${k}"${isDone ? " disabled" : ""}><code>${esc(l) || "&nbsp;"}</code></button></li>`).join("")}</ol><div class="nv-out">${isDone ? `<p class="ok">✔ Found it.</p><p>${b.why}</p>` : ""}</div></div>`;
+      el.innerHTML = `<div class="card"><p class="hint">🐞 ${esc(tpl(b.lead))}</p><ol class="nv-lines">${b.code.map((l, k) => `<li><button class="nv-line${isDone && k === b.bad ? " bad" : ""}" data-k="${k}"${isDone ? " disabled" : ""}><code>${esc(l) || "&nbsp;"}</code></button></li>`).join("")}</ol><div class="nv-out">${isDone ? `<p class="ok">✔ Found it.</p><p>${b.why}</p>` : ""}</div></div>`;
       if (isDone) return;
       let hn = 0;
       const help = helpLadder($(".card", el), c, "bug" + i, {
