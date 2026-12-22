@@ -481,7 +481,7 @@ On the bench, OHMI's dome glowed softly. Twice. Pause. Twice.` },
     notebook: (p) => `<p>Heat: <b>P = I² × R</b>. Keep it under half the rating. Fuse: smallest at least 1.25 × normal current.</p><p><b>Someone swapped OHMI's fuse for a nail.</b> Someone has been in the workshop.</p><p>Status band for Felix: green, yellow, red, each with its own switch and its own resistor, because each colour has its own forward voltage. 80 mAh for 12 h means no more than 6.67 mA a light.${p.est && p.est.bandI != null ? ` (I guessed ${p.est.bandI} mA before the sums.)` : ""}</p><p>Mags: keys, a generator, night walks. I don't want it to be her.</p>`,
     shard: { n: 3, title: "Memory shard #3", text: "// SAFETY: if any rail runs hot, shed load.\n// never bridge a fuse. NEVER.\n// whoever reads this: the fuse is the cheap part\n// so that nothing else has to be. - W" },
     transmission: ["null", "Someone in a launderette is learning. That's fine. Learning is slow. I'm not."],
-    real: { what: "a status band: three lights on a strap, each with its own switch", mate: "mags", note: "Felix wore it all week. He's teaching the twins which colour means what. Don't let it go to your head. - M." }
+    real: { what: "a status band: three lights on a strap, each with its own switch", build: "status-band", mate: "mags", note: "Felix wore it all week. He's teaching the twins which colour means what. Don't let it go to your head. - M." }
   });
 
   CH.push({ n: 4, title: "First Words", shape: "gauntlet", time: "an evening",

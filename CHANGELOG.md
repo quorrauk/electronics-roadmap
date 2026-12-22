@@ -10,7 +10,7 @@ Notable changes to the Electronics Roadmap site and the Sparkbench app, newest f
 - **M9 Capacitors, RC and the 555:** τ = R × C, 63% and 5 τ, an NE555 datasheet hunt, the astable blinker (frequency, on/off times, duty), the monostable one-shot, a 555 + 4017 ten-LED chaser, and two 555 fault puzzles. Bench: build the blinker in Tinkercad and time it.
 - New breadboard diagrams: Kirchhoff loop and junction, two sources, LDR divider, loading, internal resistance, 7805 regulator, RC charging, 555 astable and monostable (the chip sits across the centre gap; tap a pin to see its name), and the 4017 chaser. New part drawings: capacitors, LDR, push button, DIP chips and regulators.
 - The equation builder now checks units through fixed numbers in a formula (1.44 and 2 in the 555 formula, 1.1 in the monostable).
-- Sparkbench is version 1.9.0. The offline cache name is `sparkbench-v29`.
+- Sparkbench is version 1.9.0. The offline cache name is `sparkbench-v30`.
 
 ## Code review, drills and spaced review for Code the chips (Sparkbench 1.7.0)
 
