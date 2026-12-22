@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "author": "Electronics Roadmap",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-c6-devkitc-1", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-led", "id": "led1", "top": -60, "left": 230, "attrs": { "color": "green" } },
+    { "type": "wokwi-resistor", "id": "r1", "top": 40, "left": 200, "attrs": { "value": "270" } },
+    { "type": "wokwi-pushbutton", "id": "btn1", "top": 160, "left": 200, "attrs": { "color": "green" } },
+    { "type": "wokwi-led", "id": "led2", "top": -60, "left": 320, "attrs": { "color": "yellow" } },
+    { "type": "wokwi-resistor", "id": "r2", "top": 40, "left": 290, "attrs": { "value": "270" } },
+    { "type": "wokwi-pushbutton", "id": "btn2", "top": 160, "left": 290, "attrs": { "color": "yellow" } },
+    { "type": "wokwi-led", "id": "led3", "top": -60, "left": 410, "attrs": { "color": "red" } },
+    { "type": "wokwi-resistor", "id": "r3", "top": 40, "left": 380, "attrs": { "value": "330" } },
+    { "type": "wokwi-pushbutton", "id": "btn3", "top": 160, "left": 380, "attrs": { "color": "red" } }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+    [ "esp:3", "r1:1", "orange", [] ],
+    [ "r1:2", "led1:A", "orange", [] ],
+    [ "led1:C", "esp:GND.1", "black", [] ],
+    [ "btn1:1.l", "esp:0", "blue", [] ],
+    [ "btn1:2.l", "esp:GND.1", "black", [] ],
+    [ "esp:6", "r2:1", "orange", [] ],
+    [ "r2:2", "led2:A", "orange", [] ],
+    [ "led2:C", "esp:GND.1", "black", [] ],
+    [ "btn2:1.l", "esp:1", "blue", [] ],
+    [ "btn2:2.l", "esp:GND.1", "black", [] ],
+    [ "esp:7", "r3:1", "orange", [] ],
+    [ "r3:2", "led3:A", "orange", [] ],
+    [ "led3:C", "esp:GND.1", "black", [] ],
+    [ "btn3:1.l", "esp:2", "blue", [] ],
+    [ "btn3:2.l", "esp:GND.1", "black", [] ]
+  ],
+  "dependencies": {}
+}

@@ -5,21 +5,24 @@
   "parts": [
     { "type": "board-xiao-esp32-s3", "id": "xiao", "top": 0, "left": 0, "attrs": {} },
     { "type": "wokwi-pushbutton", "id": "talk", "top": 160, "left": -160, "attrs": { "color": "blue", "label": "TALK" } },
-    { "type": "wokwi-pushbutton", "id": "grp", "top": 240, "left": -160, "attrs": { "color": "black", "label": "GROUP" } },
+    { "type": "wokwi-pushbutton", "id": "sel", "top": 240, "left": -160, "attrs": { "color": "black", "label": "SELECT" } },
+    { "type": "wokwi-pushbutton", "id": "stat", "top": 320, "left": -160, "attrs": { "color": "green", "label": "STATUS" } },
     { "type": "wokwi-resistor", "id": "r1", "top": 40, "left": 160, "attrs": { "value": "330" } },
-    { "type": "wokwi-led-ring", "id": "ring", "top": -40, "left": 260, "attrs": { "pixels": "7" } },
+    { "type": "wokwi-led-ring", "id": "ring", "top": -40, "left": 260, "attrs": { "pixels": "12" } },
     { "type": "wokwi-buzzer", "id": "bz", "top": 160, "left": 200, "attrs": {} }
   ],
   "connections": [
     [ "talk:1.r", "xiao:D0", "blue", [] ],
     [ "talk:2.r", "xiao:GND", "black", [] ],
-    [ "grp:1.r", "xiao:D1", "gray", [] ],
-    [ "grp:2.r", "xiao:GND", "black", [] ],
+    [ "sel:1.r", "xiao:D1", "gray", [] ],
+    [ "sel:2.r", "xiao:GND", "black", [] ],
+    [ "stat:1.r", "xiao:D3", "green", [] ],
+    [ "stat:2.r", "xiao:GND", "black", [] ],
     [ "xiao:D2", "r1:1", "green", [] ],
     [ "r1:2", "ring:DIN", "green", [] ],
     [ "ring:VCC", "xiao:3V3", "red", [] ],
     [ "ring:GND", "xiao:GND", "black", [] ],
-    [ "bz:2", "xiao:D3", "orange", [] ],
+    [ "bz:2", "xiao:D6", "orange", [] ],
     [ "bz:1", "xiao:GND", "black", [] ]
   ],
   "dependencies": {}
