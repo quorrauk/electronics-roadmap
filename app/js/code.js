@@ -18,8 +18,19 @@ const NOVEL = {
   "c5-1": [25, "New Brain"], "c5-2": [25, "New Brain"], "c5-3": [25, "New Brain"], "c5-4": [25, "New Brain"], "c5-5": [26, "Whisper Net"], "c5-6": [26, "Whisper Net"], "boss:c5": [26, "Whisper Net"]
 };
 const NOVEL_PART = (n) => ["I", "I", "I", "I", "II", "II", "II", "II", "III", "III", "III", "III", "IV", "IV", "IV", "IV", "V", "V", "V", "V", "VI", "VI", "VI", "VI", "VII", "VII", "VII", "VII", "VIII", "VIII", "VIII", "VIII", "VIII"][n - 1];
+// Where the novel actually uses a lesson: the chapter with a lesson block for it (bosses: the
+// last chapter that uses that level). Falls back to the planned map above.
+const novelChapter = (key) => {
+  const CH = (EB.SFN && EB.SFN.CH) || [];
+  const uses = (c, test) => c.blocks.some((b) => b.k === "lesson" && b.track === "code" && test(b.id));
+  const boss = /^boss:(c\d)$/.exec(key);
+  const hits = CH.filter((c) => uses(c, boss ? (id) => id.startsWith(boss[1] + "-") : (id) => id === key));
+  if (!hits.length) { const m = NOVEL[key], c = m && EB.SFN && EB.SFN.byN && EB.SFN.byN[m[0]]; return c ? [c.n, c.title] : m; }
+  const c = boss ? hits[hits.length - 1] : hits[0];
+  return [c.n, c.title];
+};
 EB.codeNovelLine = (key) => {
-  const m = NOVEL[key];
+  const m = novelChapter(key);
   if (!m) return "";
   const live = EB.SFN && EB.SFN.byN && EB.SFN.byN[m[0]];
   return live ? `<p>📖 <strong>In the novel:</strong> chapter ${m[0]}, <a href="#sparkfall/ch/${m[0]}">${EB.esc(m[1])}</a>. This is the code Juno writes there.</p>`

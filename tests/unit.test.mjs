@@ -17,7 +17,7 @@ const ctx = {
 };
 ctx.window = ctx;
 vm.createContext(ctx);
-for (const f of ["core.js", "colours.js", "sim.js", "learn-core.js", "learn-data.js", "missions.js", "qol.js", "numbers.js", "sparkfall-data.js", "sparkfall-novel-data.js"]) {
+for (const f of ["core.js", "colours.js", "sim.js", "learn-core.js", "learn-data.js", "missions.js", "qol.js", "numbers.js", "sparkfall-data.js", "sparkfall-novel-data.js", ...fs.readdirSync(new URL("../app/js/", import.meta.url)).filter((f) => /^sfn-p\d+\.js$/.test(f)).sort((a, b) => parseInt(a.slice(5)) - parseInt(b.slice(5)))]) {
   vm.runInContext(fs.readFileSync(new URL(`../app/js/${f}`, import.meta.url), "utf8"), ctx, { filename: f });
 }
 const { EB } = ctx;
@@ -567,11 +567,21 @@ test("Sparkfall novel: the telemetry check is forgiving but strict on the spec",
   assert.ok(ok(EB.SFN.SOLVED4.includes("delay(500)") ? "Hello, chip!\nBLINK 0\nBLINK 1000\nBLINK 2000\nBLINK 3000" : ""));
 });
 
+test("Sparkfall novel: the dead-drop check reads the bits back, and catches the mirrored forgery", () => {
+  const b = EB.SFN.byN[22].blocks.find((x) => x.k === "wokwi");
+  const out = (rev) => [..."LANTERN"].map((ch) => { let s = ch.charCodeAt(0).toString(2).padStart(8, "0"); if (rev) s = [...s].reverse().join(""); return "SHOW " + s; }).join("\n");
+  assert.ok(b.check(out(false))[0]);
+  assert.ok(b.check(out(false).toLowerCase().split("\n").map((l) => "[00:00:01.000] " + l.replace(" ", "   ")).join("\n\n"))[0], "timestamps and case");
+  assert.match(b.check(out(true))[1], /backwards/);
+  assert.ok(!b.check(out(false).replace(/SHOW 0/g, "SHOW "))[0], "leading zeros dropped");
+  assert.ok(b.solved.includes("MSBFIRST") && !b.starter.includes("MSBFIRST, b"));
+});
+
 test("Sparkfall novel: every chapter's maths generator gives a checkable answer", () => {
   for (const [k, g] of Object.entries(EB.SFN.G)) for (let i = 0; i < 30; i++) {
     const q = g();
     assert.ok(typeof q.q === "string" && q.q.length > 10, k);
-    assert.ok(isFinite(q.a) && q.a > 0, k + " answer " + q.a);
+    assert.ok(isFinite(q.a) && (q.a > 0 || (q.zeroOk && q.a === 0)), k + " answer " + q.a);
     assert.ok(q.work && q.work.length > 10, k + " work");
   }
   for (const c of EB.SFN.CH) {
@@ -579,5 +589,31 @@ test("Sparkfall novel: every chapter's maths generator gives a checkable answer"
     for (const b of c.blocks) if (b.k === "bench") assert.ok(EB.SFN.BENCH[b.id], c.n + ": " + b.id);
     assert.ok(c.shard && c.transmission && c.real && typeof c.notebook === "function");
   }
-  assert.equal(EB.SFN.CH.length, 4);
+  assert.ok(EB.SFN.CH.length >= 4);
+  EB.SFN.CH.forEach((c, i) => assert.equal(c.n, i + 1, "chapters run in order with no gaps"));
+});
+
+test("Sparkfall novel: choices, conditions and the jobs board are well formed", () => {
+  const keys = new Set(), flagsSet = new Set(["heat", "codename"]);
+  for (const c of EB.SFN.CH) for (const b of c.blocks) if (b.k === "choice") {
+    assert.ok(!keys.has(b.key), "choice key used twice: " + b.key); keys.add(b.key);
+    assert.ok(b.options.length >= 2 && b.options.every((o) => o.label), c.n + ": " + b.key);
+    b.options.forEach((o) => Object.keys(o.set || {}).forEach((k) => flagsSet.add(k)));
+    flagsSet.add("_c_" + b.key);
+  }
+  // Every flag a condition reads is one a choice sets (so no condition is always false).
+  const text = JSON.stringify(EB.SFN.CH.map((c) => [c.blocks, c.recap, c.transmission])) + EB.SFN.CH.map((c) => String(c.notebook)).join("");
+  for (const m of text.matchAll(/\{\{\s*!?([\w.]+)\s*(?:>=|<=|!=|=|>|<)?[^?{}]*\?/g)) assert.ok(flagsSet.has(m[1]), "condition on an unknown flag: " + m[1]);
+  for (const b of EB.SFN.CH.flatMap((c) => c.blocks)) if (b.when) for (const w of b.when.split(/[,&]/)) assert.ok(flagsSet.has(w.trim().replace(/^!/, "").split(/[<>=!]/)[0]), "when on an unknown flag: " + b.when);
+  const c2 = { console }; c2.window = c2; vm.createContext(c2);
+  vm.runInContext(fs.readFileSync(new URL("../data/projects.js", import.meta.url), "utf8"), c2);
+  const ids = new Set(c2.PROJECTS.map((p) => p.id));
+  for (const [n, jobs] of Object.entries(EB.SFN.JOBS)) for (const [id, who, line] of jobs) {
+    assert.ok(ids.has(id), `chapter ${n}: job for unknown project ${id}`);
+    assert.ok(who && line, `chapter ${n}: job ${id} needs a person and a line`);
+    const p = c2.PROJECTS.find((x) => x.id === id);
+    assert.ok(p.track !== "alt", `chapter ${n}: adult project ${id} on the jobs board`);
+  }
+  const all = Object.values(EB.SFN.JOBS).flat().map((j) => j[0]);
+  assert.equal(new Set(all).size, all.length, "each project appears on the jobs board once");
 });

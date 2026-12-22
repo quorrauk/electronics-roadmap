@@ -549,6 +549,10 @@ for (const size of [SIZES[0], SIZES[2]]) {
   await page.goto(base + "#sparkfall/ch/1"); await page.waitForTimeout(250);
   expect((await page.locator("#s-sparkfall h1").innerText()).includes("The Night It Went Dark"), `${tag}: Chapter 1 didn't open`);
   await readOn(); await readOn();
+  // A Spark choice: take the long way (no Heat).
+  expect((await kind()) === "choice", `${tag}: no choice after the first scenes`);
+  await last().locator(".nv-opt").nth(1).click(); await page.waitForTimeout(150);
+  expect((await page.locator("#nv-b2").innerText()).includes("You chose"), `${tag}: the choice didn't show what was chosen`);
   // Idea card: mark the lesson's questions answered the way the card would, then reload.
   expect((await kind()) === "idea", `${tag}: no idea card after the first scenes`);
   await page.evaluate(() => { const s = EB.get("sf", {}); s.novel.ch[1].idea = { "z-units": 2 }; EB.set("sf", s); });
@@ -579,6 +583,10 @@ for (const size of [SIZES[0], SIZES[2]]) {
   await page.click("#bn-go"); await page.waitForTimeout(200);
   expect((await kind()) === "scene", `${tag}: Bench didn't open the next scene`);
   await readOn();
+  // Tell Mags: the flag is saved and the next chapters can read it.
+  expect((await kind()) === "choice", `${tag}: no choice about Mags`);
+  await last().locator(".nv-opt").nth(0).click(); await page.waitForTimeout(150);
+  expect(await page.evaluate(() => EB.get("sf", {}).novel.flags.told_mags === 1 && !EB.get("sf", {}).novel.flags.heat), `${tag}: choices weren't saved as flags`);
   // Real software: a reading with current when the switch is off is refused.
   await last().locator('input[data-k="on"]').fill("160"); await last().locator('input[data-k="off"]').fill("5");
   await last().locator(".nv-check").click(); await page.waitForTimeout(80);
@@ -592,6 +600,7 @@ for (const size of [SIZES[0], SIZES[2]]) {
   await page.goto(base + "#sparkfall/notebook"); await page.waitForTimeout(200);
   const nb = await page.locator("#s-sparkfall").innerText();
   expect(nb.includes("I guessed 100 mA") && nb.includes("Assisted"), `${tag}: notebook doesn't show the estimate and the assisted mark`);
+  expect(nb.includes("What you chose") && nb.includes("I told Mags"), `${tag}: notebook doesn't show the choices`);
   // Chapters 2 and 3 read: jump to Chapter 4's code blocks.
   await page.evaluate(() => { const s = EB.get("sf", {}); s.novel.ch[2] = { done: "2026-12-21", at: 99 }; s.novel.ch[3] = { done: "2026-12-21", at: 99 }; s.novel.ch[4] = { at: 3 }; EB.set("sf", s); });
   await page.goto(base + "#sparkfall/ch/4"); await page.waitForTimeout(250);
@@ -615,8 +624,13 @@ for (const size of [SIZES[0], SIZES[2]]) {
   await last().locator(".nv-line").nth(9).click(); await page.waitForTimeout(150);
   expect((await page.locator("#nv-b8").innerText()).includes("Found it"), `${tag}: the broken line wasn't accepted`);
   await shot("bug");
+  expect((await kind()) === "choice", `${tag}: no choice about the rhythm`);
+  await last().locator(".nv-opt").nth(1).click(); await page.waitForTimeout(150);
   await answerMaths(4);
   expect((await kind()) === "scene", `${tag}: Dez's questions didn't finish`);
+  expect((await last().innerText()).includes("closed the laptop"), `${tag}: the hidden-rhythm text didn't follow the choice`);
+  await readOn();
+  expect((await last().innerText()).includes("Brandt") && !(await last().innerText()).includes("{{"), `${tag}: Brandt's report missing or not filled in`);
   await readOn();
   expect((await page.locator("#nv-end").innerText()).includes("End of Chapter 4"), `${tag}: Chapter 4 didn't finish`);
   const wide = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 2);
@@ -743,7 +757,7 @@ for (const size of [SIZES[0], SIZES[2]]) {
   await page.evaluate(() => { const p = {}; CTCore.all().forEach((lv) => { if (lv.id !== "c5") { lv.lessons.forEach((x) => { p[x.id] = 7; }); p["boss:" + lv.id] = "2026-12-22"; } }); p["c5-1"] = 6; EB.set("codeTrack", p); });
   await page.goto(base + "#code/lesson/c5-1"); await page.waitForTimeout(250);
   const c5 = await page.locator("#s-code").innerText();
-  expect(c5.includes("XIAO ESP32-S3") && c5.includes("New Brain"), `${tag}: C5 lesson missing its board or novel chapter`);
+  expect(c5.includes("XIAO ESP32-S3") && c5.includes("Whisper Net"), `${tag}: C5 lesson missing its board or novel chapter`);
   expect((await page.locator("#s-code .ct-step.done details").first().innerHTML()).length > 0, `${tag}: C5 steps not shown`);
   // OHMI code review panel sits on the build step (no AI key here, so it explains how to turn it on).
   await page.goto(base + "#code/lesson/c0-1"); await page.waitForTimeout(200);
