@@ -24,8 +24,7 @@
   }
 
   const COMING = [
-    ["🏗️", "C6 · Bigger code", "Classes, multiple files, PlatformIO in VS Code with Wokwi, git and proper debugging."],
-    ["🚀", "C7 · Pro firmware", "Interrupts, FreeRTOS tasks, deep sleep and battery life, Bluetooth LE, over-the-air updates."]
+    ["🎓", "Capstone · Your own prop", "Plan, write, test and ship the firmware for one of your builds from a blank file: requirements, design, Wokwi prototype, tests, real board, over-the-air updates."]
   ];
 
   function overview() {

@@ -13,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 sys.path.insert(0, HERE)
 
-LEVELS = ['c0', 'c1', 'c2', 'c3', 'c4', 'c5']
+LEVELS = ['c0', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7']
 PINS = json.load(open(os.path.join(HERE, 'wokwi-pins.json')))
 # Site-only projects (never shown in the app), so never used as examples here.
 ADULT = {'signal-band', 'dnd-sign', 'mood-lighting', 'club-harness', 'checkin-buzzers', 'safeword-band', 'scene-timer', 'partner-heartrate', 'time-lock-box'}
@@ -58,6 +58,18 @@ USED = {
     'c5-4': [('esp32-web', 'save the last effect so it comes back after a power cut'), ('wrist-terminal', 'settings kept in flash between charges')],
     'c5-5': [('tap-badge', 'badges send voice and status over ESP-NOW'), ('suit-network', 'the brain and limbs talk over ESP-NOW'), ('emote-glove', 'the glove sends emotes to the head with ESP-NOW')],
     'c5-6': [('suit-network', 'every limb reports its battery voltage'), ('tap-badge', 'the badge warns when its battery is low')],
+    'c6-1': [('led-wings', 'each wing servo is a struct updated by one function'), ('led-jacket', 'each LED zone is a struct')],
+    'c6-2': [('repulsor', 'the fire button is a Button object with a long press to charge'), ('tap-badge', 'push-to-talk and status buttons share one Button class')],
+    'c6-3': [('led-jacket', 'every lighting mode is an Effect class'), ('smart-visor', 'each visor mode is a class with its own draw()')],
+    'c6-4': [('repulsor', 'the charge-and-fire state machine uses an enum class'), ('wrist-terminal', 'the firmware is split into files and built with PlatformIO')],
+    'c6-5': [('suit-network', 'each limb logs events and its reset reason so faults can be traced'), ('wrist-terminal', 'a black-box log you can dump over Serial')],
+    'c6-6': [('tap-badge', 'the battery percent and status logic are self-tested at boot'), ('fitness-band', 'step and heart-rate maths are tested apart from the sensors')],
+    'c7-1': [('wrist-terminal', 'the dial is read with interrupts so no click is missed'), ('fitness-band', 'the heart-rate sensor signals new data on an interrupt pin')],
+    'c7-2': [('wrist-terminal', 'the screen, sensors and radio run as separate tasks'), ('desk-companion', 'eye animation keeps running while the voice task waits')],
+    'c7-3': [('tap-badge', 'button presses go through a queue to the radio task'), ('suit-network', 'messages from the limbs queue up for the brain task')],
+    'c7-4': [('notify-glasses', 'the glasses sleep between notifications'), ('fitness-band', 'deep sleep between readings for days of battery')],
+    'c7-5': [('ble-remote', 'a GATT service with a command and a status characteristic'), ('notify-glasses', 'notifications arrive from the phone over Bluetooth LE')],
+    'c7-6': [('tap-badge', 'new badge firmware over Wi-Fi without opening the emblem'), ('suit-network', 'every limb updated over the air, with rollback if it fails')],
     'c4-6': [('smd-breakout', 'a small driver for your own sensor board'), ('ghost-meter', 'the compass code is a tiny driver')],
     'c3-6': [('radar-screen', 'the radar sweep is drawn on an SPI screen'), ('smartwatch', 'the watch face is an SPI display'), ('tricorder', 'readings on a colour screen')],
 }

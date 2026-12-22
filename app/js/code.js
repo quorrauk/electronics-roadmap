@@ -106,8 +106,7 @@ EB.screen("code", function (root) {
     afterBoss: (lv) => { const i = C.all().indexOf(lv), nx = C.all()[i + 1]; return nx ? `Level ${esc(nx.title)} is open.` : "More levels are on the way."; }
   };
   const COMING = [
-    ["🏗️", "C6 · Bigger code", "Classes, multiple files, PlatformIO with Wokwi, git and debugging."],
-    ["🚀", "C7 · Pro firmware", "Interrupts, FreeRTOS, deep sleep, Bluetooth LE, over-the-air updates."]
+    ["🎓", "Capstone · Your own prop", "Plan, write, test and ship the firmware for one of your builds from a blank file: requirements, design, Wokwi prototype, tests, real board, over-the-air updates."]
   ];
 
   function home() {

@@ -2,6 +2,16 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
+## Code the chips, levels C6 and C7: bigger code and pro firmware (Sparkbench 1.12.0)
+
+- **C6 · Bigger code**, on the XIAO ESP32-S3: functions and structs, a Button class with debouncing and long presses, prop modes as classes with a virtual draw(), splitting code into files with namespaces, enum class and PlatformIO, logs with levels, reset reasons and a black-box event log (plus git habits), and self-tests that run on the chip.
+- **Boss: Jacket controller, done properly**: two LED zones with effect classes, one button for modes and zones, a brightness knob, logs, self-tests and saved settings. Links to the LED jacket build.
+- **C7 · Pro firmware**: interrupts for a rotary dial, FreeRTOS tasks, queues and a mutex, deep sleep with button and timer wake-ups, Bluetooth LE to your phone (a Serial stand-in in Wokwi, real BLE with one switch), and over-the-air updates with a password, a version and a health check before trusting new firmware.
+- **Boss: Wrist terminal core**: dial interrupts into a queue, a UI task and a sensor task sharing an OLED through a mutex, a low-battery warning, and deep sleep after 20 idle seconds that wakes on the same tab.
+- Four new "What does this print?" drills (references, ring buffers, divide-last maths, average sleep current).
+- All 40 new sketches compile for the XIAO ESP32-S3; the Bluetooth lesson also compiles with real BLE switched on.
+- Sparkbench is version 1.12.0. The offline cache name is `sparkbench-v33`.
+
 ## Code the chips, level C5: ESP32 and wireless (Sparkbench 1.10.0)
 
 - **C5 · ESP32 and wireless**, on the XIAO ESP32-S3 in Wokwi: the new board's pins, 3.3 V and 12-bit readings; joining Wi-Fi without ever freezing (and the time from the internet); a phone web page that shares its commands with the Serial Monitor; settings that survive a power cut (Preferences); badge-to-badge ESP-NOW messages with sequence numbers, ACKs and resends (two badges simulated in one sketch, one switch for real boards); and battery voltage, percentage and low-battery warnings through a divider.
