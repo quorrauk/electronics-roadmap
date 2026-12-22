@@ -1,6 +1,6 @@
 [package]
 name = "sparkbench"
-version = "1.10.0"
+version = "1.11.0"
 description = "Sparkbench: learn electronics"
 edition = "2021"
 
