@@ -128,6 +128,24 @@ window.CTDrills = (function () {
       return { lines: [`byte hi = ${h2(hi)};`, `byte lo = ${h2(lo)};`, `int16_t v = (hi << 8) | lo;`, `Serial.println(v);`],
         out: [String(v)], work: `Join them: 0x${hi.toString(16).toUpperCase().padStart(2, "0")}${lo.toString(16).toUpperCase().padStart(2, "0")} = ${(hi << 8) | lo}. ${hi >= 0x80 ? `The top bit is 1, so as a signed 16-bit number it's negative: ${(hi << 8) | lo} − 65536 = ${v}.` : "The top bit is 0, so it's positive."}` };
     } },
+    { id: "adc12", after: "c5-1", make() {
+      const raw = R(100, 4000), top = pick([255, 100, 1023]);
+      const y = tr(raw * top / 4095);
+      return { lines: [`int raw = ${raw};  // analogRead() on the ESP32: 0 to 4095`, `Serial.println(map(raw, 0, 4095, 0, ${top}));`],
+        out: [String(y)], work: `The ESP32 reads in 12 bits, so the top is 4095, not 1023. ${raw} × ${top} ÷ 4095 = ${(raw * top / 4095).toFixed(2)}, and map() drops the part after the point: ${y}.` };
+    } },
+    { id: "divider", after: "c5-6", make() {
+      const pin = R(1650, 2100);
+      return { lines: [`int pinMv = ${pin};          // the divider's middle point`, `int battery = pinMv * 2;    // two equal resistors halved it`, `Serial.print(battery);`, `Serial.println(battery < 3500 ? " LOW" : " OK");`],
+        out: [`${pin * 2} ${pin * 2 < 3500 ? "LOW" : "OK"}`], work: `Equal resistors halve the battery voltage, so double it back: ${pin} × 2 = ${pin * 2} mV. ${pin * 2 < 3500 ? "That's under 3500, so LOW." : "That's 3500 or more, so OK."}` };
+    } },
+    { id: "packet", after: "c5-5", make() {
+      const pool = [["uint8_t type;", 1], ["uint8_t from;", 1], ["uint16_t seq;", 2], ["uint32_t sentAt;", 4], ["uint8_t status;", 1], ["int16_t level;", 2], ["float volts;", 4]];
+      const fields = []; while (fields.length < R(2, 4)) { const f = pick(pool); if (!fields.includes(f)) fields.push(f); }
+      const size = fields.reduce((a, x) => a + x[1], 0);
+      return { pre: [`struct Packet {`, ...fields.map((x) => `  ${x[0]}`), `} __attribute__((packed));`], lines: [`Serial.println(sizeof(Packet));`],
+        out: [String(size)], work: `Add the field sizes: ${fields.map((x) => `${x[0].split(" ")[0]} is ${x[1]}`).join(", ")}. ${fields.map((x) => x[1]).join(" + ")} = ${size} bytes. <code>packed</code> tells the compiler not to add any gaps, so the bytes on the air are exactly these.` };
+    } },
     { id: "bcd", after: "c4-4", make() {
       const n = R(10, 59), bcd = ((tr(n / 10)) << 4) | (n % 10), toBcd = Math.random() < 0.5;
       if (toBcd) return { lines: [`byte d = ${n};`, `Serial.println(((d / 10) << 4) | (d % 10));`], out: [String(bcd)],
