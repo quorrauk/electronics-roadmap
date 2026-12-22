@@ -34,11 +34,11 @@ window.LEARN_PATH = [
     id: "leds",
     title: "Addressable LEDs",
     milestone: "esp32-web",
-    software: "Rebuild the scene colour band in Wokwi: a button, three LEDs, a short press for the next colour, a long press for brightness. Then do the Wi-Fi LED effects in Wokwi. Phone control needs the real board.",
+    software: "Build the status band in Wokwi (hold a button to show its colour), then rebuild the scene colour band at Wokwi level 11. Then do the Wi-Fi LED effects in Wokwi. Phone control needs the real board.",
     tool: { href: "wokwi.html", label: "Wokwi, levels 6–11" },
-    featured: { href: "scene-colour.html", label: "Scene colour bracelet and pendant" },
+    featured: { href: "scene-colour.html", label: "Status band bracelet and pendant" },
     required: [],
-    practice: ["mood-lighting", "weather-cloud", "hologram-projector", "club-harness"]
+    practice: ["status-band", "mood-lighting", "weather-cloud", "hologram-projector", "club-harness"]
   },
   {
     id: "servos",

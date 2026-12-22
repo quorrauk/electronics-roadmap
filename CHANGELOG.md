@@ -9,7 +9,7 @@ Notable changes to the Electronics Roadmap site and the Sparkbench app, newest f
 - Every coding lesson now says where it happens in the Sparkfall novel: written chapters link straight in, the rest name their chapter and part.
 - Three new "What does this print?" drills (12-bit readings, battery dividers, packet sizes).
 - Levels choose their board; `tools/exact/ct-compile.sh` compiles C5 for the XIAO ESP32-S3 (esp32 core 3.1.1). All 120 coding sketches compile.
-- Sparkbench is version 1.9.0. The offline cache name is `sparkbench-v29`.
+- Sparkbench is version 1.9.0. The offline cache name is `sparkbench-v30`.
 
 ## Code review, drills and spaced review for Code the chips (Sparkbench 1.7.0)
 

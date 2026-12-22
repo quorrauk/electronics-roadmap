@@ -24,4 +24,5 @@ inline int analogReadMilliVolts(int){return 2000;} inline int analogRead(int){re
 #define FALLING 2
 #define IRAM_ATTR
 template<class T,class A,class B> T constrain(T x,A a,B b){return x<a?a:x>b?b:x;}
-struct S{void begin(int,int=0,int=0,int=0){} template<class...A> void printf(const char*,A...){} template<class T> void println(T){} void println(){} template<class T> void print(T){} int available(){return 0;} int read(){return 0;}}; static S Serial; [[maybe_unused]] static S Serial1; [[maybe_unused]] static S Serial2;
+struct S{void begin(int,int=0,int=0,int=0){} template<class...A> void printf(const char*,A...){} template<class T> void println(T){} void println(){} template<class T> void print(T){} int available(){return 0;} int read(){return 0;} int peek(){return -1;} void flush(){} String readStringUntil(char){return String();} void setTimeout(long){}}; static S Serial; [[maybe_unused]] static S Serial1; [[maybe_unused]] static S Serial2;
+struct EspClass{void restart(){}}; [[maybe_unused]] static EspClass ESP;
