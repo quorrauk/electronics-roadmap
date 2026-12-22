@@ -2,7 +2,7 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
-## Code the chips, levels C6 and C7: bigger code and pro firmware (Sparkbench 1.12.0)
+## Code the chips, levels C6 and C7: bigger code and pro firmware (Sparkbench 1.13.0)
 
 - **C6 · Bigger code**, on the XIAO ESP32-S3: functions and structs, a Button class with debouncing and long presses, prop modes as classes with a virtual draw(), splitting code into files with namespaces, enum class and PlatformIO, logs with levels, reset reasons and a black-box event log (plus git habits), and self-tests that run on the chip.
 - **Boss: Jacket controller, done properly**: two LED zones with effect classes, one button for modes and zones, a brightness knob, logs, self-tests and saved settings. Links to the LED jacket build.
@@ -10,6 +10,13 @@ Notable changes to the Electronics Roadmap site and the Sparkbench app, newest f
 - **Boss: Wrist terminal core**: dial interrupts into a queue, a UI task and a sensor task sharing an OLED through a mutex, a low-battery warning, and deep sleep after 20 idle seconds that wakes on the same tab.
 - Four new "What does this print?" drills (references, ring buffers, divide-last maths, average sleep current).
 - All 40 new sketches compile for the XIAO ESP32-S3; the Bluetooth lesson also compiles with real BLE switched on.
+## Maths track Stage C: transistors, Thevenin, op-amps, AC and filters (Sparkbench 1.12.0)
+
+- **M10 Transistors and MOSFETs:** Ic = hFE × Ib, switching hard (saturation), base resistor design for a 3.3 V pin, a 2N3904 datasheet hunt (hFE falls as current rises), MOSFET heat and logic-level gates (IRFZ44N vs AO3400), the ULN2003 and flyback diodes. Fault puzzle: the dim LED. Bench: a transistor switch in Tinkercad.
+- **M11 Thevenin and superposition:** Vth and Rth, loaded voltage in one line, maximum power transfer, superposition on M6's two-battery circuit (same answer), Rth from open-circuit and short-circuit readings. Fault puzzle: the sensor that sags.
+- **M12 Op-amps:** the LM358 as a comparator (a dusk switch), the two rules, non-inverting and inverting gain, choosing Rf, an LM358 datasheet hunt (output limit, gain–bandwidth) and clipping.
+- **M13 AC and filters:** peak, RMS and period, capacitive and inductive reactance, RC cut-off, decibels, designing a hiss filter, and loading a filter. Bench: find −3 dB in Falstad.
+- New diagrams: transistor switch on a breadboard (tap a leg to see E, B or C), ULN2003, Thevenin equivalent, comparator, non-inverting amplifier, RC low-pass and a sine wave. The equation builder has a π tile (or type `pi`).
 - Sparkbench is version 1.12.0. The offline cache name is `sparkbench-v33`.
 
 ## Code the chips, level C5: ESP32 and wireless (Sparkbench 1.10.0)
