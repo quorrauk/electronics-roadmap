@@ -567,6 +567,16 @@ test("Sparkfall novel: the telemetry check is forgiving but strict on the spec",
   assert.ok(ok(EB.SFN.SOLVED4.includes("delay(500)") ? "Hello, chip!\nBLINK 0\nBLINK 1000\nBLINK 2000\nBLINK 3000" : ""));
 });
 
+test("Sparkfall novel: the dead-drop check reads the bits back, and catches the mirrored forgery", () => {
+  const b = EB.SFN.byN[22].blocks.find((x) => x.k === "wokwi");
+  const out = (rev) => [..."LANTERN"].map((ch) => { let s = ch.charCodeAt(0).toString(2).padStart(8, "0"); if (rev) s = [...s].reverse().join(""); return "SHOW " + s; }).join("\n");
+  assert.ok(b.check(out(false))[0]);
+  assert.ok(b.check(out(false).toLowerCase().split("\n").map((l) => "[00:00:01.000] " + l.replace(" ", "   ")).join("\n\n"))[0], "timestamps and case");
+  assert.match(b.check(out(true))[1], /backwards/);
+  assert.ok(!b.check(out(false).replace(/SHOW 0/g, "SHOW "))[0], "leading zeros dropped");
+  assert.ok(b.solved.includes("MSBFIRST") && !b.starter.includes("MSBFIRST, b"));
+});
+
 test("Sparkfall novel: every chapter's maths generator gives a checkable answer", () => {
   for (const [k, g] of Object.entries(EB.SFN.G)) for (let i = 0; i < 30; i++) {
     const q = g();
