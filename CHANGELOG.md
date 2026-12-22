@@ -2,6 +2,15 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
+## Code the chips, level C5: ESP32 and wireless (Sparkbench 1.9.0)
+
+- **C5 · ESP32 and wireless**, on the XIAO ESP32-S3 in Wokwi: the new board's pins, 3.3 V and 12-bit readings; joining Wi-Fi without ever freezing (and the time from the internet); a phone web page that shares its commands with the Serial Monitor; settings that survive a power cut (Preferences); badge-to-badge ESP-NOW messages with sequence numbers, ACKs and resends (two badges simulated in one sketch, one switch for real boards); and battery voltage, percentage and low-battery warnings through a divider.
+- **Boss: Team channel**, the core of a communicator badge: green/yellow/red status, delivery confirmation, a 2-second SOS that waits for SEEN, and status remembered after a reboot. Links to the tap badge build.
+- Every coding lesson now says where it happens in the Sparkfall novel: written chapters link straight in, the rest name their chapter and part.
+- Three new "What does this print?" drills (12-bit readings, battery dividers, packet sizes).
+- Levels choose their board; `tools/exact/ct-compile.sh` compiles C5 for the XIAO ESP32-S3 (esp32 core 3.1.1). All 120 coding sketches compile.
+- Sparkbench is version 1.9.0. The offline cache name is `sparkbench-v29`.
+
 ## Code review, drills and spaced review for Code the chips (Sparkbench 1.7.0)
 
 - **Ask OHMI to review my code** (app): on every Wokwi build, challenge and boss, paste your sketch and Claude, as OHMI, says what works, asks one question about the most important problem and gives one hint. It never writes the fix and never marks pass or fail. Optional "explain it back" checks your explanation against what the code really does. Uses your own key or the AI proxy (new `review` mode in `server/ai-proxy`).

@@ -24,9 +24,8 @@
   }
 
   const COMING = [
-    ["📡", "C5 · ESP32 and wireless", "Your XIAO ESP32-S3: Wi-Fi, a phone web page for a prop, ESP-NOW between gadgets, Bluetooth."],
     ["🏗️", "C6 · Bigger code", "Classes, multiple files, PlatformIO in VS Code with Wokwi, git and proper debugging."],
-    ["🚀", "C7 · Pro firmware", "Interrupts, FreeRTOS tasks, deep sleep and battery life, over-the-air updates."]
+    ["🚀", "C7 · Pro firmware", "Interrupts, FreeRTOS tasks, deep sleep and battery life, Bluetooth LE, over-the-air updates."]
   ];
 
   function overview() {

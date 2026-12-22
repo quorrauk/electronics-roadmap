@@ -13,11 +13,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 sys.path.insert(0, HERE)
 
-LEVELS = ['c0', 'c1', 'c2', 'c3', 'c4']
+LEVELS = ['c0', 'c1', 'c2', 'c3', 'c4', 'c5']
 PINS = json.load(open(os.path.join(HERE, 'wokwi-pins.json')))
 # Site-only projects (never shown in the app), so never used as examples here.
 ADULT = {'signal-band', 'dnd-sign', 'mood-lighting', 'club-harness', 'checkin-buzzers', 'safeword-band', 'scene-timer', 'partner-heartrate', 'time-lock-box'}
 WOKWI_NEW = 'https://wokwi.com/projects/new/arduino-uno'
+# Boards a level can use: the part id in its wiring, the Wokwi part type, the name shown, and the new-project link.
+BOARDS = {
+    'uno': dict(type='wokwi-arduino-uno', name='Arduino Uno', new=WOKWI_NEW),
+    'xiao': dict(type='board-xiao-esp32-s3', name='XIAO ESP32-S3', new='https://wokwi.com/projects/new/esp32-s3'),
+}
 
 # Where each lesson's skill shows up in real projects: (build id, what it's used for).
 USED = {
@@ -47,6 +52,12 @@ USED = {
     'c4-1': [('smd-breakout', 'the CRC check is bit shifting and XOR'), ('ghost-meter', 'the compass is configured with a byte of bit fields')],
     'c4-2': [('ghost-meter', 'the compass chip is read register by register, no library'), ('smd-breakout', 'your SHT40 breakout is driven straight from its datasheet')],
     'c4-3': [('ghost-meter', 'X, Y and Z come back as pairs of bytes to join and scale')],
+    'c5-1': [('esp32-web', 'the XIAO drives the LED strip on a D pin'), ('suit-network', 'every limb is an ESP32 on 3.3 V pins')],
+    'c5-2': [('esp32-web', 'joins Wi-Fi without freezing the lights'), ('comm-hub', 'the hub stays online and reconnects by itself')],
+    'c5-3': [('esp32-web', 'the phone page sends the same commands as the Serial Monitor'), ('comm-hub', 'announcements are typed into a web page')],
+    'c5-4': [('esp32-web', 'save the last effect so it comes back after a power cut'), ('wrist-terminal', 'settings kept in flash between charges')],
+    'c5-5': [('tap-badge', 'badges send voice and status over ESP-NOW'), ('suit-network', 'the brain and limbs talk over ESP-NOW'), ('emote-glove', 'the glove sends emotes to the head with ESP-NOW')],
+    'c5-6': [('suit-network', 'every limb reports its battery voltage'), ('tap-badge', 'the badge warns when its battery is low')],
     'c4-6': [('smd-breakout', 'a small driver for your own sensor board'), ('ghost-meter', 'the compass code is a tiny driver')],
     'c3-6': [('radar-screen', 'the radar sweep is drawn on an SPI screen'), ('smartwatch', 'the watch face is an SPI display'), ('tricorder', 'readings on a colour screen')],
 }
@@ -70,9 +81,9 @@ def split_sketch(src):
         raise SystemExit('Unclosed //@TODO block')
     return '\n'.join(starter), '\n'.join(full)
 
-def diagram(circuit):
+def diagram(circuit, board='uno'):
     parts, wires = circuit
-    types = {'uno': 'wokwi-arduino-uno'}
+    types = {board: BOARDS[board]['type']}
     types.update({p[0]: p[1] for p in parts})
     for w in wires:
         for end in w[:2]:
@@ -80,7 +91,7 @@ def diagram(circuit):
             if pid not in types: raise SystemExit(f'Wire {w}: no part called {pid}')
             t = types[pid]
             if t in PINS and pin not in PINS[t]: raise SystemExit(f'Wire {w}: {t} has no pin {pin}')
-    ps = [{'type': 'wokwi-arduino-uno', 'id': 'uno', 'top': 0, 'left': 0, 'attrs': {}}]
+    ps = [{'type': BOARDS[board]['type'], 'id': board, 'top': 0, 'left': 0, 'attrs': {}}]
     for i, (pid, typ, attrs, _label) in enumerate(parts):
         col, row = i % 4, i // 4
         ps.append({'type': typ, 'id': pid, 'top': -150 - row * 130, 'left': 20 + col * 90, 'attrs': {k: str(v) for k, v in attrs.items()}})
@@ -94,11 +105,12 @@ def diagram(circuit):
 def part_list(circuit):
     return [label for _pid, _t, _a, label in circuit[0]]
 
-def wiring(circuit):
+def wiring(circuit, board='uno'):
     parts, wires = circuit
     names = {p[0]: p[3] for p in parts}
     def side(end):
         pid, pin = end.split(':', 1)
+        if pid == 'xiao': return 'XIAO ' + pin
         if pid == 'uno': return 'Uno ' + (('pin ' + pin) if (pin[0].isdigit() and pin[-1] != 'V') or pin.startswith('A') else re.sub(r'\.\d+$', '', pin))
         return f'{names[pid]} {pin}'
     return [[side(a), side(b)] for a, b, _c in wires]
@@ -114,7 +126,7 @@ def break_code(fixed, old, new):
             return broken, i + 1
     raise SystemExit('Bug change made no difference')
 
-def lesson_out(l, sketches):
+def lesson_out(l, sketches, board='uno'):
     starter, full = split_sketch(l['sketch'])
     broken, bad_line = break_code(l['bug']['fixed'], l['bug']['old'], l['bug']['new'])
     if broken.strip() == l['bug']['fixed'].strip(): raise SystemExit(l['id'] + ': bug is identical to the fix')
@@ -130,15 +142,15 @@ def lesson_out(l, sketches):
                bug=dict(code=broken, line=bad_line, symptom=l['bug']['symptom'], why=l['bug']['why']),
                quiz=l['quiz'], look=l['look'], used=used, libs=l.get('libs', []))
     if l['circuit'][0]:
-        out.update(diagram=diagram(l['circuit']), parts=part_list(l['circuit']), wiring=wiring(l['circuit']))
+        out.update(diagram=diagram(l['circuit'], board), parts=part_list(l['circuit']), wiring=wiring(l['circuit'], board))
     return out
 
-def boss_out(b, lid, sketches):
+def boss_out(b, lid, sketches, board='uno'):
     sketches[lid + '-boss-starter'] = b['starter']
     sketches[lid + '-boss-solution'] = b['solution']
     if not os.path.exists(os.path.join(ROOT, f'build-{b["build"]}.html')): raise SystemExit(f'No build page for {b["build"]}')
     return dict(libs=b.get('libs', []), build=b['build'], title=b['title'], brief=b['brief'], hints=b['hints'], starter=b['starter'], done=b['done'], real=b['real'],
-                diagram=diagram(b['circuit']), parts=part_list(b['circuit']), wiring=wiring(b['circuit']))
+                diagram=diagram(b['circuit'], board), parts=part_list(b['circuit']), wiring=wiring(b['circuit'], board))
 
 def build_titles():
     """Project titles for the 'Used in' links, read from the build pages themselves."""
@@ -155,9 +167,10 @@ def main():
     titles = build_titles()
     for lid in LEVELS:
         L = importlib.import_module('ct.' + lid).LEVEL
-        lessons = [lesson_out(l, sketches) for l in L['lessons']]
-        boss = boss_out(L['boss'], lid, sketches)
-        levels.append(dict(id=L['id'], title=L['title'], icon=L['icon'], blurb=L['blurb'], board='Arduino Uno', lessons=lessons, boss=boss))
+        board = L.get('board', 'uno')
+        lessons = [lesson_out(l, sketches, board) for l in L['lessons']]
+        boss = boss_out(L['boss'], lid, sketches, board)
+        levels.append(dict(id=L['id'], title=L['title'], icon=L['icon'], blurb=L['blurb'], board=BOARDS[board]['name'], boardId=board, wokwiNew=BOARDS[board]['new'], lessons=lessons, boss=boss))
     used_ids = {u['id'] for lv in levels for l in lv['lessons'] for u in l['used']} | {lv['boss']['build'] for lv in levels}
     data = dict(name='Code the chips', wokwiNew=WOKWI_NEW, levels=levels, titles={k: titles[k] for k in sorted(used_ids)})
     text = json.dumps(data, ensure_ascii=False, separators=(',', ':'))

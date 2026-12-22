@@ -7,6 +7,24 @@ const SF_LINKS = {
   beacon: { lesson: "c0-4", story: "Kestrel's beacon flashes a pattern so it can't be mistaken for a street light.", ask: "Kestrel says a steady light looks like a street lamp. Make the beacon flash a pattern with a for loop." },
   wings: { lesson: "c2-2", story: "Kestrel's wing lights: steady red and green, white strobe, all at once.", ask: "Real planes strobe the tail light while the wing lights stay on. That needs several timers at once." }
 };
+// Where each lesson happens in the Sparkfall novel (chapter numbers from the novel plan). Chapters that are written link
+// straight to the chapter; the rest say which part they're coming in.
+const NOVEL = {
+  "c0-1": [4, "First Words"], "c0-2": [4, "First Words"], "c0-3": [5, "Kestrel"], "c0-4": [5, "Kestrel"], "c0-5": [6, "Wing Lights"], "c0-6": [7, "The Visor"], "boss:c0": [8, "The Signal"],
+  "c1-1": [9, "Ghost Presses"], "c1-2": [9, "Ghost Presses"], "c1-3": [9, "Ghost Presses"], "c1-4": [9, "Ghost Presses"], "c1-5": [10, "The Long Night"], "c1-6": [11, "Rook's Cards"], "boss:c1": [11, "Rook's Cards"],
+  "c2-1": [13, "Frozen"], "c2-2": [13, "Frozen"], "c2-3": [14, "Truth"], "c2-4": [15, "The Gauntlet"], "c2-5": [15, "The Gauntlet"], "c2-6": [16, "Latch Locks the Doors"], "boss:c2": [15, "The Gauntlet"],
+  "c3-1": [17, "Many Voices"], "c3-2": [17, "Many Voices"], "c3-3": [17, "Many Voices"], "c3-4": [18, "Flux"], "c3-5": [19, "Balance"], "c3-6": [20, "The Watcher"], "boss:c3": [20, "The Watcher"],
+  "c4-1": [21, "Eight Switches"], "c4-2": [22, "The Stopped Clock"], "c4-3": [22, "The Stopped Clock"], "c4-4": [22, "The Stopped Clock"], "c4-5": [23, "Patch"], "c4-6": [24, "Write the Book"], "boss:c4": [24, "Write the Book"],
+  "c5-1": [25, "New Brain"], "c5-2": [25, "New Brain"], "c5-3": [25, "New Brain"], "c5-4": [25, "New Brain"], "c5-5": [26, "Whisper Net"], "c5-6": [26, "Whisper Net"], "boss:c5": [26, "Whisper Net"]
+};
+const NOVEL_PART = (n) => ["I", "I", "I", "I", "II", "II", "II", "II", "III", "III", "III", "III", "IV", "IV", "IV", "IV", "V", "V", "V", "V", "VI", "VI", "VI", "VI", "VII", "VII", "VII", "VII", "VIII", "VIII", "VIII", "VIII", "VIII"][n - 1];
+EB.codeNovelLine = (key) => {
+  const m = NOVEL[key];
+  if (!m) return "";
+  const live = EB.SFN && EB.SFN.byN && EB.SFN.byN[m[0]];
+  return live ? `<p>📖 <strong>In the novel:</strong> chapter ${m[0]}, <a href="#sparkfall/ch/${m[0]}">${EB.esc(m[1])}</a>. This is the code Juno writes there.</p>`
+    : `<p>📖 <strong>In the novel:</strong> chapter ${m[0]}, "${EB.esc(m[1])}" (Part ${NOVEL_PART(m[0])}, still being written).</p>`;
+};
 EB.codeLinks = (projectId) => {
   if (!window.CTCore) return "";
   const hits = CTCore.forProject(projectId);
@@ -70,15 +88,15 @@ EB.screen("code", function (root) {
     xp: (n, why) => EB.addXP(n, why),
     extraWrap: (id) => {
       const m = Object.entries(SF_LINKS).find(([, v]) => v.lesson === id);
-      return m ? `<p>⚡ <strong>In Sparkfall:</strong> ${esc(m[1].story)} <a href="#sparkfall/m/${m[0]}">Open the mission</a></p>` : "";
+      return EB.codeNovelLine(id) + (m ? `<p>⚡ <strong>Story mission:</strong> ${esc(m[1].story)} <a href="#sparkfall/m/${m[0]}">Open the mission</a></p>` : "");
     },
     review: (key, task) => EB.codeReviewPanel(key, task),
+    extraBoss: (lv) => EB.codeNovelLine("boss:" + lv.id),
     afterBoss: (lv) => { const i = C.all().indexOf(lv), nx = C.all()[i + 1]; return nx ? `Level ${esc(nx.title)} is open.` : "More levels are on the way."; }
   };
   const COMING = [
-    ["📡", "C5 · ESP32 and wireless", "Your XIAO ESP32-S3: Wi-Fi, a phone page for a prop, ESP-NOW, Bluetooth."],
     ["🏗️", "C6 · Bigger code", "Classes, multiple files, PlatformIO with Wokwi, git and debugging."],
-    ["🚀", "C7 · Pro firmware", "Interrupts, FreeRTOS, deep sleep, over-the-air updates."]
+    ["🚀", "C7 · Pro firmware", "Interrupts, FreeRTOS, deep sleep, Bluetooth LE, over-the-air updates."]
   ];
 
   function home() {

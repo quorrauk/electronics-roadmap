@@ -61,3 +61,20 @@ def tft(id='tft'):
     return [(id, 'wokwi-ili9341', {}, '2.4" colour TFT (SPI, ILI9341)')], [
         (f'{id}:CS', 'uno:10', 'orange'), (f'{id}:D/C', 'uno:9', 'yellow'), (f'{id}:MOSI', 'uno:11', 'blue'), (f'{id}:SCK', 'uno:13', 'purple'),
         (f'{id}:MISO', 'uno:12', 'gray'), (f'{id}:RST', 'uno:8', 'white'), (f'{id}:LED', 'uno:5V', 'red'), (f'{id}:VCC', 'uno:5V', 'red'), (f'{id}:GND', 'uno:GND.2', 'black')]
+
+# Stage C: the XIAO ESP32-S3 (board id "xiao"). Its pins are D0-D10, 3V3, 5V and GND, and it runs at 3.3 V.
+def xled(id, pin, colour='red'):
+    rid = 'r' + id
+    return [(rid, 'wokwi-resistor', {'value': '220'}, '220 Ω resistor'), (id, 'wokwi-led', {'color': colour}, f'{colour.title()} LED')], \
+           [(f'xiao:{pin}', f'{rid}:1', colour), (f'{rid}:2', f'{id}:A', colour), (f'{id}:C', 'xiao:GND', 'black')]
+
+def xbutton(id, pin, colour='blue', label=None):
+    attrs = {'color': colour}
+    if label: attrs['label'] = label
+    return [(id, 'wokwi-pushbutton', attrs, f'Button ({label or colour})')], [(f'{id}:1.l', f'xiao:{pin}', colour), (f'{id}:2.l', 'xiao:GND', 'black')]
+
+def xpot(id, pin, label='Knob'):
+    return [(id, 'wokwi-potentiometer', {}, label)], [(f'{id}:VCC', 'xiao:3V3', 'red'), (f'{id}:GND', 'xiao:GND', 'black'), (f'{id}:SIG', f'xiao:{pin}', 'green')]
+
+def xring(id, pin, n=12, label=None):
+    return [(id, 'wokwi-led-ring', {'pixels': n}, label or f'{n}-LED NeoPixel ring')], [(f'{id}:DIN', f'xiao:{pin}', 'green'), (f'{id}:VCC', 'xiao:5V', 'red'), (f'{id}:GND', 'xiao:GND', 'black')]
