@@ -1,4 +1,4 @@
-// The website's maths page: every Stage A module to read through, with the live equation
+// The website's maths page: every maths module to read through, with the live equation
 // builder, the breadboard diagrams and a "try a question" generator. The guided version,
 // with progress, practice tests and measuring, is the Maths track in the Sparkbench app.
 (function () {

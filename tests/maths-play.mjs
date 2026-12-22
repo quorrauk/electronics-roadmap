@@ -40,7 +40,7 @@ export async function playModule(page, prefix, log) {
       const sides = await btns.evaluateAll((bs) => bs.map((b) => b.dataset.sym));
       const gi = syms.indexOf(goal), gs = sides[gi][0];
       const other = sides.findIndex((s, i) => s[0] === gs && i !== gi);
-      if (other >= 0) await btns.nth(other).click(); else { log && log("rearrange stuck"); return false; }
+      if (other >= 0) await btns.nth(other).click(); else if (sides[gi].includes(":den:")) await btns.nth(gi).click(); else { log && log("rearrange stuck"); return false; }
       continue;
     }
     const ms = page.locator(`${prefix} .ms-in`);

@@ -28,7 +28,7 @@ EB.BB = (function () {
     return `column ${c}, holes ${"abcde".includes(r) ? "a to e" : "f to j"}`;
   }
   const LEDC = { red: "#ff4a4a", green: "#3ee07a", blue: "#4a8dff", white: "#f4f4f4", yellow: "#ffd23f" };
-  const BANDS = { 10: ["#7a4a24", "#111", "#111"], 22: ["#e33", "#e33", "#111"], 33: ["#f80", "#f80", "#111"], 47: ["#ee0", "#a0a", "#111"], 68: ["#38f", "#888", "#111"], 100: ["#7a4a24", "#111", "#7a4a24"], 150: ["#7a4a24", "#2a2", "#7a4a24"], 220: ["#e33", "#e33", "#7a4a24"], 330: ["#f80", "#f80", "#7a4a24"], 470: ["#ee0", "#a0a", "#7a4a24"], 1000: ["#7a4a24", "#111", "#e33"], 10000: ["#7a4a24", "#111", "#f80"] };
+  const BANDS = { 10: ["#7a4a24", "#111", "#111"], 22: ["#e33", "#e33", "#111"], 33: ["#f80", "#f80", "#111"], 47: ["#ee0", "#a0a", "#111"], 68: ["#38f", "#888", "#111"], 100: ["#7a4a24", "#111", "#7a4a24"], 150: ["#7a4a24", "#2a2", "#7a4a24"], 220: ["#e33", "#e33", "#7a4a24"], 330: ["#f80", "#f80", "#7a4a24"], 470: ["#ee0", "#a0a", "#7a4a24"], 1000: ["#7a4a24", "#111", "#e33"], 10000: ["#7a4a24", "#111", "#f80"], 2200: ["#e33", "#e33", "#e33"], 4700: ["#ee0", "#a0a", "#e33"], 100000: ["#7a4a24", "#111", "#ee0"] };
 
   // ---------- Breadboard drawing ----------
   function board(d) {
@@ -67,7 +67,7 @@ EB.BB = (function () {
       return `<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="#9a9a9a" stroke-width="1.6"/>
         <g transform="translate(${mx} ${my}) rotate(${ang})"><rect x="-14" y="-5" width="28" height="10" rx="4" fill="#e8c99a" stroke="#a88a5a"/>
         ${b.map((c, i) => `<rect x="${-9 + i * 5}" y="-5" width="2.6" height="10" fill="${c}"/>`).join("")}<rect x="7" y="-5" width="2.6" height="10" fill="#c9a227"/></g>
-        ${p.label ? `<text x="${mx}" y="${my - 9}" font-size="8" fill="#333" text-anchor="middle">${esc(p.label)}</text>` : ""}`;
+        ${p.label ? (p.lpos === "end" ? `<text x="${B[0] + 6}" y="${B[1] + 3}" font-size="8" fill="#333">${esc(p.label)}</text>` : `<text x="${mx}" y="${my - 9}" font-size="8" fill="#333" text-anchor="middle">${esc(p.label)}</text>`) : ""}`;
     }
     if (p.t === "led") {
       const c = LEDC[p.col] || LEDC.red, mx = (A[0] + B[0]) / 2, top = Math.min(A[1], B[1]) - 20;
@@ -81,7 +81,33 @@ EB.BB = (function () {
         <rect x="${mx - 16}" y="${my - 10}" width="32" height="22" rx="3" fill="#f0b429" stroke="#8a6a10"/><rect x="${mx - 12}" y="${my - 7}" width="24" height="9" fill="#cde8c8"/><text x="${mx}" y="${my + 1}" font-size="7" text-anchor="middle" font-family="monospace">${esc(p.read || "")}</text><text x="${mx}" y="${my + 10}" font-size="6" text-anchor="middle">${esc(p.mode || "V")}</text>`;
     }
     if (p.t === "tag") {
-      return `<line x1="${A[0]}" y1="${A[1]}" x2="${A[0]}" y2="${A[1] + 22}" stroke="#e85d1a" stroke-width="1.6" stroke-dasharray="3 2"/><text x="${A[0]}" y="${A[1] + 32}" font-size="9" fill="#e85d1a" text-anchor="middle" font-weight="700">${esc(p.text)}</text>`;
+      return `<line x1="${A[0]}" y1="${A[1]}" x2="${A[0]}" y2="${A[1] + 14}" stroke="#e85d1a" stroke-width="1.6" stroke-dasharray="3 2"/><text x="${A[0]}" y="${A[1] + 23}" font-size="8.5" fill="#e85d1a" text-anchor="middle" font-weight="700">${esc(p.text)}</text>`;
+    }
+    if (p.t === "cap") {
+      // Electrolytic: blue can, stripe on the − side. Ceramic (p.small): a small orange disc.
+      const mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2 - (A[1] === B[1] ? 12 : 0);
+      const legs = `<line x1="${A[0]}" y1="${A[1]}" x2="${mx - 2}" y2="${my}" stroke="#9a9a9a" stroke-width="1.5"/><line x1="${B[0]}" y1="${B[1]}" x2="${mx + 2}" y2="${my}" stroke="#9a9a9a" stroke-width="1.5"/>`;
+      const body = p.small ? `<circle cx="${mx}" cy="${my}" r="5" fill="#e0952f" stroke="#8a5a10"/>` : `<rect x="${mx - 6}" y="${my - 9}" width="12" height="16" rx="3" fill="#2e5fb8" stroke="#163a7a"/><rect x="${mx + 2}" y="${my - 9}" width="3" height="16" fill="#cfd8e6"/>`;
+      return `${legs}${body}${p.label ? `<text x="${mx}" y="${my - 12}" font-size="8" fill="#333" text-anchor="middle">${esc(p.label)}</text>` : ""}`;
+    }
+    if (p.t === "ldr") {
+      const mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2;
+      return `<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="#9a9a9a" stroke-width="1.6"/><circle cx="${mx}" cy="${my}" r="7" fill="#d8b26a" stroke="#8a6a30"/><path d="M ${mx - 4} ${my - 3} q 2 3 4 0 t 4 0 M ${mx - 4} ${my + 2} q 2 3 4 0 t 4 0" stroke="#a33" fill="none" stroke-width="1"/>${p.label ? `<text x="${mx}" y="${my - 10}" font-size="8" fill="#333" text-anchor="middle">${esc(p.label)}</text>` : ""}`;
+    }
+    if (p.t === "btn") {
+      const mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2;
+      return `<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="#9a9a9a" stroke-width="1.6"/><rect x="${mx - 8}" y="${my - 8}" width="16" height="16" rx="2" fill="#333" stroke="#111"/><circle cx="${mx}" cy="${my}" r="4.5" fill="#888"/>${p.label ? `<text x="${mx}" y="${my - 11}" font-size="8" fill="#333" text-anchor="middle">${esc(p.label)}</text>` : ""}`;
+    }
+    if (p.t === "ic") {
+      // A DIP chip across the centre gap: pins 1 to n/2 along row f, the rest back along row e.
+      const n = p.pins.length, half = n / 2, x0 = hx(p.c) - 7, x1 = hx(p.c + half - 1) + 7;
+      let g = `<rect x="${x0}" y="${ROWY.e + 4}" width="${x1 - x0}" height="${ROWY.f - ROWY.e - 8}" rx="2" fill="#1d1f24" stroke="#000"/><circle cx="${x0 + 5}" cy="${ROWY.f - 9}" r="2" fill="#555"/><text x="${(x0 + x1) / 2}" y="${(ROWY.e + ROWY.f) / 2 + 3}" font-size="6.5" fill="#ddd" text-anchor="middle" font-weight="700">${esc(p.name)}</text>`;
+      for (let i = 0; i < half; i++) g += `<text x="${hx(p.c + i)}" y="${ROWY.f - 6}" font-size="5" fill="#9ab" text-anchor="middle">${i + 1}</text><text x="${hx(p.c + i)}" y="${ROWY.e + 10}" font-size="5" fill="#9ab" text-anchor="middle">${n - i}</text>`;
+      return g;
+    }
+    if (p.t === "reg") {
+      const P = p.pins.map(pos), mx = P[1][0], top = P[0][1] - 30;
+      return `${P.map((q) => `<line x1="${q[0]}" y1="${q[1]}" x2="${q[0]}" y2="${top + 18}" stroke="#9a9a9a" stroke-width="1.8"/>`).join("")}<rect x="${P[0][0] - 6}" y="${top - 8}" width="${P[2][0] - P[0][0] + 12}" height="8" fill="#aaa" stroke="#777"/><rect x="${P[0][0] - 6}" y="${top}" width="${P[2][0] - P[0][0] + 12}" height="18" fill="#1d1f24"/><text x="${mx}" y="${top + 12}" font-size="7" fill="#ddd" text-anchor="middle">${esc(p.name)}</text>`;
     }
     return "";
   }
@@ -184,6 +210,92 @@ EB.BB = (function () {
       sch: () => `${S.bat(30, 30, 120, "3 V")}${S.w([30, 30], [30, 20], [100, 20])}${S.res(100, 20, 170, 20, "68 Ω")}${S.w([170, 20], [190, 20], [190, 28])}${S.led(190, 28, 190, 88, "", "red")}${S.w([190, 88], [190, 98])}<circle cx="190" cy="112" r="13" fill="none" stroke="currentColor" stroke-width="1.6"/><text x="190" y="116" font-size="11" text-anchor="middle" fill="currentColor">A</text>${S.w([190, 125], [190, 136], [30, 136], [30, 120])}` }
   };
 
+  // ---------- More schematic symbols ----------
+  Object.assign(S, {
+    // Capacitor from (x1,y1) [+] to (x2,y2): two plates across the line.
+    cap(x1, y1, x2, y2, lab) {
+      const len = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / len, uy = (y2 - y1) / len, nx = -uy, ny = ux;
+      const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, a = [mx - ux * 3, my - uy * 3], b = [mx + ux * 3, my + uy * 3];
+      const side = Math.abs(nx) > 0.5;
+      return `${S.w([x1, y1], a)}${S.w(b, [x2, y2])}<line x1="${a[0] + nx * 9}" y1="${a[1] + ny * 9}" x2="${a[0] - nx * 9}" y2="${a[1] - ny * 9}" stroke="currentColor" stroke-width="1.8"/><line x1="${b[0] + nx * 9}" y1="${b[1] + ny * 9}" x2="${b[0] - nx * 9}" y2="${b[1] - ny * 9}" stroke="currentColor" stroke-width="1.8"/>${lab ? `<text x="${mx + (side ? (nx < 0 ? -12 : 12) : 0)}" y="${my + (side ? 3 : -12)}" font-size="9" fill="currentColor" text-anchor="${side ? (nx < 0 ? "end" : "start") : "middle"}">${esc(lab)}</text>` : ""}`;
+    },
+    // Push button between two points on a vertical line.
+    btn(x, y1, y2, lab) { const m = (y1 + y2) / 2; return `${S.w([x, y1], [x, m - 7])}${S.w([x, m + 7], [x, y2])}<line x1="${x - 2}" y1="${m - 7}" x2="${x + 8}" y2="${m + 5}" stroke="currentColor" stroke-width="1.6"/><line x1="${x + 3}" y1="${m - 1}" x2="${x + 12}" y2="${m - 1}" stroke="currentColor"/>${lab ? `<text x="${x + 14}" y="${m + 3}" font-size="9" fill="currentColor">${esc(lab)}</text>` : ""}`; },
+    // A labelled box with pins: pins = [[x, y, "label", anchor]].
+    box(x, y, w, h, name, pins, at) { return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="currentColor" stroke-width="1.6"/><text x="${at ? at[0] : x + w / 2}" y="${at ? at[1] : y + h / 2 + 4}" font-size="10" fill="currentColor" text-anchor="middle" font-weight="700">${esc(name)}</text>${pins.map(([px, py, t, an]) => `<text x="${px}" y="${py}" font-size="7" fill="currentColor" text-anchor="${an || "middle"}" opacity=".8">${esc(t)}</text>`).join("")}`; },
+    gnd(x, y) { return `${S.w([x, y], [x, y + 4])}<line x1="${x - 7}" y1="${y + 4}" x2="${x + 7}" y2="${y + 4}" stroke="currentColor" stroke-width="1.6"/><line x1="${x - 4}" y1="${y + 7}" x2="${x + 4}" y2="${y + 7}" stroke="currentColor"/>`; }
+  });
+  // The 555 drawn the same way in both 555 schematics. Box 90..150 × 30..110.
+  const S555 = () => S.box(90, 30, 60, 80, "555", [[105, 39, "8 VCC"], [137, 39, "4 RST"], [93, 52, "7 DIS", "start"], [93, 70, "6 THR", "start"], [93, 88, "2 TRIG", "start"], [147, 63, "3 OUT", "end"], [120, 106, "1 GND"]], [133, 86]);
+  const POWER555 = [{ t: "w", a: "+t1", b: "+b1", c: "red" }, { t: "w", a: "-t2", b: "-b2", c: "black" }, { t: "ic", c: 6, name: "NE555", pins: ["GND", "TRIG", "OUT", "RESET", "CTRL", "THRESH", "DISCH", "VCC"] },
+    { t: "w", a: "a6", b: "+t6", c: "red" }, { t: "w", a: "j6", b: "-b6", c: "black" }, { t: "w", a: "j9", b: "+b9", c: "red" }];
+  Object.assign(D, {
+    kvl: { title: "Kirchhoff's voltage law: round the loop", kind: "series",
+      say: "Walk round any loop. The battery lifts the voltage up; each part drops some. Every rise and drop added together comes to zero.",
+      notice: ["The 9 V rise is shared: 6.1 V across R1, 2.9 V across R2.", "6.1 + 2.9 = 9.0. If your drops don't add up to the supply, a reading or a sum is wrong.", "It works for any loop, however many parts are in it."],
+      bat: "9 V", parts: D.seriesR.parts, flow: D.seriesR.flow,
+      sch: () => `${S.bat(30, 30, 120, "9 V")}${S.w([30, 30], [30, 20], [70, 20])}${S.res(70, 20, 150, 20, "1 kΩ")}${S.w([150, 20], [190, 20])}${S.res(190, 20, 190, 120, "470 Ω")}${S.w([190, 120], [190, 130], [30, 130], [30, 120])}${S.arrow(46, 110, 46, 40, "+9 V", "#4ade80")}${S.txt(110, 45, "−6.1 V")}${S.txt(168, 75, "−2.9 V")}${S.txt(110, 100, "+9 − 6.1 − 2.9 = 0", "#4ade80")}` },
+    kcl: { title: "Kirchhoff's current law: one junction, three branches", kind: "parallel",
+      say: "All the current flowing into a junction flows out again. None is made or lost there. The battery's current splits three ways and joins up again at the − rail.",
+      notice: ["Column 6 is the junction: one wire in, three resistors out. Each resistor's far end has its own wire to the − rail.", "I in = I1 + I2 + I3. With 9 V and 1 kΩ, 2.2 kΩ and 4.7 kΩ that's 9 + 4.1 + 1.9 = 15 mA.", "The smallest resistor takes the biggest share."],
+      bat: "9 V", parts: [{ t: "w", a: "+t6", b: "a6", c: "red" }, { t: "r", a: "b6", b: "b9", v: 1000, label: "1k", lpos: "end" }, { t: "r", a: "c6", b: "c12", v: 2200, label: "2.2k", lpos: "end" }, { t: "r", a: "d6", b: "d15", v: 4700, label: "4.7k", lpos: "end" },
+        { t: "w", a: "a9", b: "-t9", c: "black" }, { t: "w", a: "a12", b: "-t12", c: "black" }, { t: "w", a: "a15", b: "-t15", c: "black" }, { t: "tag", a: "e9", text: "I1" }, { t: "tag", a: "e12", text: "I2" }, { t: "tag", a: "e15", text: "I3" }],
+      flow: [["+t1", "+t6", "a6", "b6", "b9", "a9", "-t9", "-t1"], ["+t1", "+t6", "a6", "c6", "c12", "a12", "-t12", "-t1"], ["+t1", "+t6", "a6", "d6", "d15", "a15", "-t15", "-t1"]],
+      sch: () => `${S.bat(24, 40, 120, "")}${S.w([24, 40], [24, 18], [200, 18])}${S.w([24, 120], [24, 138], [200, 138])}${S.dot(90, 18)}${S.dot(145, 18)}${S.dot(90, 138)}${S.dot(145, 138)}${S.res(90, 18, 90, 138, "1k")}${S.res(145, 18, 145, 138, "2.2k")}${S.res(200, 18, 200, 138, "4.7k")}${S.arrow(40, 10, 80, 10, "I in")}${S.arrow(100, 50, 100, 70, "")}${S.txt(108, 86, "I1")}${S.txt(163, 86, "I2")}${S.txt(212, 70, "I3")}` },
+    twoSource: { title: "Two batteries feeding one node", kind: "series", parts: [], flow: [],
+      say: "Two supplies push into one point through their own resistors, and a third resistor goes to ground. Kirchhoff's current law at that point gives you its voltage.",
+      notice: ["Call the middle point Vn. Current in from the 9 V side: (9 − Vn) ÷ R1. From the 5 V side: (5 − Vn) ÷ R2. Out to ground: Vn ÷ R3.", "In = out gives one equation with one unknown. That's nodal analysis.", "If Vn came out above 9 V, the 9 V battery would be charged backwards, which tells you a sign is wrong."],
+      sim: "Falstad or Tinkercad: two batteries (9 V and 5 V), R1 1 kΩ, R2 2.2 kΩ, R3 4.7 kΩ, as in the schematic. Measure the middle point to ground.",
+      sch: () => `${S.bat(22, 40, 120, "")}${S.txt(22, 34, "9 V", "currentColor")}${S.bat(198, 40, 120, "")}${S.txt(198, 34, "5 V", "currentColor")}${S.w([22, 40], [22, 20], [50, 20])}${S.res(50, 20, 105, 20, "R1 1k")}${S.w([105, 20], [115, 20])}${S.res(115, 20, 170, 20, "R2 2.2k")}${S.w([170, 20], [198, 20], [198, 40])}${S.dot(110, 20)}${S.res(110, 20, 110, 120, "R3 4.7k")}${S.w([22, 120], [22, 136], [198, 136], [198, 120])}${S.w([110, 120], [110, 136])}${S.dot(110, 136)}${S.txt(110, 12, "Vn")}` },
+    ldr: { title: "Light sensor divider: an LDR on top", kind: "series",
+      say: "An LDR's resistance drops in bright light. Put it on top of a divider and the middle voltage goes up when it gets brighter.",
+      notice: ["Bright: LDR about 1 kΩ, so Vout = 5 × 10k ÷ 11k ≈ 4.5 V.", "Dark: LDR about 100 kΩ, so Vout = 5 × 10k ÷ 110k ≈ 0.45 V.", "Swap the LDR and the 10 kΩ and it works the other way round: higher in the dark."],
+      bat: "5 V", parts: [{ t: "w", a: "+t3", b: "a3", c: "red" }, { t: "ldr", a: "b3", b: "b7", label: "LDR" }, { t: "r", a: "c7", b: "c11", v: 10000, label: "10 kΩ" }, { t: "w", a: "a11", b: "-t11", c: "black" }, { t: "tag", a: "e7", text: "Vout" }],
+      flow: [["+t1", "+t3", "a3", "b3", "b7", "c7", "c11", "a11", "-t11", "-t1"]],
+      sch: () => `${S.bat(30, 30, 120, "5 V")}${S.w([30, 30], [30, 16], [150, 16])}${S.res(150, 16, 150, 74, "LDR")}<circle cx="150" cy="45" r="14" fill="none" stroke="currentColor" stroke-width="1"/>${S.res(150, 74, 150, 132, "10 kΩ")}${S.w([150, 132], [150, 140], [30, 140], [30, 120])}${S.dot(150, 74)}${S.w([150, 74], [200, 74])}${S.txt(205, 70, "Vout")}` },
+    loading: { title: "Loading: a divider with something plugged in", kind: "series",
+      say: "Connect a load to Vout and it sits in parallel with the bottom resistor. The bottom of the divider gets smaller, so Vout drops.",
+      notice: ["10 kΩ and 10 kΩ on 9 V gives 4.5 V with nothing connected.", "Add a 10 kΩ load: the bottom becomes 10k ∥ 10k = 5 kΩ, so Vout falls to 3 V.", "Rule of thumb: keep the load at least 10 times the bottom resistor. To power something, use a regulator, not a divider."],
+      bat: "9 V", parts: [{ t: "w", a: "+t3", b: "a3", c: "red" }, { t: "r", a: "b3", b: "b7", v: 10000, label: "R1 10 kΩ" }, { t: "r", a: "c7", b: "c11", v: 10000, label: "R2 10k", lpos: "end" }, { t: "r", a: "d7", b: "d11", v: 10000, label: "load 10k", lpos: "end" }, { t: "w", a: "a11", b: "-t11", c: "black" }, { t: "tag", a: "e7", text: "Vout" }],
+      flow: [["+t1", "+t3", "a3", "b3", "b7", "c7", "c11", "a11", "-t11", "-t1"], ["+t1", "+t3", "a3", "b3", "b7", "d7", "d11", "a11", "-t11", "-t1"]],
+      sch: () => `${S.bat(30, 30, 120, "9 V")}${S.w([30, 30], [30, 16], [120, 16])}${S.res(120, 16, 120, 74, "R1")}${S.res(120, 74, 120, 132, "R2")}${S.w([120, 132], [120, 140], [30, 140], [30, 120])}${S.dot(120, 74)}${S.w([120, 74], [180, 74])}${S.res(180, 74, 180, 132, "load")}${S.w([180, 132], [180, 140], [120, 140])}${S.dot(120, 140)}${S.txt(150, 68, "Vout")}` },
+    internalR: { title: "A real battery: a perfect source and a hidden resistor", kind: "series", parts: [], flow: [],
+      say: "Inside every battery is a small resistance, r. Draw current and some voltage is lost across r before it reaches the terminals.",
+      notice: ["Terminal voltage V = E − I × r. E is what the meter reads with nothing connected.", "Measure V twice, with and without a load, and you can work out r: r = (E − V) ÷ I.", "A coin cell's r is 10 to 40 Ω, so it sags a lot. An AA's is about 0.1 to 0.3 Ω."],
+      sim: "Tinkercad: a coin cell (it has internal resistance built in) and a 100 Ω resistor. Measure the cell's voltage with the resistor out, then in, and the current.",
+      sch: () => `<rect x="14" y="22" width="74" height="112" fill="none" stroke="currentColor" stroke-dasharray="4 3" opacity=".6"/>${S.txt(51, 145, "inside the battery", "currentColor")}${S.bat(40, 40, 80, "")}${S.txt(58, 64, "E", "currentColor")}${S.res(40, 80, 40, 124, "r")}${S.w([40, 40], [40, 16], [180, 16])}${S.w([40, 124], [40, 140], [180, 140])}${S.res(180, 16, 180, 140, "load")}${S.dot(110, 16)}${S.dot(110, 140)}<circle cx="110" cy="78" r="12" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="110" y="82" font-size="10" text-anchor="middle" fill="currentColor">V</text>${S.w([110, 16], [110, 66])}${S.w([110, 90], [110, 140])}` },
+    reg7805: { title: "A 7805 regulator: steady 5 V from 9 V", kind: "series",
+      say: "The 7805 takes anything from about 7 V up and gives a steady 5 V. The difference is burned off as heat in the regulator.",
+      notice: ["Legs, facing the writing: IN, GND, OUT. Check the datasheet: other regulators use other orders.", "The datasheet asks for 0.33 µF on the input and 0.1 µF on the output, close to the legs: the two small orange discs.", "Heat = (Vin − Vout) × I. With 9 V in and 15 mA out that's 4 × 0.015 = 0.06 W: cool. At 500 mA it's 2 W and needs a heatsink."],
+      bat: "9 V", parts: [{ t: "w", a: "a5", b: "+t5", c: "red" }, { t: "w", a: "a6", b: "-t6", c: "black" }, { t: "reg", name: "7805", pins: ["e5", "e6", "e7"] }, { t: "cap", a: "b5", b: "b6", small: true }, { t: "cap", a: "b7", b: "b6", small: true },
+        { t: "r", a: "a7", b: "a11", v: 220, label: "220 Ω" }, { t: "led", a: "d11", b: "d12", col: "green" }, { t: "w", a: "a12", b: "-t12", c: "black" }, { t: "tag", a: "e11", text: "5 V" }],
+      flow: [["+t1", "+t5", "a5", "e5", "e7", "a7", "a11", "d11", "d12", "a12", "-t12", "-t1"]],
+      sch: () => `${S.bat(22, 40, 120, "")}${S.txt(40, 98, "9 V", "currentColor")}${S.w([22, 40], [22, 20], [80, 20])}${S.box(80, 8, 50, 26, "7805", [[85, 44, "IN", "start"], [125, 44, "OUT", "end"]])}${S.w([105, 34], [105, 136])}${S.w([130, 20], [165, 20])}${S.cap(60, 20, 60, 136, "")}${S.txt(70, 70, "0.33µ", "currentColor").replace("middle", "start")}${S.res(165, 20, 165, 70, "220 Ω")}${S.led(165, 70, 165, 136, "", "green")}${S.w([22, 120], [22, 136], [165, 136])}${S.dot(60, 20)}${S.dot(60, 136)}${S.dot(105, 136)}${S.txt(150, 14, "5 V")}` },
+    rc: { title: "RC: a resistor charging a capacitor", kind: "series",
+      say: "Current flows through the resistor into the capacitor, and the capacitor's voltage climbs. It's fast at first and slows down as it fills.",
+      notice: ["τ (tau) = R × C. With 10 kΩ and 100 µF, τ = 1 second.", "After 1 τ it's at 63% of the supply; after 5 τ it's about 99%: full, for practical purposes.", "The capacitor's stripe (−) goes to the − rail. Electrolytics in backwards can burst."],
+      bat: "9 V", parts: [{ t: "w", a: "+t3", b: "a3", c: "red" }, { t: "r", a: "b3", b: "b7", v: 10000, label: "10 kΩ" }, { t: "cap", a: "d7", b: "d9", label: "100 µF" }, { t: "w", a: "a9", b: "-t9", c: "black" }, { t: "tag", a: "e7", text: "Vc" }],
+      flow: [["+t1", "+t3", "a3", "b3", "b7", "d7", "d9", "a9", "-t9", "-t1"]],
+      sch: () => `${S.bat(30, 30, 120, "9 V")}${S.w([30, 30], [30, 20], [90, 20])}${S.res(90, 20, 170, 20, "10 kΩ")}${S.w([170, 20], [190, 20])}${S.cap(190, 20, 190, 130, "100 µF")}${S.w([190, 130], [30, 130], [30, 120])}${S.txt(150, 80, "Vc")}` },
+    astable: { title: "555 astable: it blinks on its own", kind: "chip", flow: [],
+      say: "The capacitor charges through R1 and R2, then empties through R2 into pin 7, over and over. Pin 3 is high while it charges and low while it empties.",
+      notice: ["Pin 1 to −, pins 4 and 8 to +. Pins 2 and 6 are joined, and go to the capacitor.", "R1 goes from + to pin 7; R2 from pin 7 to pins 2 and 6.", "f = 1.44 ÷ ((R1 + 2 × R2) × C). With 1 kΩ, 10 kΩ and 100 µF: about 0.69 Hz, one blink every 1.46 s.", "The two long wires on the left join the top rails to the bottom rails."],
+      bat: "9 V", parts: [...POWER555, { t: "r", a: "+t7", b: "a7", v: 1000, label: "R1" }, { t: "r", a: "b7", b: "b11", v: 10000, label: "R2 10 kΩ" }, { t: "w", a: "c11", b: "c8", c: "yellow" }, { t: "w", a: "d8", b: "g7", c: "yellow" },
+        { t: "cap", a: "i7", b: "-b8", label: "100 µF" }, { t: "r", a: "h8", b: "h12", v: 470, label: "470 Ω" }, { t: "led", a: "g12", b: "g13", col: "red" }, { t: "w", a: "j13", b: "-b13", c: "black" }],
+      sch: () => `${S.bat(18, 40, 120, "")}${S.w([18, 40], [18, 12], [200, 12])}${S.w([18, 120], [18, 140], [200, 140])}${S555()}${S.w([105, 12], [105, 30])}${S.w([135, 12], [135, 30])}${S.res(60, 12, 60, 49, "R1")}${S.w([60, 49], [90, 49])}${S.dot(60, 49)}${S.res(60, 49, 60, 76, "R2")}${S.w([60, 76], [75, 76], [75, 67], [90, 67])}${S.w([75, 76], [75, 85], [90, 85])}${S.dot(75, 76)}${S.cap(60, 76, 60, 140, "C")}${S.w([120, 110], [120, 140])}${S.res(150, 60, 190, 60, "")}${S.w([190, 60], [200, 60], [200, 75])}${S.led(200, 75, 200, 140, "", "red")}` },
+    monostable: { title: "555 monostable: one press, one timed pulse", kind: "chip", flow: [],
+      say: "Press the button and pin 3 goes high for a set time, then switches off by itself. The time is set by R and C: t = 1.1 × R × C.",
+      notice: ["The button pulls pin 2 (trigger) down to −. The 10 kΩ pull-up keeps it high the rest of the time.", "Pins 6 and 7 are joined, with R from + and C to −.", "100 kΩ and 100 µF: 1.1 × 100,000 × 0.0001 = 11 seconds of light."],
+      bat: "9 V", parts: [...POWER555, { t: "r", a: "+t7", b: "a7", v: 100000, label: "R 100k" }, { t: "w", a: "c7", b: "c8", c: "yellow" }, { t: "cap", a: "b8", b: "-t10", label: "100 µF" },
+        { t: "r", a: "j7", b: "+b7", v: 10000, label: "10k" }, { t: "btn", a: "h7", b: "h4" }, { t: "w", a: "j4", b: "-b4", c: "black" }, { t: "r", a: "h8", b: "h12", v: 470, label: "470 Ω" }, { t: "led", a: "g12", b: "g13", col: "yellow" }, { t: "w", a: "j13", b: "-b13", c: "black" }],
+      sch: () => `${S.bat(18, 40, 120, "")}${S.w([18, 40], [18, 12], [200, 12])}${S.w([18, 120], [18, 140], [200, 140])}${S555()}${S.w([105, 12], [105, 30])}${S.w([135, 12], [135, 30])}${S.res(68, 12, 68, 58, "R")}${S.w([68, 58], [80, 58], [80, 49], [90, 49])}${S.w([80, 58], [80, 67], [90, 67])}${S.dot(80, 58)}${S.dot(68, 58)}${S.cap(68, 58, 68, 140, "C")}${S.res(42, 12, 42, 85, "10k")}${S.w([42, 85], [90, 85])}${S.dot(42, 85)}${S.btn(42, 85, 140, "")}${S.w([120, 110], [120, 140])}${S.res(150, 60, 190, 60, "")}${S.w([190, 60], [200, 60], [200, 75])}${S.led(200, 75, 200, 140, "", "yellow")}` },
+    chaser: { title: "555 + 4017: a ten-LED chaser", kind: "chip", parts: [], flow: [],
+      say: "The 555 makes clock pulses. Each pulse moves the 4017's single high output along by one: Q0, Q1, Q2 … Q9, then back to Q0.",
+      notice: ["555 pin 3 goes to 4017 pin 14 (clock). 4017 pin 13 (clock enable) and pin 15 (reset) go to −.", "Each output drives an LED through its own resistor. Only one is on at a time, so one resistor's worth of current.", "A full lap takes 10 clock pulses: at 5 Hz that's 2 seconds."],
+      sim: "Tinkercad has both chips: search “555” and “4017”. Or use Falstad's “Decade counter” example and add a clock.",
+      sch: () => `${S.box(14, 50, 46, 40, "555", [[37, 100, "astable"]])}${S.w([60, 70], [90, 70])}${S.txt(75, 64, "CLK", "currentColor")}${S.box(90, 30, 50, 90, "4017", [[115, 130, "decade counter"]])}${[0, 1, 2, 3, 4].map((i) => `${S.w([140, 40 + i * 18], [160, 40 + i * 18])}${S.led(160, 40 + i * 18, 200, 40 + i * 18, "", ["red", "yellow", "green", "blue", "white"][i])}${S.txt(150, 36 + i * 18, "Q" + i, "currentColor")}`).join("")}${S.txt(180, 134, "… to Q9", "currentColor")}` }
+  });
+
   // ---------- Mount one diagram ----------
   function mount(host, id, opts) {
     const d = D[id]; host.innerHTML = ""; if (!d) return;
@@ -193,8 +305,9 @@ EB.BB = (function () {
     el.classList.add("bbd");
     el.innerHTML = `<h3>${esc(d.title)}</h3><p>${esc(d.say)}</p>
       <div class="bbd-grid"><figure class="bbd-sch"><figcaption>Schematic</figcaption><svg viewBox="0 0 220 150" role="img" aria-label="Schematic: ${esc(d.title)}"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#e85d1a"/></marker></defs>${d.sch()}</svg></figure>
-      <figure class="bbd-board"><figcaption>On a breadboard <span class="hint">· tap a hole to see what it's joined to</span></figcaption><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Breadboard: ${esc(d.title)}"><g class="bb-base">${board(d)}</g><g class="bb-hl"></g><g class="bb-parts">${d.parts.map(part).join("")}</g><g class="bb-flow"${opts.flow === false ? " hidden" : ""}>${flow(d.flow, reduce)}</g><g class="bb-hit">${hits()}</g></svg>
-      <div class="row"><button type="button" class="btn small ghost" data-bb="flow">${opts.flow === false ? "▶ Show the current" : "⏸ Hide the current"}</button></div><p class="bb-info hint" aria-live="polite">The moving dots are the current (conventional current: + to −).</p></figure></div>
+      ${d.parts.length ? `<figure class="bbd-board"><figcaption>On a breadboard <span class="hint">· tap a hole to see what it's joined to</span></figcaption><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Breadboard: ${esc(d.title)}"><g class="bb-base">${board(d)}</g><g class="bb-hl"></g><g class="bb-parts">${d.parts.map(part).join("")}</g><g class="bb-flow"${opts.flow === false ? " hidden" : ""}>${flow(d.flow, reduce)}</g><g class="bb-hit">${hits()}</g></svg>
+      ${d.flow.length ? `<div class="row"><button type="button" class="btn small ghost" data-bb="flow">${opts.flow === false ? "▶ Show the current" : "⏸ Hide the current"}</button></div>` : ""}<p class="bb-info hint" aria-live="polite">${d.flow.length ? "The moving dots are the current (conventional current: + to −)." : "Tap any hole, or a chip's pin, to see what it's joined to."}</p></figure>`
+        : `<figure class="bbd-board"><figcaption>Build it in a simulator</figcaption><p>${esc(d.sim || "")}</p></figure>`}</div>
       <ul class="bbd-notice">${d.notice.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>`;
     const hl = $(".bb-hl", el), info = $(".bb-info", el);
     el.addEventListener("click", (e) => {
@@ -202,7 +315,14 @@ EB.BB = (function () {
       if (h) {
         const g = group(h.dataset.h);
         hl.innerHTML = g.map((id) => { const p = pos(id); return `<rect x="${p[0] - 5}" y="${p[1] - 5}" width="10" height="10" rx="2" fill="#2589bd" fill-opacity=".55"/>`; }).join("");
-        const touching = d.parts.filter((p) => g.includes(p.a) || g.includes(p.b)).map((p) => p.t === "w" ? "a wire" : p.t === "r" ? `the ${p.label || "resistor"}` : p.t === "led" ? `an LED's ${g.includes(p.a) ? "long leg (+)" : "short leg (−)"}` : p.t === "m" ? `the meter's ${g.includes(p.a) ? "red" : "black"} probe` : "the Vout point");
+        const touching = d.parts.flatMap((p) => {
+          if (p.t === "ic") { const n = p.pins.length; return p.pins.map((nm, i) => [i < n / 2 ? "f" + (p.c + i) : "e" + (p.c + n - 1 - i), i + 1, nm]).filter(([h]) => g.includes(h)).map(([, k, nm]) => `${p.name} pin ${k} (${nm})`); }
+          if (p.t === "reg") return p.pins.map((h, i) => [h, ["IN", "GND", "OUT"][i]]).filter(([h]) => g.includes(h)).map(([, nm]) => `the ${p.name}'s ${nm} leg`);
+          if (!(g.includes(p.a) || g.includes(p.b))) return [];
+          const lab = p.label ? ` (${p.label})` : "";
+          return [p.t === "w" ? "a wire" : p.t === "r" ? `the ${p.label || "resistor"}` : p.t === "led" ? `an LED's ${g.includes(p.a) ? "long leg (+)" : "short leg (−)"}` : p.t === "m" ? `the meter's ${g.includes(p.a) ? "red" : "black"} probe`
+            : p.t === "cap" ? `the capacitor${lab}${p.small ? "" : g.includes(p.a) ? ", + leg" : ", − leg (stripe)"}` : p.t === "ldr" ? `the light sensor (LDR)` : p.t === "btn" ? "the push button" : `the ${p.text} point`];
+        });
         info.textContent = `${groupName(h.dataset.h)}: ${touching.length ? "joins " + touching.join(", ") : "nothing plugged in here"}.`;
         return;
       }

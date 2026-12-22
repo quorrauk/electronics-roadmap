@@ -141,7 +141,8 @@ EB.EQ = (function () {
     const tileFor = (t) => t.k === "var" ? { k: "var", s: t.s } : t.k === "op" ? { k: "op", s: t.s } : Object.assign({}, t);
     const tray = [
       ...Object.keys(vars).map((s) => ({ k: "var", s })),
-      ...(spec.numbers || []).map((q) => Object.assign({ k: "num", text: q }, quantity(q))),
+      // Number tiles are fixed constants (1.44, 0.693), so they don't switch the unit check off.
+      ...(spec.numbers || []).map((q) => Object.assign({ k: "num", text: q }, quantity(q), { wild: false })),
       ...ops.map((o) => o === "(" || o === ")" ? { k: o } : o === "²" ? { k: "sq" } : o === "√" ? { k: "sqrt" } : o === "1" ? { k: "num", v: 1, u: "", text: "1" } : { k: "op", s: o })
     ];
     const tileHtml = (t, idx, where) => `<button type="button" class="eq-tile eq-${t.k === "var" ? "var" : t.k === "num" ? "num" : "op"}" data-${where}="${idx}" aria-label="${esc(label(t))}${where === "line" ? ", tap to remove" : ", tap to add"}">${esc(label(t))}</button>`;
@@ -157,7 +158,7 @@ EB.EQ = (function () {
     const lineEl = $(".eq-line", el), live = $(".eq-live", el), out = $(".eq-out", el), inp = $(".eq-in", el);
     function current() {
       if (!typed) return { toks: line };
-      try { return { toks: tokenize(inp.value, vars) }; } catch (e) { return { toks: null, err: e.message }; }
+      try { return { toks: tokenize(inp.value, vars).map((t) => t.k === "num" && (spec.numbers || []).includes(t.text) ? Object.assign(t, { wild: false }) : t) }; } catch (e) { return { toks: null, err: e.message }; }
     }
     function draw() {
       lineEl.innerHTML = line.length ? line.map((t, i) => tileHtml(t, i, "line")).join("") : `<span class="eq-empty">Drag tiles here, or tap them</span>`;
