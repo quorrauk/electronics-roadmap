@@ -1,4 +1,4 @@
-// The maths track: modules M0 to M5 (Stage A) and the Pocket torch demo project.
+// The maths track: modules M0 to M9 and the Pocket torch demo project.
 // Each module is a list of steps run one at a time by maths.js:
 //   card     one idea, with "How would you know?" and often one question
 //   worked   a worked example, line by line, each figure tagged with where it came from
@@ -319,11 +319,228 @@ EB.MATHS = (function () {
     gens: []
   };
 
-  const MODULES = [m0, m1, m2, torch, m3, m4, m5];
-  // Stage B to D, shown locked so the whole track is visible.
+  // ---------- Stage B datasheet excerpts (figures typical of the real parts) ----------
+  const SHEET = (head, rows) => `<div class="ds-sheet"><div class="ds-head">${head}</div><table><tr><th>Parameter</th><th>Min</th><th>Typ</th><th>Max</th><th>Unit</th><th>Condition</th></tr>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</table></div>`;
+  const DS7805 = SHEET("Example datasheet · 7805 fixed 5 V regulator, TO-220", [
+    ["Output voltage", "4.8", "5.0", "5.2", "V", "I<sub>O</sub> = 5 mA to 1 A"], ["Input voltage", "7", "", "35", "V", ""], ["Dropout voltage", "", "2.0", "", "V", "I<sub>O</sub> = 1 A"],
+    ["Output current", "", "", "1.5", "A", "with heatsink"], ["Quiescent current", "", "5", "8", "mA", ""], ["Thermal resistance, junction to air", "", "65", "", "°C/W", "no heatsink"],
+    ["Input capacitor", "", "0.33", "", "µF", "if far from the supply"], ["Output capacitor", "", "0.1", "", "µF", "improves transient response"]]);
+  const DS555 = SHEET("Example datasheet · NE555 timer, 8-pin DIP", [
+    ["Supply voltage, V<sub>CC</sub>", "4.5", "", "16", "V", ""], ["Supply current (output low)", "", "3", "6", "mA", "V<sub>CC</sub> = 5 V"], ["Output current, pin 3 (sink or source)", "", "", "200", "mA", ""],
+    ["Threshold voltage, pin 6", "", "⅔ V<sub>CC</sub>", "", "V", ""], ["Trigger voltage, pin 2", "", "⅓ V<sub>CC</sub>", "", "V", ""], ["Reset voltage, pin 4", "0.3", "", "1", "V", "below this the chip resets"]]);
+
+  // ---------- M6: Kirchhoff's laws ----------
+  const VN = (9 / 1000 + 5 / 2200) / (1 / 1000 + 1 / 2200 + 1 / 4700);
+  const m6 = {
+    id: "m6", code: "M6", icon: "🔄", title: "Kirchhoff's laws", after: "m5", tier: "basics",
+    summary: "Two rules that solve any circuit: voltages round a loop add to zero, and currents into a junction equal the currents out.",
+    diagrams: ["kvl", "kcl", "twoSource"],
+    formulas: [
+      { f: "KVL: ΣV = 0 round any loop", says: "The rises (batteries) equal the drops (parts) on every closed loop.", ex: "9 V = 6.12 V + 2.88 V" },
+      { f: "KCL: ΣI in = ΣI out", says: "No current is made or lost at a junction.", ex: "15 mA in = 9 + 4.1 + 1.9 mA out" },
+      { f: "Vn = (V1/R1 + V2/R2) ÷ (1/R1 + 1/R2 + 1/R3)", says: "Node voltage: two sources feeding one point, R3 to ground.", ex: "9 V, 5 V, 1k, 2.2k, 4.7k → 6.76 V" }
+    ],
+    steps: [
+      { t: "diagram", id: "kvl" },
+      { t: "card", title: "KVL: round the loop", html: `<p><b>Kirchhoff's voltage law</b>: go all the way round any closed loop, adding every rise and every drop. The total is <b>zero</b>.</p><p>In practice: the battery's voltage is used up exactly by the parts in that loop. No more, no less.</p>`,
+        how: "Measure each part's voltage and add them. If they don't come to the supply, you've missed a part, a probe is in the wrong place, or there's a bad joint eating the difference.",
+        q: { kind: "calc", q: "A 12 V loop has an LED dropping 2.2 V and a resistor dropping 7.3 V. What does the third part drop?", a: 2.5, unit: "V", tol: 0.01, working: "12 − 2.2 − 7.3 = <b>2.5 V</b>." } },
+      { t: "card", title: "KCL: at a junction", html: `<p><b>Kirchhoff's current law</b>: everything flowing into a junction flows out again. Current splits at a junction and joins up at the next one.</p><p>You've used it already: in M5 the battery current was the branch currents added up.</p>`,
+        how: "An arrow you guessed the wrong way round just comes out negative. That's fine: the size is right and the minus sign tells you the real direction.",
+        q: { kind: "calc", q: "40 mA flows into a junction. Two branches take 12 mA and 19 mA. What's in the third?", a: 0.009, unit: "A", tol: 0.01, working: "40 − 12 − 19 = <b>9 mA</b>." } },
+      { t: "diagram", id: "kcl" },
+      { t: "build", title: "Build it: the battery current", spec: { target: "I", unit: "A", vars: { Vs: { v: 9, u: "V" }, R1: { v: 1000, u: "Ω", show: "1 kΩ" }, R2: { v: 2200, u: "Ω", show: "2.2 kΩ" }, R3: { v: 4700, u: "Ω", show: "4.7 kΩ" } }, solution: "Vs ÷ R1 + Vs ÷ R2 + Vs ÷ R3", placeholder: "Vs/R1 + Vs/R2 + Vs/R3", why: "9 + 4.09 + 1.91 = 15.0 mA. Each branch has the full 9 V across it (KVL), and the battery supplies all three added up (KCL)." } },
+      { t: "diagram", id: "twoSource" },
+      { t: "worked", title: "Worked example: the node voltage", lines: [
+        ["9 V through R1 = 1 kΩ and 5 V through R2 = 2.2 kΩ meet at one point, Vn. R3 = 4.7 kΩ goes from Vn to ground.", "🏷️ on the parts"],
+        ["KCL at Vn: current in from each source = current out to ground.", ""],
+        ["(9 − Vn) ÷ 1,000 + (5 − Vn) ÷ 2,200 = Vn ÷ 4,700", "🧮 worked out"],
+        ["Gather the Vn terms: 9/1,000 + 5/2,200 = Vn × (1/1,000 + 1/2,200 + 1/4,700)", "🧮 worked out"],
+        ["0.011273 = Vn × 0.0016673", "🧮 worked out"],
+        [`Vn = 0.011273 ÷ 0.0016673 = <b>${r3(VN)} V</b>`, "🧮 worked out"],
+        [`Check it's between 0 and 9 V ✓. Above 5 V, so current flows <i>into</i> the 5 V battery: (5 − ${r3(VN)}) ÷ 2,200 = ${eng((5 - VN) / 2200, "A")}.`, "🧮 worked out"]] },
+      { t: "build", title: "Build it: the node voltage", spec: { target: "Vn", unit: "V", vars: { V1: { v: 9, u: "V" }, V2: { v: 5, u: "V" }, R1: { v: 1000, u: "Ω", show: "1 kΩ" }, R2: { v: 2200, u: "Ω", show: "2.2 kΩ" }, R3: { v: 4700, u: "Ω", show: "4.7 kΩ" } },
+        solution: "(V1 ÷ R1 + V2 ÷ R2) ÷ (1 ÷ R1 + 1 ÷ R2 + 1 ÷ R3)", ops: ["+", "−", "×", "÷", "(", ")", "1"], placeholder: "(V1/R1 + V2/R2) / (1/R1 + 1/R2 + 1/R3)", why: "Units check: V ÷ Ω = A on top, 1 ÷ Ω on the bottom, and A ÷ (1/Ω) = A × Ω = V ✓." } },
+      { t: "ask", q: { kind: "choice", q: `Vn is ${r3(VN)} V. Which way does current flow through the 5 V battery?`, options: ["Out of its + terminal, as normal", "Into its + terminal: the 9 V side is charging it", "No current flows through it"], answer: 1, why: `Vn is higher than 5 V, so current runs from Vn back into the 5 V battery's +: (5 − ${r3(VN)}) ÷ 2,200 = ${eng((5 - VN) / 2200, "A")}. The minus sign is the answer telling you the direction. With real cells that's a problem: never put batteries of different voltages in parallel.` } },
+      { t: "card", title: "Fault finding: the missing volts", html: `<p>A 9 V loop has two resistors. You measure <b>5.1 V</b> across one and <b>2.4 V</b> across the other. The battery reads 9.0 V.</p>`,
+        how: "KVL says the drops must add up to 9 V. Something you haven't measured is taking the rest.",
+        q: { kind: "choice", q: "Where are the other 1.5 V?", options: ["They were used up as heat in the battery", "Across something else in the loop: a loose jumper, a bad joint or a dirty contact", "The meter is wrong; KVL doesn't always hold"], answer: 1, why: "A poor connection has resistance, so it drops voltage like a resistor. Probe across each wire and joint: the one showing 1.5 V is your fault." } },
+      { t: "card", title: "Your bench: two sources, one node", html: `<p>In <b>Falstad</b> or <b>Tinkercad</b>: a 9 V and a 5 V battery, R1 1 kΩ, R2 2.2 kΩ, R3 4.7 kΩ, wired as in the schematic. Meter on Voltage from the middle point to ground.</p>`, diagram: "twoSource" },
+      { t: "measure", id: "vn", ask: "Measure Vn, from the middle point to ground.", unit: "V", min: 5, max: 9 },
+      { t: "compare", label: "node voltage", pred: () => r3(VN), meas: (v) => v.vn, unit: "V", explain: "Simulators use ideal batteries, so it should be almost exact. Real batteries have internal resistance (M8), which shifts the answer a little." },
+      { t: "practice", title: "Practice: Kirchhoff" }
+    ],
+    gens: [
+      () => { const v = M.pick([5, 9, 12, 24]), a = r3(v * M.pick([0.2, 0.3, 0.45])), b = r3(v * M.pick([0.1, 0.15, 0.25])); return { kind: "calc", q: `A ${v} V loop: one part drops ${a} V, another ${b} V. What does the third drop?`, a: v - a - b, unit: "V", tol: 0.01, working: `KVL: ${v} − ${a} − ${b} = <b>${r3(v - a - b)} V</b>.` }; },
+      () => { const i = M.pick([30, 50, 80, 120]), a = M.pick([5, 10, 12, 15]), b = M.pick([8, 9, 11, 14]); return { kind: "calc", q: `${i} mA flows into a junction. Two of its branches carry ${a} mA and ${b} mA. Current in the third?`, a: (i - a - b) / 1000, unit: "A", tol: 0.01, working: `KCL: ${i} − ${a} − ${b} = <b>${i - a - b} mA</b>.` }; },
+      () => { const v = M.pick([5, 9, 12]), a = M.e12(470, 10000), b = M.e12(470, 10000), c = M.e12(470, 10000); const t = v / a + v / b + v / c; return { kind: "calc", est: true, q: `${eng(a, "Ω")}, ${eng(b, "Ω")} and ${eng(c, "Ω")} all in parallel across ${v} V. Battery current?`, a: t, unit: "A", tol: 0.02, working: `Each branch gets ${v} V: ${eng(v / a, "A")} + ${eng(v / b, "A")} + ${eng(v / c, "A")} = <b>${eng(t, "A")}</b>.` }; },
+      () => { const v1 = M.pick([9, 12]), v2 = M.pick([3, 5]), r1 = M.e12(470, 4700), r2 = M.e12(470, 4700), r3v = M.e12(1000, 10000); const vn = (v1 / r1 + v2 / r2) / (1 / r1 + 1 / r2 + 1 / r3v); return { kind: "calc", q: `${v1} V through ${eng(r1, "Ω")} and ${v2} V through ${eng(r2, "Ω")} meet at a node, with ${eng(r3v, "Ω")} from the node to ground. Node voltage?`, a: vn, unit: "V", tol: 0.02, working: `(${v1}/${r1} + ${v2}/${r2}) ÷ (1/${r1} + 1/${r2} + 1/${r3v}) = <b>${r3(vn)} V</b>.` }; },
+      () => { const v = M.pick([9, 12]), r1 = M.e12(1000, 10000), r2 = M.e12(1000, 10000); return { kind: "calc", q: `${v} V, then ${eng(r1, "Ω")}, then ${eng(r2, "Ω")} to ground. What does a meter read from the middle to ground?`, a: v * r2 / (r1 + r2), unit: "V", tol: 0.02, working: `I = ${v} ÷ ${r1 + r2}; drop across the bottom one = I × ${r2} = <b>${r3(v * r2 / (r1 + r2))} V</b>. KVL: the top one takes the other ${r3(v * r1 / (r1 + r2))} V.` }; },
+      () => ({ kind: "choice", q: "You worked out a branch current and got −3 mA. What does the minus mean?", options: ["You made a mistake", "The current flows the other way to the arrow you drew", "The part is broken"], answer: 1, why: "Pick any direction for each arrow before you start. A negative answer is the maths telling you the real direction; the size is still right." })
+    ]
+  };
+
+  // ---------- M7: Dividers and loading ----------
+  const m7 = {
+    id: "m7", code: "M7", icon: "➗", title: "Dividers and loading", after: "b-divider", tier: "basics",
+    summary: "Two resistors make any voltage you want, for a sensor or a signal. Then why you can't power things from one.",
+    diagrams: ["divider", "ldr", "loading"],
+    formulas: [
+      { f: "Vout = Vin × R2 ÷ (R1 + R2)", says: "R2 is the bottom resistor, the one to ground.", ex: "9 V, 10k over 4.7k → 2.88 V" },
+      { f: "R1 = R2 × (Vin − Vout) ÷ Vout", says: "Design it: pick R2, work out the top resistor.", ex: "5 V → 3.3 V with 2 kΩ at the bottom → 1 kΩ" },
+      { f: "Load ≥ 10 × R2", says: "Anything on Vout sits in parallel with R2. Keep it at least 10 times bigger.", ex: "10k/10k on 9 V: 4.5 V, with a 10k load 3.0 V" }
+    ],
+    steps: [
+      { t: "diagram", id: "divider" },
+      { t: "card", title: "Where the formula comes from", html: `<p>R1 and R2 are in series, so I = Vin ÷ (R1 + R2). The output is the drop across R2: Vout = I × R2.</p><p>Put them together: <b>Vout = Vin × R2 ÷ (R1 + R2)</b>. It's just M4 with a name.</p>`,
+        how: "Sanity check: R2 ÷ (R1 + R2) is a fraction between 0 and 1, so Vout is always less than Vin. Bigger bottom resistor, higher output.",
+        q: { kind: "calc", est: true, q: "12 V, R1 = 10 kΩ on top, R2 = 4.7 kΩ at the bottom. Vout?", a: 12 * 4700 / 14700, unit: "V", tol: 0.02, working: "12 × 4,700 ÷ 14,700 = <b>3.84 V</b>." } },
+      { t: "build", title: "Build it: the divider", spec: { target: "Vout", unit: "V", vars: { Vin: { v: 9, u: "V" }, R1: { v: 10000, u: "Ω", show: "10 kΩ" }, R2: { v: 4700, u: "Ω", show: "4.7 kΩ" } }, solution: "Vin × R2 ÷ (R1 + R2)", placeholder: "Vin * R2 / (R1 + R2)" } },
+      { t: "rearrange", title: "Rearrange it: find the total", spec: { left: "Vout", right: "Vin × R2 ÷ Rt", goal: "Rt", why: "<b>Rt = Vin × R2 ÷ Vout</b>, where Rt = R1 + R2. Take R2 away and you have R1: <b>R1 = R2 × (Vin − Vout) ÷ Vout</b>." } },
+      { t: "build", title: "Build it: design a 5 V → 3.3 V divider", spec: { target: "R1", unit: "Ω", vars: { Vin: { v: 5, u: "V" }, Vout: { v: 3.3, u: "V" }, R2: { v: 2000, u: "Ω", show: "2 kΩ" } }, solution: "R2 × (Vin − Vout) ÷ Vout", placeholder: "R2 * (Vin - Vout) / Vout", why: "1,030 Ω, so 1 kΩ (gives 3.33 V). This is the classic way to bring a 5 V signal down for a 3.3 V ESP32 pin." } },
+      { t: "diagram", id: "ldr" },
+      { t: "card", title: "Sensor dividers", html: `<p>Swap one resistor for a sensor whose resistance changes (an LDR, a thermistor, a potentiometer) and Vout follows it. A microcontroller pin reads that voltage. That's how almost every simple analogue sensor works.</p>`,
+        how: "Pick the fixed resistor about equal to the sensor's resistance in the middle of the range you care about. That gives the biggest swing there.",
+        q: { kind: "calc", est: true, q: "5 V, LDR on top, 10 kΩ at the bottom. In the dusk the LDR is 40 kΩ. Vout?", a: 5 * 10 / 50, unit: "V", tol: 0.02, working: "5 × 10,000 ÷ (40,000 + 10,000) = <b>1.0 V</b>." } },
+      { t: "diagram", id: "loading" },
+      { t: "card", title: "Loading", html: `<p>Connect a load across R2 and it's in <b>parallel</b> with R2. The bottom gets smaller, so Vout drops.</p><p>10 kΩ ∥ 10 kΩ = 5 kΩ. Vout = 9 × 5k ÷ (10k + 5k) = <b>3.0 V</b>, not 4.5 V.</p>`,
+        how: "A meter set to volts is 10 MΩ, so it barely loads a 10 kΩ divider. A motor or LED is tens of ohms: it collapses the divider completely.",
+        q: { kind: "calc", q: "9 V, 10 kΩ on top, 10 kΩ at the bottom, and a 100 kΩ load on Vout. First: the bottom resistance (10k ∥ 100k)?", a: 1e9 / 110000, unit: "Ω", tol: 0.02, working: "(10,000 × 100,000) ÷ 110,000 = <b>9.09 kΩ</b>." } },
+      { t: "ask", q: { kind: "calc", q: "So what's Vout with that 100 kΩ load?", a: 9 * (1e9 / 110000) / (10000 + 1e9 / 110000), unit: "V", tol: 0.02, working: "9 × 9,091 ÷ (10,000 + 9,091) = <b>4.29 V</b>. Only 5% down: that's why the rule is load ≥ 10 × R2." } },
+      { t: "card", title: "Fault finding: the divider that gives everything", html: `<p>A 9 V divider with two 10 kΩ resistors should give 4.5 V. Your meter reads <b>9.0 V</b> at Vout.</p>`,
+        how: "Vout equals Vin when no current flows through R1, so nothing drops across it.",
+        q: { kind: "choice", q: "What's the most likely fault?", options: ["R1 is shorted", "R2 isn't connected to the − rail (or is open)", "The battery is too strong"], answer: 1, why: "If the bottom is open, no current flows, R1 drops nothing, and Vout sits at Vin. (A shorted R1 would also give 9 V, but an unplugged ground wire is far more common.) Tap the − end of R2 on the diagram to check what it's joined to." } },
+      { t: "card", title: "Your bench: watch a divider sag", html: `<p>In <b>Tinkercad</b>: 9 V, two 10 kΩ resistors as a divider, meter on Vout. Note it reads 4.5 V. Then add a third 10 kΩ from Vout to ground (the load).</p>`, diagram: "loading" },
+      { t: "ask", q: { kind: "calc", est: true, q: "Predict Vout with the 10 kΩ load.", a: 3, unit: "V", tol: 0.02, working: "Bottom: 10k ∥ 10k = 5 kΩ. 9 × 5,000 ÷ 15,000 = <b>3.0 V</b>." } },
+      { t: "measure", id: "vl", ask: "Measure Vout with the load connected.", unit: "V", min: 1, max: 6 },
+      { t: "compare", label: "loaded Vout", pred: () => 3, meas: (v) => v.vl, unit: "V", explain: "Real resistors are within 5%, so a real board might read anything from about 2.8 to 3.2 V." },
+      { t: "practice", title: "Practice: dividers" }
+    ],
+    gens: [
+      () => { const v = M.pick([3.3, 5, 9, 12]), a = M.e12(1000, 47000), b = M.e12(1000, 47000); return { kind: "calc", est: true, q: `${v} V, R1 = ${eng(a, "Ω")} on top, R2 = ${eng(b, "Ω")} at the bottom. Vout?`, a: v * b / (a + b), unit: "V", tol: 0.02, working: `${v} × ${b} ÷ (${a} + ${b}) = <b>${r3(v * b / (a + b))} V</b>.` }; },
+      () => { const vin = M.pick([5, 9, 12]), vout = M.pick([1.2, 2.5, 3.3]), r2 = M.pick([1000, 2200, 4700, 10000]); return { kind: "calc", q: `Design a divider: ${vin} V in, ${vout} V out, R2 = ${eng(r2, "Ω")}. Exact R1?`, a: r2 * (vin - vout) / vout, unit: "Ω", tol: 0.02, working: `R1 = ${r2} × (${vin} − ${vout}) ÷ ${vout} = <b>${eng(r2 * (vin - vout) / vout, "Ω")}</b>.` }; },
+      () => { const v = M.pick([5, 9]), r = M.pick([4700, 10000, 22000]), l = M.pick([4700, 10000, 22000, 100000]); const rp = r * l / (r + l); return { kind: "calc", q: `${v} V, two ${eng(r, "Ω")} resistors as a divider, and a ${eng(l, "Ω")} load on Vout. Loaded Vout?`, a: v * rp / (r + rp), unit: "V", tol: 0.02, working: `Bottom: ${r} ∥ ${l} = ${eng(rp, "Ω")}. ${v} × ${r3(rp)} ÷ (${r} + ${r3(rp)}) = <b>${r3(v * rp / (r + rp))} V</b> (unloaded: ${v / 2} V).` }; },
+      () => { const ldr = M.pick([1000, 5000, 20000, 80000]); return { kind: "calc", est: true, q: `5 V, an LDR on top and 10 kΩ at the bottom. The LDR is ${eng(ldr, "Ω")}. Vout?`, a: 5 * 10000 / (ldr + 10000), unit: "V", tol: 0.02, working: `5 × 10,000 ÷ (${ldr} + 10,000) = <b>${r3(5 * 10000 / (ldr + 10000))} V</b>.` }; },
+      () => ({ kind: "choice", q: "You need 5 V at 200 mA for a motor, from 9 V. Use a divider?", options: ["Yes, 4.7 kΩ and 5.6 kΩ", "No: the motor would load it down. Use a regulator (M8)", "Yes, if the resistors are ½ W"], answer: 1, why: "A motor is tens of ohms, far less than any sensible R2, so Vout would collapse. Dividers are for signals; regulators are for power." })
+    ]
+  };
+
+  // ---------- M8: Batteries and real sources ----------
+  const m8 = {
+    id: "m8", code: "M8", icon: "🔋", title: "Batteries and real sources", after: "b-battery", tier: "basics",
+    summary: "How long a battery lasts, why its voltage sags under load, and regulators that turn a wobbly battery into a steady 5 V.",
+    diagrams: ["internalR", "reg7805"],
+    formulas: [
+      { f: "hours ≈ mAh ÷ mA × 0.8", says: "Runtime. The 0.8 allows for the battery's real usable capacity.", ex: "2,000 mAh at 20 mA ≈ 80 h" },
+      { f: "r = (E − V) ÷ I", says: "Internal resistance: E with no load, V under load, I the load current.", ex: "(3.0 − 2.6) ÷ 0.02 = 20 Ω" },
+      { f: "P = (Vin − Vout) × I", says: "Heat in a linear regulator (7805, LM317).", ex: "(12 − 5) × 0.2 = 1.4 W" },
+      { f: "Vout = 1.25 × (1 + R2 ÷ R1)", says: "LM317 adjustable regulator.", ex: "R1 240 Ω, R2 720 Ω → 5.0 V" }
+    ],
+    steps: [
+      { t: "card", title: "Runtime from mAh", html: `<p>A battery's capacity is in <b>mAh</b>: milliamps × hours. 2,000 mAh could give 2,000 mA for 1 hour, or 20 mA for 100 hours.</p><p>Real batteries give less, especially at high currents or in the cold, so multiply by about <b>0.8</b>.</p>`,
+        how: "mAh is printed on the battery (🏷️) or its datasheet. Your circuit's current comes from your sums or a meter in the gap.",
+        q: { kind: "plain", q: "A 2,000 mAh AA pack runs a 25 mA circuit. Roughly how many hours (with the × 0.8)?", a: 2000 / 25 * 0.8, unit: "h", tol: 0.02, working: "2,000 ÷ 25 = 80 h; × 0.8 = <b>64 h</b>." } },
+      { t: "card", title: "Packs: series and parallel", html: `<p>Batteries in <b>series</b>: voltages add, capacity stays the same. 3 × AA (1.5 V, 2,000 mAh) = 4.5 V, 2,000 mAh.</p><p>In <b>parallel</b>: voltage stays the same, capacities add. Only parallel identical cells at the same charge (remember the 5 V battery being charged in M6).</p>`,
+        q: { kind: "choice", q: "Four 1.5 V 2,000 mAh cells, two pairs in series, the pairs in parallel. What do you get?", options: ["6 V, 2,000 mAh", "3 V, 4,000 mAh", "3 V, 2,000 mAh", "6 V, 8,000 mAh"], answer: 1, why: "Each pair: 3 V, 2,000 mAh. Two pairs in parallel: still 3 V, capacities add to 4,000 mAh." } },
+      { t: "diagram", id: "internalR" },
+      { t: "card", title: "Internal resistance", html: `<p>Every battery behaves like a perfect source <b>E</b> with a small resistor <b>r</b> inside. Draw current I and the terminals drop to <b>V = E − I × r</b>.</p><p>This is the hidden number behind the coin-cell puzzle: a CR2032 and an LED with no resistor gives far less than you'd expect, because r does the resistor's job.</p>`,
+        how: "Measure the voltage with nothing connected (E), then with a known load (V), and the current. r = (E − V) ÷ I.",
+        q: { kind: "calc", q: "A coin cell reads 3.0 V on its own and 2.6 V while supplying 20 mA. Internal resistance?", a: 20, unit: "Ω", tol: 0.02, working: "(3.0 − 2.6) ÷ 0.020 = <b>20 Ω</b>." } },
+      { t: "build", title: "Build it: internal resistance", spec: { target: "r", unit: "Ω", vars: { E: { v: 1.5, u: "V", note: "📏 no load" }, V: { v: 1.38, u: "V", note: "📏 with load" }, I: { v: 0.6, u: "A", show: "600 mA", note: "📏" } }, solution: "(E − V) ÷ I", placeholder: "(E - V) / I", why: "0.2 Ω: a typical AA. That's why an AA can drive a motor and a coin cell can't." } },
+      { t: "diagram", id: "reg7805" },
+      { t: "card", title: "Datasheet hunt: the 7805", html: `<p>Find the figures you need in this excerpt. A regulator needs some headroom: the input must be at least the output plus the <b>dropout</b>.</p>${DS7805}`,
+        how: "Min input is in the table directly, but you can also work it out: 5 V out + 2 V dropout.",
+        q: { kind: "calc", q: "📄 What's the lowest input voltage the 7805 needs?", a: 7, unit: "V", tol: 0.01, working: "Input voltage, Min: <b>7 V</b> (5 V + 2 V dropout). A 9 V battery works; 4 × AA (6 V) doesn't." } },
+      { t: "build", title: "Build it: regulator heat", spec: { target: "P", unit: "W", vars: { Vin: { v: 12, u: "V" }, Vout: { v: 5, u: "V" }, I: { v: 0.2, u: "A", show: "200 mA" } }, solution: "(Vin − Vout) × I", placeholder: "(Vin - Vout) * I", why: "1.4 W of heat for 1 W delivered. A linear regulator burns off the difference, so it's only efficient when Vin is close to Vout." } },
+      { t: "ask", q: { kind: "plain", q: "📄 The datasheet gives 65 °C/W with no heatsink. How many °C above the room does 1.4 W heat it?", a: 1.4 * 65, unit: "°C", tol: 0.02, working: "1.4 × 65 = <b>91 °C</b> above the room. In a 25 °C room that's 116 °C: too hot to touch and near its limit. Fit a heatsink." } },
+      { t: "card", title: "LM317: any voltage you like", html: `<p>The LM317 keeps <b>1.25 V</b> (📄 its reference) between its OUT and ADJ pins. R1 sits across that gap; R2 goes from ADJ to ground. So Vout = 1.25 × (1 + R2 ÷ R1).</p><p>Same heat rule as the 7805: (Vin − Vout) × I.</p>` },
+      { t: "build", title: "Build it: LM317 output", spec: { target: "Vout", unit: "V", vars: { Vref: { v: 1.25, u: "V", note: "📄 datasheet" }, R1: { v: 240, u: "Ω" }, R2: { v: 720, u: "Ω" } }, solution: "Vref × (1 + R2 ÷ R1)", ops: ["+", "−", "×", "÷", "(", ")", "1"], placeholder: "Vref * (1 + R2/R1)", why: "1.25 × (1 + 3) = 5.0 V. Swap R2 for 390 Ω and you get 3.28 V for an ESP32." } },
+      { t: "card", title: "Fault finding: the torch that dims", html: `<p>Your 3 × AA torch is bright for a minute, then dims, but the batteries read <b>4.6 V</b> when you take them out and measure them.</p>`,
+        q: { kind: "choice", q: "What's going on?", options: ["The meter is broken", "Under load they sag: internal resistance (or a weak cell) drops the voltage only when current flows", "LEDs get dimmer as they warm up, nothing to do with the battery"], answer: 1, why: "Always measure a battery while it's working. E with no load looks fine; V = E − I × r under load tells the truth." } },
+      { t: "card", title: "Your bench: find a coin cell's hidden resistor", html: `<p>In <b>Tinkercad</b>: a 3 V coin cell and a 100 Ω resistor across it. Meter on Voltage across the cell. Tinkercad's coin cell has internal resistance built in, like a real one.</p>`, diagram: "internalR" },
+      { t: "measure", id: "vc", ask: "Measure the cell's voltage with the 100 Ω connected.", unit: "V", min: 1, max: 3 },
+      { t: "ask", q: (v) => ({ kind: "calc", q: `You read ${v.vc} V. The current is V ÷ 100 Ω. Work out the internal resistance (E = 3 V).`, a: (3 - v.vc) / (v.vc / 100), unit: "Ω", tol: 0.03, working: `I = ${v.vc} ÷ 100 = ${eng(v.vc / 100, "A")}. r = (3 − ${v.vc}) ÷ ${r3(v.vc / 100)} = <b>${eng((3 - v.vc) / (v.vc / 100), "Ω")}</b>.` }) },
+      { t: "practice", title: "Practice: batteries and regulators" }
+    ],
+    gens: [
+      () => { const c = M.pick([220, 1000, 1200, 2000, 2500, 3000]), i = M.pick([5, 10, 15, 25, 40, 80]); return { kind: "plain", q: `A ${c} mAh battery runs a ${i} mA circuit. Roughly how many hours (× 0.8)?`, a: c / i * 0.8, unit: "h", tol: 0.02, working: `${c} ÷ ${i} × 0.8 = <b>${r3(c / i * 0.8)} h</b>.` }; },
+      () => { const e = M.pick([1.5, 3, 3.7, 9]), dv = M.pick([0.1, 0.2, 0.3, 0.5]), i = M.pick([20, 50, 100, 200]) / 1000; return { kind: "calc", q: `A battery reads ${e} V with no load and ${r3(e - dv)} V supplying ${eng(i, "A")}. Internal resistance?`, a: dv / i, unit: "Ω", tol: 0.02, working: `(${e} − ${r3(e - dv)}) ÷ ${i} = <b>${eng(dv / i, "Ω")}</b>.` }; },
+      () => { const vin = M.pick([7.4, 9, 12, 15]), vout = M.pick([3.3, 5]), i = M.pick([50, 100, 250, 500]) / 1000; return { kind: "calc", est: true, q: `A linear regulator takes ${vin} V down to ${vout} V at ${eng(i, "A")}. Heat in the regulator?`, a: (vin - vout) * i, unit: "W", tol: 0.02, working: `(${vin} − ${vout}) × ${i} = <b>${eng((vin - vout) * i, "W")}</b>.` }; },
+      () => { const r1 = 240, r2 = M.pick([390, 470, 720, 1000, 1500, 2200]); return { kind: "calc", q: `LM317 with R1 = 240 Ω and R2 = ${eng(r2, "Ω")}. Vout?`, a: 1.25 * (1 + r2 / r1), unit: "V", tol: 0.02, working: `1.25 × (1 + ${r2} ÷ 240) = <b>${r3(1.25 * (1 + r2 / r1))} V</b>.` }; },
+      () => { const n = M.pick([2, 3, 4, 6]), v = M.pick([1.2, 1.5, 3.7]); return { kind: "calc", q: `${n} cells of ${v} V in series. Pack voltage?`, a: n * v, unit: "V", tol: 0.01, working: `${n} × ${v} = <b>${r3(n * v)} V</b>. The mAh stays the same as one cell.` }; },
+      () => ({ kind: "choice", q: "Which needs a heatsink?", options: ["7805: 9 V in, 20 mA out", "7805: 12 V in, 500 mA out", "LM317: 5 V in, 3.3 V out, 10 mA"], answer: 1, why: "(12 − 5) × 0.5 = 3.5 W. At 65 °C/W that's over 200 °C above the room without a heatsink. The others are under 0.1 W." })
+    ]
+  };
+
+  // ---------- M9: Capacitors, RC and the 555 ----------
+  const F555 = 1.44 / (21000 * 100e-6);
+  const m9 = {
+    id: "m9", code: "M9", icon: "⏱️", title: "Capacitors, RC and the 555", after: "c-rc", tier: "parts",
+    summary: "τ = R × C sets every timing in electronics. Then the 555 timer: blinkers, one-shot timers, and a ten-LED chaser with the 4017.",
+    diagrams: ["rc", "astable", "monostable", "chaser"],
+    formulas: [
+      { f: "τ = R × C", says: "Time constant. 63% charged after 1 τ, about full after 5 τ.", ex: "10 kΩ × 100 µF = 1 s" },
+      { f: "f = 1.44 ÷ ((R1 + 2 × R2) × C)", says: "555 astable frequency.", ex: "1k, 10k, 100 µF → 0.69 Hz" },
+      { f: "t high = 0.693 × (R1 + R2) × C · t low = 0.693 × R2 × C", says: "555 astable on and off times. Duty = t high ÷ (t high + t low).", ex: "0.76 s on, 0.69 s off" },
+      { f: "t = 1.1 × R × C", says: "555 monostable pulse length.", ex: "100 kΩ, 100 µF → 11 s" }
+    ],
+    steps: [
+      { t: "diagram", id: "rc" },
+      { t: "card", title: "The time constant", html: `<p>A capacitor stores charge. Charging it through a resistor takes time, and <b>τ = R × C</b> (tau, in seconds) says how much.</p><p>Back to base units: 10 kΩ = 10,000 Ω, 100 µF = 0.0001 F. τ = 10,000 × 0.0001 = <b>1 s</b>.</p>`,
+        how: "C is printed on the capacitor (🏷️): 104 on a ceramic means 10 × 10⁴ pF = 100 nF. Electrolytics print it in µF.",
+        q: { kind: "calc", est: true, q: "47 kΩ and 22 µF. τ?", a: 47000 * 22e-6, unit: "s", tol: 0.02, working: "47,000 × 0.000022 = <b>1.03 s</b>." } },
+      { t: "build", title: "Build it: τ", spec: { target: "τ", unit: "s", vars: { R: { v: 10000, u: "Ω", show: "10 kΩ" }, C: { v: 100e-6, u: "F", show: "100 µF" } }, solution: "R × C", placeholder: "R * C", why: "Ω × F really is seconds: Ω = V/A and F = A·s/V, so they multiply to s. The builder checks that for you." } },
+      { t: "card", title: "63% and 5 τ", html: `<p>After 1 τ the capacitor is at <b>63%</b> of the supply. After 2 τ, 86%. After 3 τ, 95%. After <b>5 τ</b>, over 99%: call it full.</p><p>Discharging is the mirror image: down to 37% after 1 τ.</p>`,
+        how: "Curious where 63% comes from? It's 1 − e⁻¹. You'll meet e properly in M13; for now the table is enough.",
+        q: { kind: "calc", q: "9 V supply, 10 kΩ and 100 µF. Capacitor voltage after 1 s (1 τ)?", a: 9 * 0.632, unit: "V", tol: 0.02, working: "1 τ → 63.2% of 9 V = <b>5.69 V</b>." } },
+      { t: "ask", q: { kind: "calc", est: true, q: "47 kΩ and 10 µF. How long until it's about full (5 τ)?", a: 5 * 47000 * 10e-6, unit: "s", tol: 0.02, working: "τ = 47,000 × 0.00001 = 0.47 s. 5 τ = <b>2.35 s</b>." } },
+      { t: "card", title: "Datasheet hunt: the 555", html: `<p>The 555 compares the capacitor's voltage against ⅓ and ⅔ of the supply, and flips its output. Find these in the excerpt.</p>${DS555}`,
+        how: "Pin 3 can source or sink 200 mA, so it can drive an LED with a resistor directly, but not a motor.",
+        q: { kind: "calc", q: "📄 On a 9 V supply, at what voltage on pin 6 does the 555 switch its output low?", a: 6, unit: "V", tol: 0.01, working: "Threshold = ⅔ × V<sub>CC</sub> = ⅔ × 9 = <b>6 V</b>." } },
+      { t: "ask", q: { kind: "calc", q: "📄 And the most current pin 3 can supply?", a: 0.2, unit: "A", tol: 0.01, working: "Output current, Max: <b>200 mA</b>." } },
+      { t: "diagram", id: "astable" },
+      { t: "worked", title: "Worked example: a 555 blinker", lines: [
+        ["R1 = 1 kΩ, R2 = 10 kΩ, C = 100 µF = 0.0001 F.", "🏷️ on the parts"],
+        ["R1 + 2 × R2 = 1,000 + 20,000 = 21,000 Ω", "🧮 worked out"],
+        ["× C: 21,000 × 0.0001 = 2.1 s", "🧮 worked out"],
+        [`f = 1.44 ÷ 2.1 = <b>${r3(F555)} Hz</b>: one blink every ${r3(1 / F555)} s`, "🧮 worked out"],
+        ["t high = 0.693 × (1,000 + 10,000) × 0.0001 = <b>0.762 s</b> (charging through R1 and R2)", "🧮 worked out"],
+        ["t low = 0.693 × 10,000 × 0.0001 = <b>0.693 s</b> (emptying through R2 into pin 7)", "🧮 worked out"],
+        ["Check: 0.762 + 0.693 = 1.455 s ✓", "🧮 worked out"]] },
+      { t: "build", title: "Build it: 555 frequency", spec: { target: "f", unit: "Hz", vars: { R1: { v: 1000, u: "Ω", show: "1 kΩ" }, R2: { v: 10000, u: "Ω", show: "10 kΩ" }, C: { v: 100e-6, u: "F", show: "100 µF" } }, numbers: ["1.44", "2"], solution: "1.44 ÷ ((R1 + 2 × R2) × C)", placeholder: "1.44 / ((R1 + 2*R2) * C)", why: "Ω × F = s, and 1 ÷ s = Hz ✓. Want it faster? Make C smaller: 10 µF gives 6.9 Hz." } },
+      { t: "ask", q: { kind: "plain", q: "Duty cycle: what percentage of each blink is the LED on? (t high ÷ (t high + t low) × 100)", a: 11 / 21 * 100, unit: "%", tol: 0.02, working: "0.762 ÷ 1.455 × 100 = <b>52.4%</b>. A plain 555 astable is always over 50%, because it charges through R1 + R2 but empties through R2 only." } },
+      { t: "diagram", id: "monostable" },
+      { t: "card", title: "Monostable: a one-shot timer", html: `<p>Press the button: pin 2 dips below ⅓ V<sub>CC</sub>, pin 3 goes high, and C starts charging through R. When C reaches ⅔ V<sub>CC</sub>, pin 7 empties it and pin 3 goes low. One pulse, then it waits.</p>`,
+        q: { kind: "calc", est: true, q: "R = 47 kΩ, C = 100 µF. How long does the LED stay on? (t = 1.1 × R × C)", a: 1.1 * 47000 * 100e-6, unit: "s", tol: 0.02, working: "1.1 × 47,000 × 0.0001 = <b>5.17 s</b>." } },
+      { t: "build", title: "Build it: monostable time", spec: { target: "t", unit: "s", vars: { R: { v: 100000, u: "Ω", show: "100 kΩ" }, C: { v: 100e-6, u: "F", show: "100 µF" } }, numbers: ["1.1"], solution: "1.1 × R × C", placeholder: "1.1 * R * C", why: "11 s: a hallway light timer. Swap in a 1 MΩ and it's nearly 2 minutes." } },
+      { t: "diagram", id: "chaser" },
+      { t: "card", title: "555 + 4017: count the pulses", html: `<p>The 4017 is a <b>decade counter</b>: ten outputs, one high at a time. Every clock pulse from the 555 moves it along one. Ten pulses and it's back at Q0.</p>`,
+        how: "Lap time = 10 ÷ clock frequency. Or 10 × the 555's period.",
+        q: { kind: "calc", q: "The 555 runs at 4 Hz. How long is one full lap of 10 LEDs?", a: 2.5, unit: "s", tol: 0.01, working: "10 ÷ 4 = <b>2.5 s</b>." } },
+      { t: "card", title: "Fault finding: the 555 that won't blink", html: `<p>Your astable LED comes on and <b>stays on</b>. Pins 1, 4 and 8 are correct and the capacitor is the right way round.</p>`,
+        how: "Pin 3 stays high while the 555 thinks the capacitor is still charging. What tells it the capacitor is full?",
+        q: { kind: "choice", q: "Most likely fault?", options: ["Pin 6 (threshold) isn't joined to pin 2 and the capacitor", "The LED is in backwards", "The battery is too new"], answer: 0, why: "Pin 6 watches for ⅔ V<sub>CC</sub>. If it isn't connected to the capacitor it never sees it, so the output never flips. Tap column 8 on the diagram: it should join pin 6, the wire from R2 and the wire down to pin 2." } },
+      { t: "card", title: "Fault finding: dead 555", html: `<p>A different 555 does nothing at all: no blink, pin 3 at 0 V. The supply is fine at pin 8.</p>`,
+        q: { kind: "choice", q: "What do you check first?", options: ["Pin 4 (reset): it must go to +. Left floating or at − it holds the chip in reset", "Replace R2", "Swap the LED colour"], answer: 0, why: "📄 Reset below 0.3–1 V holds the 555 off. Tie pin 4 to + unless you're using it on purpose." } },
+      { t: "card", title: "Your bench: build the blinker", html: `<p>In <b>Tinkercad</b> (search “555”): build the astable from the diagram. R1 1 kΩ, R2 10 kΩ, C 100 µF, LED with 470 Ω on pin 3. Start the simulation and time 10 blinks with a stopwatch, then divide by 10. (Or put an oscilloscope on pin 3.)</p>`, diagram: "astable" },
+      { t: "measure", id: "per", ask: "The time for one blink (on + off), in seconds.", unit: "s", min: 0.5, max: 3 },
+      { t: "compare", label: "period", pred: () => r3(1 / F555), meas: (v) => v.per, unit: "s", explain: "Electrolytic capacitors are often 20% out, so a real board can be well off. Timing 10 blinks and dividing beats timing one." },
+      { t: "practice", title: "Practice: RC and the 555" }
+    ],
+    gens: [
+      () => { const r = M.e12(1000, 100000), c = M.pick([1, 4.7, 10, 22, 47, 100, 220]) * 1e-6; return { kind: "calc", est: true, q: `${eng(r, "Ω")} and ${eng(c, "F")}. τ?`, a: r * c, unit: "s", tol: 0.02, working: `${r} × ${c} = <b>${eng(r * c, "s")}</b>.` }; },
+      () => { const r = M.e12(1000, 47000), c = M.pick([10, 47, 100]) * 1e-6; return { kind: "calc", q: `${eng(r, "Ω")} and ${eng(c, "F")}. How long until it's about full (5 τ)?`, a: 5 * r * c, unit: "s", tol: 0.02, working: `τ = ${eng(r * c, "s")}; 5 τ = <b>${eng(5 * r * c, "s")}</b>.` }; },
+      () => { const r1 = M.pick([1000, 2200, 4700]), r2 = M.pick([4700, 10000, 22000, 47000]), c = M.pick([1, 10, 22, 47]) * 1e-6, f = 1.44 / ((r1 + 2 * r2) * c); return { kind: "calc", est: true, q: `555 astable: R1 = ${eng(r1, "Ω")}, R2 = ${eng(r2, "Ω")}, C = ${eng(c, "F")}. Frequency?`, a: f, unit: "Hz", tol: 0.02, working: `1.44 ÷ ((${r1} + 2 × ${r2}) × ${c}) = <b>${eng(f, "Hz")}</b>.` }; },
+      () => { const r1 = M.pick([1000, 4700, 10000]), r2 = M.pick([4700, 10000, 47000]); return { kind: "plain", q: `555 astable with R1 = ${eng(r1, "Ω")} and R2 = ${eng(r2, "Ω")}. Duty cycle in %?`, a: (r1 + r2) / (r1 + 2 * r2) * 100, unit: "%", tol: 0.02, working: `(R1 + R2) ÷ (R1 + 2 × R2) × 100 = ${r1 + r2} ÷ ${r1 + 2 * r2} × 100 = <b>${r3((r1 + r2) / (r1 + 2 * r2) * 100)}%</b>. C cancels out.` }; },
+      () => { const r = M.e12(10000, 1000000), c = M.pick([10, 47, 100, 220]) * 1e-6; return { kind: "calc", est: true, q: `555 monostable: R = ${eng(r, "Ω")}, C = ${eng(c, "F")}. Pulse length?`, a: 1.1 * r * c, unit: "s", tol: 0.02, working: `1.1 × ${r} × ${c} = <b>${eng(1.1 * r * c, "s")}</b>.` }; },
+      () => { const f = M.pick([2, 4, 5, 8, 10]); return { kind: "calc", q: `A 4017 chaser clocked at ${f} Hz. Time for one lap of 10 LEDs?`, a: 10 / f, unit: "s", tol: 0.01, working: `10 ÷ ${f} = <b>${r3(10 / f)} s</b>.` }; },
+      () => ({ kind: "choice", q: "You want a 555 astable to blink twice as fast. What do you change?", options: ["Double the supply voltage", "Halve C (or halve R1 + 2 × R2)", "Use a bigger LED resistor"], answer: 1, why: "f = 1.44 ÷ ((R1 + 2R2) × C): the supply isn't in it at all, which is why the 555 is a good timer. Halve C and f doubles." })
+    ]
+  };
+
+  const MODULES = [m0, m1, m2, torch, m3, m4, m5, m6, m7, m8, m9];
+  // Stage C and D, shown locked so the whole track is visible.
   const COMING = [
-    ["M6", "Kirchhoff's laws", "KVL loops, KCL nodes, two-battery circuits"], ["M7", "Dividers and loading", "Sensor dividers, the LDR night light"],
-    ["M8", "Batteries and real sources", "mAh, internal resistance, 7805 and LM317 regulators"], ["M9", "Capacitors, RC and the 555", "τ = RC, 555 astable and monostable, 4017 chaser"],
     ["M10", "Transistors and MOSFETs", "Base resistors, saturation, ULN2003"], ["M11", "Thevenin and superposition", "One source, one resistor"],
     ["M12", "Op-amps", "LM358 comparator and gain"], ["M13", "AC and filters", "RMS, reactance, cut-off, decibels"],
     ["L1–L8", "Logic, up to a tiny CPU", "Truth tables, 74HC gates, 74HC595, flip-flops, a 4-bit CPU"]
