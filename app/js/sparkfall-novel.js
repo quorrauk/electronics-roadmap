@@ -84,7 +84,8 @@ EB.sfNovel = function (api) {
       <div class="card nv-trans"><p class="hint">📻 Transmission intercepted</p>${isCode ? `<div class="sf-panel">${face("latch")}<div><b>Latch (in code)</b><pre><code>${esc(text)}</code></pre></div></div>` : panels([[who, text]])}</div>
       <div class="card nv-real"><p class="hint">🛠 Built for real (optional)</p>
         ${p.stamp ? `<p class="ok">🏅 Stamped in Juno's notebook on ${esc(p.stamp)}: you built ${esc(c.real.what)}.</p>${panels([[c.real.mate, c.real.note]])}`
-          : `<p>Nothing in the story needs hardware. If you build ${esc(c.real.what)}, stamp it in the notebook.</p><button class="btn small" id="nv-stamp">🏅 I built it for real</button>`}</div>
+          : `<p>Nothing in the story needs hardware. If you build ${esc(c.real.what)}, stamp it in the notebook.</p><button class="btn small" id="nv-stamp">🏅 I built it for real</button>`}
+        ${c.real.build && EB.buildLink ? `<div class="row">${EB.buildLink(c.real.build, "small ghost")}</div>` : ""}</div>
       <div class="row"><a class="btn ghost" href="#sparkfall/notebook">📓 Notebook</a>${nxt ? `<a class="btn" href="#sparkfall/ch/${nxt.n}">Chapter ${nxt.n}: ${esc(nxt.title)} →</a>` : `<a class="btn" href="#sparkfall">Back to Sparkfall</a>`}</div>`;
     const st = $("#nv-stamp");
     if (st) st.onclick = () => { setCh(c.n, { stamp: new Date().toISOString().slice(0, 10) }); EB.addXP(30, "Built for real"); endCard(c); };
