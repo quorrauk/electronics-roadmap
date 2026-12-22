@@ -946,5 +946,13 @@ html[data-theme="light"] .ladder .rung.base { background: #dcefff; }
 .nv-block, .nv-block .card, .nv-help { min-width: 0; max-width: 100%; }
 .nv-chips .chip { white-space: normal; }
 .nv-trans .sf-panel > div, .nv-ohmi > div, .nv-patchnote > div { min-width: 0; flex: 1; }
+.nv-opts { display: grid; gap: .5rem; margin-top: .6rem; }
+.nv-opt { display: flex; flex-direction: column; align-items: flex-start; text-align: left; white-space: normal; gap: .15rem; padding: .6rem .8rem; }
+.nv-opt small { opacity: .75; font-weight: normal; }
+.nv-choice { border-left: 3px solid #c79b3b; }
+.nv-chosen .nv-prose { margin-top: .4rem; }
+.nv-job { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; justify-content: space-between; padding: .4rem 0; border-top: 1px solid var(--line, #2a2f3a); }
+.nv-job p { flex: 1 1 16rem; min-width: 0; margin: 0; }
+.nv-lesson .btn { margin-top: .3rem; }
 .nv-block pre, #nv-end pre { max-width: 100%; overflow-x: auto; }
 .nv-line code, .nv-code code, .nv-block pre code, #nv-end pre code { background: none; padding: 0; border: 0; }

@@ -20,17 +20,57 @@ EB.sfNovel = function (api) {
   const nextCh = () => N.CH.find((c) => !chDone(c.n));
   const assist = (n, what) => { const a = Object.assign({}, chp(n).assisted || {}); a[what] = 1; setCh(n, { assisted: a }); };
 
+  // ---------- Choices and what they change ----------
+  // Flags live in sf.novel.flags. A value like "+1" adds to a number (Heat).
+  const flags = () => nv().flags || {};
+  function setFlags(patch) {
+    const s = state(); s.novel = s.novel || {}; const f = s.novel.flags = Object.assign({}, s.novel.flags || {});
+    for (const [k, v] of Object.entries(patch || {})) f[k] = typeof v === "string" && /^[+-]\d+$/.test(v) ? (+f[k] || 0) + +v : v;
+    save(s); return f;
+  }
+  // cond("told_mags"), cond("!told_mags"), cond("heat>=3"), cond("ch12=hospital"), cond("a & b"), cond("a , b") (or).
+  function cond(expr) {
+    if (!expr) return true;
+    const f = flags();
+    if (expr.includes(",")) return expr.split(",").some((x) => cond(x.trim()));
+    if (expr.includes("&")) return expr.split("&").every((x) => cond(x.trim()));
+    const m = expr.trim().match(/^(!?)([\w.]+)\s*(>=|<=|=|!=|>|<)?\s*([\w.-]*)$/);
+    if (!m) return false;
+    const [, not, k, op, raw] = m, v = f[k];
+    let r;
+    if (!op) r = !!v && v !== "no";
+    else { const n = +raw, isN = raw !== "" && !isNaN(n), a = isN ? +(v || 0) : String(v == null ? "" : v);
+      r = op === "=" ? a == (isN ? n : raw) : op === "!=" ? a != (isN ? n : raw) : op === ">=" ? a >= n : op === "<=" ? a <= n : op === ">" ? a > n : a < n; }
+    return not ? !r : r;
+  }
+  // {{flag ? text | other}} and {{codename}} in prose.
+  // Chains work too: {{heat>=2 ? a | heat>=1 ? b | c}}.
+  const isCond = (x) => /^\s*!?[\w.]+\s*(?:(?:>=|<=|!=|=|>|<)\s*[\w.-]+)?\s*\?/.test(x);
+  function pickText(body) {
+    const q = body.indexOf("?"), rest = body.slice(q + 1), bar = rest.indexOf("|");
+    const yes = bar < 0 ? rest : rest.slice(0, bar), no = bar < 0 ? "" : rest.slice(bar + 1);
+    if (cond(body.slice(0, q).trim())) return yes.trim();
+    return isCond(no) ? pickText(no) : no.trim();
+  }
+  const tpl = (t) => String(t).replace(/\{\{([^{}]+)\}\}/g, (all, body) => {
+    if (!isCond(body)) { const k = body.trim(); return k === "codename" ? (flags().codename || "Wirelight") : String(flags()[k] == null ? "" : flags()[k]); }
+    return pickText(body);
+  });
+
+  const partOf = (n) => (N.PARTS.find((p) => p.chapters.includes(n)) || N.PARTS[0]);
+  const roman = (n) => ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"][n] || n;
+
   // ---------- Hub section ----------
   function hubSection() {
     const nc = nextCh();
-    const rows = N.PARTS.map((p) => `<div class="card nv-part"><p class="hint">📖 The novel · Part ${p.n}</p><h2>${esc(p.name)}</h2><p class="hint">${esc(p.blurb)}</p>
-      ${p.chapters.map((n) => { const c = N.byN[n], ok = chDone(n), open = chOpen(n), at = chp(n).at || 0;
+    const rows = N.PARTS.filter((p) => p.chapters.some((n) => N.byN[n])).map((p) => `<div class="card nv-part"><p class="hint">📖 The novel · Part ${roman(p.n)}</p><h2>${esc(p.name)}</h2><p class="hint">${esc(p.blurb)}</p>
+      ${p.chapters.filter((n) => N.byN[n]).map((n) => { const c = N.byN[n], ok = chDone(n), open = chOpen(n), at = chp(n).at || 0;
         const icon = ok ? "✅" : !open ? "🔒" : at ? "👉" : "○";
         const inner = `<span class="st">${icon}</span><span class="t">Chapter ${n}: ${esc(c.title)}<small>${esc(N.SHAPES[c.shape])} · ${esc(c.time)} · ${esc(c.blurb)}</small></span>`;
         return open ? `<a class="sf-row" href="#sparkfall/ch/${n}">${inner}</a>` : `<div class="sf-row locked">${inner}</div>`; }).join("")}
       <div class="row"><a class="btn small ghost" href="#sparkfall/notebook">📓 Juno's notebook</a></div></div>`).join("");
-    const big = nc ? `<a class="card nextstep big" href="#sparkfall/ch/${nc.n}"><small>📖 The novel · Part I · Chapter ${nc.n}</small><b>${esc(nc.title)}</b><span class="hint">${esc(nc.blurb)}</span><span class="btn">${chp(nc.n).at ? "Keep reading →" : "Start reading →"}</span></a>`
-      : `<div class="card"><p>📖 You've finished Part I. Part II is being written.</p></div>`;
+    const big = nc ? `<a class="card nextstep big" href="#sparkfall/ch/${nc.n}"><small>📖 The novel · Part ${roman(partOf(nc.n).n)} · Chapter ${nc.n}</small><b>${esc(nc.title)}</b><span class="hint">${esc(nc.blurb)}</span><span class="btn">${chp(nc.n).at ? "Keep reading →" : "Start reading →"}</span></a>`
+      : `<div class="card"><p>📖 You've read every chapter written so far. The next part is on its way.</p></div>`;
     return { big, rows };
   }
 
@@ -41,9 +81,9 @@ EB.sfNovel = function (api) {
     const p = chp(n), done = !!p.done;
     const at = done ? c.blocks.length : Math.min(p.at || 0, c.blocks.length);
     const chips = [["🔌", c.teaches.circuit], ["🧮", c.teaches.maths], ["💻", c.teaches.code]].filter((x) => x[1]).map(([i, t]) => `<span class="chip">${i} ${esc(t)}</span>`).join("");
-    root.innerHTML = `<div class="row crumbs"><a class="btn small ghost" href="#sparkfall">← Sparkfall</a><span class="hint">Part I · Chapter ${n} · ${esc(N.SHAPES[c.shape])}</span></div>
+    root.innerHTML = `<div class="row crumbs"><a class="btn small ghost" href="#sparkfall">← Sparkfall</a><span class="hint">Part ${roman(partOf(n).n)} · Chapter ${n} · ${esc(N.SHAPES[c.shape])}</span></div>
       <header class="nv-head"><p class="hint">Chapter ${n}</p><h1>${esc(c.title)}</h1><div class="nv-chips">${chips}</div></header>
-      ${c.recap ? `<div class="card nv-recap"><p class="hint">Previously</p><p>${esc(c.recap)}</p></div>` : ""}
+      ${c.recap ? `<div class="card nv-recap"><p class="hint">Previously</p><p>${esc(tpl(c.recap))}</p></div>` : ""}
       <div id="nv-blocks"></div><div id="nv-end"></div>`;
     const box = $("#nv-blocks");
     for (let i = 0; i <= Math.min(at, c.blocks.length - 1); i++) addBlock(c, i, i < at);
@@ -54,12 +94,14 @@ EB.sfNovel = function (api) {
     const b = c.blocks[i], el = document.createElement("section");
     el.className = "nv-block nv-" + b.k; el.id = "nv-b" + i;
     $("#nv-blocks").appendChild(el);
+    const skip = b.when && !cond(b.when);
     const finish = () => {
       if ((chp(c.n).at || 0) > i || chp(c.n).done) return;
       setCh(c.n, { at: i + 1 });
       if (i + 1 < c.blocks.length) { const nx = addBlock(c, i + 1, false); setTimeout(() => nx.scrollIntoView({ behavior: "smooth", block: "start" }), 60); }
       else completeChapter(c);
     };
+    if (skip) { el.hidden = true; if (!isDone) setTimeout(finish, 0); return el; }
     KINDS[b.k](c, b, i, el, isDone, finish);
     return el;
   }
@@ -76,7 +118,8 @@ EB.sfNovel = function (api) {
 
   function endCard(c) {
     const p = chp(c.n), nxt = N.byN[c.n + 1], assisted = Object.keys(p.assisted || {});
-    const [who, text] = c.transmission;
+    const tr = typeof c.transmission === "function" ? c.transmission(flags()) : c.transmission;
+    const who = tr[0], text = tpl(tr[1]);
     const isCode = who === "latch";
     $("#nv-end").innerHTML = `<div class="card nv-done"><h2>✅ End of Chapter ${c.n}</h2>
         ${assisted.length ? `<p class="hint">Your notebook marks ${assisted.length} piece${assisted.length === 1 ? "" : "s"} of work as assisted. You can come back to ${assisted.length === 1 ? "it" : "them"} any time.</p>` : `<p class="ok">Every piece of work done by you, unassisted.</p>`}
@@ -86,13 +129,24 @@ EB.sfNovel = function (api) {
         ${p.stamp ? `<p class="ok">🏅 Stamped in Juno's notebook on ${esc(p.stamp)}: you built ${esc(c.real.what)}.</p>${panels([[c.real.mate, c.real.note]])}`
           : `<p>Nothing in the story needs hardware. If you build ${esc(c.real.what)}, stamp it in the notebook.</p><button class="btn small" id="nv-stamp">🏅 I built it for real</button>`}
         ${c.real.build && EB.buildLink ? `<div class="row">${EB.buildLink(c.real.build, "small ghost")}</div>` : ""}</div>
+      ${jobsCard(c)}
       <div class="row"><a class="btn ghost" href="#sparkfall/notebook">📓 Notebook</a>${nxt ? `<a class="btn" href="#sparkfall/ch/${nxt.n}">Chapter ${nxt.n}: ${esc(nxt.title)} →</a>` : `<a class="btn" href="#sparkfall">Back to Sparkfall</a>`}</div>`;
     const st = $("#nv-stamp");
     if (st) st.onclick = () => { setCh(c.n, { stamp: new Date().toISOString().slice(0, 10) }); EB.addXP(30, "Built for real"); endCard(c); };
   }
 
+  // The jobs board: people in the story asking for the projects on the site.
+  function jobsCard(c) {
+    const jobs = (N.JOBS[c.n] || []).filter(([id]) => (window.ROADMAP ? (ROADMAP.projects || []).some((p) => p.id === id) : true));
+    if (!jobs.length) return "";
+    const href = (id) => (window.BUILDS && BUILDS[id]) ? "#build/" + encodeURIComponent(id) : "#projects/" + encodeURIComponent(id);
+    const title = (id) => { const p = window.ROADMAP && (ROADMAP.projects || []).find((x) => x.id === id); return p ? p.title : id; };
+    return `<div class="card nv-jobs"><p class="hint">📋 Jobs board · optional builds people in the story asked for</p>
+      ${jobs.map(([id, who, line]) => `<div class="nv-job"><p><b>${esc(who)}:</b> ${esc(tpl(line))}</p><a class="btn small ghost" href="${href(id)}">🛠️ ${esc(title(id))}</a></div>`).join("")}</div>`;
+  }
+
   // ---------- Block kinds ----------
-  const paras = (t) => t.trim().split(/\n\s*\n/).map((x) => `<p>${esc(x.trim())}</p>`).join("");
+  const paras = (t) => tpl(t).trim().split(/\n\s*\n/).map((x) => `<p>${esc(x.trim())}</p>`).join("");
   const readOn = (el, isDone, finish, label) => {
     if (isDone) return;
     el.insertAdjacentHTML("beforeend", `<button class="btn nv-on">${label || "Read on ↓"}</button>`);
@@ -117,8 +171,70 @@ EB.sfNovel = function (api) {
   }
 
   const KINDS = {
+    // A choice that changes later chapters. Final once made: the story remembers.
+    choice(c, b, i, el, isDone, finish) {
+      const picked = flags()["_c_" + b.key];
+      const head = b.who ? `<div class="sf-panel">${face(b.who)}<div><b>${esc((EB.SF.CAST[b.who] || {}).name || b.who)}</b><p>${esc(tpl(b.lead))}</p></div></div>` : `<p>${esc(tpl(b.lead))}</p>`;
+      const shown = (k) => `<div class="nv-chosen"><p class="hint">You chose: <b>${esc(b.options[k].label)}</b></p>${b.options[k].then ? `<div class="nv-prose">${paras(b.options[k].then)}</div>` : ""}</div>`;
+      el.innerHTML = `<div class="card nv-choice"><p class="hint">⑂ ${esc(b.title || "Your choice")}${b.note ? "" : " · the story will remember"}</p>${head}
+        ${picked != null ? shown(picked) : `<div class="nv-opts">${b.options.map((o, k) => `<button class="btn ghost nv-opt" data-k="${k}"><b>${esc(o.label)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ""}</button>`).join("")}</div>`}</div>`;
+      if (picked != null) { if (!isDone) finish(); return; }
+      $$(".nv-opt", el).forEach((btn) => btn.onclick = () => {
+        const k = +btn.dataset.k, o = b.options[k];
+        setFlags(Object.assign({ ["_c_" + b.key]: k }, o.set || {}));
+        $(".nv-opts", el).outerHTML = shown(k);
+        finish();
+      });
+    },
+
+    // Questions from a maths-track module (fresh numbers each time). Never traps:
+    // after three misses the worked answer shows and the story carries on.
+    mq(c, b, i, el, isDone, finish) {
+      const mod = EB.MATHS && EB.MATHS.byId[b.mod];
+      const need = b.n || 2, key = "mq" + i;
+      const got = () => ((chp(c.n).mqn || {})[i]) || 0;
+      const head = b.who ? `<div class="sf-panel">${face(b.who)}<div><b>${esc((EB.SF.CAST[b.who] || {}).name || b.who)}</b><p>${esc(tpl(b.lead))}</p></div></div>` : `<p class="hint">🧮 ${esc(b.title || (mod ? mod.title : "Maths"))}</p><p>${esc(tpl(b.lead || ""))}</p>`;
+      el.innerHTML = `<div class="card">${head}<p class="hint nv-mqn"></p><div class="nv-mqh"></div><div class="nv-out"></div></div>`;
+      const count = () => { $(".nv-mqn", el).textContent = got() >= need ? "Done ✔" : `${got()}/${need} right to carry on`; };
+      count();
+      if (isDone || !mod || !mod.gens || !mod.gens.length) { if (!mod && !isDone) { $(".nv-out", el).innerHTML = `<p class="hint">This puzzle comes from the maths track, which isn't in this version yet. Carry on for now.</p>`; readOn(el, false, finish); } return; }
+      let miss = 0;
+      const gens = b.gens ? b.gens.map((k) => mod.gens[k]).filter(Boolean) : mod.gens;
+      const ask = () => {
+        if (got() >= need) { count(); finish(); return; }
+        const q = M.pick(gens)();
+        EB.mathsQuestion($(".nv-mqh", el), q, "learn", (ok) => {
+          if (ok) { const m = Object.assign({}, chp(c.n).mqn || {}); m[i] = got() + 1; setCh(c.n, { mqn: m }); EB.addXP(5, null, true); count(); setTimeout(ask, 900); return; }
+          miss++;
+          if (miss >= 3) {
+            $(".nv-out", el).innerHTML = `<div class="row"><button class="btn small ghost nv-carry">📝 Patch's note: mark it assisted and carry on</button><button class="btn small nv-again">Another one</button></div>`;
+            $(".nv-carry", el).onclick = () => { assist(c.n, key); const m = Object.assign({}, chp(c.n).mqn || {}); m[i] = need; setCh(c.n, { mqn: m }); $(".nv-out", el).innerHTML = ""; count(); finish(); };
+            $(".nv-again", el).onclick = () => { $(".nv-out", el).innerHTML = ""; ask(); };
+          } else setTimeout(ask, 1400);
+        });
+      };
+      ask();
+    },
+
+    // A lesson from the code track, the maths track or the guide that this scene leans on.
+    lesson(c, b, i, el, isDone, finish) {
+      const href = b.track === "code" ? "#code/lesson/" + b.id : b.track === "maths" ? "#maths/" + b.id : "#learn/" + b.id;
+      const done = b.track === "code" && window.CTCore ? CTCore.lessonDone(EB.get("codeTrack", {}), b.id) : false;
+      const icon = b.track === "code" ? "💻" : b.track === "maths" ? "🧮" : "📘";
+      el.innerHTML = `<div class="card nv-lesson"><p class="hint">${icon} ${esc(b.title || "From the course")}</p><p>${esc(tpl(b.lead))}</p>
+        <a class="btn${done ? " ghost" : ""}" href="${href}">${done ? "✅ Done. Open it again" : "Open the lesson →"}</a>${b.track === "code" ? `<p class="hint">Code lessons open in order, so you may need the ones before it first. Your place in the story is saved.</p>` : ""}</div>`;
+      readOn(el, isDone, finish, done ? "Read on ↓" : "Read on (come back to it later) ↓");
+    },
+
+    // A diagram from the maths track (tap the parts).
+    diagram(c, b, i, el, isDone, finish) {
+      el.innerHTML = `<div class="card"><p class="hint">🔍 ${esc(b.title || "Look closely")}</p>${b.lead ? `<p>${esc(tpl(b.lead))}</p>` : ""}<div class="nv-bb"></div></div>`;
+      if (EB.BB && EB.BB.mount) { try { EB.BB.mount($(".nv-bb", el), b.id); } catch (e) { $(".nv-bb", el).innerHTML = ""; } }
+      readOn(el, isDone, finish, "Got it ↓");
+    },
+
     scene(c, b, i, el, isDone, finish) {
-      el.innerHTML = `<h3 class="nv-scene">${esc(b.title)}</h3><div class="nv-prose">${paras(b.text)}</div>`;
+      el.innerHTML = `<h3 class="nv-scene">${esc(tpl(b.title))}</h3><div class="nv-prose">${paras(b.text)}</div>`;
       readOn(el, isDone, finish);
     },
 
@@ -247,16 +363,16 @@ EB.sfNovel = function (api) {
 
     wokwi(c, b, i, el, isDone, finish) {
       const saved = (chp(c.n).wk || {})[i] || "";
-      el.innerHTML = `<div class="card"><p class="hint">💻 Prototype in Wokwi</p><p>${esc(b.lead)}</p><a class="btn" href="${b.url}" data-ext>Open Wokwi (Arduino Uno) ↗</a>${b.how}
+      el.innerHTML = `<div class="card"><p class="hint">💻 Prototype in Wokwi</p><p>${esc(b.lead)}</p><a class="btn" href="${b.url}" data-ext>Open Wokwi (${esc(b.board || "Arduino Uno")}) ↗</a>${b.how}
           <div><button class="copy btn small ghost">Copy</button><pre class="nv-code"><code>${esc(b.starter)}</code></pre></div></div>
         <div class="card"><h3>Telemetry check</h3><p class="hint">Paste what the Serial Monitor printed. Extra spaces, blank lines, capital letters, timestamps and any other lines you print are all fine.</p>
-          <textarea class="nv-paste" rows="7" placeholder="Hello, chip!&#10;BLINK 0&#10;BLINK 1000&#10;…"${isDone ? " disabled" : ""}>${esc(saved)}</textarea>
+          <textarea class="nv-paste" rows="7" placeholder="${esc(b.placeholder || "Hello, chip!\nBLINK 0\nBLINK 1000\n…")}"${isDone ? " disabled" : ""}>${esc(saved)}</textarea>
           ${isDone ? `<p class="ok">✔ ${(chp(c.n).assisted || {})["wokwi" + i] ? "Done with Patch's help." : "Checked."}</p>` : `<div class="row"><button class="btn nv-check">Check the telemetry</button><button class="btn small ghost nv-hint">💡 Hint (free)</button></div><div class="nv-hints"></div><div class="nv-out"></div>`}</div>`;
       if (isDone) return;
       let h = 0;
       $(".nv-hint", el).onclick = () => { if (h < b.hints.length) $(".nv-hints", el).insertAdjacentHTML("beforeend", `<p class="tip">💡 <b>OHMI, hint ${h + 1}.</b> ${esc(b.hints[h])}</p>`); h++; if (h >= b.hints.length) $(".nv-hint", el).remove(); };
       const help = helpLadder($(".nv-out", el).parentElement, c, "wokwi" + i, {
-        worked: () => `<p><b>OHMI, a worked version with different numbers.</b> A board that greets once and blinks every <i>two</i> seconds would print:</p><pre class="nv-code"><code>Hello, chip!\nBLINK 0\nBLINK 2000\nBLINK 4000</code></pre><p>Its loop() waits delay(1000), switches the pin LOW, then waits delay(1000) again. Yours needs a blink every second.</p>`,
+        worked: () => b.worked ? `<p><b>OHMI, a worked version.</b></p>${b.worked}` : `<p><b>OHMI, a worked version with different numbers.</b> A board that greets once and blinks every <i>two</i> seconds would print:</p><pre class="nv-code"><code>Hello, chip!\nBLINK 0\nBLINK 2000\nBLINK 4000</code></pre><p>Its loop() waits delay(1000), switches the pin LOW, then waits delay(1000) again. Yours needs a blink every second.</p>`,
         patch: () => `<p>Here's a version that works. Read it line by line before you use it.</p><div><button class="copy btn small ghost">Copy</button><pre class="nv-code"><code>${esc(b.solved)}</code></pre></div><button class="btn small nv-carry">Carry on</button>`,
         onPatch: () => { const cb = $(".nv-carry", el); if (cb) cb.onclick = () => { cb.remove(); const r = $(".nv-check", el); if (r) r.parentElement.remove(); finish(); }; }
       });
@@ -275,7 +391,7 @@ EB.sfNovel = function (api) {
       let hn = 0;
       const help = helpLadder($(".card", el), c, "bug" + i, {
         worked: () => `<p><b>OHMI.</b> ${esc(b.hints.join(" "))}</p>`,
-        patch: () => `<p>Line ${b.bad + 1}. Look at the last word.</p>`,
+        patch: () => `<p>Line ${b.bad + 1}. ${esc(b.patchHint || "Look at the last word.")}</p>`,
         onPatch: () => { $$(".nv-line", el)[b.bad].classList.add("hintme"); }
       });
       $$(".nv-line", el).forEach((btn) => btn.onclick = () => {
@@ -290,14 +406,16 @@ EB.sfNovel = function (api) {
   // ---------- Juno's notebook ----------
   function notebook() {
     const read = N.CH.filter((c) => chDone(c.n));
+    const f = flags(), made = N.CH.flatMap((c) => c.blocks.filter((b) => b.k === "choice" && f["_c_" + b.key] != null).map((b) => [c, b, b.options[f["_c_" + b.key]]]));
     root.innerHTML = `<div class="row crumbs"><a class="btn small ghost" href="#sparkfall">← Sparkfall</a></div>
       <h1>📓 Juno's notebook</h1><p class="lead">What Juno wrote down after each chapter, with your own numbers in it. Stamps show what you built for real.</p>
+      ${made.length ? `<div class="card nv-made"><h2>⑂ What you chose</h2><ul>${made.map(([c, b, o]) => `<li>Chapter ${c.n}: <b>${esc(o.label)}</b></li>`).join("")}</ul>${f.heat ? `<p class="hint">🔥 Heat on the Static: ${f.heat}. Every time Juno used her Spark in the open, the city's sensors saw it.</p>` : ""}</div>` : ""}
       ${read.length ? read.map((c) => { const p = chp(c.n), as = Object.keys(p.assisted || {});
-        return `<div class="card nv-note"><p class="hint">Chapter ${c.n} · ${esc(c.title)}${p.stamp ? " · 🏅 built for real" : ""}</p>${c.notebook(p)}
+        return `<div class="card nv-note"><p class="hint">Chapter ${c.n} · ${esc(c.title)}${p.stamp ? " · 🏅 built for real" : ""}</p>${tpl(c.notebook(p, f))}
           ${as.length ? `<p class="hint">✎ Assisted: ${as.map((a) => /^real/.test(a) ? "the real-software check (to do)" : /^wokwi/.test(a) ? "the Wokwi sketch" : /^bug/.test(a) ? "the bug hunt" : a === "bench" ? "the Bench design" : /^idea/.test(a) ? "an idea card" : "a sum").join(", ")}. <a href="#sparkfall/ch/${c.n}">Go back to it</a>.</p>` : ""}
           <details><summary>🧩 ${esc(c.shard.title)}</summary><pre><code>${esc(c.shard.text)}</code></pre></details></div>`; }).join("")
         : `<div class="card"><p>The notebook is empty. Finish Chapter 1 to start it.</p><a class="btn" href="#sparkfall/ch/1">Read Chapter 1 →</a></div>`}`;
   }
 
-  return { hubSection, chapter, notebook, nextCh, chDone };
+  return { hubSection, chapter, notebook, nextCh, chDone, cond, tpl, flags };
 };
