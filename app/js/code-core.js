@@ -60,13 +60,18 @@ window.CTCore = (function () {
   const plain = (h) => String(h).replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
   function circuitBlock(x, intro) {
     if (!x.diagram) return `<p>No extra parts: this lesson uses the LED built into the Uno (marked <strong>L</strong>, on pin 13) and the Serial Monitor.</p>`;
+    const realBoard = (lvBoard || "Arduino Uno").replace("Arduino ", "");
     return `<p>${intro}</p><p><strong>Parts:</strong> ${x.parts.map(esc).join(", ")}.</p>${code(x.diagram, "diagram.json")}
-      <details class="ct-more"><summary>Got a real Uno? Wire it like this</summary><table class="ct-table"><tr><th>From</th><th>To</th></tr>${x.wiring.map((w) => `<tr><td>${esc(w[0])}</td><td>${esc(w[1])}</td></tr>`).join("")}</table>
-      <p class="ct-small">Use a breadboard and jumper wires. LEDs: long leg (anode) towards the resistor and pin, short leg to GND.</p></details>`;
+      <details class="ct-more"><summary>Got a real ${esc(realBoard)}? Wire it like this</summary><table class="ct-table"><tr><th>From</th><th>To</th></tr>${x.wiring.map((w) => `<tr><td>${esc(w[0])}</td><td>${esc(w[1])}</td></tr>`).join("")}</table>
+      <p class="ct-small">Use a breadboard and jumper wires. LEDs: long leg (anode) towards the resistor and pin, short leg to GND.${/XIAO/.test(realBoard) ? " The XIAO's pins are 3.3 V: power sensors and knobs from 3V3, never 5V." : ""}</p></details>`;
   }
 
+  let lvBoard = "Arduino Uno";
+  const newProject = (lv) => (/XIAO/.test(lv.board) ? `Open a new ESP32-S3 project in Wokwi ↗` : `Open a new Arduino Uno project in Wokwi ↗`);
+  const boardNote = (lv) => (/XIAO/.test(lv.board) ? " Pasting the circuit swaps the board for a XIAO ESP32-S3." : "");
   function stepBody(i, lv, l, st) {
-    const W = CODE_TRACK.wokwiNew;
+    const W = lv.wokwiNew || CODE_TRACK.wokwiNew;
+    lvBoard = lv.board;
     switch (i) {
       case 0: return `${l.idea}<p class="ct-why">🤔 <strong>Why it matters:</strong> ${l.why}</p>
         <button type="button" class="btn ct-next" data-act="next">Got it →</button>`;
@@ -78,8 +83,8 @@ window.CTCore = (function () {
           ${picked == null ? "" : `<p class="ct-result ${picked === p.a ? "ok" : "bad"}">${picked === p.a ? "✅ Right." : "Not this time, and that's how you learn it."} ${p.why}</p>
           <button type="button" class="btn ct-next" data-act="next">Next: build it →</button>`}`;
       }
-      case 2: return `<ol class="ct-list"><li>${ext(W, "Open a new Arduino Uno project in Wokwi ↗")} (sign in so you can save it).</li>
-          ${l.diagram ? "<li>Click the <strong>diagram.json</strong> tab, select everything and paste the circuit below over it.</li>" : ""}
+      case 2: return `<ol class="ct-list"><li>${ext(W, newProject(lv))} (sign in so you can save it).</li>
+          ${l.diagram ? `<li>Click the <strong>diagram.json</strong> tab, select everything and paste the circuit below over it.${boardNote(lv)}</li>` : ""}
           ${libsStep(l)}<li>Click the <strong>sketch.ino</strong> tab and paste the starter code over it.</li>
           <li>Do each <code>// TODO</code> yourself, then press the green <strong>▶</strong>. The Serial Monitor opens under the board.</li></ol>
         ${circuitBlock(l, "The circuit:")}
@@ -178,18 +183,19 @@ window.CTCore = (function () {
     const lv = all().find((x) => x.id === levelId);
     if (!lv) { root.innerHTML = "<p>That level doesn't exist.</p>"; return; }
     const b = lv.boss;
+    lvBoard = lv.board;
     let shown = 0;
     function draw() {
       const p = host.getProgress(), done = bossDone(p, lv);
       root.innerHTML = `<div class="ct-lesson"><p class="ct-small">${esc(lv.icon + " " + lv.title)} · boss challenge</p><h2 class="ct-title">👾 ${esc(b.title)}</h2>
         <div class="ct-step current"><h3>The brief</h3>${b.brief}<p class="ct-small">No step-by-step this time: you write it. Plan it on paper first, then build it a piece at a time and test each piece.</p></div>
-        <div class="ct-step current"><h3>Your bench in Wokwi</h3><p>${ext(CODE_TRACK.wokwiNew, "Open a new Arduino Uno project ↗")}, paste the circuit into diagram.json and the skeleton into sketch.ino.</p>${b.libs && b.libs.length ? `<ol class="ct-list">${libsStep(b)}</ol>` : ""}
+        <div class="ct-step current"><h3>Your bench in Wokwi</h3><p>${ext(lv.wokwiNew || CODE_TRACK.wokwiNew, newProject(lv).replace(" in Wokwi", ""))}, paste the circuit into diagram.json and the skeleton into sketch.ino.${boardNote(lv)}</p>${b.libs && b.libs.length ? `<ol class="ct-list">${libsStep(b)}</ol>` : ""}
           ${circuitBlock(b, "The circuit (already wired for you):")}${code(b.starter, "sketch.ino (skeleton only)")}
           <p>💡 <strong>Hints</strong> (one at a time, only if you're stuck):</p><ol class="ct-list">${b.hints.slice(0, shown).map((x) => `<li>${x}</li>`).join("")}</ol>
           ${shown < b.hints.length ? `<button type="button" class="btn ghost" data-act="hint">Show hint ${shown + 1} of ${b.hints.length}</button>` : ""}
           <p class="ct-check"><strong>✅ Done when:</strong> ${b.done}</p>
           ${host.review ? host.review(lv.id + ":boss", `Boss challenge "${b.title}" (${lv.title}): ${plain(b.brief)} Done when: ${plain(b.done)}`) : ""}</div>
-        <div class="ct-step current"><h3>🧩 Where this goes next</h3><p>This challenge is the code at the heart of ${link(b.build)}. ${b.real}</p><p>Its build page has the full step-by-step: the parts, the real wiring and how to put it together.</p></div>
+        <div class="ct-step current"><h3>🧩 Where this goes next</h3><p>This challenge is the code at the heart of ${link(b.build)}. ${b.real}</p><p>Its build page has the full step-by-step: the parts, the real wiring and how to put it together.</p>${host.extraBoss ? host.extraBoss(lv) : ""}</div>
         ${done ? `<p class="ct-result ok">🏆 Boss beaten.${host.afterBoss ? " " + host.afterBoss(lv) : ""}</p>` : `<button type="button" class="btn" data-act="beat">🏆 I beat the boss</button>`}</div>`;
     }
     root.onclick = (e) => {

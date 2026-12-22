@@ -753,6 +753,12 @@ for (const size of [SIZES[0], SIZES[2]]) {
   expect((await page.locator("#s-build").innerText()).includes("The code skills for this build"), `${tag}: build page does not link its code lessons`);
   await page.click('#s-build a[href="#code/boss/c2"]'); await page.waitForTimeout(150);
   expect(await page.evaluate(() => location.hash) === "#code", `${tag}: a locked boss opened from a build page`);
+  // C5 runs on the XIAO ESP32-S3: its build step says so, and the wrap-up points into the novel.
+  await page.evaluate(() => { const p = {}; CTCore.all().forEach((lv) => { if (lv.id !== "c5") { lv.lessons.forEach((x) => { p[x.id] = 7; }); p["boss:" + lv.id] = "2026-12-22"; } }); p["c5-1"] = 6; EB.set("codeTrack", p); });
+  await page.goto(base + "#code/lesson/c5-1"); await page.waitForTimeout(250);
+  const c5 = await page.locator("#s-code").innerText();
+  expect(c5.includes("XIAO ESP32-S3") && c5.includes("New Brain"), `${tag}: C5 lesson missing its board or novel chapter`);
+  expect((await page.locator("#s-code .ct-step.done details").first().innerHTML()).length > 0, `${tag}: C5 steps not shown`);
   // OHMI code review panel sits on the build step (no AI key here, so it explains how to turn it on).
   await page.goto(base + "#code/lesson/c0-1"); await page.waitForTimeout(200);
   expect(await page.locator("#s-code .ct-review").count() >= 1, `${tag}: no code review panel`);

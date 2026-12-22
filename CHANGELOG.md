@@ -2,6 +2,13 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
+## Code the chips, level C5: ESP32 and wireless (Sparkbench 1.10.0)
+
+- **C5 · ESP32 and wireless**, on the XIAO ESP32-S3 in Wokwi: the new board's pins, 3.3 V and 12-bit readings; joining Wi-Fi without ever freezing (and the time from the internet); a phone web page that shares its commands with the Serial Monitor; settings that survive a power cut (Preferences); badge-to-badge ESP-NOW messages with sequence numbers, ACKs and resends (two badges simulated in one sketch, one switch for real boards); and battery voltage, percentage and low-battery warnings through a divider.
+- **Boss: Team channel**, the core of a communicator badge: green/yellow/red status, delivery confirmation, a 2-second SOS that waits for SEEN, and status remembered after a reboot. Links to the tap badge build.
+- Every coding lesson now says where it happens in the Sparkfall novel: written chapters link straight in, the rest name their chapter and part.
+- Three new "What does this print?" drills (12-bit readings, battery dividers, packet sizes).
+- Levels choose their board; `tools/exact/ct-compile.sh` compiles C5 for the XIAO ESP32-S3 (esp32 core 3.1.1). All 120 coding sketches compile.
 ## Maths track Stage B: Kirchhoff, dividers, batteries, RC and the 555 (Sparkbench 1.9.0)
 
 - **M6 Kirchhoff's laws:** KVL round a loop, KCL at a junction, then nodal analysis with two batteries feeding one point (and why the 5 V battery ends up being charged). Fault puzzle: the missing volts.
