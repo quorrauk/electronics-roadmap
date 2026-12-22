@@ -1,4 +1,4 @@
-// The maths track: modules M0 to M9 and the Pocket torch demo project.
+// The maths track: modules M0 to M13 and the Pocket torch demo project.
 // Each module is a list of steps run one at a time by maths.js:
 //   card     one idea, with "How would you know?" and often one question
 //   worked   a worked example, line by line, each figure tagged with where it came from
@@ -538,11 +538,214 @@ EB.MATHS = (function () {
     ]
   };
 
-  const MODULES = [m0, m1, m2, torch, m3, m4, m5, m6, m7, m8, m9];
-  // Stage C and D, shown locked so the whole track is visible.
+  // ---------- Stage C datasheet excerpts ----------
+  const DS3904 = SHEET("Example datasheet · 2N3904 NPN transistor, TO-92", [
+    ["Collector current, I<sub>C</sub>", "", "", "200", "mA", "continuous"], ["Collector–emitter voltage, V<sub>CEO</sub>", "", "", "40", "V", ""], ["DC current gain, h<sub>FE</sub>", "100", "", "300", "", "I<sub>C</sub> = 10 mA"],
+    ["DC current gain, h<sub>FE</sub>", "60", "", "", "", "I<sub>C</sub> = 50 mA"], ["DC current gain, h<sub>FE</sub>", "30", "", "", "", "I<sub>C</sub> = 100 mA"], ["V<sub>CE(sat)</sub>", "", "", "0.2", "V", "I<sub>C</sub> = 10 mA, I<sub>B</sub> = 1 mA"],
+    ["V<sub>BE(sat)</sub>", "0.65", "", "0.85", "V", "I<sub>C</sub> = 10 mA"], ["Power dissipation", "", "", "625", "mW", "25 °C"]]);
+  const DSMOS = SHEET("Example datasheets · two N-channel MOSFETs", [
+    ["IRFZ44N R<sub>DS(on)</sub>", "", "", "0.0175", "Ω", "V<sub>GS</sub> = 10 V"], ["IRFZ44N gate threshold V<sub>GS(th)</sub>", "2", "", "4", "V", ""],
+    ["AO3400 R<sub>DS(on)</sub>", "", "", "0.048", "Ω", "V<sub>GS</sub> = 2.5 V"], ["AO3400 R<sub>DS(on)</sub>", "", "", "0.033", "Ω", "V<sub>GS</sub> = 4.5 V"], ["AO3400 drain current", "", "", "5.7", "A", "25 °C"]]);
+  const DS358 = SHEET("Example datasheet · LM358 dual op-amp", [
+    ["Supply voltage", "3", "", "32", "V", "single supply"], ["Output voltage high", "", "V<sub>CC</sub> − 1.5", "", "V", "R<sub>L</sub> = 10 kΩ"], ["Output voltage low", "", "0.005", "0.02", "V", ""],
+    ["Input common-mode range", "0", "", "V<sub>CC</sub> − 1.5", "V", ""], ["Gain–bandwidth product", "", "1", "", "MHz", ""], ["Output current (source)", "20", "40", "", "mA", ""]]);
+
+  // ---------- M10: Transistors and MOSFETs ----------
+  const m10 = {
+    id: "m10", code: "M10", icon: "🔀", title: "Transistors and MOSFETs", after: "c-bjt", tier: "parts",
+    summary: "Let a 3.3 V pin switch a motor, a strip of LEDs or a relay. Base resistors, saturation, MOSFET heat and the ULN2003.",
+    diagrams: ["npnSwitch", "uln2003"],
+    formulas: [
+      { f: "Ic = hFE × Ib", says: "A transistor multiplies its base current. Design with the datasheet's minimum hFE.", ex: "100 × 0.2 mA = 20 mA" },
+      { f: "Rb = (Vin − Vbe) × hFE ÷ (5 × Ic)", says: "Base resistor for a hard switch: 5 times the base current it strictly needs.", ex: "(3.3 − 0.7) × 100 ÷ (5 × 0.1) = 520 Ω → 470 Ω" },
+      { f: "P = I² × Rds(on)", says: "Heat in a MOSFET that's fully on.", ex: "3² × 0.022 = 0.2 W" }
+    ],
+    steps: [
+      { t: "card", title: "A small current controls a big one", html: `<p>Current into the <b>base</b> lets current flow from <b>collector</b> to <b>emitter</b>, multiplied by the gain <b>hFE</b> (also called β): <b>Ic = hFE × Ib</b>.</p><p>The base–emitter junction is a diode, so it takes about <b>0.7 V</b>, just like an LED takes its Vf.</p>`,
+        how: "hFE is in the datasheet, and it changes a lot from part to part and with current. That's why you design with the minimum.",
+        q: { kind: "calc", q: "hFE is 200 and 0.1 mA flows into the base. How much collector current can flow?", a: 0.02, unit: "A", tol: 0.01, working: "200 × 0.0001 = <b>20 mA</b>." } },
+      { t: "card", title: "Switch it hard: saturation", html: `<p>As a switch you want the transistor <b>fully on</b> (saturated): only about 0.2 V across it, so it stays cool. To make sure, give it about <b>5 times</b> the base current it strictly needs.</p><p>Needed: Ib = Ic ÷ hFE. Use: 5 × that.</p>`,
+        q: { kind: "calc", q: "An LED needs 20 mA and hFE is 100 (minimum). What base current do you design for (× 5)?", a: 0.001, unit: "A", tol: 0.01, working: "20 mA ÷ 100 = 0.2 mA; × 5 = <b>1 mA</b>." } },
+      { t: "build", title: "Build it: the base resistor", spec: { target: "Rb", unit: "Ω", vars: { Vin: { v: 3.3, u: "V", note: "ESP32 pin" }, Vbe: { v: 0.7, u: "V" }, hFE: { v: 100, u: "", note: "📄 minimum" }, Ic: { v: 0.1, u: "A", show: "100 mA" } }, numbers: ["5"], solution: "(Vin − Vbe) × hFE ÷ (5 × Ic)", placeholder: "(Vin - Vbe) * hFE / (5 * Ic)", why: "520 Ω, so 470 Ω (the next value down gives a bit more base current, which is the safe way here). hFE has no unit, so V ÷ A = Ω ✓." } },
+      { t: "diagram", id: "npnSwitch" },
+      { t: "ask", q: { kind: "calc", est: true, q: "In the diagram: 5 V, a red LED (2.0 V) and the transistor's 0.2 V when saturated. Resistor for 15 mA (exact)?", a: 2.8 / 0.015, unit: "Ω", tol: 0.02, working: "(5 − 2.0 − 0.2) ÷ 0.015 = <b>187 Ω</b> → 220 Ω gives 12.7 mA." } },
+      { t: "card", title: "Datasheet hunt: the 2N3904", html: `<p>hFE falls as the current rises. Find the minimum gain at the current you need.</p>${DS3904}`,
+        how: "Several hFE rows with different test conditions is normal. Pick the row nearest your collector current.",
+        q: { kind: "plain", q: "📄 You want to switch 50 mA. What hFE do you design with?", a: 60, unit: "", tol: 0.01, working: "The row at I<sub>C</sub> = 50 mA: minimum <b>60</b>. At 100 mA it's only 30; above about 100 mA, use a MOSFET." } },
+      { t: "card", title: "MOSFETs: switched by voltage", html: `<p>A MOSFET's gate takes almost no current: put a voltage on it and the drain–source path turns on, acting like a tiny resistor <b>Rds(on)</b>. Heat = <b>I² × Rds(on)</b>.</p>${DSMOS}`,
+        how: "Rds(on) is only true at the gate voltage in its test condition. A 3.3 V pin needs a “logic-level” part rated at 2.5 V or 4.5 V.",
+        q: { kind: "choice", q: "📄 Which can an ESP32's 3.3 V pin switch fully on?", options: ["IRFZ44N", "AO3400", "Both the same"], answer: 1, why: "The AO3400's Rds(on) is given at 2.5 V. The IRFZ44N's is only at 10 V and its threshold can be 4 V: at 3.3 V it may barely turn on and get hot." } },
+      { t: "build", title: "Build it: MOSFET heat", spec: { target: "P", unit: "W", vars: { I: { v: 3, u: "A", note: "LED strip" }, Rds: { v: 0.033, u: "Ω", note: "📄 at 4.5 V" } }, ops: ["+", "−", "×", "÷", "(", ")", "²"], solution: "I² × Rds", placeholder: "I^2 * Rds", why: "0.3 W: warm in a tiny SOT-23 package. Double the current and the heat goes up four times." } },
+      { t: "diagram", id: "uln2003" },
+      { t: "card", title: "The ULN2003", html: `<p>Seven switches in one chip, with base resistors and flyback diodes built in. Each output drops about <b>1 V</b> when on.</p>`,
+        q: { kind: "calc", q: "A 70 Ω relay coil on 5 V through a ULN2003 output (1 V drop). Coil current?", a: 4 / 70, unit: "A", tol: 0.02, working: "The coil gets 5 − 1 = 4 V. 4 ÷ 70 = <b>57 mA</b>." } },
+      { t: "card", title: "Why the flyback diode?", html: `<p>A coil (relay, motor, solenoid) stores energy in its magnetic field. Switch it off and that energy has to go somewhere.</p>`,
+        q: { kind: "choice", q: "What happens without a diode across a relay coil?", options: ["Nothing: the relay just turns off", "A big voltage spike, which can kill the transistor", "The relay stays on"], answer: 1, why: "The coil fights the change in current with a spike that can be hundreds of volts. The diode gives that current a safe loop. The ULN2003 has them inside (pin 9, COM, to the coil's +)." } },
+      { t: "card", title: "Fault finding: the dim LED", html: `<p>Your transistor switch works, but the LED is dim. 5 V supply, LED resistor 220 Ω, and someone used <b>100 kΩ</b> for the base resistor. hFE is 100.</p>`,
+        q: { kind: "choice", q: "Why dim?", options: ["The LED is faulty", "Too little base current: 43 µA × 100 = 4.3 mA, so the transistor isn't saturated", "The 220 Ω is too small"], answer: 1, why: "(5 − 0.7) ÷ 100,000 = 43 µA. × 100 = 4.3 mA at most, not the 12.7 mA the LED could take. Use 1 kΩ." } },
+      { t: "card", title: "Your bench: a transistor switch", html: `<p>In <b>Tinkercad</b>: build the diagram's circuit with an NPN transistor, 1 kΩ base resistor, push button, red LED and 220 Ω. Meter on Current in series with the LED. Press the button (click it while simulating).</p>`, diagram: "npnSwitch" },
+      { t: "measure", id: "il", ask: "LED current with the button pressed?", unit: "mA", min: 5, max: 25 },
+      { t: "compare", label: "LED current", pred: () => r3(2.8 / 220 * 1000), meas: (v) => v.il, unit: "mA", explain: "Tinkercad's LED and transistor models use their own Vf and Vce(sat), so a difference of a few percent is normal." },
+      { t: "practice", title: "Practice: transistors" }
+    ],
+    gens: [
+      () => { const h = M.pick([50, 100, 150, 200, 300]), ib = M.pick([0.05, 0.1, 0.2, 0.5]) / 1000; return { kind: "calc", q: `hFE ${h}, base current ${eng(ib, "A")}. Maximum collector current?`, a: h * ib, unit: "A", tol: 0.02, working: `${h} × ${ib} = <b>${eng(h * ib, "A")}</b>.` }; },
+      () => { const vin = M.pick([3.3, 5]), h = M.pick([50, 100, 200]), ic = M.pick([20, 50, 100, 150]) / 1000; const rb = (vin - 0.7) * h / (5 * ic); return { kind: "calc", est: true, q: `${vin} V pin, Vbe 0.7 V, hFE ${h}, switching ${eng(ic, "A")}. Base resistor for 5× overdrive (exact)?`, a: rb, unit: "Ω", tol: 0.02, working: `(${vin} − 0.7) × ${h} ÷ (5 × ${ic}) = <b>${eng(rb, "Ω")}</b>.` }; },
+      () => { const i = M.pick([0.5, 1, 2, 3, 5]), r = M.pick([0.01, 0.022, 0.033, 0.05]); return { kind: "calc", q: `A MOSFET with Rds(on) ${eng(r, "Ω")} carries ${i} A. Heat?`, a: i * i * r, unit: "W", tol: 0.02, working: `${i}² × ${r} = <b>${eng(i * i * r, "W")}</b>.` }; },
+      () => { const v = M.pick([5, 12]), r = M.pick([70, 120, 400]); return { kind: "calc", q: `A ${r} Ω coil on ${v} V through a ULN2003 output (1 V drop). Current?`, a: (v - 1) / r, unit: "A", tol: 0.02, working: `(${v} − 1) ÷ ${r} = <b>${eng((v - 1) / r, "A")}</b>.` }; },
+      () => { const vs = M.pick([5, 9, 12]), L = M.pick(LEDS.slice(0, 2)), i = M.pick([10, 15, 20]) / 1000; return { kind: "calc", q: `Transistor switch on ${vs} V: ${L.name} LED (${L.vf} V), Vce(sat) 0.2 V, ${eng(i, "A")}. LED resistor (exact)?`, a: (vs - L.vf - 0.2) / i, unit: "Ω", tol: 0.02, working: `(${vs} − ${L.vf} − 0.2) ÷ ${i} = <b>${eng((vs - L.vf - 0.2) / i, "Ω")}</b>.` }; },
+      () => ({ kind: "choice", q: "Which hFE do you design a switch with?", options: ["The typical value", "The datasheet minimum, at your current", "The maximum, so the resistor is bigger"], answer: 1, why: "Real parts vary hugely. Design for the worst (minimum) gain and every part you buy will switch fully on." })
+    ]
+  };
+
+  // ---------- M11: Thevenin and superposition ----------
+  const sp1 = 9 * (2200 * 4700 / 6900) / (1000 + 2200 * 4700 / 6900), sp2 = 5 * (1000 * 4700 / 5700) / (2200 + 1000 * 4700 / 5700);
+  const m11 = {
+    id: "m11", code: "M11", icon: "🎯", title: "Thevenin and superposition", after: "d-thev", tier: "deg1",
+    summary: "Shrink any tangle of batteries and resistors to one source and one resistor. Then two sources, one at a time.",
+    diagrams: ["thevenin", "twoSource"],
+    formulas: [
+      { f: "Vth = open-circuit voltage · Rth = resistance looking in (batteries → wires)", says: "Any linear circuit seen from two terminals.", ex: "9 V, 10k/10k → 4.5 V and 5 kΩ" },
+      { f: "VL = Vth × RL ÷ (Rth + RL)", says: "The voltage a load actually gets.", ex: "4.5 × 10k ÷ 15k = 3.0 V" },
+      { f: "Pmax = Vth² ÷ (4 × Rth)", says: "Most power a load can get, when RL = Rth.", ex: "4.5² ÷ 20k = 1.01 mW" },
+      { f: "Superposition: one source at a time, add the results", says: "Replace the other voltage sources with wires.", ex: `${r3(sp1)} + ${r3(sp2)} = ${r3(sp1 + sp2)} V` }
+    ],
+    steps: [
+      { t: "diagram", id: "thevenin" },
+      { t: "card", title: "Vth: what it says with nothing connected", html: `<p>Disconnect everything from the two output terminals and work out (or measure) the voltage between them. That's <b>Vth</b>.</p>`,
+        how: "A meter on volts takes almost no current, so measuring the output with a meter gives you Vth directly.",
+        q: { kind: "calc", q: "12 V, R1 = 4.7 kΩ on top, R2 = 10 kΩ at the bottom. Vth at the middle?", a: 12 * 10 / 14.7, unit: "V", tol: 0.02, working: "12 × 10,000 ÷ 14,700 = <b>8.16 V</b>." } },
+      { t: "card", title: "Rth: look back in", html: `<p>Replace every battery with a plain wire, then work out the resistance you'd see looking into the terminals. For a divider, the battery-wire puts R1 and R2 in <b>parallel</b>.</p>`,
+        q: { kind: "calc", q: "Same divider: Rth = 4.7 kΩ ∥ 10 kΩ?", a: 47000 / 14.7, unit: "Ω", tol: 0.02, working: "(4,700 × 10,000) ÷ 14,700 = <b>3.20 kΩ</b>." } },
+      { t: "build", title: "Build it: the loaded voltage", spec: { target: "VL", unit: "V", vars: { Vth: { v: 4.5, u: "V" }, Rth: { v: 5000, u: "Ω", show: "5 kΩ" }, RL: { v: 10000, u: "Ω", show: "10 kΩ" } }, solution: "Vth × RL ÷ (Rth + RL)", placeholder: "Vth * RL / (Rth + RL)", why: "3.0 V: the same answer as M7's loaded divider, in one line. Change the load as often as you like; Vth and Rth stay the same." } },
+      { t: "card", title: "Maximum power", html: `<p>A load gets the most power when <b>RL = Rth</b>. Then half the voltage is lost inside, and the load gets <b>Vth² ÷ (4 × Rth)</b>.</p><p>That's why audio amps match speakers to their output, and why a coin cell (Rth ≈ 20 Ω) can never give an LED much power.</p>`,
+        q: { kind: "calc", q: "A coin cell: Vth 3 V, Rth 20 Ω. The most power any load can get from it?", a: 9 / 80, unit: "W", tol: 0.02, working: "3² ÷ (4 × 20) = 9 ÷ 80 = <b>113 mW</b>, with a 20 Ω load." } },
+      { t: "build", title: "Build it: maximum power", spec: { target: "Pmax", unit: "W", vars: { Vth: { v: 4.5, u: "V" }, Rth: { v: 5000, u: "Ω", show: "5 kΩ" } }, numbers: ["4"], ops: ["+", "−", "×", "÷", "(", ")", "²"], solution: "Vth² ÷ (4 × Rth)", placeholder: "Vth^2 / (4 * Rth)", why: "1.01 mW. V² ÷ Ω = W ✓." } },
+      { t: "diagram", id: "twoSource" },
+      { t: "worked", title: "Worked example: superposition on M6's circuit", lines: [
+        ["Same circuit as M6: 9 V through 1 kΩ, 5 V through 2.2 kΩ, 4.7 kΩ to ground.", "🏷️ on the parts"],
+        ["Step 1: only the 9 V. Replace the 5 V with a wire, so 2.2 kΩ ∥ 4.7 kΩ = 1,499 Ω.", "🧮 worked out"],
+        [`Vn₁ = 9 × 1,499 ÷ (1,000 + 1,499) = <b>${r3(sp1)} V</b>`, "🧮 worked out"],
+        ["Step 2: only the 5 V. Replace the 9 V with a wire, so 1 kΩ ∥ 4.7 kΩ = 825 Ω.", "🧮 worked out"],
+        [`Vn₂ = 5 × 825 ÷ (2,200 + 825) = <b>${r3(sp2)} V</b>`, "🧮 worked out"],
+        [`Add them: ${r3(sp1)} + ${r3(sp2)} = <b>${r3(sp1 + sp2)} V</b>, the same as M6's nodal answer ✓`, "🧮 worked out"]] },
+      { t: "ask", q: { kind: "calc", q: "Your turn, with the 5 V changed to 3 V. Only the 3 V source acting: Vn₂?", a: 3 * (1000 * 4700 / 5700) / (2200 + 1000 * 4700 / 5700), unit: "V", tol: 0.02, working: `3 × 825 ÷ (2,200 + 825) = <b>${r3(3 * (1000 * 4700 / 5700) / (2200 + 1000 * 4700 / 5700))} V</b>. Then Vn = ${r3(sp1)} + that.` } },
+      { t: "card", title: "Measuring Rth", html: `<p>For a real circuit you can't see inside: measure the open-circuit voltage (Vth), then the short-circuit current (Isc, a meter on amps straight across the output, only if that's safe). <b>Rth = Vth ÷ Isc</b>.</p>`,
+        q: { kind: "calc", q: "A sensor gives 6 V open-circuit and 2 mA short-circuit. Rth?", a: 3000, unit: "Ω", tol: 0.02, working: "6 ÷ 0.002 = <b>3 kΩ</b>." } },
+      { t: "card", title: "Fault finding: the sensor that sags", html: `<p>A sensor divider reads 2.5 V on a meter, but only 0.8 V when wired to an old analogue input that has 1 kΩ to ground.</p>`,
+        q: { kind: "choice", q: "What's the fix?", options: ["A bigger supply", "Its Rth is too high for that input: add a buffer (an op-amp follower, M12) between them", "Swap the meter"], answer: 1, why: "The input loads the sensor's Rth. A voltage follower has a huge input resistance and a tiny output resistance, so it passes the voltage on without loading it." } },
+      { t: "card", title: "Your bench: Thevenin by measurement", html: `<p>In <b>Falstad</b> or <b>Tinkercad</b>: 9 V, 10 kΩ, 10 kΩ divider. Note the open-circuit output (Vth). Then put a 10 kΩ load across the output.</p>`, diagram: "thevenin" },
+      { t: "measure", id: "vl", ask: "Output voltage with the 10 kΩ load?", unit: "V", min: 1, max: 6 },
+      { t: "compare", label: "loaded output", pred: () => 3, meas: (v) => v.vl, unit: "V", explain: "Vth × RL ÷ (Rth + RL) = 4.5 × 10k ÷ 15k = 3.0 V. Try a 5 kΩ load next: it should give exactly half of Vth, and the most power." },
+      { t: "practice", title: "Practice: Thevenin" }
+    ],
+    gens: [
+      () => { const v = M.pick([5, 9, 12]), a = M.e12(1000, 47000), b = M.e12(1000, 47000); return { kind: "calc", q: `${v} V, R1 = ${eng(a, "Ω")}, R2 = ${eng(b, "Ω")} (to ground). Rth at the middle?`, a: a * b / (a + b), unit: "Ω", tol: 0.02, working: `Battery → wire, so R1 ∥ R2 = <b>${eng(a * b / (a + b), "Ω")}</b>.` }; },
+      () => { const vth = M.pick([2.5, 4.5, 6, 9]), rth = M.e12(1000, 10000), rl = M.e12(1000, 100000); return { kind: "calc", est: true, q: `Vth ${vth} V, Rth ${eng(rth, "Ω")}, load ${eng(rl, "Ω")}. Load voltage?`, a: vth * rl / (rth + rl), unit: "V", tol: 0.02, working: `${vth} × ${rl} ÷ (${rth} + ${rl}) = <b>${r3(vth * rl / (rth + rl))} V</b>.` }; },
+      () => { const vth = M.pick([3, 5, 9, 12]), rth = M.pick([4, 8, 20, 50, 100]); return { kind: "calc", q: `Vth ${vth} V, Rth ${rth} Ω. Most power any load can get?`, a: vth * vth / (4 * rth), unit: "W", tol: 0.02, working: `${vth}² ÷ (4 × ${rth}) = <b>${eng(vth * vth / (4 * rth), "W")}</b>, with RL = ${rth} Ω.` }; },
+      () => { const v = M.pick([3, 5, 6, 9]), i = M.pick([1, 2, 5, 10]) / 1000; return { kind: "calc", q: `Open-circuit ${v} V, short-circuit ${eng(i, "A")}. Rth?`, a: v / i, unit: "Ω", tol: 0.02, working: `${v} ÷ ${i} = <b>${eng(v / i, "Ω")}</b>.` }; },
+      () => { const v = M.pick([5, 9, 12]), r1 = M.e12(1000, 4700), r2 = M.e12(1000, 4700), r3v = M.e12(1000, 10000); const rp = r2 * r3v / (r2 + r3v); return { kind: "calc", q: `Superposition: ${v} V through ${eng(r1, "Ω")} into a node; the node has ${eng(r2, "Ω")} to a second source (now replaced by a wire) and ${eng(r3v, "Ω")} to ground. Node voltage from this source?`, a: v * rp / (r1 + rp), unit: "V", tol: 0.02, working: `${eng(r2, "Ω")} ∥ ${eng(r3v, "Ω")} = ${eng(rp, "Ω")}. ${v} × ${r3(rp)} ÷ (${r1} + ${r3(rp)}) = <b>${r3(v * rp / (r1 + rp))} V</b>.` }; },
+      () => ({ kind: "choice", q: "When finding Rth, what do you do with a battery?", options: ["Remove it and leave a gap", "Replace it with a wire", "Leave it in"], answer: 1, why: "A perfect voltage source has zero resistance, so it becomes a wire. (A current source becomes a gap.)" })
+    ]
+  };
+
+  // ---------- M12: Op-amps ----------
+  const m12 = {
+    id: "m12", code: "M12", icon: "🔺", title: "Op-amps", after: "d-opamp", tier: "deg1",
+    summary: "Comparators that make decisions and amplifiers that make small signals big. Two rules, then the LM358's real limits.",
+    diagrams: ["comparator", "nonInverting"],
+    formulas: [
+      { f: "Comparator: + > − → high", says: "No feedback: the output slams to one rail or the other.", ex: "+ at 2 V, − at 1.4 V → high" },
+      { f: "Gain = 1 + Rf ÷ Rg", says: "Non-inverting amplifier.", ex: "47k and 10k → 5.7" },
+      { f: "Gain = −Rf ÷ Rin", says: "Inverting amplifier: flips the signal.", ex: "100k and 10k → −10" },
+      { f: "Bandwidth ≈ GBW ÷ gain", says: "More gain, less bandwidth.", ex: "1 MHz ÷ 100 = 10 kHz" }
+    ],
+    steps: [
+      { t: "diagram", id: "comparator" },
+      { t: "card", title: "The comparator", html: `<p>An op-amp with no feedback has enormous gain (100,000 or more). The tiniest difference between its inputs sends the output to a rail. So it answers one question: <b>is + higher than −?</b></p>`,
+        q: { kind: "choice", q: "+ input at 2.0 V, − input at 1.4 V. Output?", options: ["High (near the top rail)", "Low (near 0 V)", "0.6 V"], answer: 0, why: "+ is higher, so the output goes high. It doesn't output the difference: the gain is so large it just saturates." } },
+      { t: "ask", q: { kind: "calc", q: "The threshold comes from a divider: 5 V, 22 kΩ on top, 10 kΩ at the bottom. Threshold voltage?", a: 5 * 10 / 32, unit: "V", tol: 0.02, working: "5 × 10,000 ÷ 32,000 = <b>1.56 V</b>. M7 again: op-amp circuits are full of dividers." } },
+      { t: "diagram", id: "nonInverting" },
+      { t: "card", title: "The two rules", html: `<p>With negative feedback (output wired back to the − input):</p><ol><li>The op-amp drives its output until <b>the two inputs are equal</b>.</li><li><b>No current</b> flows into the inputs.</li></ol><p>Non-inverting: the − input sits at Vin. Rf and Rg divide Vout down to Vin, so Vout = Vin × (1 + Rf ÷ Rg).</p>`,
+        how: "Every op-amp formula comes from these two rules plus Ohm's law. If you forget one, derive it.",
+        q: { kind: "plain", q: "Rf = 47 kΩ, Rg = 10 kΩ. Gain?", a: 5.7, unit: "×", tol: 0.01, working: "1 + 47 ÷ 10 = <b>5.7</b>." } },
+      { t: "build", title: "Build it: amplifier output", spec: { target: "Vout", unit: "V", vars: { Vin: { v: 0.2, u: "V" }, Rf: { v: 47000, u: "Ω", show: "47 kΩ" }, Rg: { v: 10000, u: "Ω", show: "10 kΩ" } }, ops: ["+", "−", "×", "÷", "(", ")", "1"], solution: "Vin × (1 + Rf ÷ Rg)", placeholder: "Vin * (1 + Rf/Rg)", why: "1.14 V. Rf ÷ Rg has no unit, so Vout comes out in volts ✓." } },
+      { t: "rearrange", title: "Rearrange it: what gain do I need?", spec: { left: "Vout", right: "Vin × G", goal: "G", why: "<b>G = Vout ÷ Vin</b>. Then Rf = (G − 1) × Rg." } },
+      { t: "ask", q: { kind: "calc", q: "You need a gain of 11 and chose Rg = 10 kΩ. Rf?", a: 100000, unit: "Ω", tol: 0.01, working: "Rf = (11 − 1) × 10,000 = <b>100 kΩ</b>." } },
+      { t: "card", title: "The inverting amplifier", html: `<p>Feed the signal through Rin into the − input, + to ground. The − input is held at 0 V (rule 1), so all of Vin ÷ Rin flows on through Rf (rule 2). <b>Gain = −Rf ÷ Rin</b>: bigger and upside down.</p>`,
+        q: { kind: "calc", q: "Rf = 100 kΩ, Rin = 10 kΩ, Vin = 0.3 V. How big is Vout (ignore the minus sign)?", a: 3, unit: "V", tol: 0.01, working: "100 ÷ 10 = 10; 10 × 0.3 = <b>3 V</b>, and it's −3 V." } },
+      { t: "card", title: "Datasheet hunt: the LM358's limits", html: `<p>Real op-amps can't do everything the rules promise. Find the limits.</p>${DS358}`,
+        q: { kind: "calc", q: "📄 On a 5 V supply, what's the highest the output can go?", a: 3.5, unit: "V", tol: 0.01, working: "V<sub>CC</sub> − 1.5 = 5 − 1.5 = <b>3.5 V</b>. Ask it for more and it clips." } },
+      { t: "ask", q: { kind: "plain", q: "📄 Gain–bandwidth is 1 MHz. At a gain of 100, up to roughly what frequency (in kHz) does it keep that gain?", a: 10, unit: "kHz", tol: 0.01, working: "1,000,000 ÷ 100 = 10,000 Hz = <b>10 kHz</b>. Fine for a mic, not for radio." } },
+      { t: "card", title: "Fault finding: the dusk switch that's always on", html: `<p>Your comparator's LED is on in bright light AND in the dark. The LDR divider and the pot both measure correctly.</p>`,
+        q: { kind: "choice", q: "Most likely cause?", options: ["The pot's wiper sits above the LDR voltage for the whole range: the threshold is set wrong", "The LDR is too sensitive", "Op-amps can't compare"], answer: 0, why: "If + is always higher than −, the output is always high. Measure both inputs in light and dark: the threshold must sit between them. (Swapped inputs would give the opposite: on in the light.)" } },
+      { t: "card", title: "Your bench: an amplifier", html: `<p>In <b>Falstad</b>: a non-inverting amplifier on a 5 V single supply, Rf 47 kΩ, Rg 10 kΩ, and 0.5 V DC into +. Meter on the output.</p>`, diagram: "nonInverting" },
+      { t: "measure", id: "vo", ask: "Output voltage?", unit: "V", min: 1, max: 4 },
+      { t: "compare", label: "output", pred: () => 2.85, meas: (v) => v.vo, unit: "V", explain: "0.5 × 5.7 = 2.85 V, below the 3.5 V limit. Now try 0.8 V in: 4.56 V is more than an LM358 can give on 5 V, so it clips." },
+      { t: "practice", title: "Practice: op-amps" }
+    ],
+    gens: [
+      () => { const vin = M.pick([0.05, 0.1, 0.2, 0.5]), rf = M.e12(10000, 100000), rg = M.e12(1000, 22000); return { kind: "calc", est: true, q: `Non-inverting: Vin ${vin} V, Rf ${eng(rf, "Ω")}, Rg ${eng(rg, "Ω")}. Vout (ignore clipping)?`, a: vin * (1 + rf / rg), unit: "V", tol: 0.02, working: `${vin} × (1 + ${rf} ÷ ${rg}) = <b>${r3(vin * (1 + rf / rg))} V</b>.` }; },
+      () => { const vin = M.pick([0.1, 0.2, 0.3, 0.5]), rf = M.e12(10000, 100000), ri = M.e12(1000, 10000); return { kind: "calc", q: `Inverting: Vin ${vin} V, Rf ${eng(rf, "Ω")}, Rin ${eng(ri, "Ω")}. How big is Vout (ignore the sign)?`, a: vin * rf / ri, unit: "V", tol: 0.02, working: `${vin} × ${rf} ÷ ${ri} = <b>${r3(vin * rf / ri)} V</b> (negative).` }; },
+      () => { const g = M.pick([2, 5, 11, 21, 48]), rg = M.pick([1000, 4700, 10000]); return { kind: "calc", q: `Non-inverting gain of ${g} with Rg = ${eng(rg, "Ω")}. Rf?`, a: (g - 1) * rg, unit: "Ω", tol: 0.02, working: `(${g} − 1) × ${rg} = <b>${eng((g - 1) * rg, "Ω")}</b>.` }; },
+      () => { const gbw = M.pick([1, 3, 10]), g = M.pick([10, 20, 50, 100]); return { kind: "plain", q: `GBW ${gbw} MHz, gain ${g}. Bandwidth in kHz?`, a: gbw * 1000 / g, unit: "kHz", tol: 0.02, working: `${gbw},000 kHz ÷ ${g} = <b>${r3(gbw * 1000 / g)} kHz</b>.` }; },
+      () => { const v = M.pick([5, 9, 12]), vin = M.pick([0.5, 1]), g = M.pick([6, 10, 15]); const want = vin * g, max = v - 1.5; return { kind: "calc", q: `LM358 on ${v} V, gain ${g}, input ${vin} V. What does the output actually reach?`, a: Math.min(want, max), unit: "V", tol: 0.02, working: `Ideal: ${r3(want)} V. Limit: ${v} − 1.5 = ${max} V. So <b>${r3(Math.min(want, max))} V</b>${want > max ? " (clipped)" : ""}.` }; },
+      () => { const a = M.pick([1.2, 2.0, 3.1]), b = M.pick([1.5, 2.5]); return { kind: "choice", q: `Comparator: + at ${a} V, − at ${b} V. Output?`, options: ["High", "Low"], answer: a > b ? 0 : 1, why: `${a > b ? "+ is higher, so high" : "− is higher, so low"}.` }; }
+    ]
+  };
+
+  // ---------- M13: AC and filters ----------
+  const FC = 1 / (2 * Math.PI * 1000 * 100e-9);
+  const m13 = {
+    id: "m13", code: "M13", icon: "〰️", title: "AC and filters", after: "d-filter", tier: "deg1",
+    summary: "Waves: peak, RMS and frequency. Then reactance, RC filters and decibels, so you can shape a signal.",
+    diagrams: ["sine", "rcFilter"],
+    formulas: [
+      { f: "Vrms = Vpeak ÷ √2 ≈ 0.707 × Vpeak · T = 1 ÷ f", says: "RMS is the heating-equivalent DC value.", ex: "325 V peak → 230 V RMS" },
+      { f: "Xc = 1 ÷ (2π f C) · XL = 2π f L", says: "Reactance: a capacitor's falls with frequency, an inductor's rises.", ex: "100 nF at 1 kHz → 1.59 kΩ" },
+      { f: "fc = 1 ÷ (2π R C)", says: "RC filter cut-off (−3 dB).", ex: "1 kΩ, 100 nF → 1.59 kHz" },
+      { f: "dB = 20 × log₁₀(Vout ÷ Vin)", says: "Voltage ratio in decibels. 0.707 = −3 dB, 0.1 = −20 dB.", ex: "½ = −6 dB" }
+    ],
+    steps: [
+      { t: "diagram", id: "sine" },
+      { t: "card", title: "Peak and RMS", html: `<p>A sine wave's <b>peak</b> is its highest point. Its <b>RMS</b> value (Vpeak ÷ √2, about 0.707 × peak) is the DC voltage that would heat a resistor the same amount. Meters on AC show RMS.</p>`,
+        q: { kind: "calc", q: "A 10 V peak sine. RMS?", a: 10 / Math.SQRT2, unit: "V", tol: 0.02, working: "10 ÷ 1.414 = <b>7.07 V</b>." } },
+      { t: "build", title: "Build it: RMS", spec: { target: "Vrms", unit: "V", vars: { Vpk: { v: 325, u: "V", show: "325 V" } }, numbers: ["2"], ops: ["+", "−", "×", "÷", "(", ")", "√"], solution: "Vpk ÷ √2", placeholder: "Vpk / sqrt(2)", why: "230 V: UK mains is quoted as RMS. The wave really swings to ±325 V." } },
+      { t: "ask", q: { kind: "calc", q: "UK mains is 50 Hz. How long is one wave (the period)?", a: 0.02, unit: "s", tol: 0.01, working: "T = 1 ÷ 50 = <b>20 ms</b>." } },
+      { t: "card", title: "Reactance", html: `<p>A capacitor lets AC through more easily as the frequency rises. Its <b>reactance</b>, measured in ohms, is <b>Xc = 1 ÷ (2π × f × C)</b>. An inductor is the opposite: <b>XL = 2π × f × L</b>.</p><p>π is about 3.1416. On the builder there's a π tile, or type <code>pi</code>.</p>`,
+        how: "Sanity check with extremes: at DC (f = 0) a capacitor is a gap (infinite Xc) and an inductor is a wire (zero XL).",
+        q: { kind: "calc", est: true, q: "10 mH at 1 kHz. XL?", a: 2 * Math.PI * 1000 * 0.01, unit: "Ω", tol: 0.02, working: "2 × π × 1,000 × 0.01 = <b>62.8 Ω</b>." } },
+      { t: "build", title: "Build it: capacitive reactance", spec: { target: "Xc", unit: "Ω", vars: { f: { v: 1000, u: "Hz", show: "1 kHz" }, C: { v: 100e-9, u: "F", show: "100 nF" } }, numbers: ["2"], ops: ["+", "−", "×", "÷", "(", ")", "1", "π"], solution: "1 ÷ (2 × π × f × C)", placeholder: "1 / (2 * pi * f * C)", why: "1.59 kΩ. Hz × F = (1/s) × (A·s/V) = A/V, and 1 ÷ that is V/A = Ω ✓." } },
+      { t: "diagram", id: "rcFilter" },
+      { t: "card", title: "The cut-off frequency", html: `<p>In a low-pass filter, R and C form a divider whose bottom (Xc) shrinks as frequency rises. The output is 0.707 of the input where <b>Xc = R</b>. Solve 1 ÷ (2πfC) = R for f: <b>fc = 1 ÷ (2π R C)</b>.</p>`,
+        q: { kind: "calc", q: "10 kΩ and 10 nF. Cut-off frequency?", a: 1 / (2 * Math.PI * 1e4 * 1e-8), unit: "Hz", tol: 0.02, working: "1 ÷ (2π × 10,000 × 0.00000001) = <b>1.59 kHz</b>." } },
+      { t: "build", title: "Build it: cut-off", spec: { target: "fc", unit: "Hz", vars: { R: { v: 1000, u: "Ω", show: "1 kΩ" }, C: { v: 100e-9, u: "F", show: "100 nF" } }, numbers: ["2"], ops: ["+", "−", "×", "÷", "(", ")", "1", "π"], solution: "1 ÷ (2 × π × R × C)", placeholder: "1 / (2 * pi * R * C)", why: `${r3(FC)} Hz. R × C = τ from M9, so fc = 1 ÷ (2π τ): RC timing and RC filtering are the same idea.` } },
+      { t: "card", title: "Decibels", html: `<p>Gains and losses multiply, so engineers use a log scale: <b>dB = 20 × log₁₀(Vout ÷ Vin)</b>. Then they just add.</p><table class="mini"><tr><td>× 2</td><td>+6 dB</td></tr><tr><td>× 0.707</td><td>−3 dB</td></tr><tr><td>× 0.5</td><td>−6 dB</td></tr><tr><td>× 0.1</td><td>−20 dB</td></tr><tr><td>× 0.01</td><td>−40 dB</td></tr></table>`,
+        how: "Your phone's calculator has log. On paper: every ×10 is 20 dB, and every ×2 is 6 dB.",
+        q: { kind: "plain", q: "A signal goes from 2 V in to 0.2 V out. How many dB down is it?", a: 20, unit: "dB", tol: 0.01, working: "0.2 ÷ 2 = 0.1, and 20 × log₁₀(0.1) = −20. <b>20 dB</b> down." } },
+      { t: "ask", q: { kind: "plain", q: "A low-pass filter at 10 × fc passes 1 ÷ √(1 + 10²) of the input. Roughly how many dB down is that?", a: -20 * Math.log10(1 / Math.sqrt(101)), unit: "dB", tol: 0.02, working: "1 ÷ √101 = 0.0995; 20 × log₁₀(0.0995) = −20.04. About <b>20 dB</b> down: −20 dB per decade." } },
+      { t: "ask", q: { kind: "calc", est: true, q: "Design: cut hiss above 3.4 kHz with C = 10 nF. R (exact)?", a: 1 / (2 * Math.PI * 3400 * 1e-8), unit: "Ω", tol: 0.02, working: "R = 1 ÷ (2π × 3,400 × 0.00000001) = <b>4.68 kΩ</b> → 4.7 kΩ." } },
+      { t: "card", title: "Fault finding: the quiet filter", html: `<p>Your 1 kΩ / 100 nF low-pass works on the scope by itself. Plugged into a small speaker amp whose input is 1 kΩ, even the bass comes out at half volume.</p>`,
+        q: { kind: "choice", q: "Why?", options: ["Bass is always quieter", "The amp's 1 kΩ input loads the filter: with R it makes a divider that halves everything", "The capacitor is backwards"], answer: 1, why: "M11 again: the filter's Rth is 1 kΩ, so a 1 kΩ load halves it (−6 dB) and shifts fc. Use a much bigger R and smaller C, or buffer it with an op-amp follower." } },
+      { t: "card", title: "Your bench: find −3 dB", html: `<p>In <b>Falstad</b>: a 5 V peak sine through 1 kΩ, with 100 nF to ground, and a scope on the output. Set the frequency to 1.59 kHz.</p>`, diagram: "rcFilter" },
+      { t: "measure", id: "vp", ask: "Output peak voltage at 1.59 kHz?", unit: "V", min: 2, max: 5 },
+      { t: "compare", label: "output peak", pred: () => r3(5 * 0.7071), meas: (v) => v.vp, unit: "V", explain: "At fc the output is 0.707 × 5 = 3.54 V peak. Now try 15.9 kHz: about 0.5 V, 20 dB down." },
+      { t: "practice", title: "Practice: AC and filters" }
+    ],
+    gens: [
+      () => { const p = M.pick([5, 10, 12, 170, 325]); return { kind: "calc", q: `${p} V peak sine. RMS?`, a: p / Math.SQRT2, unit: "V", tol: 0.02, working: `${p} ÷ √2 = <b>${r3(p / Math.SQRT2)} V</b>.` }; },
+      () => { const f = M.pick([50, 60, 100, 440, 1000]); return { kind: "calc", q: `A ${f} Hz wave. Period?`, a: 1 / f, unit: "s", tol: 0.02, working: `1 ÷ ${f} = <b>${eng(1 / f, "s")}</b>.` }; },
+      () => { const f = M.pick([50, 100, 1000, 10000]), c = M.pick([10e-9, 100e-9, 1e-6, 10e-6]); const x = 1 / (2 * Math.PI * f * c); return { kind: "calc", est: true, q: `${eng(c, "F")} at ${eng(f, "Hz")}. Xc?`, a: x, unit: "Ω", tol: 0.02, working: `1 ÷ (2π × ${f} × ${c}) = <b>${eng(x, "Ω")}</b>.` }; },
+      () => { const f = M.pick([100, 1000, 10000]), l = M.pick([1e-3, 10e-3, 100e-3]); return { kind: "calc", q: `${eng(l, "H")} at ${eng(f, "Hz")}. XL?`, a: 2 * Math.PI * f * l, unit: "Ω", tol: 0.02, working: `2π × ${f} × ${l} = <b>${eng(2 * Math.PI * f * l, "Ω")}</b>.` }; },
+      () => { const r = M.e12(1000, 47000), c = M.pick([1e-9, 10e-9, 100e-9]); const f = 1 / (2 * Math.PI * r * c); return { kind: "calc", est: true, q: `RC low-pass: ${eng(r, "Ω")} and ${eng(c, "F")}. Cut-off?`, a: f, unit: "Hz", tol: 0.02, working: `1 ÷ (2π × ${r} × ${c}) = <b>${eng(f, "Hz")}</b>.` }; },
+      () => { const fc = M.pick([100, 1000, 3400, 15000]), c = M.pick([10e-9, 100e-9]); const r = 1 / (2 * Math.PI * fc * c); return { kind: "calc", q: `Design a low-pass at ${eng(fc, "Hz")} with C = ${eng(c, "F")}. R (exact)?`, a: r, unit: "Ω", tol: 0.02, working: `1 ÷ (2π × ${fc} × ${c}) = <b>${eng(r, "Ω")}</b>.` }; },
+      () => { const k = M.pick([[0.5, 6], [0.1, 20], [0.01, 40], [0.707, 3]]); return { kind: "plain", q: `Vout ÷ Vin = ${k[0]}. Roughly how many dB down?`, a: -20 * Math.log10(k[0]), unit: "dB", tol: 0.03, working: `20 × log₁₀(${k[0]}) = ${r3(20 * Math.log10(k[0]))}: about <b>${k[1]} dB</b> down.` }; }
+    ]
+  };
+
+  const MODULES = [m0, m1, m2, torch, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13];
+  // Stage D, shown locked so the whole track is visible.
   const COMING = [
-    ["M10", "Transistors and MOSFETs", "Base resistors, saturation, ULN2003"], ["M11", "Thevenin and superposition", "One source, one resistor"],
-    ["M12", "Op-amps", "LM358 comparator and gain"], ["M13", "AC and filters", "RMS, reactance, cut-off, decibels"],
     ["L1–L8", "Logic, up to a tiny CPU", "Truth tables, 74HC gates, 74HC595, flip-flops, a 4-bit CPU"]
   ];
   return { MODULES, COMING, byId: Object.fromEntries(MODULES.map((m) => [m.id, m])), DS, IV, SRC, LEDS };
