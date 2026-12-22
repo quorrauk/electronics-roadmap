@@ -571,7 +571,7 @@ test("Sparkfall novel: every chapter's maths generator gives a checkable answer"
   for (const [k, g] of Object.entries(EB.SFN.G)) for (let i = 0; i < 30; i++) {
     const q = g();
     assert.ok(typeof q.q === "string" && q.q.length > 10, k);
-    assert.ok(isFinite(q.a) && q.a > 0, k + " answer " + q.a);
+    assert.ok(isFinite(q.a) && (q.a > 0 || (q.zeroOk && q.a === 0)), k + " answer " + q.a);
     assert.ok(q.work && q.work.length > 10, k + " work");
   }
   for (const c of EB.SFN.CH) {

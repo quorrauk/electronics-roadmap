@@ -126,7 +126,7 @@ EB.sfNovel = function (api) {
         <div class="nv-shard"><p class="hint">🧩 ${esc(c.shard.title)} recovered</p><pre><code>${esc(c.shard.text)}</code></pre></div></div>
       <div class="card nv-trans"><p class="hint">📻 Transmission intercepted</p>${isCode ? `<div class="sf-panel">${face("latch")}<div><b>Latch (in code)</b><pre><code>${esc(text)}</code></pre></div></div>` : panels([[who, text]])}</div>
       <div class="card nv-real"><p class="hint">🛠 Built for real (optional)</p>
-        ${p.stamp ? `<p class="ok">🏅 Stamped in Juno's notebook on ${esc(p.stamp)}: you built ${esc(c.real.what)}.</p>${panels([[c.real.mate, c.real.note]])}`
+        ${p.stamp ? `<p class="ok">🏅 Stamped in Juno's notebook on ${esc(p.stamp)}: you built ${esc(c.real.what)}.</p>${panels([[c.real.mate, tpl(c.real.note)]])}`
           : `<p>Nothing in the story needs hardware. If you build ${esc(c.real.what)}, stamp it in the notebook.</p><button class="btn small" id="nv-stamp">🏅 I built it for real</button>`}
         ${c.real.build && EB.buildLink ? `<div class="row">${EB.buildLink(c.real.build, "small ghost")}</div>` : ""}</div>
       ${jobsCard(c)}
@@ -142,7 +142,7 @@ EB.sfNovel = function (api) {
     const href = (id) => (window.BUILDS && BUILDS[id]) ? "#build/" + encodeURIComponent(id) : "#projects/" + encodeURIComponent(id);
     const title = (id) => { const p = window.ROADMAP && (ROADMAP.projects || []).find((x) => x.id === id); return p ? p.title : id; };
     return `<div class="card nv-jobs"><p class="hint">📋 Jobs board · optional builds people in the story asked for</p>
-      ${jobs.map(([id, who, line]) => `<div class="nv-job"><p><b>${esc(who)}:</b> ${esc(tpl(line))}</p><a class="btn small ghost" href="${href(id)}">🛠️ ${esc(title(id))}</a></div>`).join("")}</div>`;
+      ${jobs.map(([id, who, line]) => `<div class="nv-job"><p><b>${esc(tpl(who))}:</b> ${esc(tpl(line))}</p><a class="btn small ghost" href="${href(id)}">🛠️ ${esc(title(id))}</a></div>`).join("")}</div>`;
   }
 
   // ---------- Block kinds ----------
