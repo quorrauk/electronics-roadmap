@@ -2,6 +2,15 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
+## Maths track Stage C: transistors, Thevenin, op-amps, AC and filters (Sparkbench 1.12.0)
+
+- **M10 Transistors and MOSFETs:** Ic = hFE × Ib, switching hard (saturation), base resistor design for a 3.3 V pin, a 2N3904 datasheet hunt (hFE falls as current rises), MOSFET heat and logic-level gates (IRFZ44N vs AO3400), the ULN2003 and flyback diodes. Fault puzzle: the dim LED. Bench: a transistor switch in Tinkercad.
+- **M11 Thevenin and superposition:** Vth and Rth, loaded voltage in one line, maximum power transfer, superposition on M6's two-battery circuit (same answer), Rth from open-circuit and short-circuit readings. Fault puzzle: the sensor that sags.
+- **M12 Op-amps:** the LM358 as a comparator (a dusk switch), the two rules, non-inverting and inverting gain, choosing Rf, an LM358 datasheet hunt (output limit, gain–bandwidth) and clipping.
+- **M13 AC and filters:** peak, RMS and period, capacitive and inductive reactance, RC cut-off, decibels, designing a hiss filter, and loading a filter. Bench: find −3 dB in Falstad.
+- New diagrams: transistor switch on a breadboard (tap a leg to see E, B or C), ULN2003, Thevenin equivalent, comparator, non-inverting amplifier, RC low-pass and a sine wave. The equation builder has a π tile (or type `pi`).
+- Sparkbench is version 1.12.0. The offline cache name is `sparkbench-v33`.
+
 ## Code the chips, level C5: ESP32 and wireless (Sparkbench 1.10.0)
 
 - **C5 · ESP32 and wireless**, on the XIAO ESP32-S3 in Wokwi: the new board's pins, 3.3 V and 12-bit readings; joining Wi-Fi without ever freezing (and the time from the internet); a phone web page that shares its commands with the Serial Monitor; settings that survive a power cut (Preferences); badge-to-badge ESP-NOW messages with sequence numbers, ACKs and resends (two badges simulated in one sketch, one switch for real boards); and battery voltage, percentage and low-battery warnings through a divider.

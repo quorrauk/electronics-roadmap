@@ -111,6 +111,7 @@ EB.EQ = (function () {
       if ("/÷".includes(c)) { out.push({ k: "op", s: "÷" }); i++; continue; }
       if (c === "(" || c === ")") { out.push({ k: c }); i++; continue; }
       if (c === "²") { out.push({ k: "sq" }); i++; continue; }
+      if (c === "π" || /^pi(?![A-Za-z0-9])/i.test(s.slice(i))) { out.push({ k: "num", v: Math.PI, u: "", wild: false, text: "π" }); i += c === "π" ? 1 : 2; continue; }
       if (c === "^") { if (s[i + 1] === "2") { out.push({ k: "sq" }); i += 2; continue; } throw new Error("Only ^2 (squared) is supported here."); }
       if (c === "√" || /^sqrt/i.test(s.slice(i))) { out.push({ k: "sqrt" }); i += c === "√" ? 1 : 4; continue; }
       const nm = names.find((n) => s.startsWith(n, i) && !/[A-Za-z0-9]/.test(s[i + n.length] || ""));
@@ -143,7 +144,7 @@ EB.EQ = (function () {
       ...Object.keys(vars).map((s) => ({ k: "var", s })),
       // Number tiles are fixed constants (1.44, 0.693), so they don't switch the unit check off.
       ...(spec.numbers || []).map((q) => Object.assign({ k: "num", text: q }, quantity(q), { wild: false })),
-      ...ops.map((o) => o === "(" || o === ")" ? { k: o } : o === "²" ? { k: "sq" } : o === "√" ? { k: "sqrt" } : o === "1" ? { k: "num", v: 1, u: "", text: "1" } : { k: "op", s: o })
+      ...ops.map((o) => o === "(" || o === ")" ? { k: o } : o === "²" ? { k: "sq" } : o === "√" ? { k: "sqrt" } : o === "1" ? { k: "num", v: 1, u: "", text: "1" } : o === "π" ? { k: "num", v: Math.PI, u: "", text: "π" } : { k: "op", s: o })
     ];
     const tileHtml = (t, idx, where) => `<button type="button" class="eq-tile eq-${t.k === "var" ? "var" : t.k === "num" ? "num" : "op"}" data-${where}="${idx}" aria-label="${esc(label(t))}${where === "line" ? ", tap to remove" : ", tap to add"}">${esc(label(t))}</button>`;
     el.classList.add("eqb"); el.eqSpec = spec;
