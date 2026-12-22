@@ -45,7 +45,7 @@ EB.sfNovel = function (api) {
   }
   // {{flag ? text | other}} and {{codename}} in prose.
   // Chains work too: {{heat>=2 ? a | heat>=1 ? b | c}}.
-  const isCond = (x) => /^\s*!?[\w.]+\s*(?:(?:>=|<=|!=|=|>|<)\s*[\w.-]+)?\s*\?/.test(x);
+  const isCond = (x) => /^\s*(?:!?[\w.]+\s*(?:(?:>=|<=|!=|=|>|<)\s*[\w.-]+)?\s*[&,]\s*)*!?[\w.]+\s*(?:(?:>=|<=|!=|=|>|<)\s*[\w.-]+)?\s*\?/.test(x);
   function pickText(body) {
     const q = body.indexOf("?"), rest = body.slice(q + 1), bar = rest.indexOf("|");
     const yes = bar < 0 ? rest : rest.slice(0, bar), no = bar < 0 ? "" : rest.slice(bar + 1);
