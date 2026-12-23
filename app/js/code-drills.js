@@ -170,6 +170,11 @@ window.CTDrills = (function () {
       return { lines: [`long periodMs = ${period}, awakeMs = ${awake};`, `long awakeUa = ${ma} * 1000L, sleepUa = ${ua};`, `long avgUa = (awakeMs * awakeUa + (periodMs - awakeMs) * sleepUa) / periodMs;`, `Serial.println(avgUa);`],
         out: [String(avg)], work: `Awake: ${awake} ms × ${ma * 1000} µA = ${awake * ma * 1000}. Asleep: ${period - awake} ms × ${ua} µA = ${(period - awake) * ua}. Add them and divide by ${period} ms: ${avg} µA on average. The short awake time still dominates.` };
     } },
+    { id: "bothways", after: "c8-4", make() {
+      const loss = pick([10, 20, 25, 30, 40]), keep = 100 - loss, y = tr(keep * keep / 100);
+      return { lines: [`int lossPct = ${loss};               // lost each way: message, then ACK`, `int keep = 100 - lossPct;`, `int perTry = keep * keep / 100;     // % of tries that are sent AND confirmed`, `Serial.println(perTry);`],
+        out: [String(y)], work: `Both the message and its ACK must survive: ${keep}% × ${keep}% = ${keep * keep / 100}%, and whole-number maths gives ${y}. Losses each way multiply, so ${loss}% loss costs far more than ${loss}% of your tries.` };
+    } },
     { id: "bcd", after: "c4-4", make() {
       const n = R(10, 59), bcd = ((tr(n / 10)) << 4) | (n % 10), toBcd = Math.random() < 0.5;
       if (toBcd) return { lines: [`byte d = ${n};`, `Serial.println(((d / 10) << 4) | (d % 10));`], out: [String(bcd)],
