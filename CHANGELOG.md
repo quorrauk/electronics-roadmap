@@ -12,6 +12,15 @@ Notable changes to the Electronics Roadmap site and the Sparkbench app, newest f
 - Units open in order, with "Open anyway" if you want to jump ahead. Degree units also feed the daily drill, formula sheet and mistake journal.
 - Sparkbench is version 1.20.0. The offline cache name is `sparkbench-v42`.
 
+## Sparkfall read aloud, with a voice for each character (Sparkbench 1.18.0)
+
+- **🎧 Listen to this chapter** reads the novel with a narrator and a different voice for each main character. Smaller parts share four voices.
+- Scenes run on by themselves. The reading stops at every puzzle, lesson and choice, and carries on when you've done it.
+- Tap any paragraph to hear it from there. It remembers where you stopped, and 🔊 or R starts it too.
+- **🎭 Voices** lets you pick and try a voice for each character, and set the speed. It uses the voices on your device, so it's free and works offline.
+- Lines in italics in the novel no longer show their `<i>` tags.
+- The offline cache name is `sparkbench-v40`.
+
 ## Logic track L1 to L8: binary up to a tiny CPU (Sparkbench 1.16.0)
 
 - **L1 Binary and hex:** place values, converting both ways, hex nibbles, how many values n bits hold, and what an ADC reading means in volts.

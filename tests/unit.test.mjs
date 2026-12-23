@@ -628,6 +628,27 @@ test("Sparkfall novel: choices, conditions and the jobs board are well formed", 
   }
 });
 
+test("read aloud: every line of the novel gets a speaker, and known lines get the right one", () => {
+  vm.runInContext(fs.readFileSync(new URL("../app/js/sfn-voice.js", import.meta.url), "utf8"), ctx, { filename: "sfn-voice.js" });
+  const V = EB.SFV, who = (ps, n) => V.script(ps, n || 0).map((p) => p.filter((s) => s.q).map((s) => s.who).join(","));
+  // Named, named first, a pronoun, taking turns, a quote left open over two paragraphs.
+  assert.deepEqual([...who(['"Sit," said Mags. "Eat."', 'Rook said, very quietly, "No."', 'Orrin put the visor down. "Enough," he said.'])], ["mags,mags", "rook", "lodestar"]);
+  assert.deepEqual([...who(['"Who?" said Juno.', '"Me," said Kestrel.', '"Why?"', '"Because."'])], ["juno", "kestrel", "juno", "kestrel"]);
+  assert.deepEqual([...who(['"One thing," said Atlas. "First', 'and second."'])], ["atlas,atlas", "atlas"]);
+  // A few quoted words in a sentence stay with the narrator.
+  assert.deepEqual([...who(['They called her "the engineer" after that.'])], [""]);
+  // The whole book: nothing lost, nobody unknown.
+  const words = (t) => t.replace(/[^\p{L}\p{N}]+/gu, "");
+  for (const c of EB.SFN.CH) for (const b of c.blocks) for (const t of [b.k === "scene" ? b.text : "", ...(b.options || []).map((o) => o.then || "")]) {
+    const ps = t.replace(/\{\{[^{}]*\}\}/g, "").trim().split(/\n\s*\n/).filter(Boolean), out = V.script(ps, c.n);
+    ps.forEach((p, i) => {
+      assert.equal(words(out[i].map((s) => s.text).join(" ")), words(p), `chapter ${c.n}: text lost from "${p.slice(0, 40)}"`);
+      out[i].forEach((s) => assert.ok(V.CAST[s.who], `chapter ${c.n}: no voice for ${s.who}`));
+    });
+  }
+  for (const [n, start, id] of V.FIX) assert.ok(V.CAST[id] && EB.SFN.byN[n], `bad speaker fix: ${n} ${start}`);
+});
+
 test("the tiny CPU runs the L8 programs, and every truth-table step has a full table", () => {
   const C = EB.tinyCPU;
   const prog = (o) => Array.from({ length: 16 }, (_, i) => o[i]);
