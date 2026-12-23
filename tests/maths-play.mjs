@@ -63,7 +63,7 @@ export async function playModule(page, prefix, log) {
     const ms = page.locator(`${prefix} .ms-in`);
     if (await ms.count() && !(await page.locator(`${prefix} .ms-out .ok`).count())) {
       // a reading in the middle of the allowed range
-      for (const v of ["9", "2", "0.6", "7", "14.7", "27", "2.88", "18", "4.5"]) { await ms.fill(v); await page.locator(`${prefix} [data-ms]`).click(); await page.waitForTimeout(20); if (await page.locator(`${prefix} .ms-out .ok`).count()) break; }
+      for (const v of ["9", "2", "0.6", "45", "3.2", "0.25", "1", "1.6", "7", "14.7", "27", "2.88", "18", "4.5"]) { await ms.fill(v); await page.locator(`${prefix} [data-ms]`).click(); await page.waitForTimeout(20); if (await page.locator(`${prefix} .ms-out .ok`).count()) break; }
       continue;
     }
     const next = page.locator(`${prefix} [data-nav=next]`);

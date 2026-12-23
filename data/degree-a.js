@@ -80,7 +80,52 @@
         S("Prototype: plot an RC circuit in Python", "<p>Write a Python script that steps time in small increments and updates the capacitor voltage, then plots it. Compare with Falstad.</p>", "Your plot matches Falstad's curve.", "Each tiny step: current = (Vs − Vc) ÷ R; Vc increases by current × dt ÷ C. This is calculus done by computer.", { code: "import matplotlib.pyplot as plt\n\nVs, R, C = 5.0, 10e3, 100e-6\ndt = 0.001\nvc, t = 0.0, 0.0\nts, vs = [], []\n\nwhile t < 5:\n    i = 0     # TODO: current through the resistor\n    vc += 0   # TODO: how much does vc change in dt?\n    t += dt\n    ts.append(t); vs.append(vc)\n\nplt.plot(ts, vs); plt.xlabel('time (s)'); plt.ylabel('Vc (V)'); plt.show()" })
       ],
       quiz: [Q("A capacitor's impedance as frequency rises…", ["Rises", "Falls", "Stays the same"], 1, "Z = 1 ÷ (2πfC): higher f, lower Z. That's why capacitors pass high frequencies.")],
-      challenge: "Extend your Python model to an RL circuit and compare with Falstad." }
+      challenge: "Extend your Python model to an RL circuit and compare with Falstad." },
+    { id: "deg-m5", after: 12, title: "Limits", summary: "Write a circuit simulator in a dozen lines, shrink its time step, and watch the answer settle.",
+      skills: ["Limits", "Step size and error", "A first simulator"], parts: ["Python (online or on your computer)"],
+      online: { mode: "online", parts: [], note: "All in Python, in your browser if you like." },
+      steps: [
+        S("Creep up on it", "<p>Work out sin(x) ÷ x for x = 1, 0.1 and 0.01, in radians. What is it heading for?</p>", "You can name the number it gets close to.", "You can't put in x = 0, but you can get as near as you like.", { lookup: ["limits introduction"] }),
+        S("Prototype: shrink the step", "<p>Simulate a charging capacitor with steps of 0.5 s, 0.25 s and so on. Write down the answer each time.</p>", "Halving the step roughly halves the error.", "Compare with V × (1 − e^(−t ÷ RC)).", { why: "Every circuit simulator, game and weather forecast works in small steps like this." })
+      ],
+      quiz: [Q("You halve a simulation's step and the answer doesn't change. What does that tell you?", ["The step was already small enough", "The simulation is broken", "Nothing"], 0, "It has settled close to its limit.")],
+      challenge: "Find the largest step that still gives an answer within 1%." },
+    { id: "deg-m6", after: 12, title: "Differentiation", summary: "Work out a capacitor's current from nothing but the slope of its voltage, and check it against Ohm's law.",
+      skills: ["Slope and rate of change", "i = C × dv/dt", "Noise in measurements"], parts: ["Tinkercad", "Optional: Uno, 100 µF capacitor, 10 kΩ resistor"],
+      online: { mode: "online", parts: [], note: `Build it in ${F.tinkercad}. It works on a real Uno too.` },
+      steps: [
+        S("Read a slope", "<p>From two voltage readings and the time between them, work out volts per second.</p>", "An answer with the right units.", "Change ÷ time.", { why: "Speed, current and heating are all slopes of something else." }),
+        S("Prototype: current from a slope", "<p>Log a charging capacitor's voltage and turn its slope into a current. Compare with the resistor's current.</p>", "The two agree within about 20%.", "The same current flows through both parts.")
+      ],
+      quiz: [Q("A capacitor's voltage is steady at 5 V. Its current is…", ["Zero", "Large", "5 A"], 0, "No slope, no current.")],
+      challenge: "Try 10 ms between readings instead of 200 ms, and explain why it gets worse." },
+    { id: "deg-m7", after: 12, title: "Integration", summary: "Build a coulomb counter: add up tiny slices of current to find how much charge has flowed.",
+      skills: ["Area under a curve", "Trapezium rule", "Battery capacity"], parts: ["Tinkercad", "Optional: Uno, 470 µF capacitor, 10 kΩ and 22 Ω resistors, AAA battery"],
+      online: { mode: "mixed", parts: [], note: `Check your counter in ${F.tinkercad}, then use it on a real battery.` },
+      steps: [
+        S("Slices", "<p>Sketch a current that falls from 5 mA to 0 over 10 seconds in a straight line. Find the charge from the area.</p>", "25 mC.", "It's a triangle."),
+        S("Prototype: count the charge", "<p>Let a capacitor discharge through a resistor and add up the charge. You already know how much it should be.</p>", "Within 20% of C × V.", "Average each pair of readings, then multiply by the time between them.", { why: "The battery gauge in a phone counts charge in this way." })
+      ],
+      quiz: [Q("The area under a power against time graph is…", ["Energy", "Voltage", "Charge"], 0, "Watts × seconds = joules.")],
+      challenge: "Measure the real capacity of a tired AAA battery." },
+    { id: "deg-m8", after: 12, title: "Series", summary: "Make a chip work out a sine using only adding and multiplying, and race it against the built-in one.",
+      skills: ["Power series", "Error bounds", "Timing code"], parts: ["Wokwi (Uno)"],
+      online: { mode: "online", parts: [], note: `All in ${F.wokwi}.` },
+      steps: [
+        S("By hand first", "<p>Work out x − x³ ÷ 6 for x = 0.5 and compare it with sin(0.5).</p>", "They agree to about three figures.", "Radians, not degrees."),
+        S("Prototype: your own sine", "<p>Write a function that adds up the series with any number of terms, and print it beside the real sine.</p>", "Each extra term makes the error much smaller.", "Get each term from the one before: multiply by −x² ÷ ((2n)(2n + 1)).", { why: "Chips can only add, subtract, multiply and divide. Everything else is built from those." })
+      ],
+      quiz: [Q("Where is a series around 0 most accurate?", ["Near 0", "Far from 0", "Everywhere the same"], 0, "The left-out terms have high powers of x, which are tiny when x is small.")],
+      challenge: "Make it accurate for any angle by folding the angle first." },
+    { id: "deg-m9", after: 12, title: "Several variables at once", summary: "Find which part's tolerance spoils your circuit most, by building 10,000 of them in Python.",
+      skills: ["Partial derivatives", "Sensitivity", "Monte Carlo simulation"], parts: ["Python (online or on your computer)", "Optional: ten resistors and a multimeter"],
+      online: { mode: "online", parts: [], note: "All in Python, in your browser if you like." },
+      steps: [
+        S("One at a time", "<p>In a divider, raise R2 by 1% and find the new output. Then do the same for R1 and for the supply.</p>", "Three percentages.", "Change one thing and keep the others still."),
+        S("Prototype: 10,000 dividers", "<p>Give each part a random error inside its tolerance, work out the output, and repeat 10,000 times.</p>", "You can say which part causes most of the spread.", "Set the other tolerances to zero and see how much spread is left.", { why: "Factories do this before they build thousands of anything." })
+      ],
+      quiz: [Q("You want a more accurate circuit. Which part do you improve first?", ["The one that causes the biggest error", "The cheapest one", "All of them equally"], 0, "Improving a small contributor changes almost nothing.")],
+      challenge: "Do the same for a 555 timer and find what limits its accuracy." }
   ]);
 
   /* ================= CIRCUIT THEORY ================= */

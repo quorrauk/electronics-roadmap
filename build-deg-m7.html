@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Coulomb counter · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-m7">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 1 · Maths 1A, unit 5</span></div>
+    <h1>Coulomb counter</h1>
+    <p class="lede-left">Add up tiny slices of current to count charge. Test your counter on a capacitor, where you know the answer, then use it to find what a battery really holds.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Integrates current with the trapezium rule.</li><li>Measures a capacitor's true value from its charge.</li><li>Measures a real battery's capacity in mAh.</li></ul><p class="muted">Lab for <a href="degree.html#ma15">Mathematics 1A, unit 5</a>. Time: an hour online, an hour with parts, then most of a day running by itself for the battery. Cost: about £2 if you have an Uno.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict it</strong></label><div class="sc-body"><p>A 470 µF capacitor is charged and then empties through 10 kΩ. How much charge comes out? And roughly how long until it's nearly empty?</p><details class="sc-why"><summary>Check your answers</summary><p>Q = C × V = 0.00047 × 5 = <strong>2.35 mC</strong>. One time constant is 4.7 s, so five take about <strong>24 s</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> A charge and a time.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Build it in Tinkercad</strong></label><div class="sc-body"><p>Open <a href="https://www.tinkercad.com/circuits" target="_blank" rel="noopener">Tinkercad Circuits</a>, sign in (free) and click <strong>Create → Circuit</strong> for a new circuit. On the right is the <strong>Components</strong> panel: change its drop-down from <em>Basic</em> to <em>All</em> if you can't find a part, or type its name in the search box. Drag a part onto the workplane, then click it to set its value in the small box that appears.</p><p>Place these parts on the breadboard. Holes are named by column letter and row number, like <strong>e12</strong>.</p><table class="sc-table"><tr><th>Part</th><th>Set it to</th><th>Where</th></tr><tr><td>Arduino Uno R3</td><td></td><td>on the workplane</td></tr><tr><td>Breadboard Small</td><td></td><td>beside it</td></tr><tr><td>Resistor</td><td>220 Ω</td><td><strong>b5</strong> and <strong>b10</strong></td></tr><tr><td>Polarized Capacitor</td><td>470 µF</td><td>+ in <strong>c10</strong>, − in <strong>c12</strong></td></tr><tr><td>Resistor</td><td>10 kΩ</td><td><strong>e10</strong> and <strong>f10</strong>, across the gap</td></tr></table><p>Now the wires. Click a hole to start a wire and click the end hole to finish it. Click a wire to change its colour: use red for +, black for −.</p><table class="sc-table"><tr><th>From</th><th>To</th><th>Colour</th></tr><tr><td>Uno pin <strong>8</strong></td><td><strong>a5</strong></td><td>Yellow</td></tr><tr><td>Uno <strong>A0</strong></td><td><strong>a10</strong></td><td>Green</td></tr><tr><td>Uno <strong>GND</strong></td><td>Top blue rail</td><td>Black</td></tr><tr><td><strong>a12</strong></td><td>Top blue rail</td><td>Black</td></tr><tr><td><strong>j10</strong></td><td>Bottom blue rail</td><td>Black</td></tr><tr><td>Bottom blue rail</td><td>Top blue rail</td><td>Black</td></tr></table><p class="check"><strong>✅ Done when:</strong> The 220 Ω fills the capacitor and the 10 kΩ empties it.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Run the code</strong></label><div class="sc-body"><p>Click <strong>Code</strong>, choose <strong>Text</strong>, delete what's there and paste this. Start the simulation and open the Serial Monitor at the bottom.</p><details class="g-code" open><summary>⌨️ deg-m7.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Coulomb counter: add up the charge that flows through a resistor.
+// Board: Arduino Uno
+// Capacitor test: 470 uF from A0 to GND, 10 k from A0 to GND, pin 8 -&gt; 220 ohm -&gt; A0.
+// Battery test: set BATTERY to true. See the build page for the wiring.
+
+const bool BATTERY = false;
+const int CHARGE = 8;
+const float SUPPLY = 5.00;                         // measure your Uno&#x27;s 5V pin
+const float LOAD = BATTERY ? 22.0 : 10000.0;       // measure this resistor
+const float STOP_AT = BATTERY ? 0.90 : 0.05;       // volts
+const unsigned long STEP_MS = BATTERY ? 1000 : 100;
+const unsigned long PRINT_EVERY = BATTERY ? 60 : 10;   // steps between lines
+
+float coulombs = 0, before, firstVolts;
+unsigned long next, steps = 0;
+bool finished = false;
+
+float readVolts() {
+  long total = 0;
+  for (int i = 0; i &lt; 16; i++) total += analogRead(A0);
+  return total / 16.0 * SUPPLY / 1023.0;
+}
+
+void report(float volts) {
+  Serial.print(steps * (STEP_MS / 1000.0), 0); Serial.print(&quot; s  &quot;);
+  Serial.print(volts, 3);                      Serial.print(&quot; V  &quot;);
+  if (BATTERY) { Serial.print(coulombs / 3.6, 2); Serial.println(&quot; mAh&quot;); }
+  else         { Serial.print(coulombs * 1000, 3); Serial.println(&quot; mC&quot;); }
+}
+
+void setup() {
+  Serial.begin(9600);
+  if (!BATTERY) {
+    pinMode(CHARGE, OUTPUT);
+    digitalWrite(CHARGE, HIGH);                    // fill the capacitor
+    delay(2000);
+    digitalWrite(CHARGE, LOW);
+    pinMode(CHARGE, INPUT);                        // let go, so it can only empty through LOAD
+  }
+  firstVolts = before = readVolts();
+  next = millis() + STEP_MS;
+  report(before);
+}
+
+void loop() {
+  if (finished || (long)(millis() - next) &lt; 0) return;
+  next += STEP_MS;
+  float now = readVolts();
+  float amps = (before + now) / 2 / LOAD;          // average of the two readings
+  coulombs += amps * (STEP_MS / 1000.0);           // one trapezium
+  before = now;
+  steps++;
+  if (steps % PRINT_EVERY == 0) report(now);
+  if (now &lt; STOP_AT) {
+    finished = true;
+    report(now);
+    if (!BATTERY) {
+      Serial.print(&quot;Capacitance = charge / change in voltage = &quot;);
+      Serial.print(coulombs / (firstVolts - now) * 1e6, 0);
+      Serial.println(&quot; uF&quot;);
+    }
+    Serial.println(&quot;Finished.&quot;);
+  }
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> It starts at about 4.9 V, counts up quickly and then slowly, and stops after about 22 seconds near <strong>2.28 mC</strong>. It then works out a capacitance close to 470 µF.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Explain the gap</strong></label><div class="sc-body"><p>You predicted 2.35 mC and it counted about 2.28 mC. Find both reasons before you open the box.</p><details class="sc-why"><summary>Check your answer</summary><p>The 220 Ω and 10 kΩ resistors make a divider, so the capacitor only fills to 5 × 10 ÷ 10.22 = 4.89 V. And the count stops at 0.05 V, not at 0. So the charge is 470 µF × (4.89 − 0.05) = 2.28 mC.</p></details><p class="check"><strong>✅ Done when:</strong> Your sum gives 2.28 mC.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>One trapezium</summary><pre class="snip"><code>float amps = (before + now) / 2 / LOAD;
+coulombs += amps * (STEP_MS / 1000.0);</code></pre><p>Average the two readings, turn that into a current with Ohm's law, and multiply by the time between them. That's one slice of area.</p></details><details class="sc-why"><summary>Letting go of the pin</summary><pre class="snip"><code>pinMode(CHARGE, INPUT);</code></pre><p>Left as an output at 0 V, pin 8 would drain the capacitor through 220 Ω, and you'd miss that charge.</p></details><details class="sc-why"><summary>Keeping time</summary><pre class="snip"><code>next += STEP_MS;</code></pre><p>Adding to the last target, and not to “now”, stops small delays from piling up over a run of many hours.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: you swap 10 kΩ for 22 kΩ, in the circuit and in the code. What happens to the charge? (Nearly nothing. It takes about twice as long at about half the current, and the area stays the same.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="6"><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>📏 Multimeter</summary><p><strong>What it is:</strong> Measures voltage, current and resistance.</p><p><strong>Why it's here:</strong> Checks your prediction.</p></details><details class="sc-why"><summary>🥫 470 µF electrolytic capacitor, 10 V or more</summary><p><strong>What it is:</strong> The stripe marks −.</p><p><strong>Why it's here:</strong> Holds a known amount of charge.</p></details><details class="sc-why"><summary>〰️ Resistors: 220 Ω, two 10 kΩ</summary><p><strong>What it is:</strong> A resistor sets a current or shares a voltage. Its value is in ohms, often shown by colour bands or printed as 4k7 for 4.7 kΩ.</p><p><strong>Why it's here:</strong> One fills the capacitor, one empties it, and one protects A0 in the battery test.</p></details><details class="sc-why"><summary>〰️ 22 Ω resistor, ½ W or more</summary><p><strong>What it is:</strong> Red, red, black.</p><p><strong>Why it's here:</strong> The battery's load, about 65 mA. It gives off 0.1 W, so it gets slightly warm.</p></details><details class="sc-why"><summary>🔋 One AAA battery and a holder</summary><p><strong>What it is:</strong> Alkaline or rechargeable.</p><p><strong>Why it's here:</strong> The thing you're measuring. It will be flat at the end.</p></details></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Multimeter</td><td>1</td><td>£10–15</td></tr><tr><td>470 µF electrolytic capacitor, 10 V or more</td><td>1</td><td>30p</td></tr><tr><td>Resistors: 220 Ω, two 10 kΩ</td><td>3</td><td>15p</td></tr><tr><td>22 Ω resistor, ½ W or more</td><td>1</td><td>20p</td></tr><tr><td>One AAA battery and a holder</td><td>1</td><td>£1</td></tr></table></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Capacitor test: wire it</strong></label><div class="sc-body"><p>Unplug the USB. Use the same holes as in Tinkercad.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Uno pin 8</td><td>220 Ω, one end</td></tr><tr><td>220 Ω, other end</td><td>capacitor +, 10 kΩ and Uno A0</td></tr><tr><td>10 kΩ, other end</td><td>GND</td></tr><tr><td>Capacitor − (stripe)</td><td>GND</td></tr></table><p class="check"><strong>✅ Done when:</strong> The capacitor's stripe goes to GND.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>9600</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-m7.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Coulomb counter: add up the charge that flows through a resistor.
+// Board: Arduino Uno
+// Capacitor test: 470 uF from A0 to GND, 10 k from A0 to GND, pin 8 -&gt; 220 ohm -&gt; A0.
+// Battery test: set BATTERY to true. See the build page for the wiring.
+
+const bool BATTERY = false;
+const int CHARGE = 8;
+const float SUPPLY = 5.00;                         // measure your Uno&#x27;s 5V pin
+const float LOAD = BATTERY ? 22.0 : 10000.0;       // measure this resistor
+const float STOP_AT = BATTERY ? 0.90 : 0.05;       // volts
+const unsigned long STEP_MS = BATTERY ? 1000 : 100;
+const unsigned long PRINT_EVERY = BATTERY ? 60 : 10;   // steps between lines
+
+float coulombs = 0, before, firstVolts;
+unsigned long next, steps = 0;
+bool finished = false;
+
+float readVolts() {
+  long total = 0;
+  for (int i = 0; i &lt; 16; i++) total += analogRead(A0);
+  return total / 16.0 * SUPPLY / 1023.0;
+}
+
+void report(float volts) {
+  Serial.print(steps * (STEP_MS / 1000.0), 0); Serial.print(&quot; s  &quot;);
+  Serial.print(volts, 3);                      Serial.print(&quot; V  &quot;);
+  if (BATTERY) { Serial.print(coulombs / 3.6, 2); Serial.println(&quot; mAh&quot;); }
+  else         { Serial.print(coulombs * 1000, 3); Serial.println(&quot; mC&quot;); }
+}
+
+void setup() {
+  Serial.begin(9600);
+  if (!BATTERY) {
+    pinMode(CHARGE, OUTPUT);
+    digitalWrite(CHARGE, HIGH);                    // fill the capacitor
+    delay(2000);
+    digitalWrite(CHARGE, LOW);
+    pinMode(CHARGE, INPUT);                        // let go, so it can only empty through LOAD
+  }
+  firstVolts = before = readVolts();
+  next = millis() + STEP_MS;
+  report(before);
+}
+
+void loop() {
+  if (finished || (long)(millis() - next) &lt; 0) return;
+  next += STEP_MS;
+  float now = readVolts();
+  float amps = (before + now) / 2 / LOAD;          // average of the two readings
+  coulombs += amps * (STEP_MS / 1000.0);           // one trapezium
+  before = now;
+  steps++;
+  if (steps % PRINT_EVERY == 0) report(now);
+  if (now &lt; STOP_AT) {
+    finished = true;
+    report(now);
+    if (!BATTERY) {
+      Serial.print(&quot;Capacitance = charge / change in voltage = &quot;);
+      Serial.print(coulombs / (firstVolts - now) * 1e6, 0);
+      Serial.println(&quot; uF&quot;);
+    }
+    Serial.println(&quot;Finished.&quot;);
+  }
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> It prints a line a second for about 22 seconds, then “Finished.”</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Check the counter</strong></label><div class="sc-body"><p>Real electrolytic capacitors are often up to 20% from their label, so 1.8 to 2.7 mC is normal. If your meter measures capacitance, compare it with the last line.</p><p class="check"><strong>✅ Done when:</strong> The two agree within about 5%. Type your charge into the lab step of the unit.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Battery test: rewire it</strong></label><div class="sc-body"><p>Unplug the USB and take everything off the breadboard. In the code change <code>BATTERY</code> to <code>true</code>, measure the 22 Ω resistor and put its real value in, then upload. Unplug again and wire this, battery last:</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Battery −</td><td>GND</td></tr><tr><td>Battery +</td><td>22 Ω, one end</td></tr><tr><td>22 Ω, other end</td><td>GND</td></tr><tr><td>Battery +</td><td>10 kΩ, one end</td></tr><tr><td>10 kΩ, other end</td><td>Uno A0</td></tr></table><p class="why">🤔 <strong>What is the 10 kΩ for?</strong> It protects the Uno if the battery goes in backwards. It doesn't change the reading, because almost no current flows into A0.</p><p class="check"><strong>✅ Done when:</strong> A line appears every minute, starting between 1.2 V and 1.6 V.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Let it run</strong></label><div class="sc-body"><p>Leave it on a table where you can see it, plugged into your computer with sleep turned off. Only run it while you're at home and awake. If you need to stop, copy the last line, and take the battery out: you can carry on later and add the two totals.</p><p class="check"><strong>✅ Done when:</strong> It prints “Finished.” at 0.9 V. Compare the total with the battery's label, if it has one. A healthy AAA gives somewhere between 600 and 1,200 mAh.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="13"><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Check the capacitor's stripe goes to GND. An electrolytic capacitor connected backwards can burst.</li><li>Never join a battery's + and − directly. The 22 Ω resistor must always be in the way.</li><li>Take the battery out of the holder when the test ends. A rechargeable cell is damaged if it runs down much below 0.9 V, and an old alkaline cell can leak.</li><li>Use this for a single AA or AAA cell only. Never test a lithium battery this way.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Test an old cell and a new one from the same pack.</li><li>Integrate power as well as current, to get watt-hours.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Show that the same battery gives a different capacity at a different current, and explain it.</li><li>Put a sense resistor in one of your own projects and predict how long its battery will last.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-m7">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-m7";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

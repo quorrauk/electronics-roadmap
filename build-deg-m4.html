@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Phase meter · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-m4">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 1 · Maths 1A, unit 1</span></div>
+    <h1>Phase meter</h1>
+    <p class="lede-left">Send a wave through a resistor and a capacitor, and let an Arduino work out the one complex number that says how much smaller and how much later it comes out.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Measures an RC filter at five frequencies.</li><li>Prints H as a + jb, and as a size and an angle.</li><li>Puts your prediction beside each reading.</li></ul><p class="muted">Lab for <a href="degree.html#ma11">Mathematics 1A, unit 1</a>. Time: an hour online, half an hour with parts. Cost: under £1 if you have an Uno.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict it</strong></label><div class="sc-body"><p>R = 10 kΩ and C = 1 µF, so H = 1 ÷ (1 + jx) with x = 2πf × RC. Work out H as a + jb, then its size and its angle, for <strong>5 Hz</strong>, <strong>15.9 Hz</strong> and <strong>60 Hz</strong>.</p><details class="sc-why"><summary>Check your answers</summary><table class="sc-table"><tr><th>Frequency</th><th>H</th><th>Size</th><th>Angle</th></tr><tr><td>5 Hz</td><td>0.910 − j0.286</td><td>0.954</td><td>−17.4°</td></tr><tr><td>15.9 Hz</td><td>0.5 − j0.5</td><td>0.707</td><td>−45°</td></tr><tr><td>60 Hz</td><td>0.066 − j0.248</td><td>0.256</td><td>−75.1°</td></tr></table></details><p class="check"><strong>✅ Done when:</strong> You have three complex numbers.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Plot them</strong></label><div class="sc-body"><p>On squared paper, draw an across axis from 0 to 1 and a j axis from 0 down to −0.6. Mark your three points and draw an arrow to each from the centre.</p><p class="check"><strong>✅ Done when:</strong> The three arrow tips lie on a half circle that runs from 1 to 0. Every RC low-pass filter gives that same half circle.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Build it in Tinkercad</strong></label><div class="sc-body"><p>Open <a href="https://www.tinkercad.com/circuits" target="_blank" rel="noopener">Tinkercad Circuits</a>, sign in (free) and click <strong>Create → Circuit</strong> for a new circuit. On the right is the <strong>Components</strong> panel: change its drop-down from <em>Basic</em> to <em>All</em> if you can't find a part, or type its name in the search box. Drag a part onto the workplane, then click it to set its value in the small box that appears.</p><p>Place these parts on the breadboard. Holes are named by column letter and row number, like <strong>e12</strong>.</p><table class="sc-table"><tr><th>Part</th><th>Set it to</th><th>Where</th></tr><tr><td>Arduino Uno R3</td><td></td><td>on the workplane</td></tr><tr><td>Breadboard Small</td><td></td><td>beside it</td></tr><tr><td>Resistor</td><td>10 kΩ</td><td><strong>b5</strong> and <strong>b10</strong></td></tr><tr><td>Capacitor</td><td>1 µF</td><td><strong>c10</strong> and <strong>c12</strong></td></tr></table><p>Now the wires. Click a hole to start a wire and click the end hole to finish it. Click a wire to change its colour: use red for +, black for −.</p><table class="sc-table"><tr><th>From</th><th>To</th><th>Colour</th></tr><tr><td>Uno pin <strong>8</strong></td><td><strong>a5</strong></td><td>Yellow</td></tr><tr><td>Uno <strong>A0</strong></td><td><strong>d5</strong></td><td>Orange</td></tr><tr><td>Uno <strong>A1</strong></td><td><strong>a10</strong></td><td>Green</td></tr><tr><td>Uno <strong>GND</strong></td><td>Top blue rail</td><td>Black</td></tr><tr><td><strong>a12</strong></td><td>Top blue rail</td><td>Black</td></tr></table><p class="check"><strong>✅ Done when:</strong> A0 watches the wave going in and A1 watches it coming out.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Run the code</strong></label><div class="sc-body"><p>Click <strong>Code</strong>, choose <strong>Text</strong>, delete what's there and paste this. Start the simulation and open the Serial Monitor at the bottom.</p><details class="g-code" open><summary>⌨️ deg-m4.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Phase meter: find an RC filter&#x27;s complex number, H, at five frequencies.
+// Board: Arduino Uno
+// Pin 8 -&gt; 10 k -&gt; A1, with 1 uF from A1 to GND. A0 joins pin 8 directly.
+
+const int DRIVE = 8;
+const float R = 10000.0;             // ohms
+const float C = 0.000001;            // farads (1 uF)
+const int N = 32;                    // readings in each wave
+const int WAVES = 16;                // waves to average
+const float A1_LATE = 0.000112;      // A1 is read one conversion (112 us) after A0
+const float freqs[] = {5, 10, 15.92, 30, 60};
+
+void waitUntil(unsigned long t) { while ((long)(micros() - t) &lt; 0) { } }
+
+void measure(float f) {
+  float inRe = 0, inIm = 0, outRe = 0, outIm = 0;
+  unsigned long tick = 1000000.0 / f / N;      // microseconds per step
+  f = 1000000.0 / ((float)tick * N);           // the exact frequency we get
+  unsigned long next = micros() + tick;
+  for (int w = -4; w &lt; WAVES; w++) {           // the first 4 waves let it settle
+    for (int k = 0; k &lt; N; k++) {
+      waitUntil(next);
+      digitalWrite(DRIVE, k &lt; N / 2 ? HIGH : LOW);
+      waitUntil(next + tick / 2);              // read halfway between ticks
+      int a = analogRead(A0);
+      int b = analogRead(A1);
+      next += tick;
+      if (w &lt; 0) continue;
+      float angle = 2 * PI * (k + 0.5) / N;
+      float late = angle + 2 * PI * f * A1_LATE;
+      inRe += a * cos(angle);  inIm -= a * sin(angle);
+      outRe += b * cos(late);  outIm -= b * sin(late);
+    }
+  }
+  // H = out / in, using the conjugate of &quot;in&quot;
+  float d = inRe * inRe + inIm * inIm;
+  float re = (outRe * inRe + outIm * inIm) / d;
+  float im = (outIm * inRe - outRe * inIm) / d;
+  float x = 2 * PI * f * R * C;                // prediction: 1 / (1 + jx)
+  Serial.print(f, 1);                     Serial.print(&quot; Hz  H = &quot;);
+  Serial.print(re, 3);                    Serial.print(im &lt; 0 ? &quot; - j&quot; : &quot; + j&quot;);
+  Serial.print(fabs(im), 3);              Serial.print(&quot;  size &quot;);
+  Serial.print(sqrt(re * re + im * im), 3); Serial.print(&quot;  angle &quot;);
+  Serial.print(atan2(im, re) * 180 / PI, 1); Serial.print(&quot;  (predicted &quot;);
+  Serial.print(1 / sqrt(1 + x * x), 3);   Serial.print(&quot;, &quot;);
+  Serial.print(-atan(x) * 180 / PI, 1);   Serial.println(&quot;)&quot;);
+}
+
+void setup() {
+  pinMode(DRIVE, OUTPUT);
+  Serial.begin(9600);
+}
+
+void loop() {
+  for (int i = 0; i &lt; 5; i++) measure(freqs[i]);
+  Serial.println();
+  delay(3000);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> Five lines, one for each frequency. A round takes about 9 seconds, and longer in the simulator. At 15.9 Hz the size is close to 0.707 and the angle close to −45°.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Move the corner</strong></label><div class="sc-body"><p>Change the capacitor to <strong>2 µF</strong>. Before you run it, work out the new angle at 15.9 Hz. Leave C alone in the code, so “predicted” still shows the old answer.</p><details class="sc-why"><summary>Check your answer</summary><p>x doubles to 2, so the angle is −tan⁻¹(2) = <strong>−63.4°</strong> and the size is 1 ÷ √5 = 0.447.</p></details><p class="check"><strong>✅ Done when:</strong> The reading matches your new prediction and not the printed one.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>A square wave is enough</summary><pre class="snip"><code>digitalWrite(DRIVE, k &lt; N / 2 ? HIGH : LOW);</code></pre><p>The Uno can't make a sine by itself, but a square wave has one hidden inside it at the same frequency, along with smaller, faster ones. You'll prove that in Maths 1B.</p></details><details class="sc-why"><summary>Picking out one sine</summary><pre class="snip"><code>outRe += b * cos(late);  outIm -= b * sin(late);</code></pre><p>Multiply the readings by a cosine and add them up over whole waves. Anything at another frequency cancels to nearly nothing. What's left is the across part, and the sine gives the j part.</p></details><details class="sc-why"><summary>Dividing two complex numbers</summary><pre class="snip"><code>float re = (outRe * inRe + outIm * inIm) / d;</code></pre><p>This is the conjugate method from the lesson, written out. H = out ÷ in.</p></details><details class="sc-why"><summary>A delay is an angle</summary><pre class="snip"><code>float late = angle + 2 * PI * f * A1_LATE;</code></pre><p>The Uno reads A1 about 112 µs after A0. At 60 Hz that's 2.4° of a wave, so the code allows for it.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: what would H be at 0 Hz? (1, with no angle. The capacitor has all the time it needs, so the output equals the input.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="7"><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>〰️ 10 kΩ resistor</summary><p><strong>What it is:</strong> Brown, black, orange.</p><p><strong>Why it's here:</strong> The R in the filter. Measure it first.</p></details><details class="sc-why"><summary>🔹 1 µF capacitor, film if you can get it</summary><p><strong>What it is:</strong> Marked 105 or 1µ0.</p><p><strong>Why it's here:</strong> The C in the filter. Film types are usually within 5% or 10%. If yours is electrolytic, the stripe goes to GND.</p></details></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>10 kΩ resistor</td><td>1</td><td>5p</td></tr><tr><td>1 µF capacitor, film if you can get it</td><td>1</td><td>30p</td></tr></table></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Wire it</strong></label><div class="sc-body"><p>Unplug the USB. Use the same holes as in Tinkercad.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Uno pin 8</td><td>10 kΩ, one end, and Uno A0</td></tr><tr><td>10 kΩ, other end</td><td>1 µF capacitor and Uno A1</td></tr><tr><td>Capacitor, other leg</td><td>GND</td></tr></table><p class="check"><strong>✅ Done when:</strong> A0 is on the pin 8 side of the resistor and A1 is on the capacitor side.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>9600</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-m4.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Phase meter: find an RC filter&#x27;s complex number, H, at five frequencies.
+// Board: Arduino Uno
+// Pin 8 -&gt; 10 k -&gt; A1, with 1 uF from A1 to GND. A0 joins pin 8 directly.
+
+const int DRIVE = 8;
+const float R = 10000.0;             // ohms
+const float C = 0.000001;            // farads (1 uF)
+const int N = 32;                    // readings in each wave
+const int WAVES = 16;                // waves to average
+const float A1_LATE = 0.000112;      // A1 is read one conversion (112 us) after A0
+const float freqs[] = {5, 10, 15.92, 30, 60};
+
+void waitUntil(unsigned long t) { while ((long)(micros() - t) &lt; 0) { } }
+
+void measure(float f) {
+  float inRe = 0, inIm = 0, outRe = 0, outIm = 0;
+  unsigned long tick = 1000000.0 / f / N;      // microseconds per step
+  f = 1000000.0 / ((float)tick * N);           // the exact frequency we get
+  unsigned long next = micros() + tick;
+  for (int w = -4; w &lt; WAVES; w++) {           // the first 4 waves let it settle
+    for (int k = 0; k &lt; N; k++) {
+      waitUntil(next);
+      digitalWrite(DRIVE, k &lt; N / 2 ? HIGH : LOW);
+      waitUntil(next + tick / 2);              // read halfway between ticks
+      int a = analogRead(A0);
+      int b = analogRead(A1);
+      next += tick;
+      if (w &lt; 0) continue;
+      float angle = 2 * PI * (k + 0.5) / N;
+      float late = angle + 2 * PI * f * A1_LATE;
+      inRe += a * cos(angle);  inIm -= a * sin(angle);
+      outRe += b * cos(late);  outIm -= b * sin(late);
+    }
+  }
+  // H = out / in, using the conjugate of &quot;in&quot;
+  float d = inRe * inRe + inIm * inIm;
+  float re = (outRe * inRe + outIm * inIm) / d;
+  float im = (outIm * inRe - outRe * inIm) / d;
+  float x = 2 * PI * f * R * C;                // prediction: 1 / (1 + jx)
+  Serial.print(f, 1);                     Serial.print(&quot; Hz  H = &quot;);
+  Serial.print(re, 3);                    Serial.print(im &lt; 0 ? &quot; - j&quot; : &quot; + j&quot;);
+  Serial.print(fabs(im), 3);              Serial.print(&quot;  size &quot;);
+  Serial.print(sqrt(re * re + im * im), 3); Serial.print(&quot;  angle &quot;);
+  Serial.print(atan2(im, re) * 180 / PI, 1); Serial.print(&quot;  (predicted &quot;);
+  Serial.print(1 / sqrt(1 + x * x), 3);   Serial.print(&quot;, &quot;);
+  Serial.print(-atan(x) * 180 / PI, 1);   Serial.println(&quot;)&quot;);
+}
+
+void setup() {
+  pinMode(DRIVE, OUTPUT);
+  Serial.begin(9600);
+}
+
+void loop() {
+  for (int i = 0; i &lt; 5; i++) measure(freqs[i]);
+  Serial.println();
+  delay(3000);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> Five lines appear every dozen seconds or so.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Find your real capacitor</strong></label><div class="sc-body"><p>At 15.9 Hz, x = tan(the measured angle, without its minus sign). C is then x ÷ (2πf × R).</p><p class="check"><strong>✅ Done when:</strong> You have your capacitor's real value. Put it in the code as C, and every prediction should now match to about 1° and 0.01. Type your angle at 15.9 Hz into the lab step of the unit.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="12"><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Pin 8 must never be joined straight to GND. The 10 kΩ resistor keeps the current under 1 mA here.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Swap R and C to make a high-pass filter. The angle turns positive: the output is ahead.</li><li>Measure an unknown capacitor with it. You've made a capacitance meter.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Put two RC filters in a row. Predict H as a product, measure it, and explain why it's a little off.</li><li>Find a frequency range where the Uno can't keep up, and say which line of the code runs out of time.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-m4">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-m4";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

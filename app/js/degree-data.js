@@ -11,8 +11,8 @@ EB.DEGREE = (function () {
     { n: 1, title: "Year 1", weight: 7.5, pass: 40, blurb: "Maths, circuits, digital and programming, then one project that uses all of it.", modules: [
       mod("ma1", "Mathematics 1A", 7.5, "Autumn", [
         ["Complex numbers", "Measure the phase shift of an RC circuit and plot it as an arrow", "deg-m4"], ["Functions: sines, exponentials, logs", "Breathing LED from a sine table", "deg-m2"],
-        ["Limits", "Shrink the time step in a simulation until the answer settles"], ["Differentiation", "Find a capacitor's current from the slope of its voltage"], ["Integration", "Count the charge a battery delivers"],
-        ["Series", "Make a chip calculate sine from a power series"], ["First and second-order differential equations", "Predict an RC curve and an RLC ring, then measure both", "deg-m3"], ["Multivariable calculus, part 1", "Find which part's tolerance matters most in a divider"]]),
+        ["Limits", "Shrink the time step in a simulation until the answer settles", "deg-m5"], ["Differentiation", "Find a capacitor's current from the slope of its voltage", "deg-m6"], ["Integration", "Count the charge a capacitor, then a battery, delivers", "deg-m7"],
+        ["Series", "Make a chip calculate sine from a power series", "deg-m8"], ["First and second-order differential equations", "Measure an RC curve, then predict an RLC circuit's ringing", "deg-m3"], ["Multivariable calculus, part 1", "Find which part's tolerance matters most in a divider", "deg-m9"]]),
       mod("ma2", "Mathematics 1B", 7.5, "Spring", [
         ["Double integration", "Estimate the light falling on a panel from a grid of readings"], ["Fourier series", "Build a square wave out of sine waves"], ["Fourier transforms", "See the notes inside a recorded sound"],
         ["Laplace transforms", "Solve an RLC circuit on paper and check it in simulation"], ["Multivariable calculus, part 2", "Fit a sensor calibration by walking downhill on the error"], ["Vectors", "Tilt meter from an accelerometer"], ["Linear algebra", "Solve a five-node circuit as a matrix"]]),
