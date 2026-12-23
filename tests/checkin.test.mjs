@@ -1,5 +1,5 @@
 // The "are you OK?" check-in: silence or a lost link must never look like "I'm OK".
-// Compiles the real sketch against a pretend Arduino and plays both bands. Needs g++ (skipped without it).
+// Compiles the real sketch against a pretend Arduino and plays both jewels. Needs g++ (skipped without it).
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -11,7 +11,7 @@ const here = path.dirname(new URL(import.meta.url).pathname);
 const sketch = path.resolve(here, "../tools/exact/code/b/status-checkin.ino");
 const noGpp = spawnSync("g++", ["--version"]).status !== 0;
 
-test("check-in bands: answers, silence and lost links", { skip: noGpp && "g++ isn't installed" }, () => {
+test("check-in jewels: answers, silence and lost links", { skip: noGpp && "g++ isn't installed" }, () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "checkin-"));
   try {
     for (const h of ["WiFi.h", "esp_now.h", "Adafruit_NeoPixel.h"]) fs.writeFileSync(path.join(dir, h), "");

@@ -10,6 +10,7 @@
 #define HIGH 1
 #define INPUT_PULLUP 2
 #define OUTPUT 3
+enum { D0 = 0, D8 = 19, D9 = 20 };
 #define NEO_GRB 0
 #define NEO_KHZ800 0
 inline unsigned long now_ms = 1;

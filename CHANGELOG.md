@@ -2,13 +2,14 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
-## "Are you OK?" for the Status Band (Sparkbench 1.22.0)
+## Check-in jewels: "are you OK?" (Sparkbench 1.22.0)
 
-- **Status Band check-in**, a new exact build: hold ASK on a bracelet and a paired necklace glows blue and buzzes. Its wearer answers with green (I'm OK), yellow (come over) or flashing red (not OK). The words, colours and patterns are one list at the top of the code.
-- No answer, or no radio link, shows its own white double blink. Silence never looks like "OK", an old "OK" can't answer a new question, and a button already being held isn't taken as an answer.
-- The page says plainly to keep the bands out of the water: 2.4 GHz radio is lost within about 18 cm of pool water, and a printed pod isn't waterproof. It gives a sealed pouch beside the tub instead.
-- Listening uses about 80 to 100 mA, so this build has a 500 mAh battery (about 4 hours).
-- `tests/checkin.test.mjs` compiles the real sketch and plays both bands through silence, lost links and accidental presses.
+- **A new exact build:** a round bracelet and a droplet necklace, each one gem you press or hold. Press the bracelet to ask. The necklace glows blue and buzzes; press it for "I'm OK" (green), or hold it for "not OK" (flashing red).
+- No answer, or no radio link, shows its own white double blink. Silence never looks like "OK", and an old "OK" can't answer a new question.
+- Accidental presses: knocks are ignored, a press in the first 0.7 s can't mean OK, leaning on the gem reads as "not OK", and holding corrects an "OK" given by mistake.
+- Drawings to scale show how the board, battery, motor and light fit: about 43 mm across for the bracelet and 40 × 60 mm for the necklace, both about 20 mm thick.
+- The page says plainly to keep both out of the water: 2.4 GHz radio is lost within about 18 cm of pool water, and a printed case isn't waterproof.
+- `tests/checkin.test.mjs` compiles the real sketch and plays both jewels through silence, lost links and accidental presses.
 - The build pages can now use the ESP32-C6 in Wokwi, and list a real circuit that differs from the simulated one.
 - The offline cache name is `sparkbench-v44`.
 

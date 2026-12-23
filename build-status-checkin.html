@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Status Band check-in: "are you OK?" · Electronics Roadmap</title>
+  <title>Check-in jewels: "are you OK?" · Electronics Roadmap</title>
   <meta name="theme-color" content="#0b0f17">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icons/icon-192.png">
@@ -14,74 +14,54 @@
   <header class="guide-head">
     <a class="back" href="guide.html?p=status-checkin">← Project guide</a>
     <div class="meta"><span class="tag">Exact build · ⌚ Wearables · side quest after Step 11</span></div>
-    <h1>Status Band check-in: "are you OK?"</h1>
-    <p class="lede-left">Two Status Bands that can talk to each other. Hold ASK on your bracelet, and your partner's or friend's necklace glows blue and buzzes. They hold green for "I'm OK" or red for "not OK", and the answer lights up on your wrist. If nobody answers, or the radio can't get through, it tells you that too.</p>
+    <h1>Check-in jewels: "are you OK?"</h1>
+    <p class="lede-left">A round jewel on your wrist and a droplet on their necklace. Press yours, and theirs glows blue and buzzes: are you OK? They press it for yes, and yours turns green. They hold it for no, and yours flashes red. The whole gem is the button, so there's nothing else to see or learn.</p>
     <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
   </header>
   <main class="guide-main">
-    <section class="card howto"><h2>What it does</h2><ul><li>Hold <strong>ASK</strong>: the other band glows blue and buzzes until its wearer answers.</li><li>They hold <strong>green</strong> (I'm OK), <strong>yellow</strong> (come over) or <strong>red</strong> (not OK, flashing). You choose the words, colours and patterns.</li><li>No answer in 30 seconds, or no radio link: white double blinks. Silence never looks like "OK".</li><li>With no question waiting, the three buttons work as a normal <a href="scene-colour.html">Status Band</a>.</li><li>Both bands are the same, so either person can ask.</li></ul><p class="muted">Time: an evening online, then 2 weekends for a pair. Cost: about £50–60 for two. It's a convenience, not a safety device: it doesn't replace staying within sight or earshot of someone who might need help.</p></section>
+    <section class="card howto"><h2>What it does</h2><ul><li><strong>Bracelet:</strong> press to ask. Hold to clear a red or white light.</li><li><strong>Necklace:</strong> press for "I'm OK" (green). Hold for 1.5 seconds for "not OK" (flashing red).</li><li>No answer in 30 seconds, or no radio link: the bracelet blinks white. Silence never looks like "OK".</li><li>Knocks and leaning on the gem can't send "I'm OK" by accident.</li><li>Both jewels have the same parts inside. Only the case and one line of code differ.</li></ul><p class="muted">Time: an evening online, then 2 weekends for the pair. Cost: about £40–50 for two. It's a convenience, not a safety device: it doesn't replace staying within sight or earshot of someone who might need help.</p></section>
     <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Open a new ESP32-C6 project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/esp32-c6" target="_blank" rel="noopener">wokwi.com/projects/new/esp32-c6</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Add the libraries</strong></label><div class="sc-body"><p>Open the <strong>Library Manager</strong> tab and add <strong>Adafruit NeoPixel</strong>. A library is ready-made code that knows how to talk to a part, so you don't have to write that yourself.</p><p class="check"><strong>✅ Done when:</strong> A <code>libraries.txt</code> tab lists it.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you. Then open the file again and find one wire: which part, which pin. If that is new, <a href="wokwi.html">Wokwi Level 2</a> reads a diagram.json line by line.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
   &quot;version&quot;: 1,
   &quot;author&quot;: &quot;Electronics Roadmap&quot;,
   &quot;editor&quot;: &quot;wokwi&quot;,
   &quot;parts&quot;: [
     { &quot;type&quot;: &quot;board-esp32-c6-devkitc-1&quot;, &quot;id&quot;: &quot;esp&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
-    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;ask&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;color&quot;: &quot;blue&quot;, &quot;label&quot;: &quot;ASK&quot; } },
-    { &quot;type&quot;: &quot;wokwi-led-ring&quot;, &quot;id&quot;: &quot;lights&quot;, &quot;top&quot;: -120, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;pixels&quot;: &quot;2&quot; } },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;bracelet&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;color&quot;: &quot;blue&quot;, &quot;label&quot;: &quot;BRACELET&quot; } },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;necklace&quot;, &quot;top&quot;: -120, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;color&quot;: &quot;white&quot;, &quot;label&quot;: &quot;NECKLACE&quot; } },
     { &quot;type&quot;: &quot;wokwi-slide-switch&quot;, &quot;id&quot;: &quot;link&quot;, &quot;top&quot;: -120, &quot;left&quot;: 600, &quot;attrs&quot;: {} },
-    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;green&quot;, &quot;top&quot;: 50, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;color&quot;: &quot;green&quot;, &quot;label&quot;: &quot;GREEN&quot; } },
-    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;yellow&quot;, &quot;top&quot;: 50, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;color&quot;: &quot;yellow&quot;, &quot;label&quot;: &quot;YELLOW&quot; } },
-    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;red&quot;, &quot;top&quot;: 50, &quot;left&quot;: 600, &quot;attrs&quot;: { &quot;color&quot;: &quot;red&quot;, &quot;label&quot;: &quot;RED&quot; } },
-    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r1&quot;, &quot;top&quot;: 220, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;value&quot;: &quot;270&quot; } },
-    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r2&quot;, &quot;top&quot;: 220, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;value&quot;: &quot;270&quot; } },
-    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r3&quot;, &quot;top&quot;: 220, &quot;left&quot;: 600, &quot;attrs&quot;: { &quot;value&quot;: &quot;330&quot; } },
-    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;s1&quot;, &quot;top&quot;: 390, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;color&quot;: &quot;green&quot; } },
-    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;s2&quot;, &quot;top&quot;: 390, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;color&quot;: &quot;yellow&quot; } },
-    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;s3&quot;, &quot;top&quot;: 390, &quot;left&quot;: 600, &quot;attrs&quot;: { &quot;color&quot;: &quot;red&quot; } },
-    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r4&quot;, &quot;top&quot;: 560, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } },
-    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r5&quot;, &quot;top&quot;: 560, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } },
-    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;m1&quot;, &quot;top&quot;: 560, &quot;left&quot;: 600, &quot;attrs&quot;: { &quot;color&quot;: &quot;orange&quot; } },
-    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;m2&quot;, &quot;top&quot;: 730, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;color&quot;: &quot;orange&quot; } }
+    { &quot;type&quot;: &quot;wokwi-led-ring&quot;, &quot;id&quot;: &quot;lights&quot;, &quot;top&quot;: 50, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;pixels&quot;: &quot;2&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r1&quot;, &quot;top&quot;: 50, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r2&quot;, &quot;top&quot;: 50, &quot;left&quot;: 600, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;m1&quot;, &quot;top&quot;: 220, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;color&quot;: &quot;orange&quot; } },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;m2&quot;, &quot;top&quot;: 220, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;color&quot;: &quot;orange&quot; } }
   ],
   &quot;connections&quot;: [
     [ &quot;esp:TX&quot;, &quot;$serialMonitor:RX&quot;, &quot;&quot;, [] ],
     [ &quot;esp:RX&quot;, &quot;$serialMonitor:TX&quot;, &quot;&quot;, [] ],
-    [ &quot;ask:1.l&quot;, &quot;esp:18&quot;, &quot;blue&quot;, [] ],
-    [ &quot;ask:2.l&quot;, &quot;esp:GND.1&quot;, &quot;black&quot;, [] ],
-    [ &quot;green:1.l&quot;, &quot;esp:0&quot;, &quot;green&quot;, [] ],
-    [ &quot;green:2.l&quot;, &quot;esp:GND.1&quot;, &quot;black&quot;, [] ],
-    [ &quot;yellow:1.l&quot;, &quot;esp:1&quot;, &quot;gold&quot;, [] ],
-    [ &quot;yellow:2.l&quot;, &quot;esp:GND.1&quot;, &quot;black&quot;, [] ],
-    [ &quot;red:1.l&quot;, &quot;esp:2&quot;, &quot;red&quot;, [] ],
-    [ &quot;red:2.l&quot;, &quot;esp:GND.1&quot;, &quot;black&quot;, [] ],
-    [ &quot;esp:3&quot;, &quot;r1:1&quot;, &quot;green&quot;, [] ],
-    [ &quot;r1:2&quot;, &quot;s1:A&quot;, &quot;green&quot;, [] ],
-    [ &quot;s1:C&quot;, &quot;esp:GND.1&quot;, &quot;black&quot;, [] ],
-    [ &quot;esp:6&quot;, &quot;r2:1&quot;, &quot;gold&quot;, [] ],
-    [ &quot;r2:2&quot;, &quot;s2:A&quot;, &quot;gold&quot;, [] ],
-    [ &quot;s2:C&quot;, &quot;esp:GND.1&quot;, &quot;black&quot;, [] ],
-    [ &quot;esp:7&quot;, &quot;r3:1&quot;, &quot;red&quot;, [] ],
-    [ &quot;r3:2&quot;, &quot;s3:A&quot;, &quot;red&quot;, [] ],
-    [ &quot;s3:C&quot;, &quot;esp:GND.1&quot;, &quot;black&quot;, [] ],
+    [ &quot;bracelet:1.l&quot;, &quot;esp:18&quot;, &quot;blue&quot;, [] ],
+    [ &quot;bracelet:2.l&quot;, &quot;esp:GND.1&quot;, &quot;black&quot;, [] ],
+    [ &quot;necklace:1.l&quot;, &quot;esp:0&quot;, &quot;green&quot;, [] ],
+    [ &quot;necklace:2.l&quot;, &quot;esp:GND.1&quot;, &quot;black&quot;, [] ],
     [ &quot;lights:DIN&quot;, &quot;esp:19&quot;, &quot;purple&quot;, [] ],
     [ &quot;lights:VCC&quot;, &quot;esp:5V&quot;, &quot;red&quot;, [] ],
     [ &quot;lights:GND&quot;, &quot;esp:GND.1&quot;, &quot;black&quot;, [] ],
-    [ &quot;esp:20&quot;, &quot;r4:1&quot;, &quot;orange&quot;, [] ],
-    [ &quot;r4:2&quot;, &quot;m1:A&quot;, &quot;orange&quot;, [] ],
+    [ &quot;esp:20&quot;, &quot;r1:1&quot;, &quot;orange&quot;, [] ],
+    [ &quot;r1:2&quot;, &quot;m1:A&quot;, &quot;orange&quot;, [] ],
     [ &quot;m1:C&quot;, &quot;esp:GND.1&quot;, &quot;black&quot;, [] ],
-    [ &quot;esp:21&quot;, &quot;r5:1&quot;, &quot;orange&quot;, [] ],
-    [ &quot;r5:2&quot;, &quot;m2:A&quot;, &quot;orange&quot;, [] ],
+    [ &quot;esp:21&quot;, &quot;r2:1&quot;, &quot;orange&quot;, [] ],
+    [ &quot;r2:2&quot;, &quot;m2:A&quot;, &quot;orange&quot;, [] ],
     [ &quot;m2:C&quot;, &quot;esp:GND.1&quot;, &quot;black&quot;, [] ],
     [ &quot;link:2&quot;, &quot;esp:22&quot;, &quot;white&quot;, [] ],
     [ &quot;link:1&quot;, &quot;esp:GND.1&quot;, &quot;black&quot;, [] ]
   ],
   &quot;dependencies&quot;: {}
-}</code></pre></details><p class="check"><strong>✅ Done when:</strong> You see the board, four buttons, three status LEDs, two orange LEDs (the motors), a ring of two check-in lights and a LINK switch. Wokwi runs one board, so this one plays <strong>both</strong> bands: the bracelet has ASK, one light and one motor, and the necklace has the rest.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Status Band check-in: a Status Band that can also ask another band &quot;are you OK?&quot; by radio.
-// Hold ASK: the other band glows blue and buzzes. Its wearer holds green, yellow or red to answer, and the
-// answer shows on yours. Silence or a lost link shows WHITE double blinks: it can never look like &quot;I&#x27;m OK&quot;.
-// Board: ESP32-C6 Super Mini, one per band, the same program on both. Library: Adafruit NeoPixel.
-// Online there&#x27;s one board, so it plays BOTH: a bracelet that asks and a necklace that answers.
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> You see the board, two buttons (the gems), a ring of two lights, two orange LEDs (the motors) and a LINK switch. Wokwi runs one board, so this one plays <strong>both</strong> jewels.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Check-in jewels: a bracelet that can ask a necklace &quot;are you OK?&quot; by radio. Each is one gem you press or hold.
+// BRACELET: press to ask. Hold to clear a red or white light.
+// NECKLACE: it glows blue and buzzes when asked. Press = I&#x27;m OK (green). Hold 1.5 s = NOT OK (flashing red).
+// Silence or a lost link shows WHITE double blinks: it can never look like &quot;I&#x27;m OK&quot;.
+// Board: XIAO_ESP32C6, one in each jewel. Library: Adafruit NeoPixel. Online, one board plays BOTH jewels.
 #define ONLINE_PROTOTYPE 1
+#define NECKLACE 1                             // on real boards: 1 for the necklace, 0 for the bracelet
 #include &lt;WiFi.h&gt;
 #include &lt;esp_now.h&gt;
 #include &lt;Adafruit_NeoPixel.h&gt;
@@ -89,38 +69,39 @@
 #include &lt;esp_wifi.h&gt;
 #endif
 
-// ---------- Settings (the same on both bands) ----------
+// ---------- Settings (the same on both jewels) ----------
 const uint8_t PAIR_ID = 21;                    // your pair&#x27;s own number, 0 to 255
 enum Pattern { STEADY, SLOW_PULSE, FLASH, DOUBLE_BLINK };
 struct Answer { const char *name; uint8_t r, g, b; Pattern pattern; bool urgent; };
-const Answer ANSWERS[3] = {                    // what the green, yellow and red buttons answer
-  { &quot;I&#x27;M OK&quot;,          0, 160,  0, STEADY,     false },
-  { &quot;COME OVER&quot;,     170,  90,  0, SLOW_PULSE, false },
-  { &quot;NOT OK&quot;,        255,   0,  0, FLASH,      true  },   // urgent: keeps going until you clear it
+const Answer ANSWERS[2] = {
+  { &quot;I&#x27;M OK&quot;,   0, 160, 0, STEADY, false },    // a press
+  { &quot;NOT OK&quot;, 255,   0, 0, FLASH,  true  },    // a hold. Urgent: keeps going until the bracelet clears it
 };
-const unsigned long HOLD_MS     = 600;         // how long counts as a deliberate press
+enum { OK_ANSWER = 0, NOT_OK_ANSWER = 1 };
+const unsigned long PRESS_MS    = 80;          // shorter than this is a knock, not a press
+const unsigned long HOLD_MS     = 1500;        // this long is a hold
+const unsigned long GUARD_MS    = 700;         // a press that starts this soon after a question can&#x27;t mean &quot;OK&quot;
 const unsigned long LINK_MS     = 5000;        // no receipt after this long: the link is down
 const unsigned long ANSWER_MS   = 30000;       // no answer after this long: say so
-const unsigned long QUESTION_MS = 300000;      // a question can still be answered for 5 minutes
+const unsigned long QUESTION_MS = 300000;      // an answer can be given, or changed to NOT OK, for 5 minutes
 const unsigned long SHOW_MS     = 10000;       // an ordinary answer fades away: old news isn&#x27;t news
+const unsigned long CONFIRM_MS  = 5000;        // the necklace shows the answer it gave
 const unsigned long RESEND_MS   = 250;
 const unsigned long NUDGE_MS    = 5000;        // buzz again this often
 
-// ---------- One band ----------
+// ---------- One jewel ----------
 enum Kind : uint8_t { ASK = 1, GOT_ASK, ANSWER, GOT_ANSWER };
 struct Packet { uint8_t magic, pair, kind, answer; uint16_t question; };
 enum Asking { IDLE, SENDING, WAITING, ANSWERED, NO_ANSWER, NO_LINK };
 enum Replying { QUIET, QUESTION, REPLYING, DELIVERED, NOT_DELIVERED };
 
-struct Band {
+struct Jewel {
   const char *name;
-  int buttonPin[4];                            // green, yellow, red, ASK (-1 = not fitted)
-  int statusPin[3];                            // the three status LEDs
-  int motorPin, lightIndex;
-  // The Status Band part
-  int status = -1;
-  unsigned long downSince[4] = { 0, 0, 0, 0 };
-  bool acted[4] = { false, false, false, false };
+  bool isNecklace;
+  int buttonPin, motorPin, lightIndex;
+  // The hidden button
+  bool down = false, holdDone = false, tooSoon = false;
+  unsigned long downAt = 0;
   // Asking
   Asking asking = IDLE;
   uint16_t myQuestion = 0;
@@ -135,23 +116,19 @@ struct Band {
   int buzzLeft = 0; unsigned long buzzOn = 0, buzzOff = 0, buzzAt = 0, nudgeAt = 0;
 };
 #if ONLINE_PROTOTYPE
-Band bands[2] = {
-  { &quot;Bracelet&quot;, { -1, -1, -1, 18 }, { -1, -1, -1 }, 20, 0 },
-  { &quot;Necklace&quot;, { 0, 1, 2, -1 },    { 3, 6, 7 },    21, 1 },
-};
-const int NUM_BANDS = 2;
+Jewel jewels[2] = { { &quot;Bracelet&quot;, false, 18, 20, 0 }, { &quot;Necklace&quot;, true, 0, 21, 1 } };
+const int NUM_JEWELS = 2;
 const int LINK_PIN = 22;                       // the LINK switch: pretend the radio can&#x27;t get through
 #else
-Band bands[1] = { { &quot;This band&quot;, { 0, 1, 2, 18 }, { 3, 6, 7 }, 20, 0 } };
-const int NUM_BANDS = 1;
+Jewel jewels[1] = { { NECKLACE ? &quot;Necklace&quot; : &quot;Bracelet&quot;, NECKLACE, D0, D9, 0 } };
+const int NUM_JEWELS = 1;
 #endif
-const char *STATUS_NAMES[3] = { &quot;GREEN&quot;, &quot;YELLOW&quot;, &quot;RED&quot; };
-Adafruit_NeoPixel lights(NUM_BANDS, 19, NEO_GRB + NEO_KHZ800);   // the check-in light
+Adafruit_NeoPixel lights(NUM_JEWELS, 19, NEO_GRB + NEO_KHZ800);   // the light in the gem: GPIO 19, marked D8
 
 // ---------- Buzzing without stopping the program ----------
-void buzz(Band &amp;b, int onMs, int offMs, int times) { b.buzzOn = onMs; b.buzzOff = offMs; b.buzzLeft = times; b.buzzAt = millis(); }
+void buzz(Jewel &amp;b, int onMs, int offMs, int times) { b.buzzOn = onMs; b.buzzOff = offMs; b.buzzLeft = times; b.buzzAt = millis(); }
 
-void runMotor(Band &amp;b) {
+void runMotor(Jewel &amp;b) {
   bool on = false;
   if (b.buzzLeft &gt; 0) {
     unsigned long t = millis() - b.buzzAt;
@@ -162,25 +139,25 @@ void runMotor(Band &amp;b) {
 }
 
 // ---------- Radio ----------
-void receive(Band &amp;b, const Packet &amp;p);
+void receive(Jewel &amp;b, const Packet &amp;p);
 
 void send(int from, Kind kind, uint8_t answer, uint16_t question) {
   Packet p = { 0xC4, PAIR_ID, kind, answer, question };
 #if ONLINE_PROTOTYPE
-  if (digitalRead(LINK_PIN) == HIGH) receive(bands[1 - from], p);   // straight to the other band
+  if (digitalRead(LINK_PIN) == HIGH) receive(jewels[1 - from], p);   // straight to the other jewel
 #else
   const uint8_t everyone[6] = { 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF };
   esp_now_send(everyone, (uint8_t *)&amp;p, sizeof(p));
 #endif
 }
 
-void receive(Band &amp;b, const Packet &amp;p) {
-  int me = &amp;b - bands;
-  if (p.kind == ASK) {
+void receive(Jewel &amp;b, const Packet &amp;p) {
+  int me = &amp;b - jewels;
+  if (p.kind == ASK &amp;&amp; b.isNecklace) {
     if (p.question != b.theirQuestion) {       // a new question, not a repeat of the last one
       b.theirQuestion = p.question;
       b.questionAt = b.nudgeAt = millis();
-      for (int i = 0; i &lt; 3; i++) b.acted[i] = b.downSince[i] != 0;   // a button already held isn&#x27;t an answer: press again
+      if (b.down) { b.downAt = millis(); b.holdDone = false; b.tooSoon = true; }   // already pressed: that isn&#x27;t an &quot;OK&quot;
       bool stillNotOk = (b.replying == REPLYING || b.replying == NOT_DELIVERED) &amp;&amp; ANSWERS[b.myAnswer].urgent;
       if (stillNotOk) { b.replying = REPLYING; b.repliedAt = millis(); }   // &quot;NOT OK&quot; was still on its way: it answers this one too
       else { b.replying = QUESTION; buzz(b, 250, 250, 2); }
@@ -192,7 +169,7 @@ void receive(Band &amp;b, const Packet &amp;p) {
     b.asking = WAITING;
     Serial.printf(&quot;%s: the question arrived, waiting for an answer\n&quot;, b.name);
   }
-  if (p.kind == ANSWER &amp;&amp; b.myQuestion != 0 &amp;&amp; p.question == b.myQuestion &amp;&amp; p.answer &lt; 3) {
+  if (p.kind == ANSWER &amp;&amp; b.myQuestion != 0 &amp;&amp; p.question == b.myQuestion &amp;&amp; p.answer &lt; 2) {
     if (p.answer != b.gotAnswer) {             // new, not a repeat
       b.gotAnswer = p.answer;
       b.asking = ANSWERED;
@@ -220,54 +197,66 @@ void onRadio(const esp_now_recv_info_t *info, const uint8_t *data, int len) {
 }
 #endif
 
-// ---------- Buttons ----------
-void showStatus(Band &amp;b, int c) {
-  b.status = c;
-  for (int i = 0; i &lt; 3; i++) if (b.statusPin[i] &gt;= 0) digitalWrite(b.statusPin[i], i == c ? HIGH : LOW);
-  Serial.printf(&quot;%s: status %s\n&quot;, b.name, c &lt; 0 ? &quot;OFF&quot; : STATUS_NAMES[c]);
+// ---------- The gem: press or hold ----------
+bool warning(const Jewel &amp;b) {
+  return b.asking == NO_ANSWER || b.asking == NO_LINK || (b.asking == ANSWERED &amp;&amp; ANSWERS[b.gotAnswer].urgent);
 }
 
-void held(int me, int button) {
-  Band &amp;b = bands[me];
+void ask(Jewel &amp;b) {
+  b.myQuestion = random(1, 65536);             // a fresh number, so an old answer can&#x27;t match it
+  b.gotAnswer = -1;
+  b.asking = SENDING;
+  b.askedAt = millis();
+  b.askSentAt = millis() - RESEND_MS;          // send straight away
+  buzz(b, 60, 0, 1);
+  Serial.printf(&quot;%s: asking ARE YOU OK?\n&quot;, b.name);
+}
+
+void answer(Jewel &amp;b, int a) {
+  b.myAnswer = a;
+  b.replying = REPLYING;
+  b.repliedAt = millis();
+  b.replySentAt = millis() - RESEND_MS;
+  if (a == OK_ANSWER) buzz(b, 60, 0, 1); else buzz(b, 600, 0, 1);   // you can feel which one you gave
+  Serial.printf(&quot;%s: answering %s\n&quot;, b.name, ANSWERS[a].name);
+}
+
+void pressed(Jewel &amp;b) {
+  if (b.isNecklace) {                          // only a waiting question can be answered &quot;OK&quot;
+    bool waiting = b.replying == QUESTION || (b.replying == NOT_DELIVERED &amp;&amp; b.myAnswer == OK_ANSWER);
+    if (waiting &amp;&amp; !b.tooSoon) answer(b, OK_ANSWER);
+  } else if (b.asking == IDLE || b.asking == NO_ANSWER || b.asking == NO_LINK || (b.asking == ANSWERED &amp;&amp; !warning(b))) {
+    ask(b);                                    // never while NOT OK is flashing: that has to be cleared first
+  }
+}
+
+void heldDown(Jewel &amp;b) {
+  if (b.isNecklace) {                          // also changes an &quot;OK&quot; you gave by mistake
+    bool recent = b.theirQuestion != 0 &amp;&amp; millis() - b.questionAt &lt; QUESTION_MS;
+    if (recent &amp;&amp; !(b.myAnswer == NOT_OK_ANSWER &amp;&amp; b.replying != QUESTION)) answer(b, NOT_OK_ANSWER);
+  } else if (warning(b)) {
+    b.asking = IDLE;
+    b.buzzLeft = 0;
+    Serial.printf(&quot;%s: cleared\n&quot;, b.name);
+  }
+}
+
+void readGem(Jewel &amp;b) {
+  bool down = digitalRead(b.buttonPin) == LOW;
   unsigned long now = millis();
-  if (button == 3) {                           // ASK, or clear a warning that&#x27;s still showing
-    bool warning = b.asking == NO_ANSWER || b.asking == NO_LINK || (b.asking == ANSWERED &amp;&amp; ANSWERS[b.gotAnswer].urgent);
-    if (warning) { b.asking = IDLE; b.buzzLeft = 0; Serial.printf(&quot;%s: cleared\n&quot;, b.name); return; }
-    b.myQuestion = random(1, 65536);           // a fresh number, so an old answer can&#x27;t match it
-    b.gotAnswer = -1;
-    b.asking = SENDING;
-    b.askedAt = now;
-    b.askSentAt = now - RESEND_MS;             // send straight away
-    buzz(b, 60, 0, 1);
-    Serial.printf(&quot;%s: asking ARE YOU OK?\n&quot;, b.name);
-    return;
+  if (down &amp;&amp; !b.down) {
+    b.downAt = now;
+    b.holdDone = false;
+    b.tooSoon = b.replying == QUESTION &amp;&amp; now - b.questionAt &lt; GUARD_MS;
   }
-  bool canAnswer = b.replying == QUESTION || b.replying == REPLYING || b.replying == NOT_DELIVERED;
-  if (canAnswer) {
-    b.myAnswer = button;
-    b.replying = REPLYING;
-    b.repliedAt = now;
-    b.replySentAt = now - RESEND_MS;
-    buzz(b, 60, 0, 1);
-    Serial.printf(&quot;%s: answering %s\n&quot;, b.name, ANSWERS[button].name);
-  } else {
-    showStatus(b, b.status == button ? -1 : button);   // no question: the plain Status Band
-  }
-}
-
-void readButtons(int me) {
-  Band &amp;b = bands[me];
-  for (int i = 0; i &lt; 4; i++) {
-    if (b.buttonPin[i] &lt; 0) continue;
-    if (digitalRead(b.buttonPin[i]) == HIGH) { b.downSince[i] = 0; b.acted[i] = false; continue; }
-    if (b.downSince[i] == 0) b.downSince[i] = millis();
-    if (!b.acted[i] &amp;&amp; millis() - b.downSince[i] &gt;= HOLD_MS) { b.acted[i] = true; held(me, i); }
-  }
+  if (down &amp;&amp; !b.holdDone &amp;&amp; now - b.downAt &gt;= HOLD_MS) { b.holdDone = true; heldDown(b); }   // acts while you&#x27;re still holding
+  if (!down &amp;&amp; b.down &amp;&amp; !b.holdDone &amp;&amp; now - b.downAt &gt;= PRESS_MS) pressed(b);               // a press acts when you let go
+  b.down = down;
 }
 
 // ---------- Timers: resend, give up, nudge ----------
 void runTimers(int me) {
-  Band &amp;b = bands[me];
+  Jewel &amp;b = jewels[me];
   unsigned long now = millis();
 
   if (b.asking == SENDING &amp;&amp; now - b.askSentAt &gt;= RESEND_MS) { b.askSentAt = now; send(me, ASK, 0, b.myQuestion); }
@@ -291,7 +280,7 @@ void runTimers(int me) {
     Serial.printf(&quot;%s: NO LINK. Your answer hasn&#x27;t arrived.\n&quot;, b.name);
   }
   if (b.replying == NOT_DELIVERED &amp;&amp; !ANSWERS[b.myAnswer].urgent &amp;&amp; now - b.repliedAt &gt;= QUESTION_MS) b.replying = QUIET;
-  if (b.replying == DELIVERED &amp;&amp; now - b.repliedAt &gt;= 2000) b.replying = QUIET;
+  if (b.replying == DELIVERED &amp;&amp; now - b.repliedAt &gt;= CONFIRM_MS) b.replying = QUIET;
 
   bool nag = urgent || b.asking == NO_ANSWER || b.asking == NO_LINK || b.replying == QUESTION || b.replying == NOT_DELIVERED;
   if (nag &amp;&amp; now - b.nudgeAt &gt;= NUDGE_MS) { b.nudgeAt = now; if (urgent) buzz(b, 500, 150, 4); else buzz(b, 250, 250, 2); }
@@ -308,7 +297,7 @@ uint32_t paint(uint8_t r, uint8_t g, uint8_t b, Pattern pattern) {
 }
 uint32_t paintAnswer(int i) { return paint(ANSWERS[i].r, ANSWERS[i].g, ANSWERS[i].b, ANSWERS[i].pattern); }
 
-void showLight(Band &amp;b) {                      // the most important thing wins
+void showLight(Jewel &amp;b) {                      // the most important thing wins
   uint32_t c = 0;                              // dark means &quot;nothing to report&quot;, never &quot;OK&quot;
   if (b.asking == ANSWERED &amp;&amp; ANSWERS[b.gotAnswer].urgent) c = paintAnswer(b.gotAnswer);
   else if (b.asking == NO_ANSWER || b.asking == NO_LINK || b.replying == NOT_DELIVERED) c = paint(150, 150, 150, DOUBLE_BLINK);
@@ -338,56 +327,62 @@ void setup() {
 #endif
   lights.begin();
   lights.setBrightness(60);
-  for (int n = 0; n &lt; NUM_BANDS; n++) {
-    Band &amp;b = bands[n];
-    for (int i = 0; i &lt; 4; i++) if (b.buttonPin[i] &gt;= 0) pinMode(b.buttonPin[i], INPUT_PULLUP);
-    for (int i = 0; i &lt; 3; i++) if (b.statusPin[i] &gt;= 0) pinMode(b.statusPin[i], OUTPUT);
+  for (int n = 0; n &lt; NUM_JEWELS; n++) {
+    Jewel &amp;b = jewels[n];
+    pinMode(b.buttonPin, INPUT_PULLUP);
     pinMode(b.motorPin, OUTPUT);
     digitalWrite(b.motorPin, LOW);
   }
-  Serial.println(&quot;Ready. Hold ASK to ask. Hold green, yellow or red to answer.&quot;);
+  Serial.println(&quot;Ready.&quot;);
 }
 
 void loop() {
 #if !ONLINE_PROTOTYPE
   Packet p;
-  while (xQueueReceive(inbox, &amp;p, 0) == pdTRUE) receive(bands[0], p);
+  while (xQueueReceive(inbox, &amp;p, 0) == pdTRUE) receive(jewels[0], p);
 #endif
-  for (int n = 0; n &lt; NUM_BANDS; n++) {
-    readButtons(n);
+  for (int n = 0; n &lt; NUM_JEWELS; n++) {
+    readGem(jewels[n]);
     runTimers(n);
-    showLight(bands[n]);
-    runMotor(bands[n]);
+    showLight(jewels[n]);
+    runMotor(jewels[n]);
   }
   static unsigned long drawnAt = 0;
   if (millis() - drawnAt &gt;= 20) { drawnAt = millis(); lights.show(); }
   delay(5);
-}</code></pre></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Ask, and answer "I'm OK"</strong></label><div class="sc-body"><p>Press ▶. Click and <strong>hold</strong> ASK for a second. Then hold GREEN for a second.</p><p class="check"><strong>✅ Done when:</strong> The necklace's light pulses blue and its motor LED flashes twice. After you answer, the bracelet's light goes steady green for 10 seconds, then dark. If you see "NO LINK" instead, slide the LINK switch the other way and try again.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Answer "not OK"</strong></label><div class="sc-body"><p>Hold ASK, then hold RED.</p><p class="check"><strong>✅ Done when:</strong> The bracelet flashes red and keeps going. Hold ASK to clear it.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Don't answer</strong></label><div class="sc-body"><p>Hold ASK and then do nothing for 30 seconds.</p><p class="check"><strong>✅ Done when:</strong> The bracelet blinks <strong>white</strong> and the Serial Monitor says <code>NO ANSWER. Go and look.</code> It stays until you hold ASK to clear it.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Break the link</strong></label><div class="sc-body"><p>Slide LINK across and hold ASK.</p><p class="check"><strong>✅ Done when:</strong> Within 5 seconds the bracelet blinks white with <code>NO LINK</code>. It never shows green.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Use it as a Status Band</strong></label><div class="sc-body"><p>Slide LINK back. Hold ASK, answer it, and wait 3 seconds. Then hold GREEN again.</p><p class="check"><strong>✅ Done when:</strong> With no question waiting, the green <em>status</em> LED lights and the bracelet shows nothing. Holding green again switches it off.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Learn the lights</strong></label><div class="sc-body"><p>This is everything the check-in light can say:</p><table class="sc-table"><tr><th>Check-in light</th><th>Buzz</th><th>It means</th></tr><tr><td>Slow <strong>purple</strong></td><td>one tick</td><td>Your question or answer is on its way</td></tr><tr><td>Slow <strong>blue</strong></td><td>two buzzes, every 5 s</td><td>You're being asked "are you OK?"</td></tr><tr><td>Steady <strong>green</strong>, 10 s</td><td>one short</td><td>They answered <strong>I'm OK</strong></td></tr><tr><td>Slow <strong>yellow</strong>, 10 s</td><td>two short</td><td>They answered <strong>Come over</strong></td></tr><tr><td>Fast flashing <strong>red</strong></td><td>four long, every 5 s</td><td>They answered <strong>Not OK</strong>. It keeps going until you hold ASK</td></tr><tr><td><strong>White</strong> double blinks</td><td>six quick, then two every 5 s</td><td><strong>No answer</strong>, or no radio link. Go and look</td></tr><tr><td>Dark</td><td>none</td><td>Nothing to report. It <strong>never</strong> means OK</td></tr></table><p class="check"><strong>✅ Done when:</strong> You can say what white means without looking, and why it isn't just "off".</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Why a separate check-in light?</summary><p>Your status light already uses green for "happy to chat". If the same light also showed "I'm OK", you couldn't tell which one you were looking at. The check-in light is one extra LED that can be any colour, and it stays dark when there's nothing to report.</p></details><details class="sc-why"><summary>Change the answers here</summary><pre class="snip"><code>const Answer ANSWERS[3] = {
-  { &quot;I&#x27;M OK&quot;,     0, 160, 0, STEADY,     false },
-  { &quot;COME OVER&quot;, 170, 90, 0, SLOW_PULSE, false },
-  { &quot;NOT OK&quot;,    255, 0, 0, FLASH,      true  },
-};</code></pre><p>One line per button: the words, how much red, green and blue (0 to 255), the pattern, and whether it's <strong>urgent</strong>. An urgent answer keeps flashing and buzzing until it's cleared. The radio only sends the answer's position in this list, so upload the same list to both bands. Give each answer its own pattern as well as its own colour, so it still works for someone who can't tell red from green. Keep white double blinks for "no answer".</p></details><details class="sc-why"><summary>Two receipts, not one</summary><pre class="snip"><code>if (p.kind == GOT_ASK &amp;&amp; ...) b.asking = WAITING;</code></pre><p>The other band replies twice. The first message comes from the <em>band</em>: "the question arrived". The second comes from the <em>person</em>. That's how your bracelet can tell "no radio link" from "nobody answered". Only the person's answer can turn it green.</p></details><details class="sc-why"><summary>Repeat until received</summary><pre class="snip"><code>if (b.asking == SENDING &amp;&amp; now - b.askSentAt &gt;= RESEND_MS) { ...send(me, ASK, 0, b.myQuestion); }</code></pre><p>Radio messages get lost. So the question repeats four times a second until its receipt comes back, for up to 5 seconds. The answer does the same.</p></details><details class="sc-why"><summary>Old answers can't count</summary><pre class="snip"><code>b.myQuestion = random(1, 65536);</code></pre><p>Every question gets a new random number, and an answer must carry the same number. A late "I'm OK" to an earlier question doesn't match, so it's ignored.</p></details><details class="sc-why"><summary>"OK" expires, "not OK" doesn't</summary><pre class="snip"><code>bool keepSending = b.replying == REPLYING || (b.replying == NOT_DELIVERED &amp;&amp; ANSWERS[b.myAnswer].urgent);</code></pre><p>If the link is down, an "I'm OK" stops being sent after 5 seconds, because it may not be true by the time it arrives. A "not OK" keeps trying for as long as it takes. When you can't be sure, being told "not OK" wrongly is the safer mistake.</p></details><details class="sc-why"><summary>Holding a button already? That isn't an answer</summary><pre class="snip"><code>b.acted[i] = b.downSince[i] != 0;</code></pre><p>Imagine you're holding green to change your status at the moment a question arrives. Without this line, the band would answer "I'm OK" for you. A button that was already down has to be let go and held again.</p></details><details class="sc-why"><summary>Never stop the program</summary><pre class="snip"><code>void runMotor(Band &amp;b) { ... millis() - b.buzzAt ... }</code></pre><p>There's no long <code>delay()</code> for the buzzes or blinks. Each time round the loop, the code checks the clock and works out whether the motor should be on now. So the band can still hear the radio in the middle of a buzz.</p></details><details class="sc-why"><summary>A queue for the radio</summary><pre class="snip"><code>xQueueSend(inbox, &amp;p, 0);</code></pre><p>On the real board, messages arrive in a separate task that interrupts your program. It only drops each message in a queue, and <code>loop()</code> picks it up when it's ready, so the two never change the same variable at once.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: the bracelet asks, and the necklace's battery is flat. What does the bracelet show, and after how long? (White double blinks after 5 seconds: no receipt, so no link.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><p class="muted">Everything here is for <strong>one</strong> band. Make two the same: one bracelet and one necklace.</p><ol class="sc-steps" start="12"><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 ESP32-C6 Super Mini</summary><p><strong>What it is:</strong> The same board as the Status Band.</p><p><strong>Why it's here:</strong> It has the 2.4 GHz radio built in, and the two boards talk directly over ESP-NOW, with no Wi-Fi network or phone.</p></details><details class="sc-why"><summary>💡 Status LEDs, resistors and buttons</summary><p><strong>What it is:</strong> Per band: yellow-green, yellow and red 3 mm frosted LEDs, 270 Ω, 270 Ω and 330 Ω resistors, and three 6 mm buttons.</p><p><strong>Why it's here:</strong> The normal Status Band part.</p></details><details class="sc-why"><summary>🔘 One more 6 mm button per band, with a taller cap</summary><p><strong>What it is:</strong> ASK.</p><p><strong>Why it's here:</strong> It should feel different from the other three, so you can find it without looking.</p></details><details class="sc-why"><summary>🌈 One WS2812B LED per band, on a small round board</summary><p><strong>What it is:</strong> The check-in light. One pin sets its colour.</p><p><strong>Why it's here:</strong> It can be any colour, so the answers can be whatever you choose. Buy it on a mini board, which already has its capacitor.</p></details><details class="sc-why"><summary>📳 10 mm coin vibration motor, AO3400 MOSFET, 1N4148 diode, 1 kΩ and 100 kΩ resistors</summary><p><strong>What it is:</strong> The buzz, and the parts that switch it.</p><p><strong>Why it's here:</strong> It's how the necklace wearer notices the question. A pin can't supply a motor's current, so the MOSFET switches it. The diode absorbs the motor's voltage spike as it stops.</p></details><details class="sc-why"><summary>🔋 3.7 V 500 mAh LiPo with protection</summary><p><strong>What it is:</strong> About 5 × 30 × 35 mm (size 503035).</p><p><strong>Why it's here:</strong> The Status Band's 150 mAh cell is too small here: listening for questions uses far more power than sleeping does. The sum is in the battery step.</p></details><details class="sc-why"><summary>🔌 100 mA USB-C LiPo charger board (MCP73831 type) and slide switch</summary><p><strong>What it is:</strong> The same as the Status Band.</p><p><strong>Why it's here:</strong> 100 mA is gentle for a 500 mAh cell. A full charge takes 6 hours or so. Don't use a standard 1 A TP4056 module.</p></details><details class="sc-why"><summary>🪡 Strap for the bracelet, cord with a breakaway clasp for the necklace</summary><p><strong>What it is:</strong> The physical body of the build: a case, a wearable mount, or a diffuser that shapes the light.</p><p><strong>Why it's here:</strong> The clasp opens if the cord gets caught, so it can't pull tight.</p></details><details class="sc-why"><summary>💧 Clear waterproof phone pouch, IPX8</summary><p><strong>What it is:</strong> Clear waterproof phone pouch, IPX8. Check the rating, size or model in the name before you buy or wire it.</p><p><strong>Why it's here:</strong> Only if one of you will be near water. See Part C.</p></details></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>ESP32-C6 Super Mini</td><td>2</td><td>£4–6 each</td></tr><tr><td>Status LEDs, resistors and buttons</td><td>2 sets</td><td>£2</td></tr><tr><td>One more 6 mm button per band, with a taller cap</td><td>2</td><td>pennies</td></tr><tr><td>One WS2812B LED per band, on a small round board</td><td>2</td><td>£1</td></tr><tr><td>10 mm coin vibration motor, AO3400 MOSFET, 1N4148 diode, 1 kΩ and 100 kΩ resistors</td><td>2 sets</td><td>£4</td></tr><tr><td>3.7 V 500 mAh LiPo with protection</td><td>2</td><td>£5 each</td></tr><tr><td>100 mA USB-C LiPo charger board (MCP73831 type) and slide switch</td><td>2 sets</td><td>£6–8 each</td></tr><tr><td>Strap for the bracelet, cord with a breakaway clasp for the necklace</td><td>1 of each</td><td>£5</td></tr><tr><td>Clear waterproof phone pouch, IPX8</td><td>1</td><td>£5</td></tr></table></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Upload the code from your computer</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li><strong>File → Preferences → Additional boards manager URLs</strong>: paste <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code>. Then <strong>Tools → Board → Boards Manager</strong>, search <strong>esp32</strong> (by Espressif Systems) and install version 3.x.</li><li><strong>Tools → Manage Libraries</strong>: install <strong>Adafruit NeoPixel</strong>. Plug the C6 in by USB-C. Choose <strong>Tools → Board → esp32 → ESP32C6 Dev Module</strong> and its port. Set <strong>Tools → USB CDC On Boot → Enabled</strong> so the Serial Monitor works.</li><li>Paste the code and click Upload (→). If it won't connect: hold <strong>BOOT</strong>, tap <strong>RESET</strong>, let go of BOOT, then upload again.</li><li>Open <strong>Tools → Serial Monitor</strong> at <strong>115200</strong> baud.</li></ol><p class="check"><strong>✅ Done when:</strong> You've set <code>ONLINE_PROTOTYPE</code> to <strong>0</strong>, uploaded the same code to <strong>both</strong> boards, and each one says <code>Ready</code>. Change <code>PAIR_ID</code> to your own number first, the same on both.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Wire it on a breadboard</strong></label><div class="sc-body"><p>Unplug USB first. This is the circuit for one real band. It has all four buttons, one check-in light and one motor. The LINK switch and the second light and motor were only for the simulation.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>C6 <strong>GPIO 0</strong></td><td>green button → GND</td></tr><tr><td>C6 <strong>GPIO 1</strong></td><td>yellow button → GND</td></tr><tr><td>C6 <strong>GPIO 2</strong></td><td>red button → GND</td></tr><tr><td>C6 <strong>GPIO 18</strong></td><td>ASK button → GND</td></tr><tr><td>C6 <strong>GPIO 3</strong></td><td>270 Ω → green LED long leg; short leg → GND</td></tr><tr><td>C6 <strong>GPIO 6</strong></td><td>270 Ω → yellow LED long leg; short leg → GND</td></tr><tr><td>C6 <strong>GPIO 7</strong></td><td>330 Ω → red LED long leg; short leg → GND</td></tr><tr><td>C6 <strong>GPIO 19</strong></td><td>check-in light <strong>DIN</strong></td></tr><tr><td>C6 <strong>5V</strong></td><td>check-in light <strong>VCC</strong> (its GND → GND)</td></tr><tr><td>C6 <strong>GPIO 20</strong></td><td>1 kΩ → MOSFET <strong>gate</strong>; also 100 kΩ from the gate → GND</td></tr><tr><td>MOSFET <strong>source</strong></td><td>GND</td></tr><tr><td>MOSFET <strong>drain</strong></td><td>motor −</td></tr><tr><td>C6 <strong>3V3</strong></td><td>motor +</td></tr><tr><td>1N4148 across the motor</td><td>stripe to motor +, other end to motor −</td></tr></table><p class="check"><strong>✅ Done when:</strong> On USB power, holding ASK on one board makes the other glow blue and buzz, and the answer comes back.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Test the link where you'll use it</strong></label><div class="sc-body"><p>Put one band in each place you'll really be, with the doors shut. Ask 20 times and count the answers that come back. Then switch the other band off and ask again.</p><p class="check"><strong>✅ Done when:</strong> All 20 get through, and with the other band off you see white within 5 seconds. If some fail, move closer. Thick walls, foil-backed insulation and bodies all block 2.4 GHz.</p></div></li><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>Add the battery and work out how long it lasts</strong></label><div class="sc-body"><p>Wire the charger, battery and switch as in <a href="scene-colour.html">the Status Band build</a>, with the 500 mAh cell. Turn the band <strong>off</strong> before plugging USB into the C6 itself.</p>
-<p>The plain Status Band sleeps between presses. This one can't, because a sleeping radio wouldn't hear the question. Espressif's datasheet gives about <strong>78 mA</strong> while the C6 listens. Allow 100 mA for everything.</p>
-<p><strong>Hours ≈ battery mAh × 0.8 ÷ mA.</strong> Work it out for 150 mAh and for 500 mAh.</p>
-<details class="sc-why"><summary>Check your answers</summary><p>150 × 0.8 ÷ 100 = 1.2 hours. 500 × 0.8 ÷ 100 = 4 hours: enough for an evening. For a whole day as a plain Status Band, upload that build's code instead: the same buttons and LEDs work with it.</p></details>
-<p class="check"><strong>✅ Done when:</strong> You've measured the real current with your multimeter in series, and your sum covers the evening.</p></div></li><li class="g-step" data-n="18"><label class="tick"><input type="checkbox" data-step="18"> <strong>Agree what it means</strong></label><div class="sc-body"><p>Before you use it, agree together: what each colour means, that white means <strong>go and look</strong>, and that "not OK" means go straight away.</p><p>If someone feels faint or unwell, they may not be able to press anything. So treat no answer as seriously as "not OK".</p><p class="check"><strong>✅ Done when:</strong> You've both tried every answer, and each of you can find your buttons without looking.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="19"><li class="g-step" data-n="19"><label class="tick"><input type="checkbox" data-step="19"> <strong>Make the bracelet and the necklace</strong></label><div class="sc-body"><p>Follow Part C (bracelet) and Part D (pendant) of <a href="scene-colour.html">the Status Band build</a>, with these changes:</p>
-<ul><li><strong>Bigger pod.</strong> Stack your real parts and measure them first. The 500 mAh cell is about 30 × 35 × 5 mm, so expect a pod around 46 × 36 × 20 mm, and a pendant about 50 mm across.</li>
-<li><strong>ASK</strong> goes on its own side, away from the three colours.</li>
-<li><strong>Check-in light</strong> goes at the opposite end from the status LEDs, behind its own frosted window, so nobody mixes them up.</li>
-<li><strong>Motor</strong> glued flat to the inside of the back, where it touches your wrist or chest.</li></ul>
-<p class="check"><strong>✅ Done when:</strong> With your eyes shut, you feel the question arrive and can answer it.</p></div></li><li class="g-step" data-n="20"><label class="tick"><input type="checkbox" data-step="20"> <strong>Keep it out of the water</strong></label><div class="sc-body"><p><strong>Don't wear this bracelet in a hot tub, pool, bath or shower.</strong> There are three separate reasons:</p>
+}</code></pre></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Ask, and press for OK</strong></label><div class="sc-body"><p>Press ▶. Click BRACELET. Wait until the necklace's light has pulsed blue for a second, then click NECKLACE.</p><p class="check"><strong>✅ Done when:</strong> The bracelet's light turns steady green for 10 seconds, then goes dark. If you see "NO LINK" instead, slide the LINK switch the other way and try again.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Hold for not OK</strong></label><div class="sc-body"><p>Click BRACELET. Then press NECKLACE and keep it down for 2 seconds.</p><p class="check"><strong>✅ Done when:</strong> The bracelet flashes red and keeps going. Clicking it does nothing. Holding it for 2 seconds clears it.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Change an OK to not OK</strong></label><div class="sc-body"><p>Ask again and click NECKLACE for OK. A few seconds later, hold NECKLACE for 2 seconds.</p><p class="check"><strong>✅ Done when:</strong> The bracelet goes from green to flashing red. Clear it.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Don't answer</strong></label><div class="sc-body"><p>Click BRACELET and do nothing for 30 seconds.</p><p class="check"><strong>✅ Done when:</strong> The bracelet blinks <strong>white</strong> and the Serial Monitor says <code>NO ANSWER. Go and look.</code></p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Break the link</strong></label><div class="sc-body"><p>Hold BRACELET to clear the white. Slide LINK across and click BRACELET.</p><p class="check"><strong>✅ Done when:</strong> Within 5 seconds it blinks white with <code>NO LINK</code>. It never shows green.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Learn the lights</strong></label><div class="sc-body"><p>This is everything the gem can say:</p><table class="sc-table"><tr><th>Light</th><th>Buzz</th><th>It means</th></tr><tr><td>Slow <strong>purple</strong></td><td>a tick for a press</td><td>Your question or answer is on its way</td></tr><tr><td>Slow <strong>blue</strong> (necklace)</td><td>two buzzes, every 5 s</td><td>You're being asked "are you OK?"</td></tr><tr><td>Steady <strong>green</strong></td><td>one short</td><td><strong>I'm OK</strong>. The bracelet shows it for 10 s, the necklace for 5 s</td></tr><tr><td>Fast flashing <strong>red</strong></td><td>four long, every 5 s</td><td><strong>Not OK</strong>. The bracelet keeps going until you hold it. The necklace shows it for 5 s</td></tr><tr><td><strong>White</strong> double blinks</td><td>six quick, then two every 5 s</td><td><strong>No answer</strong>, or no radio link. Go and look</td></tr><tr><td>Dark</td><td>none</td><td>Nothing to report. It <strong>never</strong> means OK</td></tr></table><p class="check"><strong>✅ Done when:</strong> You can say what white means without looking, and why it isn't just "off".</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>One button, two meanings</summary><pre class="snip"><code>if (down &amp;&amp; !b.holdDone &amp;&amp; now - b.downAt &gt;= HOLD_MS) { b.holdDone = true; heldDown(b); }
+if (!down &amp;&amp; b.down &amp;&amp; !b.holdDone &amp;&amp; now - b.downAt &gt;= PRESS_MS) pressed(b);</code></pre><p>A hold acts at 1.5 seconds, while your finger is still down, and gives one long buzz so you know it worked. A press can only act when you let go, because until then it might turn into a hold. <code>holdDone</code> stops one long hold from also counting as a press.</p></details><details class="sc-why"><summary>Guarding against accidental "OK"</summary><pre class="snip"><code>bool waiting = b.replying == QUESTION || ...;
+if (waiting &amp;&amp; !b.tooSoon) answer(b, OK_ANSWER);</code></pre><p>With only one control, a bump could say "I'm OK" for you. So an "OK" only counts if a question is waiting, the gem was pressed for at least 80 ms, and the press started at least 0.7 seconds after the question arrived. If the gem was already pressed when the question came, letting go isn't an answer, and staying on it for 1.5 seconds reads as "not OK". When a press is unclear, it can only fall on the side that gets someone checked.</p></details><details class="sc-why"><summary>Correcting a mistake</summary><pre class="snip"><code>if (recent &amp;&amp; ...) answer(b, NOT_OK_ANSWER);</code></pre><p>After an "OK", holding the gem changes it to "not OK" for the next 5 minutes. It doesn't work the other way: a "not OK" can't be taken back from the necklace. The other person clears it, once they've seen it.</p></details><details class="sc-why"><summary>Two receipts, not one</summary><pre class="snip"><code>if (p.kind == GOT_ASK &amp;&amp; ...) b.asking = WAITING;</code></pre><p>The necklace replies twice. The first message comes from the <em>jewel</em>: "the question arrived". The second comes from the <em>person</em>. That's how your bracelet can tell "no radio link" from "nobody answered". Only the person's answer can turn it green.</p></details><details class="sc-why"><summary>Repeat until received</summary><pre class="snip"><code>if (b.asking == SENDING &amp;&amp; now - b.askSentAt &gt;= RESEND_MS) { ...send(me, ASK, 0, b.myQuestion); }</code></pre><p>Radio messages get lost. So the question repeats four times a second until its receipt comes back, for up to 5 seconds. The answer does the same.</p></details><details class="sc-why"><summary>Old answers can't count</summary><pre class="snip"><code>b.myQuestion = random(1, 65536);</code></pre><p>Every question gets a new random number, and an answer must carry the same number. A late "I'm OK" to an earlier question doesn't match, so it's ignored.</p></details><details class="sc-why"><summary>"OK" expires, "not OK" doesn't</summary><pre class="snip"><code>bool keepSending = b.replying == REPLYING || (b.replying == NOT_DELIVERED &amp;&amp; ANSWERS[b.myAnswer].urgent);</code></pre><p>If the link is down, an "I'm OK" stops being sent after 5 seconds, because it may not be true by the time it arrives. A "not OK" keeps trying for as long as it takes.</p></details><details class="sc-why"><summary>Change the colours</summary><pre class="snip"><code>const Answer ANSWERS[2] = { { &quot;I&#x27;M OK&quot;, 0, 160, 0, STEADY, false }, { &quot;NOT OK&quot;, 255, 0, 0, FLASH, true } };</code></pre><p>One line per answer: its name, how much red, green and blue (0 to 255), its pattern, and whether it's urgent. Upload the same list to both. Keep a different <em>pattern</em> for each one as well as a different colour, so it still works for someone who can't tell red from green.</p></details><details class="sc-why"><summary>A queue for the radio</summary><pre class="snip"><code>xQueueSend(inbox, &amp;p, 0);</code></pre><p>On the real board, messages arrive in a separate task that interrupts your program. It only drops each message in a queue, and <code>loop()</code> picks it up when it's ready, so the two never change the same variable at once.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: you ask, and the necklace's battery is flat. What does the bracelet show, and after how long? (White double blinks after 5 seconds: no receipt, so no link.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><p class="muted">Both jewels use this same circuit. Build it twice.</p><ol class="sc-steps" start="12"><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Seeed XIAO ESP32-C6</summary><p><strong>What it is:</strong> A tiny board, 21 × 17.8 mm, with the radio and a battery charger built in.</p><p><strong>Why it's here:</strong> The charger is why it suits a jewel: there's no separate charger board to hide. It charges at about 120 mA, which is gentle enough for a 300 mAh cell.</p></details><details class="sc-why"><summary>🔋 3.7 V 300 mAh LiPo with protection, size 602030</summary><p><strong>What it is:</strong> About 6 × 20 × 30 mm.</p><p><strong>Why it's here:</strong> The biggest cell that fits. Measure yours: some are 1 or 2 mm longer with their protection board.</p></details><details class="sc-why"><summary>🔘 Firm 6 mm tactile switch, about 4.3 mm tall, 250 gf or more</summary><p><strong>What it is:</strong> One push switch, hidden under the middle of the gem.</p><p><strong>Why it's here:</strong> A firm switch ignores light touches. "gf" (grams of force) is how hard you have to press.</p></details><details class="sc-why"><summary>🌈 WS2812B LED on a tiny board</summary><p><strong>What it is:</strong> One light that can be any colour, set by one pin.</p><p><strong>Why it's here:</strong> It lights the whole gem from underneath.</p></details><details class="sc-why"><summary>📳 10 mm coin vibration motor, AO3400 MOSFET, 1N4148 diode, 1 kΩ and 100 kΩ resistors</summary><p><strong>What it is:</strong> The buzz, and the parts that switch it.</p><p><strong>Why it's here:</strong> A pin can't supply a motor's current, so the MOSFET switches it. The diode absorbs the motor's voltage spike as it stops.</p></details><details class="sc-why"><summary>🎚️ Mini slide switch</summary><p><strong>What it is:</strong> A switch or button. Closed, it connects two points; open, it breaks that path. An encoder also reports which way it was turned.</p><p><strong>Why it's here:</strong> Switches it fully off for storage. It hides in the edge, and nobody needs it while wearing the jewel.</p></details><details class="sc-why"><summary>💎 Clear PETG or resin for the gems, any filament for the cases</summary><p><strong>What it is:</strong> A light source. An LED lights when current flows the right way and needs a resistor (or a driver) to set that current. A filament lamp lights from its rated voltage.</p><p><strong>Why it's here:</strong> Or ask a print service for clear resin, which looks more like glass.</p></details><details class="sc-why"><summary>🪡 Wrist strap, and a cord with a breakaway clasp</summary><p><strong>What it is:</strong> The physical body of the build: a case, a wearable mount, or a diffuser that shapes the light.</p><p><strong>Why it's here:</strong> The clasp opens if the cord gets caught, so it can't pull tight.</p></details><details class="sc-why"><summary>💧 Clear waterproof phone pouch, IPX8</summary><p><strong>What it is:</strong> Clear waterproof phone pouch, IPX8. Check the rating, size or model in the name before you buy or wire it.</p><p><strong>Why it's here:</strong> Only if one of you will be near water. See Part C.</p></details></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Seeed XIAO ESP32-C6</td><td>2</td><td>£5–7 each</td></tr><tr><td>3.7 V 300 mAh LiPo with protection, size 602030</td><td>2</td><td>£4–5 each</td></tr><tr><td>Firm 6 mm tactile switch, about 4.3 mm tall, 250 gf or more</td><td>2</td><td>pennies</td></tr><tr><td>WS2812B LED on a tiny board</td><td>2</td><td>£1</td></tr><tr><td>10 mm coin vibration motor, AO3400 MOSFET, 1N4148 diode, 1 kΩ and 100 kΩ resistors</td><td>2 sets</td><td>£4</td></tr><tr><td>Mini slide switch</td><td>2</td><td>pennies</td></tr><tr><td>Clear PETG or resin for the gems, any filament for the cases</td><td>1</td><td>£5–10</td></tr><tr><td>Wrist strap, and a cord with a breakaway clasp</td><td>1 of each</td><td>£5–8</td></tr><tr><td>Clear waterproof phone pouch, IPX8</td><td>1</td><td>£5</td></tr></table></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Upload the code from your computer</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li><strong>File → Preferences → Additional boards manager URLs</strong>: paste <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code>. Then <strong>Tools → Board → Boards Manager</strong>, search <strong>esp32</strong> (by Espressif Systems) and install version 3.x.</li><li><strong>Tools → Manage Libraries</strong>: install <strong>Adafruit NeoPixel</strong>. Plug the C6 in by USB-C. Choose <strong>Tools → Board → esp32 → XIAO_ESP32C6</strong> and its port. Set <strong>Tools → USB CDC On Boot → Enabled</strong> so the Serial Monitor works.</li><li>Paste the code and click Upload (→). If it won't connect: hold <strong>BOOT</strong>, tap <strong>RESET</strong>, let go of BOOT, then upload again.</li><li>Open <strong>Tools → Serial Monitor</strong> at <strong>115200</strong> baud.</li></ol><p class="check"><strong>✅ Done when:</strong> Set <code>ONLINE_PROTOTYPE</code> to <strong>0</strong> and change <code>PAIR_ID</code> to your own number. Upload with <code>NECKLACE</code> at <strong>1</strong> to one board and <strong>0</strong> to the other. Both say <code>Ready</code>. Do choose the XIAO board in the menu: it switches on the XIAO's antenna for you.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Wire it on a breadboard</strong></label><div class="sc-body"><p>Unplug USB first. This is the circuit for one jewel. The second gem, light and motor and the LINK switch were only for the simulation.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>XIAO <strong>D0</strong></td><td>push switch → GND</td></tr><tr><td>XIAO <strong>D8</strong></td><td>light <strong>DIN</strong></td></tr><tr><td>XIAO <strong>5V</strong></td><td>light <strong>VCC</strong> for now (it moves in the battery step); its GND → GND</td></tr><tr><td>XIAO <strong>D9</strong></td><td>1 kΩ → MOSFET <strong>gate</strong>; also 100 kΩ from the gate → GND</td></tr><tr><td>MOSFET <strong>source</strong></td><td>GND</td></tr><tr><td>MOSFET <strong>drain</strong></td><td>motor −</td></tr><tr><td>XIAO <strong>3V3</strong></td><td>motor +</td></tr><tr><td>1N4148 across the motor</td><td>stripe to motor +, other end to motor −</td></tr></table><p class="check"><strong>✅ Done when:</strong> On USB power, pressing one switch makes the other light glow blue, and both answers come back.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Test the link where you'll use it</strong></label><div class="sc-body"><p>Put one in each place you'll really be, with the doors shut. Ask 20 times and count the answers that come back. Then switch the other one off and ask again.</p><p class="check"><strong>✅ Done when:</strong> All 20 get through, and with the other one off you see white within 5 seconds. If some fail, move closer. Thick walls, foil-backed insulation and bodies all block 2.4 GHz.</p></div></li><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>Add the battery</strong></label><div class="sc-body"><ol><li>Check the battery's polarity with a multimeter. Battery + → slide switch middle pin. Switch side pin → the XIAO's <strong>BAT +</strong> pad, underneath. Battery − → the <strong>BAT −</strong> pad.</li>
+<li>Move the light's <strong>VCC</strong> wire from 5V to the switch's side pin. The XIAO's 5V pin is dead on battery power.</li>
+<li>To charge, plug USB-C into the XIAO with the slide switch <strong>on</strong>. Its red light flashes while it charges and goes off when it's full. Allow 3 to 4 hours.</li></ol>
+<p>A sleeping radio wouldn't hear the question, so both jewels listen all the time. Espressif's datasheet gives about <strong>78 mA</strong> for that. Allow 100 mA for everything.</p>
+<p><strong>Hours ≈ battery mAh × 0.8 ÷ mA.</strong></p>
+<details class="sc-why"><summary>Check your answer</summary><p>300 × 0.8 ÷ 100 = 2.4 hours. For a longer evening, use a bigger cell and make the case bigger: 500 mAh (5 × 30 × 35 mm) lasts about 4 hours, but the round jewel grows from 43 to about 52 mm across.</p></details>
+<p class="check"><strong>✅ Done when:</strong> You've measured the real current with your multimeter in series, and your sum covers the time you need.</p></div></li><li class="g-step" data-n="18"><label class="tick"><input type="checkbox" data-step="18"> <strong>Agree what it means</strong></label><div class="sc-body"><p>Before you use it, agree together: green means OK, red means go straight away, and white means <strong>go and look</strong>.</p><p>If someone feels faint or unwell, they may not be able to press anything. So treat no answer as seriously as red.</p><p class="check"><strong>✅ Done when:</strong> You've both given each answer with your eyes shut, and can tell them apart by the buzz.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="19"><li class="g-step" data-n="19"><label class="tick"><input type="checkbox" data-step="19"> <strong>See how it all fits</strong></label><div class="sc-body"><p>Both jewels, drawn to scale from the parts' real sizes:</p><svg viewBox="0 0 112 104" role="img" aria-label="The round bracelet and droplet necklace drawn to scale, with the parts inside" style="width:100%;max-width:560px;display:block;margin:0 auto" font-family="system-ui,sans-serif" font-size="3.2" fill="currentColor"><g transform="translate(27,48)"><path d="M-21.5,0 a21.5,21.5 0 1 0 43.0,0 a21.5,21.5 0 1 0 -43.0,0 Z" fill="#0b1220" stroke="#94a3b8" stroke-width="0.6"/><path d="M-19.5,0 a19.5,19.5 0 1 0 39.0,0 a19.5,19.5 0 1 0 -39.0,0 Z" fill="#38bdf8" fill-opacity="0.12" stroke="#38bdf8" stroke-width="0.3"/><rect x="-10.0" y="-15.5" width="20.0" height="31.0" rx="1" fill="#f59e0b" fill-opacity="0.25" stroke="#f59e0b" stroke-width="0.4" stroke-dasharray="1.2 0.8"/><rect x="-8.9" y="-4.0" width="17.8" height="21.0" rx="1" fill="#22c55e" fill-opacity="0.25" stroke="#22c55e" stroke-width="0.4"/><rect x="3.5" y="-14.8" width="4.0" height="8.5" rx="1" fill="#94a3b8" fill-opacity="0.25" stroke="#94a3b8" stroke-width="0.4"/><circle cx="-3.0" cy="-9.3" r="5" fill="#f472b6" fill-opacity="0.3" stroke="#f472b6" stroke-width="0.4"/><rect x="-3" y="-3" width="6" height="6" rx="0.6" fill="#e2e8f0" fill-opacity="0.8"/><circle r="1.7" fill="#0b1220"/><rect x="5" y="-2.5" width="5" height="5" rx="0.6" fill="#a78bfa"/></g><text x="27" y="74" text-anchor="middle">Bracelet: 43 mm across</text><g transform="translate(82,48)"><path d="M-17.6,-9.5 A20,20 0 1 0 17.6,-9.5 L1.8,-38.8 Q0,-42.0 -1.8,-38.8 Z" fill="#0b1220" stroke="#94a3b8" stroke-width="0.6"/><path d="M-15.8,-8.6 A18,18 0 1 0 15.8,-8.6 L1.6,-34.9 Q0,-37.8 -1.6,-34.9 Z" fill="#38bdf8" fill-opacity="0.12" stroke="#38bdf8" stroke-width="0.3"/><rect x="-10.0" y="-17.4" width="20.0" height="31.0" rx="1" fill="#f59e0b" fill-opacity="0.25" stroke="#f59e0b" stroke-width="0.4" stroke-dasharray="1.2 0.8"/><rect x="-8.9" y="-5.8" width="17.8" height="21.0" rx="1" fill="#22c55e" fill-opacity="0.25" stroke="#22c55e" stroke-width="0.4"/><rect x="3.5" y="-16.6" width="4.0" height="8.5" rx="1" fill="#94a3b8" fill-opacity="0.25" stroke="#94a3b8" stroke-width="0.4"/><circle cx="-3.0" cy="-11.1" r="5" fill="#f472b6" fill-opacity="0.3" stroke="#f472b6" stroke-width="0.4"/><rect x="-3" y="-3" width="6" height="6" rx="0.6" fill="#e2e8f0" fill-opacity="0.8"/><circle r="1.7" fill="#0b1220"/><rect x="5" y="-2.5" width="5" height="5" rx="0.6" fill="#a78bfa"/></g><text x="82" y="74" text-anchor="middle">Necklace: 40 × 60 mm</text><rect x="8" y="99.5" width="39" height="1.5" fill="#64748b" fill-opacity="0.55" stroke="#0b1220" stroke-width="0.2"/><rect x="8" y="93.5" width="39" height="6" fill="#f59e0b" fill-opacity="0.55" stroke="#0b1220" stroke-width="0.2"/><rect x="8" y="93.0" width="39" height="0.5" fill="#94a3b8" fill-opacity="0.55" stroke="#0b1220" stroke-width="0.2"/><rect x="8" y="88.5" width="39" height="4.5" fill="#22c55e" fill-opacity="0.55" stroke="#0b1220" stroke-width="0.2"/><rect x="8" y="87.5" width="39" height="1" fill="#a78bfa" fill-opacity="0.55" stroke="#0b1220" stroke-width="0.2"/><rect x="8" y="83.2" width="39" height="4.3" fill="#e2e8f0" fill-opacity="0.55" stroke="#0b1220" stroke-width="0.2"/><rect x="8" y="80.7" width="39" height="2.5" fill="#38bdf8" fill-opacity="0.55" stroke="#0b1220" stroke-width="0.2"/><text x="27.5" y="79.2" text-anchor="middle">Side: about 20 mm thick</text><g font-size="2.7"><rect x="56" y="81.0" width="2.6" height="2.6" fill="#f59e0b"/><text x="60" y="83.3">Battery, at the back (dashed)</text><rect x="56" y="84.9" width="2.6" height="2.6" fill="#22c55e"/><text x="60" y="87.2">XIAO board, USB at the bottom</text><rect x="56" y="88.8" width="2.6" height="2.6" fill="#f472b6"/><text x="60" y="91.1">Vibration motor</text><rect x="56" y="92.7" width="2.6" height="2.6" fill="#94a3b8"/><text x="60" y="95.0">Slide switch, for storage</text><rect x="56" y="96.6" width="2.6" height="2.6" fill="#e2e8f0"/><text x="60" y="98.9">Push switch, under the middle</text><rect x="56" y="100.5" width="2.6" height="2.6" fill="#a78bfa"/><text x="60" y="102.8">Light</text></g></svg><p>The bracelet is about <strong>43 mm across</strong>, and the necklace about <strong>40 × 60 mm</strong>. Both are about <strong>20 mm thick</strong>, which is chunky: a statement piece. The thickness comes from stacking ready-made boards.</p><p class="check"><strong>✅ Done when:</strong> You've stacked your real parts the same way, measured them, and changed the sizes to match.</p></div></li><li class="g-step" data-n="20"><label class="tick"><input type="checkbox" data-step="20"> <strong>Design the cases in Fusion</strong></label><div class="sc-body"><ol><li><strong>Bracelet:</strong> sketch a 43 mm circle. <strong>Necklace:</strong> sketch a 40 mm circle, a point 42 mm above its centre, and two lines from the point that just touch the circle (use the <strong>Tangent</strong> constraint). Trim the inside, and round the point with a small fillet.</li>
+<li>Extrude it 18 mm. <strong>Shell</strong> it from the top, 2 mm thick.</li>
+<li>At the bottom edge, cut a 12.5 × 7 mm slot level with the board's USB-C socket, big enough for the plug's plastic body. Cut a small slot for the slide switch.</li>
+<li><strong>The gem</strong> is a separate lid that moves. Offset the inside outline by <strong>0.3 mm</strong> all round so it slides, give it a 3 mm skirt so it can't tip, and dome the top 3 to 5 mm.</li>
+<li><strong>Raise the rim</strong> of the case about 1 mm above the edge of the gem. If you lean on a table or lie on it, the rim takes most of the push.</li>
+<li>Bracelet: add a strap loop on each side. Necklace: add a 5 mm hole through the solid tip for the cord.</li></ol>
+<p class="check"><strong>✅ Done when:</strong> The printed gem drops into its case under its own weight and moves up and down without sticking.</p></div></li><li class="g-step" data-n="21"><label class="tick"><input type="checkbox" data-step="21"> <strong>Put the jewel together</strong></label><div class="sc-body"><ol><li>Battery flat at the back, with Kapton tape and thin foam over it.</li>
+<li>The XIAO on top, with USB-C at its slot. Keep the battery wires and the motor away from the antenna end.</li>
+<li>The motor beside it, glued to the case wall so the buzz reaches your skin.</li>
+<li>The push switch in the <strong>centre</strong> of a small piece of perfboard, with the light next to it. Pack it up so the gem just rests on the switch without pressing it.</li>
+<li>Sand the underside of the gem with fine wet paper until it's frosted. The whole gem then glows, instead of one bright dot.</li>
+<li>Hold the gem in with a thin ring glued to the rim.</li></ol>
+<p class="check"><strong>✅ Done when:</strong> A press anywhere on the gem clicks, turning it upside down doesn't, and with your eyes shut you feel the question arrive and can answer it.</p></div></li><li class="g-step" data-n="22"><label class="tick"><input type="checkbox" data-step="22"> <strong>Keep it out of the water</strong></label><div class="sc-body"><p><strong>Don't wear either jewel in a hot tub, pool, bath or shower.</strong> There are three separate reasons:</p>
 <ul><li><strong>The radio stops working.</strong> Water soaks up 2.4 GHz radio. In <a href="https://www.mdpi.com/1424-8220/12/4/4237" target="_blank" rel="noopener">a test in a swimming pool</a>, two 2.4 GHz radios lost nearly every message once they were 18 cm apart. A wrist under the water can't be relied on to reach another room.</li>
-<li><strong>Water gets in.</strong> A printed pod has gaps between its layers, button holes and a USB slot. Hot, treated water on a lithium battery and bare joints can short them.</li>
+<li><strong>Water gets in.</strong> A printed case has gaps between its layers, round the gem and at the USB slot. Hot, treated water on a lithium battery and bare joints can short them.</li>
 <li><strong>Heat.</strong> Hot tubs run at up to 40 °C. That's hard on a small battery, and a battery that warm shouldn't go straight on charge.</li></ul>
 <p>Do this instead:</p>
 <ol><li>Buy a <strong>clear waterproof phone pouch</strong> rated IPX8. Test it first: seal a dry tissue inside, hold it under water for 30 minutes, and check the tissue is still dry.</li>
-<li>Seal the band inside. You can press the buttons and see the light through the clear film, and radio passes through it.</li>
+<li>Seal the bracelet inside. You can press the gem and see the light through the clear film, and radio passes through it.</li>
 <li>Hang it at the side of the tub, <strong>above the water, within reach and in the shade</strong>. The pouch is there for splashes and steam, not for swimming.</li>
 <li>Prop it so the motor rattles against something hard, because you won't feel it on your wrist.</li>
-<li>Afterwards, dry the pouch before you open it, and let the band cool to room temperature before charging.</li></ol>
+<li>Afterwards, dry the pouch before you open it, and let the bracelet cool to room temperature before charging.</li></ol>
 <p>If the necklace wearer is the one in the water, do the same with the necklace.</p>
-<p class="check"><strong>✅ Done when:</strong> From where you sit in the tub, you can hold ASK through the pouch and get an answer from the room the other person will be in, with the doors shut.</p></div></li><li class="g-step" data-n="21"><label class="tick"><input type="checkbox" data-step="21"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>It's a convenience, not a safety device. It can't tell that someone has fainted or slipped. In a hot tub, someone should stay within sight or earshot, and <a href="https://www.cdc.gov/healthywater/swimming/swimmers/hot-tub-user-information.html" target="_blank" rel="noopener">health advice</a> is to keep the water at 40 °C or below and not to drink alcohol.</li><li>White, or no light at all, means you don't know. Go and look.</li><li>Never put either band under water, and never charge one that's wet or still warm. If water gets in, switch it off, don't charge it again, and take the battery to a recycling point.</li><li>Use a lithium battery <strong>with a protection circuit</strong> and charge it with a proper charger board, never directly from USB. Match the two: the charger's current (mA) must be no more than the battery's capacity (mAh), or the lower limit in the battery's datasheet. A standard TP4056 module charges at 1 A, so it only suits cells of 1000 mAh or more unless you change its resistor.</li><li>Never puncture, bend, crush or short a lithium battery. If one swells, gets hot or smells sweet, stop using it and take it to a battery recycling point.</li><li>Don't leave it charging unattended or overnight, and don't charge it while you're wearing it.</li><li>No bare metal or solder joints against skin: cover the back with felt, fabric or Kapton tape.</li><li>The necklace needs a <strong>breakaway clasp</strong>.</li></ul></div></li></ol>
-    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li><strong>Low-battery warning:</strong> measure the battery through two 100 kΩ resistors and warn both bands before it runs out.</li><li><strong>Longer battery life:</strong> look up ESP-NOW's <em>wake window</em>. The radio listens for part of each second, so the band lasts longer but questions take a little longer to arrive.</li><li><strong>Private messages:</strong> ESP-NOW can encrypt between two known boards. As built, anyone nearby with the same code and <code>PAIR_ID</code> could read or send a check-in.</li><li><strong>One circuit board:</strong> add the ASK button, the light and the motor to your own Status Band PCB.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Make the bracelet ask by itself every 15 minutes until you switch that off.</li><li>Let the necklace wearer send "not OK" without being asked, and make sure a bump can't trigger it.</li></ul></section>
+<p class="check"><strong>✅ Done when:</strong> From where you sit in the tub, you can press the gem through the pouch and get an answer from the room the other person will be in, with the doors shut.</p></div></li><li class="g-step" data-n="23"><label class="tick"><input type="checkbox" data-step="23"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>It's a convenience, not a safety device. It can't tell that someone has fainted or slipped. In a hot tub, someone should stay within sight or earshot, and <a href="https://www.cdc.gov/healthywater/swimming/swimmers/hot-tub-user-information.html" target="_blank" rel="noopener">health advice</a> is to keep the water at 40 °C or below and not to drink alcohol.</li><li>White, or no light at all, means you don't know. Go and look.</li><li>Never put either jewel under water, and never charge one that's wet or still warm. If water gets in, switch it off, don't charge it again, and take the battery to a recycling point.</li><li>Use a lithium battery <strong>with a protection circuit</strong> and charge it with a proper charger board, never directly from USB. Match the two: the charger's current (mA) must be no more than the battery's capacity (mAh), or the lower limit in the battery's datasheet. A standard TP4056 module charges at 1 A, so it only suits cells of 1000 mAh or more unless you change its resistor.</li><li>Never puncture, bend, crush or short a lithium battery. If one swells, gets hot or smells sweet, stop using it and take it to a battery recycling point.</li><li>Don't leave it charging unattended or overnight, and don't charge it while you're wearing it.</li><li>No bare metal or solder joints against skin: cover the back with felt, fabric or Kapton tape.</li><li>The necklace needs a <strong>breakaway clasp</strong>.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li><strong>Make it slimmer:</strong> design one round circuit board that carries the chip, switch, light and motor driver side by side. That could take about 5 mm off the thickness, and the same board fits both jewels.</li><li><strong>Longer battery life:</strong> look up ESP-NOW's <em>wake window</em>. The radio listens for part of each second, so the battery lasts longer but questions may take a little longer to arrive.</li><li><strong>Low-battery warning:</strong> measure the battery through two 100 kΩ resistors and warn before it runs out.</li><li><strong>Private messages:</strong> ESP-NOW can encrypt between two known boards. As built, anyone nearby with the same code and <code>PAIR_ID</code> could read or send a check-in.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Make the bracelet ask by itself every 15 minutes until you hold it to stop.</li><li>Let the necklace send "not OK" without being asked, and make sure leaning on it can't trigger it.</li></ul></section>
     <nav class="g-nav"><a class="btn ghost" href="guide.html?p=status-checkin">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
   </main>
   <script>

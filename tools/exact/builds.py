@@ -122,11 +122,14 @@ UPLOAD = {
                 'Open the Serial Monitor at <strong>{baud}</strong> baud.']),
 }
 
-def upload_html(board, libs, baud):
+def upload_html(board, libs, baud, real_board=None):
     l = ''
     if libs:
         l = '<strong>Tools → Manage Libraries</strong>: install ' + ', '.join(f'<strong>{esc(x)}</strong>' for x in libs) + '. '
-    return UPLOAD[board].replace('{libs}', l).replace('{baud}', str(baud))
+    text = UPLOAD[board]
+    if real_board:   # the real build uses a different C6 board from the one in Wokwi
+        text = text.replace('ESP32C6 Dev Module', real_board)
+    return text.replace('{libs}', l).replace('{baud}', str(baud))
 
 # ---------- the page ----------
 ALL = []   # (spec, steps) for the index
@@ -175,7 +178,7 @@ def render(P):
         buy = [[a.split(' ', 1)[1] if a[:1] and not a[:1].isalnum() else a, r[0] if len(r) > 0 else '1', r[1] if len(r) > 1 else ''] for a, b, c, *r in P['parts']]
         real.append(st('Get the parts', table(['Part', 'How many', 'About'], buy) + (f'<p class="hint">💡 {P["buy_note"]}</p>' if P.get('buy_note') else '')))
     if sim and sim.get('kind', 'wokwi') == 'wokwi' and not P.get('no_upload'):
-        real.append(st('Upload the code from your computer', upload_html(sim['board'], sim.get('libs', []), sim.get('baud', 115200))
+        real.append(st('Upload the code from your computer', upload_html(sim['board'], sim.get('libs', []), sim.get('baud', 115200), P.get('upload_board'))
             + f'<p class="check"><strong>✅ Done when:</strong> {P.get("upload_check", "The Serial Monitor shows the same messages as in Wokwi.")}</p>'))
         rows = wiring_rows(sim['board'], sim['parts'], sim['wires'], sim.get('names'))
         # A build whose real circuit differs from the online one (one Wokwi board playing two devices) gives its own rows.

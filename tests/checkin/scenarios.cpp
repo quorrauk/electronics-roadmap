@@ -1,10 +1,10 @@
-// Runs the real status-checkin sketch (both bands) through what can go wrong. Run by tests/checkin.test.mjs.
+// Runs the real check-in sketch (both jewels) through what can go wrong. Run by tests/checkin.test.mjs.
 #include "mock.h"
 #include SKETCH
-enum { GREEN = 0, YELLOW = 1, RED = 2, ASK_BTN = 18, LINK = 22 };
+enum { GEM = 0, ASK_GEM = 18, LINK = 22 };                    // the necklace's gem, the bracelet's gem, the radio
 int failures = 0;
 #define CHECK(c) do { if (!(c)) { failures++; printf("FAIL %s:%d %s\n", __func__, __LINE__, #c); } } while (0)
-Band &asker = bands[0], &wearer = bands[1];
+Jewel &asker = jewels[0], &wearer = jewels[1];
 bool sawGreen, sawRed, sawWhite, sawBlue;
 void run(unsigned long ms) {
   sawGreen = sawRed = sawWhite = sawBlue = false;
@@ -17,40 +17,50 @@ void run(unsigned long ms) {
     if ((w & 255) > 0 && w >> 8 == 0) sawBlue = true;
   }
 }
-void hold(int pin, int ms = 700) { pins[pin] = LOW; run(ms); pins[pin] = HIGH; run(50); }
-void fresh() { Band a = { asker.name, { -1, -1, -1, 18 }, { -1, -1, -1 }, 20, 0 }, w = { wearer.name, { 0, 1, 2, -1 }, { 3, 6, 7 }, 21, 1 };
-  asker = a; wearer = w; for (int p : { GREEN, YELLOW, RED, ASK_BTN, LINK }) pins[p] = HIGH; lossPercent = 0; run(100); }
+void push(int pin, int ms) { pins[pin] = LOW; run(ms); pins[pin] = HIGH; run(50); }
+void press(int pin) { push(pin, 200); }
+void hold(int pin) { push(pin, 1700); }
+void fresh() { Jewel a = { asker.name, false, 18, 20, 0 }, w = { wearer.name, true, 0, 21, 1 };
+  asker = a; wearer = w; for (int p : { GEM, ASK_GEM, LINK }) pins[p] = HIGH; lossPercent = 0; run(100); }
+void askAndWait() { press(ASK_GEM); run(900); }               // long enough for the guard time to pass
 
-void ok() { fresh(); hold(ASK_BTN); run(500); CHECK(sawBlue); CHECK(!sawGreen); hold(GREEN); run(500); CHECK(sawGreen); CHECK(wearer.status == -1); run(11000); run(100); CHECK(!sawGreen); CHECK(asker.asking == IDLE); }
-void notOk() { fresh(); hold(ASK_BTN); hold(RED); run(120000); CHECK(sawRed); CHECK(!sawGreen); run(500); CHECK(sawRed); hold(ASK_BTN); run(500); CHECK(!sawRed); CHECK(asker.asking == IDLE); }
-void bump() { fresh(); hold(ASK_BTN, 300); CHECK(asker.asking == IDLE); hold(ASK_BTN); hold(GREEN, 300); run(1000); CHECK(!sawGreen); CHECK(wearer.replying == QUESTION); }
-void silence() { fresh(); hold(ASK_BTN); run(29000); CHECK(!sawGreen); CHECK(!sawWhite); run(3000); CHECK(sawWhite); CHECK(!sawGreen); run(20000); CHECK(sawWhite); hold(GREEN); run(300); CHECK(sawGreen); }
-void noLink() { fresh(); pins[LINK] = LOW; hold(ASK_BTN); run(6000); CHECK(asker.asking == NO_LINK); CHECK(sawWhite); CHECK(!sawGreen); }
-void okLostOnTheWay() { fresh(); hold(ASK_BTN); run(300); pins[LINK] = LOW; hold(GREEN); run(6000); CHECK(wearer.replying == NOT_DELIVERED); run(60000); pins[LINK] = HIGH; run(5000); CHECK(!sawGreen); CHECK(asker.asking == NO_ANSWER); }
-void notOkLostOnTheWay() { fresh(); hold(ASK_BTN); run(300); pins[LINK] = LOW; hold(RED); run(60000); pins[LINK] = HIGH; run(1000); CHECK(sawRed); CHECK(wearer.replying != NOT_DELIVERED); }
-void notOkAnswersTheNextQuestion() { fresh(); hold(ASK_BTN); run(300); pins[LINK] = LOW; hold(RED); run(40000); hold(ASK_BTN); hold(ASK_BTN); pins[LINK] = HIGH; run(1000); CHECK(sawRed); CHECK(!sawGreen); }
-void changedMind() { fresh(); hold(ASK_BTN); run(300); pins[LINK] = LOW; hold(GREEN); hold(RED); pins[LINK] = HIGH; run(1000); CHECK(sawRed); CHECK(!sawGreen); }
-void oldOkDoesNotAnswerNewQuestion() { fresh(); hold(ASK_BTN); hold(GREEN); run(300); hold(ASK_BTN); run(31000); CHECK(!sawGreen); CHECK(asker.asking == NO_ANSWER); }
-void heldBeforeTheQuestion() { fresh(); pins[ASK_BTN] = LOW; run(300); pins[GREEN] = LOW; run(500); pins[ASK_BTN] = HIGH; run(3000); CHECK(!sawGreen); CHECK(wearer.replying == QUESTION); pins[GREEN] = HIGH; run(50); hold(GREEN); run(300); CHECK(sawGreen); }
-void statusStillWorks() { fresh(); hold(GREEN); CHECK(wearer.status == 0); run(500); CHECK(!sawGreen); hold(ASK_BTN); run(300); hold(RED); CHECK(wearer.status == 0); run(3000); hold(GREEN); CHECK(wearer.status == -1); }
-// Random radio loss and random presses: green may only show if green was held for the latest question.
+void ok() { fresh(); askAndWait(); CHECK(sawBlue); CHECK(!sawGreen); press(GEM); run(500); CHECK(sawGreen); run(11000); run(100); CHECK(!sawGreen); CHECK(asker.asking == IDLE); }
+void notOk() { fresh(); askAndWait(); hold(GEM); run(120000); CHECK(sawRed); CHECK(!sawGreen); press(ASK_GEM); run(500); CHECK(sawRed); hold(ASK_GEM); run(500); CHECK(!sawRed); CHECK(asker.asking == IDLE); }
+void knock() { fresh(); push(ASK_GEM, 50); CHECK(asker.asking == IDLE); askAndWait(); push(GEM, 50); run(1000); CHECK(!sawGreen); CHECK(wearer.replying == QUESTION); }
+void pressTooSoon() { fresh(); press(ASK_GEM); press(GEM); run(1000); CHECK(!sawGreen); CHECK(wearer.replying == QUESTION); press(GEM); run(300); CHECK(sawGreen); }
+void pressedBeforeTheQuestion() { fresh(); pins[GEM] = LOW; run(1000); press(ASK_GEM); run(800); pins[GEM] = HIGH; run(1000); CHECK(!sawGreen); CHECK(!sawRed); CHECK(wearer.replying == QUESTION); }
+void lyingOnIt() { fresh(); pins[GEM] = LOW; run(20000); CHECK(wearer.replying == QUIET); press(ASK_GEM); run(3000); CHECK(sawRed); CHECK(!sawGreen); }
+void nothingWithoutAQuestion() { fresh(); press(GEM); hold(GEM); run(500); CHECK(wearer.replying == QUIET); CHECK(!sawGreen); CHECK(!sawRed); }
+void okByMistake() { fresh(); askAndWait(); press(GEM); run(30000); hold(GEM); run(500); CHECK(sawRed); CHECK(!sawGreen); }
+void notOkCannotBecomeOk() { fresh(); askAndWait(); hold(GEM); run(500); press(GEM); run(2000); CHECK(sawRed); CHECK(!sawGreen); }
+void silence() { fresh(); askAndWait(); run(28000); CHECK(!sawGreen); CHECK(!sawWhite); run(3000); CHECK(sawWhite); CHECK(!sawGreen); run(20000); CHECK(sawWhite); press(GEM); run(300); CHECK(sawGreen); }
+void noLink() { fresh(); pins[LINK] = LOW; press(ASK_GEM); run(6000); CHECK(asker.asking == NO_LINK); CHECK(sawWhite); CHECK(!sawGreen); hold(ASK_GEM); run(300); CHECK(asker.asking == IDLE); CHECK(!sawWhite); }
+void okLostOnTheWay() { fresh(); askAndWait(); pins[LINK] = LOW; press(GEM); run(6000); CHECK(wearer.replying == NOT_DELIVERED); run(60000); pins[LINK] = HIGH; run(5000); CHECK(!sawGreen); CHECK(asker.asking == NO_ANSWER); }
+void notOkLostOnTheWay() { fresh(); askAndWait(); pins[LINK] = LOW; hold(GEM); run(60000); pins[LINK] = HIGH; run(1000); CHECK(sawRed); CHECK(wearer.replying != NOT_DELIVERED); }
+void notOkAnswersTheNextQuestion() { fresh(); askAndWait(); pins[LINK] = LOW; hold(GEM); run(40000); press(ASK_GEM); pins[LINK] = HIGH; run(1000); CHECK(sawRed); CHECK(!sawGreen); }
+void changedMindWhileOffline() { fresh(); askAndWait(); pins[LINK] = LOW; press(GEM); hold(GEM); pins[LINK] = HIGH; run(1000); CHECK(sawRed); CHECK(!sawGreen); }
+void oldOkDoesNotAnswerNewQuestion() { fresh(); askAndWait(); press(GEM); run(300); press(ASK_GEM); run(300); run(31000); CHECK(!sawGreen); CHECK(asker.asking == NO_ANSWER); }
+void lateHoldStillCounts() { fresh(); askAndWait(); run(40000); CHECK(asker.asking == NO_ANSWER); hold(GEM); run(300); CHECK(sawRed); }
+// Random radio loss and random presses: green may only show if the gem was pressed, not held, for this question.
 void random_() {
   for (int trial = 0; trial < 400; trial++) {
-    fresh(); lossPercent = rnd() % 100; hold(ASK_BTN); run(rnd() % 3000);
-    int press = rnd() % 4;                                   // 3 = never answers
-    bool asked = wearer.replying == QUESTION;
-    if (press < 3) hold(press);
+    fresh(); lossPercent = rnd() % 100; askAndWait(); run(rnd() % 3000);
+    int act = rnd() % 3;                                     // 0 press, 1 hold, 2 nothing
+    bool before = wearer.replying == QUESTION;               // had the question arrived before the press?
+    if (act == 0) press(GEM);
+    if (act == 1) hold(GEM);
     run(7000);
-    if (sawGreen) CHECK(asked && press == 0);
-    if (sawRed) CHECK(asked && press == 2);
-    if (asker.asking == IDLE) CHECK(false);                  // the asker is always told something
-    if (asker.asking == ANSWERED) CHECK(asked && asker.gotAnswer == press);
+    if (sawGreen) CHECK(before && act == 0);
+    if (sawRed) CHECK(act == 1);
+    CHECK(asker.asking != IDLE);                             // the asker is always told something
+    if (asker.asking == ANSWERED) CHECK(asker.gotAnswer == act);
   }
 }
 int main() {
   for (int &p : pins) p = HIGH;
   setup();
-  ok(); notOk(); bump(); silence(); noLink(); okLostOnTheWay(); notOkLostOnTheWay(); notOkAnswersTheNextQuestion(); changedMind(); oldOkDoesNotAnswerNewQuestion(); heldBeforeTheQuestion(); statusStillWorks(); random_();
+  ok(); notOk(); knock(); pressTooSoon(); pressedBeforeTheQuestion(); lyingOnIt(); nothingWithoutAQuestion(); okByMistake(); notOkCannotBecomeOk(); silence(); noLink();
+  okLostOnTheWay(); notOkLostOnTheWay(); notOkAnswersTheNextQuestion(); changedMindWhileOffline(); oldOkDoesNotAnswerNewQuestion(); lateHoldStillCounts(); random_();
   printf(failures ? "%d checks failed\n" : "all scenarios pass\n", failures);
   return failures != 0;
 }

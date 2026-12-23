@@ -87,11 +87,11 @@
   ], doneWhen: "A tail that wags with every step and counts your convention mileage." };
 
   /* ---------------- More fun builds ---------------- */
-  GUIDES["status-checkin"] = { intro: "A convenience, not a safety device. White, or no light at all, means you don't know: go and look. Keep both bands out of the water.", steps: [
+  GUIDES["status-checkin"] = { intro: "A convenience, not a safety device. White, or no light at all, means you don't know: go and look. Keep both jewels out of the water.", steps: [
     S("Two linked boards", "Send a question from one board to the other with ESP-NOW, and have the other board confirm that it arrived.", "The first board can tell whether the question got through.", "Repeat the question a few times a second until the receipt comes back."),
-    S("Ask and answer", "Show the question as a light and a buzz. Answer it with the green, yellow and red buttons.", "Each answer has its own colour and its own pattern.", "Use a separate light from your status colour, so the two greens can't be mixed up."),
-    S("Plan for silence", "Decide what the band shows when nobody answers and when the radio can't get through.", "Switch one band off and ask: you get a clear warning, never green.", "Number each question, so a late answer to an old one doesn't count."),
-    S("Power and wear it", "Measure the current with the radio listening, choose the battery, and build a bracelet and a necklace.", "It lasts the whole evening, and you can answer without looking.", "A listening radio uses far more power than a sleeping chip.")
+    S("One button, two answers", "Tell a press from a hold: press for OK, hold for not OK. Show each one with its own colour, pattern and buzz.", "You can give either answer with your eyes shut.", "Act on a press when the finger lifts, and on a hold while it's still down."),
+    S("Plan for silence and accidents", "Decide what the bracelet shows when nobody answers, when the radio can't get through, and when the gem gets knocked.", "Switch one off and ask: you get a clear warning, never green.", "If a press is unclear, make sure it can't count as OK."),
+    S("Make them jewels", "Measure the current with the radio listening, choose the battery, and hide everything under a round gem and a droplet.", "Pressing anywhere on the gem works, and nothing else shows.", "Stack your real parts and measure them before you draw the case.")
   ], doneWhen: "You can ask, get an answer, and always know when you haven't had one." };
 
   GUIDES["morse-ring"] = { steps: [
@@ -206,7 +206,7 @@
     "muzzle-lights": { mode: "mixed", parts: [1, 3, 4], note: `Practise step 2 in ${WK} with a potentiometer as 'loudness'. The microphone needs the real XIAO.` },
     "animatronic-tail": { mode: "mixed", parts: [1, 5], note: `${WK} has the MPU6050 and servos, so steps 2–4 work online. The tail mechanism needs real parts.` },
     "tail-step-counter": { mode: "mixed", parts: [4], note: `${WK} has the MPU6050 and servos for steps 1–3. The display step is fine online too; wearing it needs real parts.` },
-    "status-checkin": { mode: "mixed", parts: [4], note: `Steps 1–3 work in ${WK}, with one board playing both bands. The real radio, battery and bands need real parts.` },
+    "status-checkin": { mode: "mixed", parts: [4], note: `Steps 1–3 work in ${WK}, with one board playing both jewels. The real radio, battery and cases need real parts.` },
     "morse-ring": { mode: "mixed", parts: [3, 4], note: `Steps 1–2 work in ${WK} (an LED can stand in for the motor). BLE and the ring need real parts.` },
     "mood-clips": { mode: "mixed", parts: [2, 4], note: `Design palettes in ${WK} with a few NeoPixels. Syncing and the clips need real parts.` },
     "pocket-synth": { mode: "mixed", parts: [1, 2], note: `${WK} can play tones on a buzzer, so practise steps 3–4 there with buttons as keys. Touch pads and the I²S speaker need real parts.` },
