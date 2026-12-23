@@ -168,24 +168,20 @@ Silence. Rain on the depot roof. Juno could hear her own heart.
 On the fifth one she noticed she was humming. On the seventh she noticed she wasn't afraid of the code any more. It was just a list. A list she had written, line by line, that did exactly what she'd told it to, and nothing else. There was something in that she hadn't expected. Something clean.
 
 She plugged in the eighth.` },
-    "Latch": { post: `Thursday came up grey over the river, with rain.
+    "Latch": { post: `Dez drove her out to Harbour Street at one in the morning, because she asked him to.
 
-At ten to six, in the half-dark, the 22 pulled out of Harbour Street with its lights dimmed and its destination board reading NOT IN SERVICE, and behind it six more trams from the depot, each with a little green light blinking once a second on its dash. On the floor between the seats of the 22, under coats and blankets and folded cardboard, lay eleven people from the launderette, and Lark, and her mother, and Lark's red band, switched to yellow, glowing faintly under a blanket like a coal.
+The 22 stood at the end of the stop with its doors open and its cab light on, and Sol Abiodun was sitting on the step in the rain with a flask of tea his wife had brought at ten and he had not drunk. He was a small grey man in a driver's jacket two sizes too big, and when Juno came up the platform he got to his feet, slowly, the way old men do when they've been sitting a long time, and looked at her.
 
-Juno rode in the cab, beside Sol, in a borrowed driver's jacket.
+"You're the one," he said. It wasn't a question.
 
-They passed the checkpoint at Corder Road at six fourteen. The Wardens at the arch didn't even look up. Trams were trams. Trams always ran.
+"I just wrote the program," said Juno.
 
-They passed the second checkpoint, at the river bridge, at six thirty-one. A Warden stepped out into the road with his hand up, and Sol's hands went white on the controls, and the Warden looked at the cab, and at the little green light blinking steadily on the dash, and stepped back and waved them on. Somebody under a blanket behind Juno let out a breath that turned into a sob.
+"My boy put that socket in." He pointed at the dash, where the little green light was blinking once a second, steady as a pulse. "Years back. He wired it himself. Said every tram should be able to tell you it's alive. When it went dark on the Quiet Night I thought..." He stopped. He looked at the light for a while. "You made it say so again. Thank you."
 
-At the river terminus, there were boats. Small ones, without lights, and people in the boats who held out their hands and helped the people from the trams down the steps to the water without asking a single name, and then the boats were gone across the river into the mist, toward the old gasworks on the far bank.
+He shook her hand. His was cold and very strong.
 
-Sol Abiodun sat in the cab of the 22 with his hands on the controls and cried, quietly, without wiping his face, and Juno sat beside him and didn't say anything at all.
+On the walk back to the depot, along the river path, Juno found she was looking at the far bank: at the three great rusting gasholders of the old Lantern Works rising out of the dark, condemned, empty, where nobody ever went. There was a light there. Very small, very low, red. Two of them, one above the other. Then they went out.
 
-"My boy put that socket in," he said at last. "The one on the dash. He wired it himself. Said every tram should be able to tell you it's alive." He touched the blinking green light with one finger. "You made it say so. Thank you."
-
-On the way back to the depot, alone in the cab of the 22, Juno found she was looking at the far bank, at the old gasholders rising out of the mist, the place the boats had gone.
-
-{{hid_rhythm ? In her pocket, the eighth board was warm. She didn't take it out. | "That's where they went," said OHMI, from her collar. "Across the river. I think there are people there who would like to meet you."}}` }
+{{hid_rhythm ? In her pocket, the eighth board was warm. She didn't take it out. | "Somebody's over there," said OHMI, from her collar. "Somebody who doesn't want to be seen from the air. I think, Juno, that they may want to meet you."}}` }
   }
 });
