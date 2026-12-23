@@ -2,6 +2,16 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
+## Degree syllabus: Year 1 maths and digital (Sparkbench 1.22.0)
+
+- **Mathematics 1A** (8 units): complex numbers, functions, limits, differentiation, integration, series, differential equations and partial derivatives.
+- **Mathematics 1B** (7 units): double integrals, Fourier series and transforms, Laplace transforms, fitting a model to data, vectors and linear algebra.
+- **Digital Electronics and Computer Architecture** (8 units): two's complement, combinational logic, what's inside a gate, adders and memory, timing and state machines, building a reaction timer, designing a processor, and assembly on a real chip.
+- Each unit has lessons one idea at a time, a worked example, fault finding, a lab and a problem sheet with new numbers every time. Each module has an exam.
+- **23 new step-by-step labs**, on the site and in the app, including a chord finder, a phase meter, a self-calibrating voltmeter, a tilt meter, a door lock on one chip, an adder that gets tested with all 512 sums, a pedestrian crossing, and an 8-bit processor in Logisim Evolution. Designs are yours to work out, and the answers stay hidden until you ask.
+- Python labs run in a browser, so they work on a phone.
+- The offline cache name is `sparkbench-v45`.
+
 ## Tidier Home screen (Sparkbench 1.21.1)
 
 - The "Code the chips" and "Tutorials" cards on Home no longer overlap. Each is a full-width card again, and so are the other link cards that had the same fault.
