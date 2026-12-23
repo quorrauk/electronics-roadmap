@@ -2,14 +2,14 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
-## Android app and device sync (Sparkbench 1.20.0)
+## Android app and device sync (Sparkbench 1.21.0)
 
 - **Sparkbench on Android**: the same app as an APK to install on your phone, added to each release next to the PC installer. It has your progress, the guide, Sparkfall, the parts scanner (camera) and everything else, works offline, and checks for updates in Settings.
 - **Sync your PC and phone** (Settings): press Start sync on one device and type its sync code into the other. Progress then stays the same on both by itself, through your own GitHub account (anywhere) and over home Wi-Fi (when both have Sparkbench open).
 - Work done on both devices while apart is joined up: XP adds together, lists and builds combine, the best scores stay, and the newest change wins elsewhere. Theme, text size and the 18+ switch stay separate on each device.
 - Everything is encrypted with the sync code before it leaves the device. GitHub only holds a locked file in a private gist, which you can delete from Settings.
 - On Android, backups and certificates save to the Download folder, and read aloud and the novel's voices use the phone's own voices.
-- The offline cache name is `sparkbench-v42`.
+- The offline cache name is `sparkbench-v43`.
 
 ## Sparkfall read aloud, with a voice for each character (Sparkbench 1.18.0)
 
