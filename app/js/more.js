@@ -77,6 +77,7 @@
         <div class="tiles">
           <a href="#code" class="tile wide"><span>💻</span><b>Code the chips</b><small>The coding track: Arduino and ESP32, hello world to pro, with boss challenges.</small></a>
           <a href="#maths" class="tile wide"><span>🧮</span><b>Maths and logic track</b><small>Units, Ohm, forward voltage, power, series and parallel. Build the equations, then predict and measure. Daily drill too.</small></a>
+          <a href="#degree" class="tile wide"><span>🎓</span><b>Degree syllabus</b><small>Four years in a university's order: lessons, problem sheets, labs and module exams.</small></a>
           <a href="#tutorials" class="tile wide"><span>🧰</span><b>Tutorials</b><small>Tinkercad, the multimeter, Wokwi, Falstad, KiCad and Fusion. Every step says what to click.</small></a>
           <a href="#learn" class="tile wide"><span>🧭</span><b>The whole guide</b><small>Every stage and step, and how far you've got.</small></a>
           <a href="#check" class="tile wide"><span>✅</span><b>Learning check</b><small>Predictions, reviews, stage quizzes, and a redo with the worked example hidden.</small></a>
@@ -195,7 +196,7 @@
         });
       }
       if (DEGREE.length) {
-        h += `<h2>🎓 Degree path</h2><p class="hint">University-level tracks, each level with a hands-on prototype. They match the degree stages of the <a href="#learn">guide</a>.</p>`;
+        h += `<h2>🎓 Degree path</h2><p class="hint">The hands-on builds, by subject. For the lessons that go with them, in a university's order, open the <a href="#degree">degree syllabus</a>.</p>`;
         DEGREE.forEach((g) => {
           const ps = g.ids.map((id) => byId[id]).filter(Boolean);
           h += `<details class="group"><summary>${esc(g.title)} <small>${ps.filter((p) => b.has(p.id)).length}/${ps.length}</small></summary><p class="hint">${esc(g.blurb)}</p>${ps.map((p) => card(p, b)).join("")}</details>`;

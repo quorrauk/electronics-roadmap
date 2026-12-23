@@ -10,7 +10,7 @@ try { pw = await import("playwright"); } catch { pw = createRequire(path.join(pr
 const { chromium } = pw;
 import { playModule } from "./maths-play.mjs";
 
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../app");
+const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json" };
 const server = http.createServer((req, res) => {
   const p = path.join(root, decodeURIComponent(new URL(req.url, "http://x").pathname));
@@ -20,7 +20,7 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { "content-type": types[path.extname(f)] || "application/octet-stream" });
   fs.createReadStream(f).pipe(res);
 }).listen(0);
-const base = `http://localhost:${server.address().port}/`;
+const base = `http://localhost:${server.address().port}/app/`;
 // A tiny valid PNG to stand in for a photo of a build.
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGNgYGD4z8DAwMDAwMDAAAANBAEAPu9g9QAAAABJRU5ErkJggg==", "base64");
 
@@ -691,6 +691,52 @@ for (const size of [SIZES[0], SIZES[2]]) {
   const wide = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 2);
   expect(!wide, `${tag}: learning check scrolls sideways`);
   if (shots) await page.screenshot({ path: `${shots}/${tag.replace(" ", "-")}.png`, fullPage: true });
+  await page.close();
+}
+// ---------- Degree syllabus ----------
+// Every written unit plays through at phone size, then a module exam gives a mark. The website page opens a unit from its link.
+for (const size of SIZES) {
+  const page = await browser.newPage({ viewport: { width: size.width, height: size.height } });
+  const tag = size.name + " degree";
+  page.on("pageerror", (e) => errors.push(`${tag} pageerror: ${e.message}`));
+  page.on("console", (m) => { if (m.type() === "error") errors.push(`${tag} console: ${m.text()}`); });
+  const fits = async (what) => expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 2), `${tag}: ${what} scrolls sideways`);
+  await page.goto(base + "#degree"); await page.waitForTimeout(200);
+  expect(await page.locator("#s-degree h2", { hasText: "Year" }).count() >= 4, `${tag}: syllabus is missing a year`);
+  await fits("syllabus");
+  await page.goto(base + "#degree/cir"); await page.waitForTimeout(150);
+  expect(await page.locator("#s-degree [data-any]").count() === 7, `${tag}: units 2 to 8 should wait for the one before`);
+  await fits("module page");
+  await page.goto(base + "#degree/u/cir3"); await page.waitForTimeout(150);
+  expect(page.url().endsWith("#degree/cir"), `${tag}: a waiting unit opened without being asked to`);
+  await page.click("#s-degree [data-any=cir3]"); await page.waitForTimeout(150);
+  expect(await page.locator("#s-degree .m-step").count() === 1, `${tag}: Open anyway did not open the unit`);
+  const units = await page.evaluate(() => EB.DEGREE.UNITS.map((u) => u.id));
+  for (const id of size.name === "phone" ? units : [units[0]]) {
+    await page.goto(base + "#degree/u/" + id); await page.waitForTimeout(150);
+    const ok = await playModule(page, "#s-degree", (m) => errors.push(`${tag} ${id}: ${m}`));
+    expect(ok && await page.evaluate((i) => EB.mathsDone(i), id), `${tag}: unit ${id} did not finish`);
+  }
+  // The exam: three wrong on purpose, so the mark is 85% and it says what to go over again.
+  await page.goto(base + "#degree/exam/cir"); await page.waitForTimeout(150);
+  for (let k = 0; k < 20; k++) {
+    const q = await page.evaluate(() => { const e = document.querySelector("#s-degree .mq").parentElement.mq; return { kind: e.kind, answer: e.answer, est: !!e.est && e.kind === "calc", txt: e.kind === "plain" ? String(EB.M.round(e.a, 4)) : e.kind === "calc" ? EB.M.eng(e.a, e.unit).replace(/\s/g, "") : "" }; });
+    if (q.kind === "choice") await page.locator("#s-degree .opt").nth(k < 3 ? (q.answer ? 0 : 1) : q.answer).click();
+    else {
+      if (q.est) { await page.fill("#s-degree .mq-ein", "1"); await page.click("#s-degree [data-q=est]"); }
+      await page.fill("#s-degree .mq-in", k < 3 ? "123456" : q.txt); await page.click("#s-degree [data-q=go]");
+    }
+    await page.click("#ex-next");
+  }
+  expect((await page.locator("#s-degree .ex-q").innerText()).includes("85%: First"), `${tag}: exam mark is wrong`);
+  expect(await page.locator("#s-degree .ex-q li a").count() >= 1, `${tag}: exam did not list units to go over again`);
+  await page.goto(base + "#degree/cir"); await page.waitForTimeout(150);
+  expect((await page.locator("#s-degree").innerText()).includes("Best so far: 85%"), `${tag}: exam mark was not saved`);
+  await page.goto(base + "../degree.html#cir4"); await page.waitForTimeout(300);
+  expect(await page.locator("#cir4[open] .mcard").count() >= 4, `${tag}: website unit did not open from its link`);
+  expect(await page.locator("#cir4 a[href='build-deg-a1.html']").count() === 1, `${tag}: website unit does not link to its lab`);
+  await page.evaluate(() => document.querySelectorAll("details").forEach((d) => { d.open = true; })); await page.waitForTimeout(300);
+  await fits("website page");
   await page.close();
 }
 // ---------- Maths track ----------

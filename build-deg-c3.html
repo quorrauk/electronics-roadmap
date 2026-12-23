@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PWM to a smooth voltage · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-c3">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 1 · Circuits, unit 3</span></div>
+    <h1>PWM to a smooth voltage</h1>
+    <p class="lede-left">An Uno can only switch a pin fully on or fully off. Add one resistor and one capacitor and it can give you any voltage from 0 to 5 V.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Turns 490 Hz pulses into a steady voltage.</li><li>Predicts the voltage from the duty, and the ripple left over.</li><li>Lets you trade smoothness against speed and see both.</li></ul><p class="muted">Lab for <a href="degree.html#cir3">Analysis and Design of Circuits, unit 3</a>. Time: an evening. Cost: under £2 if you have an Uno.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict it</strong></label><div class="sc-body"><p>The pin gives 5 V for part of each cycle: <strong>duty ÷ 255</strong>. The filter lets the average through and blocks the 490 Hz.</p><table class="sc-table"><tr><th>Duty</th><th>Predicted average</th></tr><tr><td>64</td><td>5 × 64 ÷ 255 = 1.25 V</td></tr><tr><td>128</td><td>2.51 V</td></tr><tr><td>192</td><td>3.76 V</td></tr></table><p>Now the filter: R = 10 kΩ and C = 10 µF. Work out RC, the cut-off frequency, and the ripple at duty 128 from V × D × (1 − D) ÷ (f × R × C).</p><details class="sc-why"><summary>Check your answers</summary><p>RC = 0.1 s. Cut-off = 1 ÷ (2π × 0.1) = <strong>1.6 Hz</strong>, about 300 times below 490 Hz. Ripple = 5 × 0.5 × 0.5 ÷ (490 × 0.1) = <strong>25.5 mV</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> You have three voltages, a cut-off and a ripple written down.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Place the parts in Tinkercad</strong></label><div class="sc-body"><p>Open <a href="https://www.tinkercad.com/circuits" target="_blank" rel="noopener">Tinkercad Circuits</a>, sign in (free) and click <strong>Create → Circuit</strong> for a new circuit. On the right is the <strong>Components</strong> panel: change its drop-down from <em>Basic</em> to <em>All</em> if you can't find a part, or type its name in the search box. Drag a part onto the workplane, then click it to set its value in the small box that appears.</p><p>Place these parts on the breadboard. Holes are named by column letter and row number, like <strong>e12</strong>.</p><table class="sc-table"><tr><th>Part</th><th>Set it to</th><th>Where</th></tr><tr><td>Arduino Uno R3</td><td></td><td>on the workplane</td></tr><tr><td>Breadboard Small</td><td></td><td>beside it</td></tr><tr><td>Resistor</td><td>10 kΩ</td><td><strong>b5</strong> and <strong>b10</strong></td></tr><tr><td>Polarized Capacitor</td><td>10 µF</td><td>+ leg in <strong>c10</strong>, − leg in <strong>c12</strong></td></tr></table><p class="check"><strong>✅ Done when:</strong> The capacitor's + leg shares row 10 with the resistor.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Add the wires</strong></label><div class="sc-body"><p>Now the wires. Click a hole to start a wire and click the end hole to finish it. Click a wire to change its colour: use red for +, black for −.</p><table class="sc-table"><tr><th>From</th><th>To</th><th>Colour</th></tr><tr><td>Uno pin <strong>9</strong></td><td><strong>a5</strong></td><td>Yellow</td></tr><tr><td>Uno <strong>A0</strong></td><td><strong>a10</strong></td><td>Green</td></tr><tr><td>Uno <strong>GND</strong></td><td><strong>a12</strong></td><td>Black</td></tr></table><p class="check"><strong>✅ Done when:</strong> Pin 9 → resistor → row 10 → capacitor → GND, with A0 watching row 10.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Add the code</strong></label><div class="sc-body"><p>Click <strong>Code</strong>, change <em>Blocks</em> to <strong>Text</strong>, delete what's there and paste this.</p><details class="g-code" open><summary>⌨️ deg-c3.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// PWM to a smooth voltage: pin 9 -&gt; 10 k -&gt; A0, with 10 uF from A0 to GND.
+// Board: Arduino Uno
+// Type a duty from 0 to 255 in the Serial Monitor (9600 baud).
+
+const int PWM_PIN = 9;       // 490 Hz PWM
+const int SENSE = A0;
+const float SUPPLY = 5.00;   // measure your Uno&#x27;s 5V pin and type it here
+const float R = 10000.0;     // ohms
+const float C = 0.00001;     // farads (10 uF)
+
+// Average 200 readings, so the ripple cancels out.
+float readVolts() {
+  long total = 0;
+  for (int i = 0; i &lt; 200; i++) total += analogRead(SENSE);
+  return total / 200.0 * SUPPLY / 1023.0;
+}
+
+void setDuty(int duty) {
+  analogWrite(PWM_PIN, duty);
+  delay(600);                            // more than 5 time constants (RC = 100 ms)
+  float d = duty / 255.0;
+  float ripple = SUPPLY * d * (1 - d) / (490.0 * R * C);
+  Serial.print(&quot;duty &quot;);         Serial.print(duty);
+  Serial.print(&quot;  predicted &quot;);  Serial.print(SUPPLY * d, 3);
+  Serial.print(&quot; V  measured &quot;); Serial.print(readVolts(), 3);
+  Serial.print(&quot; V  ripple should be &quot;);
+  Serial.print(ripple * 1000, 1); Serial.println(&quot; mV&quot;);
+}
+
+void setup() {
+  pinMode(PWM_PIN, OUTPUT);
+  Serial.begin(9600);
+  Serial.println(&quot;Type a duty from 0 to 255 and press Enter.&quot;);
+  setDuty(128);
+}
+
+void loop() {
+  if (Serial.available()) {
+    int duty = Serial.parseInt();
+    while (Serial.available()) Serial.read();   // throw away the Enter key
+    setDuty(constrain(duty, 0, 255));
+  }
+}</code></pre></details><p>Click <strong>Start Simulation</strong> and open the <strong>Serial Monitor</strong> at the bottom.</p><p class="check"><strong>✅ Done when:</strong> It prints duty 128, predicted 2.510 V, and a measured value close to it.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Try your other duties</strong></label><div class="sc-body"><p>Type 64, 192 and 255 into the Serial Monitor.</p><p class="check"><strong>✅ Done when:</strong> Each measured voltage is within a few hundredths of your prediction.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>See the ripple</strong></label><div class="sc-body"><p>Add an <strong>Oscilloscope</strong>. Connect + to <strong>e10</strong> and − to the Uno's GND, and set <strong>Time Per Division</strong> to 2 ms. Then stop, change the capacitor to <strong>1 µF</strong> and start again.</p><p class="check"><strong>✅ Done when:</strong> With 10 µF the line looks flat. With 1 µF you can see a small sawtooth about ten times bigger, around a quarter of a volt.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>One setting per pulse</summary><pre class="snip"><code>analogWrite(PWM_PIN, duty);</code></pre><p><code>analogWrite</code> doesn't make an analogue voltage. It sets how long the pin stays high in each 2 ms cycle. Your filter does the rest.</p></details><details class="sc-why"><summary>Waiting for it to settle</summary><pre class="snip"><code>delay(600);</code></pre><p>A first-order circuit is within 1% of its final value after 5 time constants. RC is 100 ms, so 600 ms is safely past that. Read it sooner and you'd measure a voltage that's still moving.</p></details><details class="sc-why"><summary>Averaging</summary><pre class="snip"><code>for (int i = 0; i &lt; 200; i++) total += analogRead(SENSE);</code></pre><p>Each reading catches the ripple at a different point. 200 readings take about 22 ms, which covers roughly 11 PWM cycles, so the ups and downs cancel.</p></details><details class="sc-why"><summary>The ripple formula</summary><pre class="snip"><code>float ripple = SUPPLY * d * (1 - d) / (490.0 * R * C);</code></pre><p>While the pin is high, a nearly constant current charges the capacitor. This is the voltage it gains in that time. It's largest at 50% duty.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: what happens to the measured voltage if you read it 100 ms after changing from 0 to 255? (One time constant: 63% of 5 V, about 3.2 V.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>〰️ 10 kΩ resistor</summary><p><strong>What it is:</strong> Limits how fast the capacitor can fill.</p><p><strong>Why it's here:</strong> The R in RC.</p></details><details class="sc-why"><summary>🥫 10 µF electrolytic capacitor, 16 V or more</summary><p><strong>What it is:</strong> Stores charge. The stripe marks the − leg.</p><p><strong>Why it's here:</strong> The C in RC. It must go the right way round.</p></details><details class="sc-why"><summary>📏 Multimeter</summary><p><strong>What it is:</strong> Measures voltage, current and resistance.</p><p><strong>Why it's here:</strong> Checks your prediction.</p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>10 kΩ resistor</td><td>1</td><td>10p</td></tr><tr><td>10 µF electrolytic capacitor, 16 V or more</td><td>1</td><td>20p</td></tr><tr><td>Multimeter</td><td>1</td><td>£10–15</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Wire it</strong></label><div class="sc-body"><p>Unplug the USB first.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Uno <strong>pin 9</strong></td><td>10 kΩ resistor, first leg</td></tr><tr><td>10 kΩ resistor, second leg</td><td>capacitor <strong>+</strong> (the leg without the stripe) and Uno <strong>A0</strong></td></tr><tr><td>Capacitor <strong>−</strong> (stripe)</td><td>Uno <strong>GND</strong></td></tr></table><p class="check"><strong>✅ Done when:</strong> The stripe side goes to GND.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>9600</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-c3.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// PWM to a smooth voltage: pin 9 -&gt; 10 k -&gt; A0, with 10 uF from A0 to GND.
+// Board: Arduino Uno
+// Type a duty from 0 to 255 in the Serial Monitor (9600 baud).
+
+const int PWM_PIN = 9;       // 490 Hz PWM
+const int SENSE = A0;
+const float SUPPLY = 5.00;   // measure your Uno&#x27;s 5V pin and type it here
+const float R = 10000.0;     // ohms
+const float C = 0.00001;     // farads (10 uF)
+
+// Average 200 readings, so the ripple cancels out.
+float readVolts() {
+  long total = 0;
+  for (int i = 0; i &lt; 200; i++) total += analogRead(SENSE);
+  return total / 200.0 * SUPPLY / 1023.0;
+}
+
+void setDuty(int duty) {
+  analogWrite(PWM_PIN, duty);
+  delay(600);                            // more than 5 time constants (RC = 100 ms)
+  float d = duty / 255.0;
+  float ripple = SUPPLY * d * (1 - d) / (490.0 * R * C);
+  Serial.print(&quot;duty &quot;);         Serial.print(duty);
+  Serial.print(&quot;  predicted &quot;);  Serial.print(SUPPLY * d, 3);
+  Serial.print(&quot; V  measured &quot;); Serial.print(readVolts(), 3);
+  Serial.print(&quot; V  ripple should be &quot;);
+  Serial.print(ripple * 1000, 1); Serial.println(&quot; mV&quot;);
+}
+
+void setup() {
+  pinMode(PWM_PIN, OUTPUT);
+  Serial.begin(9600);
+  Serial.println(&quot;Type a duty from 0 to 255 and press Enter.&quot;);
+  setDuty(128);
+}
+
+void loop() {
+  if (Serial.available()) {
+    int duty = Serial.parseInt();
+    while (Serial.available()) Serial.read();   // throw away the Enter key
+    setDuty(constrain(duty, 0, 255));
+  }
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> The Serial Monitor shows a measured voltage near 2.5 V.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Measure it with the meter</strong></label><div class="sc-body"><p>Meter on DC volts, red on the resistor and capacitor joint, black on GND. Then measure the Uno's <strong>5V</strong> pin and put that number in <code>SUPPLY</code>.</p><p class="check"><strong>✅ Done when:</strong> With the real supply voltage in the code, the prediction, the Uno and the meter all agree to about 2%.</p><p class="why">🤔 <strong>Why was it low before?</strong> USB often gives 4.7 to 4.9 V. The filtered voltage is a fraction of whatever the supply really is.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Load it and watch it sag</strong></label><div class="sc-body"><p>Connect a second 10 kΩ resistor from the output to GND. Predict the voltage first, using Thévenin from unit 2.</p><p class="check"><strong>✅ Done when:</strong> It drops to half. The filter's output resistance is its own 10 kΩ. Unit 7's op-amp follower fixes that.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="14"><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Electrolytic capacitors can burst if you fit them backwards. Check the stripe before you plug in.</li><li>Low voltage only: everything runs from USB.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Send a slow sine wave of duties and you have a signal generator.</li><li>Use it to set the brightness of a lamp driver that needs a steady 0–5 V input.</li><li>Add a second RC stage and work out the new ripple.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Design a filter with under 5 mV of ripple that still settles within 200 ms. You'll need to change the PWM frequency: find out how.</li><li>Play a recognisable tune through it.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-c3">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-c3";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

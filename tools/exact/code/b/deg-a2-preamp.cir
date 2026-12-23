@@ -1,0 +1,16 @@
+* Microphone preamp: one 2N3904, 9 V supply
+VCC vcc 0 9
+VIN in 0 SIN(0 10m 1k) AC 1
+C1 in b 1u
+R1 vcc b 47k
+R2 b 0 10k
+RC vcc c 4.7k
+Q1 c b e Q2N3904
+RE1 e e2 100
+RE2 e2 0 910
+CE e2 0 100u
+C2 c out 1u
+RL out 0 100k
+.model Q2N3904 NPN(IS=1E-14 VAF=100 BF=300 IKF=0.4 XTB=1.5 BR=4 CJC=4E-12 CJE=8E-12 RB=20 RC=0.1 RE=0.1 TR=250E-9 TF=350E-12 ITF=1 VTF=2 XTF=3)
+.tran 5u 205m 200m 5u
+.end

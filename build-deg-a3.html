@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Photodiode light meter · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-a3">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 1 · Circuits, unit 7</span></div>
+    <h1>Photodiode light meter</h1>
+    <p class="lede-left">A photodiode gives a tiny current that's exactly in step with the light. One op-amp and one resistor turn it into a voltage you can read.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Measures light in a straight line: twice the light, twice the voltage.</li><li>Works out roughly how many lux your room has.</li><li>Tests the inverse square law with a torch.</li></ul><p class="muted">Lab for <a href="degree.html#cir7">Analysis and Design of Circuits, unit 7</a>. Time: an evening. Cost: about £4 if you have an Uno.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict it</strong></label><div class="sc-body"><p>The photodiode's current flows through R<sub>F</sub> = 100 kΩ, so V<sub>out</sub> = I × 100,000. What do 10 µA and 20 µA give? The op-amp's output can't go above about 3.5 V on a 5 V supply. At what current does it stop?</p><details class="sc-why"><summary>Check your answers</summary><p><strong>1.0 V</strong>, <strong>2.0 V</strong>, and it stops at 3.5 ÷ 100,000 = <strong>35 µA</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> Three numbers.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Install LTspice</strong></label><div class="sc-body"><p>Download <a href="https://www.analog.com/en/resources/design-tools-and-calculators/ltspice-simulator.html" target="_blank" rel="noopener">LTspice</a> (free, for Windows and Mac) and install it. On a phone or a Chromebook, read along and do this lab later on a computer.</p><p class="check"><strong>✅ Done when:</strong> LTspice opens with an empty grey window.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Simulate it</strong></label><div class="sc-body"><p>Open Notepad (Windows) or TextEdit in plain text mode (Mac). Paste this and save it as <code>light.cir</code>. Choose <strong>All files</strong> as the type, so it isn't saved as .txt.</p><details class="g-code" open><summary>📄 light.cir</summary><button type="button" class="copy">Copy</button><pre><code>* Photodiode amplifier. I1 stands in for a BPW34 photodiode: 0 to 30 uA of light current.
+VCC vcc 0 5
+I1 inv 0 0
+RF inv out 100k
+CF inv out 100p
+* A simple op-amp: gain 100,000, output limited to 0 to 3.5 V like an LM358 on 5 V
+B1 out 0 V=max(0, min(3.5, 100000*(0-V(inv))))
+.dc I1 0 50u 0.5u
+.end</code></pre></details><p>In LTspice choose <strong>File → Open</strong>, set the file type to <strong>Netlists</strong>, open <code>light.cir</code> and click <strong>Run</strong>.</p><p>An empty graph appears. Right-click it, choose <strong>Add Traces</strong> and pick what to plot.</p><p>Plot <strong>V(out)</strong>. The bottom axis is the photodiode's current.</p><p>To read a value, click the trace's name at the top of the graph. A cursor appears that you can drag.</p><p class="check"><strong>✅ Done when:</strong> A straight line through 1.0 V at 10 µA and 2.0 V at 20 µA, then flat at 3.5 V from 35 µA.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Look at the virtual ground</strong></label><div class="sc-body"><p>Add <strong>V(inv)</strong> to the graph.</p><p class="check"><strong>✅ Done when:</strong> It stays within a tenth of a millivolt of zero until the output reaches its limit, then it runs away. The op-amp can only hold its inputs equal while its output can still move.</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="5"><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>📏 Multimeter</summary><p><strong>What it is:</strong> Measures voltage, current and resistance.</p><p><strong>Why it's here:</strong> Checks your prediction.</p></details><details class="sc-why"><summary>🔆 BPW34 photodiode</summary><p><strong>What it is:</strong> A light sensor that gives a current in proportion to the light. The cathode leg is marked on the case: check the datasheet drawing.</p><p><strong>Why it's here:</strong> Far more even than an LDR, and thousands of times faster.</p></details><details class="sc-why"><summary>🔺 LM358 op-amp</summary><p><strong>What it is:</strong> Two op-amps in an 8-pin chip that works from a single 5 V supply.</p><p><strong>Why it's here:</strong> Holds the photodiode at 0 V and pushes its current through R<sub>F</sub>.</p></details><details class="sc-why"><summary>〰️ 100 kΩ resistor</summary><p><strong>What it is:</strong> The feedback resistor, R<sub>F</sub>.</p><p><strong>Why it's here:</strong> Sets how many volts you get for each microamp.</p></details><details class="sc-why"><summary>🥫 100 pF and 100 nF ceramic capacitors</summary><p><strong>What it is:</strong> Marked 101 and 104.</p><p><strong>Why it's here:</strong> 100 pF across R<sub>F</sub> stops ringing. 100 nF across the chip's supply keeps it steady.</p></details></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Multimeter</td><td>1</td><td>£10–15</td></tr><tr><td>BPW34 photodiode</td><td>1</td><td>£1</td></tr><tr><td>LM358 op-amp</td><td>1</td><td>50p</td></tr><tr><td>100 kΩ resistor</td><td>1</td><td>10p</td></tr><tr><td>100 pF and 100 nF ceramic capacitors</td><td>1 of each</td><td>20p</td></tr></table></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Wire the op-amp</strong></label><div class="sc-body"><p>Unplug the USB. The notch or dot marks pin 1. Pins count down the left side and up the right.</p><table class="sc-table"><tr><th>LM358 pin</th><th>Goes to</th></tr><tr><td>8 (supply)</td><td>Uno 5V, with 100 nF to GND close by</td></tr><tr><td>4 (ground)</td><td>Uno GND</td></tr><tr><td>3 (+ input)</td><td>GND</td></tr><tr><td>2 (− input)</td><td>photodiode <strong>cathode</strong>, one end of 100 kΩ, one end of 100 pF</td></tr><tr><td>1 (output)</td><td>the other end of the 100 kΩ and the 100 pF, and Uno A0</td></tr><tr><td>5</td><td>GND (the spare op-amp)</td></tr><tr><td>6 and 7</td><td>joined to each other (the spare op-amp)</td></tr></table><p>The photodiode's <strong>anode</strong> goes to GND.</p><p class="why">🤔 <strong>Why that way round?</strong> Light pushes current out of the anode and pulls it in at the cathode. So the cathode draws current away from pin 2, and the output has to go up to replace it through R<sub>F</sub>. Fit it backwards and the output would have to go below 0 V, which it can't.</p><p class="check"><strong>✅ Done when:</strong> Nothing gets warm when you plug in.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>9600</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-a3.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Light meter: photodiode and op-amp, read on A0.
+// Board: Arduino Uno
+
+const int IN = A0;
+const float SUPPLY = 5.00;       // measure your Uno&#x27;s 5V pin and type it here
+const float RF = 100000.0;       // the feedback resistor, in ohms
+const float AMPS_PER_LUX = 80e-9;   // from the datasheet of your photodiode
+
+void setup() {
+  Serial.begin(9600);
+}
+
+void loop() {
+  long total = 0;
+  unsigned long start = millis();
+  int n = 0;
+  while (millis() - start &lt; 200) {     // 200 ms is 20 flickers of a mains lamp
+    total += analogRead(IN);
+    n++;
+    delay(1);
+  }
+  float volts = (float)total / n * SUPPLY / 1023.0;
+  float amps = volts / RF;
+  Serial.print(volts, 3);         Serial.print(&quot; V  &quot;);
+  Serial.print(amps * 1e6, 2);    Serial.print(&quot; uA  about &quot;);
+  Serial.print(amps / AMPS_PER_LUX, 0);
+  Serial.println(volts &gt; 3.3 ? &quot; lux or more (at its limit: use a smaller Rf)&quot; : &quot; lux&quot;);
+  delay(300);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> The voltage rises when you shine a light on it, and drops close to 0 when you cover it.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Read your room</strong></label><div class="sc-body"><p>The code turns current into lux with 80 nA for each lux. That's the typical figure in ams OSRAM's BPW34 datasheet. Look yours up, because other makers quote it differently.</p><p class="check"><strong>✅ Done when:</strong> A lit room reads somewhere around 100 to 400 lux. Near a window it hits the 3.5 V limit.</p><p class="why">🤔 <strong>How accurate is it?</strong> The current is a very straight line. The lux figure isn't, because the photodiode also sees infrared that your eye can't. Daylight and old-style bulbs read too high.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Test the inverse square law</strong></label><div class="sc-body"><p>In a dark room, point a small torch at the sensor from 50 cm away and note the reading. Subtract the reading with the torch off. Now predict the reading at 1 m, and move the torch.</p><p class="check"><strong>✅ Done when:</strong> About a quarter. If it isn't, the beam is too narrow: use a bare LED or a phone torch.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Extend the range</strong></label><div class="sc-body"><p>For bright light, swap R<sub>F</sub> for <strong>10 kΩ</strong> and change <code>RF</code> in the code.</p><p class="check"><strong>✅ Done when:</strong> It now reads up to about 350 µA before it stops.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Averaging over flicker</summary><pre class="snip"><code>while (millis() - start &lt; 200)</code></pre><p>Mains lamps flicker 100 times a second in the UK. 200 ms is exactly 20 flickers, so the ups and downs cancel.</p></details><details class="sc-why"><summary>From volts back to light</summary><pre class="snip"><code>float amps = volts / RF;</code></pre><p>This undoes what the op-amp did. Everything the photodiode gave went through R<sub>F</sub>.</p></details><details class="sc-why"><summary>Saying when it's wrong</summary><pre class="snip"><code>volts &gt; 3.3 ? &quot; lux or more (at its limit: use a smaller Rf)&quot; : &quot; lux&quot;</code></pre><p>A meter that has run out of range should say so. Otherwise 4,000 lux and 40,000 lux would look the same.</p></details></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="13"><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Never use this, or your eyes, to look at the sun or a laser.</li><li>Low voltage only: everything runs from USB.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Move the sensor across a room and make a light map.</li><li>Point it at different lamps with the averaging taken out, and see which ones flicker.</li><li>Use it as the receiver for a light-beam link.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Make the code choose between two feedback resistors by itself.</li><li>Measure how fast it can respond, and compare that with the 15.9 kHz the design predicts.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-a3">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-a3";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

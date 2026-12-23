@@ -467,7 +467,7 @@ test("Sparkfall: every mission has a worked example between the sheet and the Be
 });
 
 // ---------- Maths track ----------
-for (const f of ["eqb.js", "bb.js", "maths-data.js"]) vm.runInContext(fs.readFileSync(new URL(`../app/js/${f}`, import.meta.url), "utf8"), ctx, { filename: f });
+for (const f of ["eqb.js", "bb.js", "maths-data.js", "degree-data.js", "degree-circuits.js"]) vm.runInContext(fs.readFileSync(new URL(`../app/js/${f}`, import.meta.url), "utf8"), ctx, { filename: f });
 
 test("equation builder works out the value and the unit", () => {
   const Q = EB.EQ, vars = { Vs: { v: 3, u: "V" }, Vf: { v: 2, u: "V" }, I: { v: 0.015, u: "A" } };
@@ -492,7 +492,7 @@ test("equation builder works out the value and the unit", () => {
 });
 
 test("every builder step's own solution passes its unit check", () => {
-  for (const m of EB.MATHS.MODULES) for (const st of m.steps.filter((s) => s.t === "build")) {
+  for (const m of EB.MATHS.MODULES.concat(EB.DEGREE.UNITS)) for (const st of m.steps.filter((s) => s.t === "build")) {
     const toks = EB.EQ.tokenize(st.spec.solution, st.spec.vars).map((t) => t.k === "num" && (st.spec.numbers || []).includes(t.text) ? Object.assign(t, { wild: false }) : t);
     const r = EB.EQ.evaluate(toks, st.spec.vars);
     assert.ok(!r.err && isFinite(r.v), `${m.id}: ${st.spec.solution}`);
@@ -501,7 +501,7 @@ test("every builder step's own solution passes its unit check", () => {
 });
 
 test("maths practice questions are always answerable", () => {
-  for (const m of EB.MATHS.MODULES) for (const g of m.gens) for (let i = 0; i < 40; i++) {
+  for (const m of EB.MATHS.MODULES.concat(EB.DEGREE.UNITS)) for (const g of m.gens) for (let i = 0; i < 40; i++) {
     const q = g();
     if (q.kind === "choice") { assert.ok(q.answer >= 0 && q.answer < q.options.length, m.id); continue; }
     assert.ok(isFinite(q.a) && q.a > 0, `${m.id}: ${q.q}`);

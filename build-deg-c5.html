@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Four circuits in SPICE · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-c5">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 1 · Circuits, unit 5</span></div>
+    <h1>Four circuits in SPICE</h1>
+    <p class="lede-left">Simulate four circuits you can already solve by hand, one for each kind of analysis. For each one: predict, run, compare.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Runs the four analyses every engineer uses: .op, .ac, .dc and .tran.</li><li>Gives you a set of small netlists to change and reuse.</li><li>Builds the habit of checking the computer.</li></ul><p class="muted">Lab for <a href="degree.html#cir5">Analysis and Design of Circuits, unit 5</a>. Time: an evening. Cost: nothing.</p></section>
+    <h2>🖥️ Part A: Run all four</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Install LTspice</strong></label><div class="sc-body"><p>Download <a href="https://www.analog.com/en/resources/design-tools-and-calculators/ltspice-simulator.html" target="_blank" rel="noopener">LTspice</a> (free, for Windows and Mac) and install it. On a phone or a Chromebook, read along and do this lab later on a computer.</p><p class="check"><strong>✅ Done when:</strong> LTspice opens with an empty grey window.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Circuit 1: two batteries, with .op</strong></label><div class="sc-body"><p><strong>Predict first:</strong> it's the circuit from unit 1. What's the voltage at node n?</p><p>Open Notepad (Windows) or TextEdit in plain text mode (Mac). Paste this and save it as <code>nodes.cir</code>. Choose <strong>All files</strong> as the type, so it isn't saved as .txt.</p><details class="g-code" open><summary>📄 nodes.cir</summary><button type="button" class="copy">Copy</button><pre><code>* Unit C1 checked by computer: two batteries feeding one node
+V1 a 0 9
+V2 b 0 3
+R1 a n 10k
+R2 b n 1k
+R3 n 0 1k
+.op
+.end</code></pre></details><p>In LTspice choose <strong>File → Open</strong>, set the file type to <strong>Netlists</strong>, open <code>nodes.cir</code> and click <strong>Run</strong>.</p><p>.op doesn't draw a graph. A window lists every voltage and current.</p><p class="check"><strong>✅ Done when:</strong> V(n) is <strong>1.857 V</strong>. A current through a voltage source is negative when the source is supplying: SPICE counts current going in at the + end.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Circuit 2: a filter, with .ac</strong></label><div class="sc-body"><p><strong>Predict first:</strong> R = 1 kΩ and C = 100 nF. Where is the cut-off?</p><p>Open Notepad (Windows) or TextEdit in plain text mode (Mac). Paste this and save it as <code>filter.cir</code>. Choose <strong>All files</strong> as the type, so it isn't saved as .txt.</p><details class="g-code" open><summary>📄 filter.cir</summary><button type="button" class="copy">Copy</button><pre><code>* Unit C3: RC low-pass filter, frequency sweep
+V1 in 0 AC 1
+R1 in out 1k
+C1 out 0 100n
+.ac dec 50 10 1meg
+.end</code></pre></details><p>In LTspice choose <strong>File → Open</strong>, set the file type to <strong>Netlists</strong>, open <code>filter.cir</code> and click <strong>Run</strong>.</p><p>An empty graph appears. Right-click it, choose <strong>Add Traces</strong> and pick what to plot.</p><p>Choose <strong>V(out)</strong>. The solid line is the size in dB and the dotted line is the phase.</p><p>To read a value, click the trace's name at the top of the graph. A cursor appears that you can drag.</p><p class="check"><strong>✅ Done when:</strong> −3 dB and −45° at about <strong>1.59 kHz</strong>, and about −20 dB at 15.9 kHz.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Circuit 3: a diode, with .dc</strong></label><div class="sc-body"><p><strong>Predict first:</strong> roughly how much more voltage does it take to get from 1 mA to 10 mA? (n = 1.752.)</p><p>Open Notepad (Windows) or TextEdit in plain text mode (Mac). Paste this and save it as <code>diode.cir</code>. Choose <strong>All files</strong> as the type, so it isn't saved as .txt.</p><details class="g-code" open><summary>📄 diode.cir</summary><button type="button" class="copy">Copy</button><pre><code>* Unit C4: a 1N4148&#x27;s curve, drawn by sweeping the voltage across it
+V1 d 0 0
+D1 d 0 D1N4148
+.model D1N4148 D(IS=2.52n RS=0.568 N=1.752 CJO=4p M=0.4 TT=20n BV=100 IBV=100u)
+.dc V1 0 0.8 5m
+.end</code></pre></details><p>In LTspice choose <strong>File → Open</strong>, set the file type to <strong>Netlists</strong>, open <code>diode.cir</code> and click <strong>Run</strong>.</p><p>An empty graph appears. Right-click it, choose <strong>Add Traces</strong> and pick what to plot.</p><p>Choose <strong>I(D1)</strong>.</p><p>To read a value, click the trace's name at the top of the graph. A cursor appears that you can drag.</p><p>Right-click the current axis and tick <strong>Logarithmic</strong>. The curve becomes a straight line.</p><p class="check"><strong>✅ Done when:</strong> 1 mA at <strong>0.585 V</strong> and 10 mA at about <strong>0.694 V</strong>. That's 0.109 V: 0.104 V from the diode law, and the rest from its series resistance.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Circuit 4: a capacitor charging, with .tran</strong></label><div class="sc-body"><p><strong>Predict first:</strong> 5 V, 10 kΩ and 10 µF. What's the voltage after 100 ms and 200 ms?</p><p>Open Notepad (Windows) or TextEdit in plain text mode (Mac). Paste this and save it as <code>charge.cir</code>. Choose <strong>All files</strong> as the type, so it isn't saved as .txt.</p><details class="g-code" open><summary>📄 charge.cir</summary><button type="button" class="copy">Copy</button><pre><code>* Unit C8: a capacitor charging, 10 k and 10 u, so tau = 100 ms
+V1 in 0 PULSE(0 5 0 1u 1u 1 2)
+R1 in out 10k
+C1 out 0 10u IC=0
+.tran 0.1m 600m 0 0.1m UIC
+.end</code></pre></details><p>In LTspice choose <strong>File → Open</strong>, set the file type to <strong>Netlists</strong>, open <code>charge.cir</code> and click <strong>Run</strong>.</p><p>An empty graph appears. Right-click it, choose <strong>Add Traces</strong> and pick what to plot.</p><p>Choose <strong>V(out)</strong>.</p><p>To read a value, click the trace's name at the top of the graph. A cursor appears that you can drag.</p><p class="check"><strong>✅ Done when:</strong> <strong>3.16 V</strong> at 100 ms and <strong>4.32 V</strong> at 200 ms.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Make the prefix mistake on purpose</strong></label><div class="sc-body"><p>In <code>filter.cir</code>, change <code>1k</code> to <code>1M</code>, save it and run it again. Work out what cut-off a real 1 MΩ would give: 1.59 Hz.</p><p class="check"><strong>✅ Done when:</strong> There's no cut-off in sight, because 1M means one thousandth of an ohm. Change it to <code>1MEG</code> and the cut-off falls to 1.59 Hz, which is below the 10 Hz start of the graph.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>A line for each part</summary><pre class="snip"><code>R1 a n 10k</code></pre><p>Name, node, node, value. The names of the nodes are up to you. Two parts are joined when they share a node name, and position on the page means nothing.</p></details><details class="sc-why"><summary>The model line</summary><pre class="snip"><code>.model D1N4148 D(IS=2.52n RS=0.568 N=1.752 ...)</code></pre><p>These are the numbers in the diode equation. IS and N are the ones you met in unit 4. RS is a small resistance in series, which matters at high current.</p></details><details class="sc-why"><summary>Sweeping the frequency</summary><pre class="snip"><code>.ac dec 50 10 1meg</code></pre><p>50 points for every factor of 10, from 10 Hz to 1 MHz. Note “meg”.</p></details><details class="sc-why"><summary>Setting the time step</summary><pre class="snip"><code>.tran 0.1m 600m 0 0.1m UIC</code></pre><p>Run for 600 ms with no step longer than 0.1 ms. UIC means “use initial conditions”, so the capacitor really does start empty.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: which of the four analyses would show an amplifier clipping? (.tran. The .ac analysis uses the small-signal circuit, which can't clip.)</p></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Draw circuit 1 as a schematic in LTspice, then choose <strong>View → SPICE Netlist</strong> to see that it makes the same text.</li><li>Add <code>.step param R 1k 10k 1k</code>, change R1's value to <code>{R}</code>, and get ten curves in one run.</li><li>Many chip makers give away SPICE models of their parts. Find one for an op-amp you own.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Simulate a circuit you've already built, then explain every difference between the simulation and your readings.</li><li>Write a netlist with one deliberate mistake for someone else to find.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-c5">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-c5";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>
