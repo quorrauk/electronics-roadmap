@@ -314,7 +314,7 @@ Rook stopped walking. For a moment the smile went, entirely, and Juno saw what w
 
 She was a big woman, broad and slow and very quiet, with cropped fair hair and a face that didn't move much, and when she put her hand on the lab table to steady herself the steel bent under it with a soft complaint. Her skin, where it touched the table, had gone the grey of old iron. She didn't seem to notice.
 
-"Bea Kowalski," she said. "I've been with the Lanterns longer than you. I've been inside Zone 2 since August. My brother's in the children's ward." She unfolded the drawing: a crayon picture of a woman made of metal holding up a house. "He's eight. He's a Spark. They don't know yet. He's in for his lungs."
+"Bea Kowalski," she said. "I've been with the Lanterns longer than you. I've been inside Zone 2 since August. My brother's in the children's ward." She unfolded the drawing: a crayon picture of a woman made of metal holding up a house. "He's twelve. He's a Spark. They don't know yet. He's in for his lungs."
 
 Quiet Zone 2 was the hospital zone: the city's old general hospital behind a wall and a fence, where registered Sparks were treated, and where, Relay said, the Directorate brought anyone it wanted to keep alive and quiet.
 

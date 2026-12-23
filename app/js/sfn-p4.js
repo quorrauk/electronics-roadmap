@@ -83,7 +83,7 @@
 
 Juno found that out on her second morning in the lab with her: that Bea Kowalski, who could lift the back end of a car, drank her tea from a steel tankard welded to a steel plate, because every cup she had ever held at a bad moment had gone to powder in her hand.
 
-"It's when I'm frightened," she said. She said it to the tankard, not to Juno. "Or angry. The skin goes. Then the grip goes. I don't choose. It's like a sneeze." She turned her hand over. The palm was ordinary, pink, calloused. "My brother's eight. When I went in to see him in August he hugged me and I felt it start. I had to push him off. He cried. He thought I didn't want to." She put the tankard down very carefully. "I'm going back in for him. Atlas says the Zone's going into lockdown soon, every door. When it does, I'm going in, and I'm bringing him out, and I'm not going to be able to stay calm while I do it."
+"It's when I'm frightened," she said. She said it to the tankard, not to Juno. "Or angry. The skin goes. Then the grip goes. I don't choose. It's like a sneeze." She turned her hand over. The palm was ordinary, pink, calloused. "My brother's twelve. When I went in to see him in August he hugged me and I felt it start. I had to push him off. He cried. He thought I didn't want to." She put the tankard down very carefully. "I'm going back in for him. Atlas says the Zone's going into lockdown soon, every door. When it does, I'm going in, and I'm bringing him out, and I'm not going to be able to stay calm while I do it."
 
 "What do you need?"
 

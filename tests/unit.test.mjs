@@ -17,7 +17,7 @@ const ctx = {
 };
 ctx.window = ctx;
 vm.createContext(ctx);
-for (const f of ["core.js", "colours.js", "sim.js", "learn-core.js", "learn-data.js", "missions.js", "qol.js", "numbers.js", "sparkfall-data.js", "sparkfall-novel-data.js", ...fs.readdirSync(new URL("../app/js/", import.meta.url)).filter((f) => /^sfn-p\d+\.js$/.test(f)).sort((a, b) => parseInt(a.slice(5)) - parseInt(b.slice(5)))]) {
+for (const f of ["core.js", "colours.js", "sim.js", "learn-core.js", "learn-data.js", "missions.js", "qol.js", "numbers.js", "sparkfall-data.js", "sparkfall-novel-data.js", ...fs.readdirSync(new URL("../app/js/", import.meta.url)).filter((f) => /^sfn-[pd]\d+\.js$/.test(f)).sort((a, b) => (a[4] === b[4] ? 0 : a[4] === "p" ? -1 : 1) || parseInt(a.slice(5)) - parseInt(b.slice(5)))]) {
   vm.runInContext(fs.readFileSync(new URL(`../app/js/${f}`, import.meta.url), "utf8"), ctx, { filename: f });
 }
 const { EB } = ctx;
