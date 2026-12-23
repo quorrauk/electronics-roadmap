@@ -37,7 +37,7 @@ for (const size of SIZES) {
   // Jump the guide to a step by marking every step before it as skipped.
   const skipTo = (route) => page.evaluate((r) => { EB.ensure("learn"); const s = EB.guideSteps(), i = s.findIndex((x) => x.route === r); EB.set("skipped", Object.fromEntries(s.slice(0, i).map((x) => [x.route, "2026-01-01"]))); }, route);
   const shot = async (n) => { if (shots) await page.screenshot({ path: `${shots}/${tag}-${n}.png` }); };
-  for (const s of ["home", "howto", "howto/battery", "learn", "learn/b-ohm", "learn/mix", "tutorials", "tutorials/meter", "tutorials/meter/3", "scanner", "sandbox", "clinic", "scope", "trainer", "paths", "wishlist", "badges", "settings", "profiles", "workshop", "search", "bookmarks", "notebook", "wiring", "recap", "hunt", "teach", "encyclopedia", "datasheet", "symbols", "solder", "briefs", "challenges", "tutor", "map", "portfolio", "check", "check/redo", "code", "code/lesson/c0-1"]) {
+  for (const s of ["home", "howto", "howto/battery", "learn", "learn/b-ohm", "learn/mix", "tutorials", "tutorials/meter", "tutorials/meter/3", "scanner", "sandbox", "clinic", "scope", "trainer", "paths", "wishlist", "myparts", "badges", "settings", "profiles", "workshop", "search", "bookmarks", "notebook", "wiring", "recap", "hunt", "teach", "encyclopedia", "datasheet", "symbols", "solder", "briefs", "challenges", "tutor", "map", "portfolio", "check", "check/redo", "code", "code/lesson/c0-1"]) {
     await page.goto(base + "#" + s);
     await page.waitForTimeout(200);
   }
@@ -76,6 +76,39 @@ for (const size of SIZES) {
   expect(await page.evaluate(() => EB.partsBox().size) >= 1, `${tag}: bought part not added to the parts box`);
   await shot("wishlist");
   await page.evaluate(() => { EB.set("wishlist", []); EB.set("parts", []); });
+
+  // My parts: load a parts file, open a card, tick it off the wishlist, reload the file, add one by hand.
+  const MP = "#s-myparts";
+  const partsFile = (parts) => ({ name: "parts.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ app: "sparkbench-parts", v: 1, parts })) });
+  const imu = { id: "mpu6050", name: "MPU6050 motion sensor <b>", q: 2, cats: ["imu", "nonsense"], match: ["MPU6050"], has: ["3-axis accelerometer"], can: ["Tell which way up it is"], link: "javascript:alert(1)",
+    pics: ["data:image/png;base64," + PNG.toString("base64"), "https://example.com/x.png"] };
+  await page.evaluate(() => EB.set("wishlist", [{ k: "l:mpu", n: "MPU6050 board", q: 1, cat: "imu", for: [], note: "", got: false }]));
+  await page.goto(base + "#myparts"); await page.waitForTimeout(150);
+  await page.setInputFiles("#mp-file", partsFile([imu, { name: "" }])); await page.waitForTimeout(150);
+  expect((await page.locator("#mp-msg").innerText()).includes("1 part added"), `${tag}: parts file didn't load`);
+  await page.click(`${MP} .mypart summary`); await page.waitForTimeout(100);
+  const mpText = await page.locator(`${MP} .mypart`).innerText();
+  expect(mpText.includes("sensor <b>") && mpText.includes("3-axis accelerometer") && mpText.includes("which way up") && mpText.includes("Builds that use it"), `${tag}: part card is missing something: ${mpText}`);
+  expect(await page.locator(`${MP} .mp-pics img`).count() === 1 && !mpText.includes("More about this part"), `${tag}: a part kept an unsafe picture or link`);
+  expect(await page.evaluate(() => EB.partsBox().has("imu")), `${tag}: loading a part didn't tick the parts box`);
+  await page.click(`${MP} [data-mp-got]`);
+  expect(await page.evaluate(() => EB.get("wishlist")[0].got), `${tag}: part not ticked off the wishlist`);
+  await page.click(`${MP} [data-mp-q="1"]`);
+  await page.setInputFiles("#mp-file", partsFile([imu])); await page.waitForTimeout(150);
+  expect(await page.evaluate(() => EB.get("myparts").length === 1 && EB.get("myparts")[0].q === 3), `${tag}: loading the same file twice lost the quantity or doubled the part`);
+  await page.setInputFiles("#mp-file", { name: "x.json", mimeType: "application/json", buffer: Buffer.from("{}") }); await page.waitForTimeout(100);
+  expect((await page.locator("#mp-msg").innerText()).includes("isn't a Sparkbench parts file"), `${tag}: a wrong file wasn't refused`);
+  await page.click("#mp-new"); await page.fill("#mp-name", "SG90 servo");
+  await page.setInputFiles("#mp-photo", { name: "p.png", mimeType: "image/png", buffer: PNG }); await page.waitForTimeout(200);
+  expect(await page.inputValue("#mp-name") === "SG90 servo", `${tag}: adding a picture cleared the form`);
+  await page.click("#mp-form .btn:text-is('Save')"); await page.waitForTimeout(100);
+  expect(await page.evaluate(() => { const p = EB.get("myparts").find((x) => x.name === "SG90 servo"); return p && p.pics.length === 1 && p.cats.includes("servo"); }), `${tag}: part added by hand wasn't saved`);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${tag}: My parts scrolls sideways`);
+  await shot("myparts");
+  await page.goto(base + "#home"); await page.goto(base + "#myparts/mpu6050"); await page.waitForTimeout(150);
+  expect(await page.locator(`${MP} .mypart[data-id="mpu6050"]`).evaluate((d) => d.open), `${tag}: a link to a part didn't open its card`);
+  expect(await page.evaluate(() => EB.partsHtml(["MPU6050 accelerometer"]).includes("#myparts/mpu6050")), `${tag}: a build's parts list doesn't link to your part`);
+  await page.evaluate(() => { EB.set("myparts", []); EB.set("wishlist", []); EB.set("parts", []); });
 
   // Guide: first visit asks where to start.
   await page.goto(base + "#learn"); await page.waitForTimeout(200);

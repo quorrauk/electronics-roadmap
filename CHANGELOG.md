@@ -12,6 +12,14 @@ Notable changes to the Electronics Roadmap site and the Sparkbench app, newest f
 - Python labs run in a browser, so they work on a phone.
 - The offline cache name is `sparkbench-v45`.
 
+## My parts (Sparkbench 1.22.0)
+
+- **New My parts screen** (More, or your parts box in Projects): a picture card for each part you own, with its name, what it has, what it can do, any safety note, and the builds that use it.
+- **Load a parts file** to add many identified parts at once, pictures included. It ticks them in your parts box, and loading it again updates cards instead of doubling them.
+- Add a part by hand with a photo, or press "Save to my parts" after the scanner's AI identify.
+- A build's parts list links to the parts you own by name.
+- Your parts and their pictures stay on your devices. They sync with your PC and phone, and are in your backups.
+
 ## Reset all and start fresh (Sparkbench 1.22.0)
 
 - **Settings → Reset all and start fresh** takes your profile back to the very start: XP, levels, badges, streak, lessons, builds, degree, coding, maths and Sparkfall. You can keep your notebook, parts box and wishlist.
