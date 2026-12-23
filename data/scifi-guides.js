@@ -69,6 +69,14 @@
     S("Drone feed mode", "Add a mode that shows the live picture from your scout drone's camera (next build).", "You see what the drone sees.", "A small, low-resolution feed (e.g. 160 × 120) keeps the picture smooth.")
   ], doneWhen: "Goggles with a HUD you switch between compass, radar, thermal and drone views, by button or head tilt." };
 
+  GUIDES["head-tracker"] = { intro: "This is the first stage of the scout drone, and nothing leaves the ground. You build a USB controller for a drone simulator, learn to fly with your hands, and then design how your head should steer.", steps: [
+    S("Two thumbsticks and a sensor", "Connect two thumbsticks and an MPU6050 to the XIAO ESP32-S3. Print all four stick values and how fast the sensor is turning.", "Each number moves on its own, and the sticks read 0 when you let go.", "Sticks never rest in exactly the same place. Measure where they rest when the board starts."),
+    S("Turn speed into an angle", "Add up the gyro's readings to get a heading. Leave it still for a minute and write down how far it drifts.", "Turning the sensor a quarter turn reads about 90.", "Measure the gyro's resting error for a second at the start, and take it away."),
+    S("Become a game controller", "Send the four values over USB as a gamepad and check them in your computer's controller settings.", "The computer shows both sticks moving.", "Set USB Mode to USB-OTG (TinyUSB) in the Tools menu."),
+    S("Fly with your hands", "Set up a simulator and practise hovering, squares and landings in the self-levelling mode.", "You can hover, circle a room and land ten times in a row.", "Small, slow stick movements. Most crashes come from pushing too far."),
+    S("Design your head steering", "Decide how head angle becomes a turn, what happens when you sneeze, and how you reset straight ahead. Write down what you want before you write code.", "You can explain each choice and show it working.", "Draw a graph of stick against head angle before you change the code.")
+  ], doneWhen: "You can fly a square in the simulator with your head turning the corners, and letting go of the button gives control straight back to your hands." };
+
   GUIDES["scout-drone"] = { intro: "Safety and the law come first. In the UK the CAA sets the rules: check its current requirements (Flyer ID and Operator ID) before you fly, keep it in sight, away from people and buildings, and fit prop guards. Don't try to write your own flight controller: use a proven one (Betaflight) and build the clever parts on top.", steps: [
     S("Learn how drones stay level", "Read how a quadcopter balances: a gyro measures tilt hundreds of times a second and a PID loop adjusts each motor. Try a PID simulator online.", "You can explain what P, I and D each do.", "Get the P (how hard it pushes back) right first, then D to stop wobble, then I for drift."),
     S("Fly a ready-made tiny whoop", "Build or buy a sub-250 g tiny-whoop kit with a flight controller, bind it to your transmitter and configure it in Betaflight. Practise on a free simulator first, then fly indoors with guards.", "You can hover and land it gently.", "Crashes are normal. Tiny whoops survive them; your furniture also survives them."),
@@ -101,6 +109,7 @@
     "engineer-visor": { mode: "mixed", parts: [1, 3, 4], note: `The scanning bar (step 2) works in ${WK} with a NeoPixel strip.` },
     "robot-skull": { mode: "mixed", parts: [2, 4, 6], note: `The glowing eyes, the roving-eye code with servos, and the talking jaw (steps 1, 3 and 5) all work in ${WK}, using a potentiometer to pretend to be a person walking past.` },
     "flight-goggles": { mode: "mixed", parts: [1, 3, 4, 6], note: `The whole mode-switching HUD (steps 2 and 5) works in ${WK}: an ESP32, an OLED, a button and an MPU6050 stand in for the real goggles.` },
+    "head-tracker": { mode: "mixed", parts: [3, 4], note: `The sticks, the sensor and your head-steering design (steps 1, 2 and 5) work in ${WK}, with a servo as a dial. The USB controller and the simulator need the real board.` },
     "scout-drone": { mode: "mixed", parts: [2, 3, 4, 5, 6], note: `Learn PID and practise flying on a free drone simulator first. The goggles' drone-feed screen can be mocked up in ${WK}.` },
     "tricorder": { mode: "mixed", parts: [1, 4], note: `Build the whole menu and scan animations (steps 2–3) in ${WK}, which has several of the sensors and displays.` },
     "sonic-tool": { mode: "mixed", parts: [2, 3, 4], note: `Light and sound (step 1) work in ${WK}. IR, Home Assistant and NFC need real parts.` }

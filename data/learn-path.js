@@ -122,6 +122,6 @@ window.LEARN_PATH = [
     software: "Mock up each display and AI step on the computer. Optics, cameras and joining the props you have built are real.",
     tool: { href: "wokwi.html", label: "Wokwi" },
     required: [],
-    practice: ["hud-glasses", "subtitle-glasses", "engineer-visor", "flight-goggles", "object-hud", "scout-drone", "hud-helmet", "smart-visor", "local-assistant", "ai-glasses"]
+    practice: ["hud-glasses", "subtitle-glasses", "engineer-visor", "flight-goggles", "object-hud", "head-tracker", "scout-drone", "hud-helmet", "smart-visor", "local-assistant", "ai-glasses"]
   }
 ];
