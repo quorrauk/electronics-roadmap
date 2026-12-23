@@ -321,7 +321,8 @@ for (const size of SIZES) {
   await page.click("#wb [data-t=ref]"); await page.locator("#wb-ref details").first().click(); await page.locator("#wb-ref .fstar").first().click();
   await shot("whiteboard-star");
   const [pop] = await Promise.all([page.waitForEvent("popup"), page.click("#wb-pop")]);
-  await pop.waitForTimeout(400);
+  // The pop-out loads the whole app, so wait for the board rather than a fixed time.
+  await pop.locator("#wb-cv").waitFor({ state: "visible", timeout: 8000 }).catch(() => {});
   expect(await pop.locator("#wb-cv").isVisible(), `${tag}: pop-out whiteboard didn't open`);
   await pop.close();
   await page.goto(base + "#notebook"); await page.waitForTimeout(150);
