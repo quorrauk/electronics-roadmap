@@ -112,7 +112,7 @@ Two sisters, thirty metres apart, each waiting for the other. Juno thought of he
 She put her foot on the first step.` }
   },
   24: {
-    "21:40": { post: `They went in Rook's theatre van and the bakery's delivery van, with Wren in the front of the first one, navigating from her laptop, her dead collar dark at her throat.
+    "21:40": { post: `They went in the Hollow Theatre's old van and the bakery's delivery van, with Wren in the front of the first one, navigating from her laptop, her dead collar dark at her throat.
 
 "The patrol counter's on the gatehouse," she said, as they drove. "Four bits. Once a minute. I wrote the original timer for it, years ago, for the Zone's fire alarms: a sweep, so the sensors wouldn't all fire at once and drain the battery. They turned it into a fence." She didn't look up from the screen. "They didn't change the timing. They never change the timing. Nobody ever reads the old code."
 
