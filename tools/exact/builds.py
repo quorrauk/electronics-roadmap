@@ -20,6 +20,8 @@ BOARDS = {
                  serial=False, label=lambda p: 'pin ' + p if p[0].isdigit() or p.startswith('A') else p),
     'xiao': dict(type='board-xiao-esp32-s3', id='xiao', name='XIAO ESP32-S3', new='https://wokwi.com/projects/new/esp32-s3',
                  serial=False, label=lambda p: p),
+    'c6': dict(type='board-esp32-c6-devkitc-1', id='esp', name='ESP32-C6', new='https://wokwi.com/projects/new/esp32-c6',
+               serial=True, label=lambda p: ('GPIO ' + p) if p.isdigit() else p),
     'esp32': dict(type='board-esp32-devkit-c-v4', id='esp', name='ESP32 DevKit', new='https://wokwi.com/projects/new/esp32',
                   serial=True, label=lambda p: ('GPIO ' + p) if p.isdigit() else p),
     'pico': dict(type='wokwi-pi-pico', id='pico', name='Raspberry Pi Pico', new='https://wokwi.com/projects/new/pi-pico',
@@ -105,6 +107,11 @@ UPLOAD = {
                 '{libs}Plug the XIAO in by USB-C. Choose <strong>Tools → Board → esp32 → XIAO_ESP32S3</strong> and pick its port. Set <strong>Tools → USB CDC On Boot → Enabled</strong> so the Serial Monitor works.',
                 'Paste the same code you ran in Wokwi and click Upload (→). If it won\'t connect: hold the <strong>B</strong> (boot) button, tap <strong>R</strong> (reset), let go of B, then upload again.',
                 'Open <strong>Tools → Serial Monitor</strong> at <strong>{baud}</strong> baud.']),
+    'c6': ol(['Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.',
+              '<strong>File → Preferences → Additional boards manager URLs</strong>: paste <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code>. Then <strong>Tools → Board → Boards Manager</strong>, search <strong>esp32</strong> (by Espressif Systems) and install version 3.x.',
+              '{libs}Plug the C6 in by USB-C. Choose <strong>Tools → Board → esp32 → ESP32C6 Dev Module</strong> and its port. Set <strong>Tools → USB CDC On Boot → Enabled</strong> so the Serial Monitor works.',
+              'Paste the code and click Upload (→). If it won\'t connect: hold <strong>BOOT</strong>, tap <strong>RESET</strong>, let go of BOOT, then upload again.',
+              'Open <strong>Tools → Serial Monitor</strong> at <strong>{baud}</strong> baud.']),
     'esp32': ol(['Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a> and the <strong>esp32</strong> boards (by Espressif Systems, version 3.x) from the Boards Manager. The boards URL is <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code> (File → Preferences).',
                  '{libs}Plug the board in, choose <strong>Tools → Board → esp32 → ESP32 Dev Module</strong> and its port.',
                  'Paste the code from Wokwi and click Upload. If it says "Connecting...." for a long time, hold the <strong>BOOT</strong> button until it starts writing.',
@@ -171,7 +178,11 @@ def render(P):
         real.append(st('Upload the code from your computer', upload_html(sim['board'], sim.get('libs', []), sim.get('baud', 115200))
             + f'<p class="check"><strong>✅ Done when:</strong> {P.get("upload_check", "The Serial Monitor shows the same messages as in Wokwi.")}</p>'))
         rows = wiring_rows(sim['board'], sim['parts'], sim['wires'], sim.get('names'))
-        real.append(st('Wire it on a breadboard', '<p>Unplug USB first. Make these connections; they match the Wokwi circuit exactly.</p>' + table(['From', 'To'], rows)
+        # A build whose real circuit differs from the online one (one Wokwi board playing two devices) gives its own rows.
+        intro = 'Make these connections; they match the Wokwi circuit exactly.'
+        if P.get('real_wires'):
+            rows, intro = P['real_wires'], P['real_wires_intro']
+        real.append(st('Wire it on a breadboard', f'<p>Unplug USB first. {intro}</p>' + table(['From', 'To'], rows)
             + (P.get('wire_note') or '') + f'<p class="check"><strong>✅ Done when:</strong> {P.get("wire_check", "Plugged back in by USB, it behaves exactly like the simulation.")}</p>'))
     for t, body in P.get('real', []):
         real.append(st(t, body))
