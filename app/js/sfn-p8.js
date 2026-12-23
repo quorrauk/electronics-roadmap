@@ -251,7 +251,7 @@ Sixteen rounds. Forty-one thousand Tags. Under four minutes, if nothing went wro
 
 Juno had come in {{hound=disable ? through a door that opened from the inside, as she reached it, held by a hand with a silenced collar on its wrist | brandt=free ? on Sergeant Brandt's own pass, in a Warden's grey coat, past two guards who saluted the sergeant and didn't look at the girl beside her | by the route on the back of Brandt's map, through a cable duct that came out exactly where the pencil X said it would}}. Vesper had come with her, out of a shadow, and was now a shadow in the corner, watching the door.
 
-Through the badge, thirteen voices checked in, one by one, from thirteen rooftops. Orrin at Harrow Hill. Anvil at the gasworks. Spectra on the Belfry. Relay and Wren, together, at the radio mast on Kettle Lane, where the first Static had found a girl in a stairwell with a temperature of forty-two. {{rook=exile ? And a fourteenth voice nobody had expected, from the sentinel on the docks, breathless, charming, unmistakable. "Evening, all. Sorry I'm late. I brought something." | And a fourteenth node, the one that had been Rook's, carried by Nell, at the docks, where her brother had grown up.}}
+On the badge, the thirteen had gone quiet, as agreed, holding their roofs. Relay and Wren were at the radio mast on Kettle Lane, where the first Static had once found a girl in a stairwell with a temperature of forty-two. {{rook=exile ? And then a voice nobody had expected, from the sentinel on the docks, breathless, charming, unmistakable. "Evening, all. Sorry I'm late. I brought something." | And on the docks, the node that had been Rook's, carried by Nell, at the docks, where her brother had grown up.}}
 
 {{rook=exile ? "Rook," said Juno. | }}
 
