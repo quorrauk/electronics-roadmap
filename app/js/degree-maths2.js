@@ -172,7 +172,7 @@
       { f: "At a peak or dip: ∂f/∂x = 0 and ∂f/∂y = 0", says: "Flat in every direction.", ex: "x² + y² − 4x → (2, 0)" },
       { f: "D = fxx × fyy − fxy²", says: "D > 0: peak or dip. D < 0: saddle.", ex: "x² − y²: D = −4, saddle" },
       { f: "error = average of (a x + b − v)²", says: "How badly a line misses the data.", ex: "Misses of 1 and 3 → (1 + 9) ÷ 2 = 5" },
-      { f: "new a = a − step × ∂(error)/∂a", says: "Gradient descent: walk downhill.", ex: "" + "a = 1, slope 4, step 0.1 → 0.6" }],
+      { f: "new a = a − step × ∂(error)/∂a", says: "Gradient descent: walk downhill.", ex: "a = 1, slope 4, step 0.1 → 0.6" }],
     steps: [
       { t: "card", title: "Flat in every direction", html: `<p>On a hilltop or at the bottom of a valley, the ground is level whichever way you face. So set <b>every</b> partial derivative to zero and solve them together.</p><p>f = x² + y² − 4x − 6y. ∂f/∂x = 2x − 4 = 0 gives x = 2. ∂f/∂y = 2y − 6 = 0 gives y = 3.</p>`,
         q: plain("f = x² + 2y² − 8x − 4y. What's x at the lowest point?", 4, "", "2x − 8 = 0, so x = <b>4</b>. (And y = 1.)", { tol: 0.001 }) },
@@ -211,7 +211,7 @@
       { f: "|a| = √(x² + y² + z²)", says: "Pythagoras in three directions.", ex: "(2, 3, 6) → 7" },
       { f: "a · b = x₁x₂ + y₁y₂ + z₁z₂ = |a||b| cos θ", says: "How much two arrows agree. A plain number.", ex: "0 means at right angles" },
       { f: "|a × b| = |a||b| sin θ", says: "The cross product: a new arrow at right angles to both.", ex: "x × y = z" },
-      { f: "F = B × I × L (at right angles)", says: "The force on a wire in a magnetic field.", ex: "" + "0.5 T, 2 A, 0.1 m → 0.1 N" }],
+      { f: "F = B × I × L (at right angles)", says: "The force on a wire in a magnetic field.", ex: "0.5 T, 2 A, 0.1 m → 0.1 N" }],
     steps: [
       { t: "card", title: "Three numbers, one arrow", html: `<p>A <b>vector</b> (x, y, z) says how far to go along each of three directions at right angles. Add vectors part by part: walk one, then the other. Multiply by a number to stretch one.</p><p>Its size is Pythagoras twice over: √(x² + y² + z²).</p>`,
         q: plain("What's the size of (1, 2, 2)?", 3, "", "√(1 + 4 + 4) = <b>3</b>.", { tol: 0.001 }) },

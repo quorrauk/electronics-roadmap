@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The light on a panel · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-m10">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 1 · Maths 1B, unit 1</span></div>
+    <h1>The light on a panel</h1>
+    <p class="lede-left">How much light really lands on your desk, or on a solar panel? Take a grid of readings and add them up: a double integral you can do with a phone.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Works out the light on a panel under a simulated lamp.</li><li>Shows how the answer settles as the grid gets finer.</li><li>Does the same on your own desk with a phone's light sensor.</li></ul><p class="muted">Lab for <a href="degree.html#ma21">Mathematics 1B, unit 1</a>. Time: an hour. Cost: nothing.</p></section>
+    <h2>🐍 Part A: Do it in Python</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Estimate it first</strong></label><div class="sc-body"><p>A small lamp of 100 candela hangs 0.5 m above the middle of a panel that's 0.4 m × 0.3 m. Right below the lamp the brightness is 100 ÷ 0.5² = <strong>400 lux</strong>. If the whole panel were that bright, how many lumens would land on it? Is the real answer higher or lower?</p><details class="sc-why"><summary>Check your answer</summary><p>400 × 0.12 m² = <strong>48 lm</strong>. The real answer is <strong>lower</strong>, because the corners are further away and the light hits them at a slant.</p></details><p class="check"><strong>✅ Done when:</strong> A number, and a reason why it's too high.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-m10-panel.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># How much light lands on a panel? Add up a grid of readings.
+# Light in lux is lumens per square metre, so lumens = the double integral of lux over the area.
+
+WIDTH, DEPTH = 0.40, 0.30          # the panel, in metres
+HEIGHT, CANDELA = 0.50, 100        # a small lamp above the middle, and its strength
+
+def lux(x, y):                     # brightness at a point (x, y) on the panel
+    d2 = x * x + y * y + HEIGHT * HEIGHT
+    return CANDELA * HEIGHT / d2 ** 1.5
+
+def lumens(nx, ny):                # one reading in the middle of each small square
+    dx, dy = WIDTH / nx, DEPTH / ny
+    total = 0
+    for row in range(ny):
+        for col in range(nx):
+            x = -WIDTH / 2 + (col + 0.5) * dx
+            y = -DEPTH / 2 + (row + 0.5) * dy
+            total += lux(x, y) * dx * dy
+    return total
+
+print(&quot;grid        lumens&quot;)
+for nx, ny in [(1, 1), (2, 2), (4, 3), (8, 6), (40, 30), (400, 300)]:
+    print(f&quot;{nx:3d} x {ny:3d}   {lumens(nx, ny):.4f}&quot;)
+
+# Your own readings: 3 rows of 4, in lux, one from the middle of each square.
+readings = [
+    [333, 372, 372, 333],
+    [351, 394, 394, 351],
+    [333, 372, 372, 333],
+]
+square = (WIDTH / 4) * (DEPTH / 3)
+print(&quot;From the readings:&quot;, round(sum(map(sum, readings)) * square, 2), &quot;lumens&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> Six grids and their answers. The first is your 48 lm. They settle at about <strong>42.77 lm</strong>.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>See how few readings you need</strong></label><div class="sc-body"><p>Work out how far the 1 × 1, 2 × 2 and 4 × 3 grids are from 42.77, in percent.</p><details class="sc-why"><summary>Check your answers</summary><p>12%, 2.5% and 0.8%.</p></details><p class="check"><strong>✅ Done when:</strong> You can say why a 4 × 3 grid is plenty: a light meter is rarely better than 5% anyway.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Move the lamp</strong></label><div class="sc-body"><p>Change <code>HEIGHT</code> to 0.25. Before you run it, guess: does the 1 × 1 grid get better or worse?</p><p class="check"><strong>✅ Done when:</strong> Much worse: it says 192 lm, and the true figure is about 131 lm. The closer the lamp, the more uneven the light, and the finer the grid you need.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Adding up squares</summary><pre class="snip"><code>total += lux(x, y) * dx * dy</code></pre><p>Height × area for each small square. The two loops, one inside the other, are the two integral signs.</p></details><details class="sc-why"><summary>The middle of each square</summary><pre class="snip"><code>x = -WIDTH / 2 + (col + 0.5) * dx</code></pre><p>The + 0.5 picks the middle. Measuring at a corner would be much less accurate, because the corner's brightness isn't typical of the square.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: you double the width and the depth of the panel. Do the lumens go up 4 times? (No, less than that: the new outer parts are dimmer.)</p></div></li></ol><h2>📱 Part B: Measure your own desk</h2><ol class="sc-steps" start="6"><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>📱 A phone with a light meter app</summary><p><strong>What it is:</strong> Most Android phones have a light sensor beside the front camera, and free apps show it in lux. iPhones only allow a rough estimate through the camera.</p><p><strong>Why it's here:</strong> Takes the readings.</p></details><details class="sc-why"><summary>📏 Ruler, paper and tape</summary><p><strong>What it is:</strong> Ruler, paper and tape. Check the rating, size or model in the name before you buy or wire it.</p><p><strong>Why it's here:</strong> Mark out the grid.</p></details></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A phone with a light meter app</td><td>1</td><td>free</td></tr><tr><td>Ruler, paper and tape</td><td>1</td><td>free</td></tr></table></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Mark the grid</strong></label><div class="sc-body"><p>Tape a sheet of A3 paper, or two A4 sheets, to your desk: 0.42 m × 0.297 m. Draw 4 columns and 3 rows, and put a dot in the middle of each box. Use one lamp and close the curtains.</p><p class="check"><strong>✅ Done when:</strong> 12 dots.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Take 12 readings</strong></label><div class="sc-body"><p>Lay the phone flat with its light sensor over each dot in turn. Stand back so you don't shade it, and wait for the number to settle.</p><p class="check"><strong>✅ Done when:</strong> 12 readings. The biggest is nearest the lamp.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Add them up</strong></label><div class="sc-body"><p>Put your numbers into the <code>readings</code> list in the program and set <code>WIDTH</code> to 0.42 and <code>DEPTH</code> to 0.297.</p><p class="check"><strong>✅ Done when:</strong> The last line gives the lumens on your paper. Compare it with the figure on the lamp's box: only a part of the lamp's light lands on your desk.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="11"><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Don't stare into the lamp, and let a hot bulb cool before you move it.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Do it again by a sunny window and work out what a solar panel there would get. Sunlight is about 120 lumens per watt.</li><li>Draw the readings as a contour map.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Find the lamp position that makes the light most even, without going below 200 lux anywhere.</li><li>Prove on paper that the total light through a very big panel is 2π × the candela, for a lamp that shines equally in all directions.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-m10">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-m10";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

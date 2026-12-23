@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Name that chord · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-m12">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 1 · Maths 1B, unit 3</span></div>
+    <h1>Name that chord</h1>
+    <p class="lede-left">Three notes and a lot of hiss, all mixed into one wiggly line. A Fourier transform pulls them apart again.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Makes a noisy recording with three notes hidden in it.</li><li>Finds each note with a Fourier transform you can read line by line.</li><li>Shows why a longer recording gives a sharper answer.</li></ul><p class="muted">Lab for <a href="degree.html#ma23">Mathematics 1B, unit 3</a>. Time: an hour. Cost: nothing.</p></section>
+    <h2>🐍 Part A: Do it in Python</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict the detail</strong></label><div class="sc-body"><p>The recording lasts 0.5 s at 4,000 samples a second. How finely can you tell notes apart? What's the highest frequency it could show?</p><details class="sc-why"><summary>Check your answers</summary><p>1 ÷ 0.5 = <strong>2 Hz</strong>. Half of 4,000 is <strong>2,000 Hz</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> Two numbers.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-m12-notes.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Find the notes hidden in a sound with a Fourier transform.
+import math, random
+
+RATE = 4000                        # samples a second
+SECONDS = 0.5                      # how long we listen
+N = int(RATE * SECONDS)
+random.seed(7)
+
+# The mystery sound: three notes and some hiss. (Don&#x27;t peek at the numbers yet.)
+hidden = [(261.63, 1.0), (329.63, 0.7), (392.00, 0.5)]
+sound = []
+for k in range(N):
+    t = k / RATE
+    s = sum(size * math.sin(2 * math.pi * f * t) for f, size in hidden)
+    sound.append(s + random.gauss(0, 0.5))
+
+def strength(f):                   # how well does the sound line up with frequency f?
+    re = sum(s * math.cos(2 * math.pi * f * k / RATE) for k, s in enumerate(sound))
+    im = sum(s * math.sin(2 * math.pi * f * k / RATE) for k, s in enumerate(sound))
+    return 2 * math.hypot(re, im) / N
+
+step = 1 / SECONDS                 # the finest detail this recording can show
+freqs = [200 + i * step for i in range(int(250 / step) + 1)]
+spectrum = [strength(f) for f in freqs]
+print(f&quot;One line every {step:g} Hz&quot;)
+for i, (f, s) in enumerate(zip(freqs, spectrum)):
+    left = spectrum[i - 1] if i else 0
+    right = spectrum[i + 1] if i + 1 &lt; len(freqs) else 0
+    if s &gt; 0.25 and s &gt;= left and s &gt;= right:       # a peak that stands above the hiss
+        print(f&quot;{f:6.1f} Hz  {s:.2f}  &quot; + &quot;#&quot; * int(s * 40))</code></pre></details><p class="check"><strong>✅ Done when:</strong> Three bars, at <strong>262, 330 and 392 Hz</strong>.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Name the notes</strong></label><div class="sc-body"><p>Look up each frequency in this table.</p><table class="sc-table"><tr><th>Note</th><th>Hz</th><th>Note</th><th>Hz</th></tr><tr><td>A</td><td>220.0</td><td>E</td><td>329.6</td></tr><tr><td>B</td><td>246.9</td><td>F</td><td>349.2</td></tr><tr><td>C</td><td>261.6</td><td>G</td><td>392.0</td></tr><tr><td>D</td><td>293.7</td><td>A</td><td>440.0</td></tr></table><p class="check"><strong>✅ Done when:</strong> C, E and G: the chord of C major.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Listen for less time</strong></label><div class="sc-body"><p>Change <code>SECONDS</code> to 0.05 and predict the detail first. Then try 0.02.</p><p class="check"><strong>✅ Done when:</strong> At 0.05 s it only looks every 20 Hz and finds 260, 320 and 400. At 0.02 s it only looks every 50 Hz, C and E melt into one, and you see two notes. The information isn't in the recording any more.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Listen for longer</strong></label><div class="sc-body"><p>Now try 2 seconds.</p><p class="check"><strong>✅ Done when:</strong> One line every 0.5 Hz, and peaks at 261.5, 329.5 and 392.0. Four times the time, four times the detail.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Does it line up?</summary><pre class="snip"><code>re = sum(s * math.cos(...) for k, s in enumerate(sound))</code></pre><p>Multiply the sound by a pure wave and add. If that note is in there, the products pile up. If not, they cancel.</p></details><details class="sc-why"><summary>Hiss cancels, notes don't</summary><pre class="snip"><code>random.gauss(0, 0.5)</code></pre><p>The hiss is about as strong as the quietest note, yet it hardly shows. It's spread across every frequency, while each note is all in one place.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: this looks at each frequency separately. For a million samples and half a million frequencies, how many multiplications is that? (About a trillion. The FFT gets the same answer with about 20 million, by reusing its own sums.)</p></div></li></ol><h2>📱 Part B: Look at real sounds</h2><ol class="sc-steps" start="7"><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>📱 A phone with a spectrum analyser app</summary><p><strong>What it is:</strong> For example Spectroid on Android. Search your app store for “spectrum analyser”.</p><p><strong>Why it's here:</strong> Does this same sum many times a second.</p></details></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A phone with a spectrum analyser app</td><td>1</td><td>free</td></tr></table></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Look at three sounds</strong></label><div class="sc-body"><p>Open the app and make each of these near the phone: a whistle, a steady “aah”, and a clap.</p><p class="check"><strong>✅ Done when:</strong> The whistle is one thin line. “Aah” is a ladder of evenly spaced lines. The clap is spread across everything for a moment.</p><p class="why">🤔 <strong>Why the ladder?</strong> Your voice repeats many times a second, so it's a Fourier series. The lowest line is the note, and the spacing between the lines is the same number.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Find the ringing note of a glass</strong></label><div class="sc-body"><p>Tap a wine glass or a mug gently with a pencil and read the highest peak. Pour in some water and do it again.</p><p class="check"><strong>✅ Done when:</strong> The note drops as you add water. You've measured a natural frequency, as in unit 7 of Maths 1A.</p></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Record an instrument and compare its harmonics with another playing the same note.</li><li>Change the program so that it reads a .wav file with Python's built-in wave module.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Fade the recording in and out with a Hann window and show that the skirts round each peak shrink.</li><li>Write a guitar tuner that's accurate to 0.5 Hz with only half a second of sound. (Hint: compare the peak with its two neighbours.)</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-m12">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-m12";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

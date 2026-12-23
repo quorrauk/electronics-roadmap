@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tilt meter · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-m15">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 1 · Maths 1B, unit 6</span></div>
+    <h1>Tilt meter</h1>
+    <p class="lede-left">Gravity is an arrow, and a £3 chip can measure it. Use a dot product to turn that arrow into an angle, however the sensor is mounted.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Reads gravity as a vector (x, y, z).</li><li>Works out the tilt from wherever it was when you switched it on.</li><li>Says which axis it's leaning around, from a cross product.</li></ul><p class="muted">Lab for <a href="degree.html#ma26">Mathematics 1B, unit 6</a>. Time: an hour online, an hour with parts. Cost: about £3 if you have an Uno.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict two tilts</strong></label><div class="sc-body"><p>At rest the sensor reads (0, 0, 1) g. Use the dot product to find the tilt when it reads <strong>(0.5, 0, 0.87)</strong> and <strong>(0.7, 0, 0.7)</strong>.</p><details class="sc-why"><summary>Check your answers</summary><p>cos θ = 0.87 ÷ 1.003 gives <strong>29.9°</strong>. cos θ = 0.7 ÷ 0.99 gives <strong>45°</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> Two angles.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Open a new Arduino Uno project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/arduino-uno" target="_blank" rel="noopener">wokwi.com/projects/new/arduino-uno</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you. Then open the file again and find one wire: which part, which pin. If that is new, <a href="wokwi.html">Wokwi Level 2</a> reads a diagram.json line by line.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;wokwi-arduino-uno&quot;, &quot;id&quot;: &quot;uno&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-mpu6050&quot;, &quot;id&quot;: &quot;imu&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: {} }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;imu:VCC&quot;, &quot;uno:5V&quot;, &quot;red&quot;, [] ],
+    [ &quot;imu:GND&quot;, &quot;uno:GND.1&quot;, &quot;black&quot;, [] ],
+    [ &quot;imu:SDA&quot;, &quot;uno:A4&quot;, &quot;green&quot;, [] ],
+    [ &quot;imu:SCL&quot;, &quot;uno:A5&quot;, &quot;blue&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> You can see the board and all the parts, joined by coloured wires. Drag parts apart if they overlap; the wires follow.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Tilt meter: the angle between two directions, from a dot product.
+// Board: Arduino Uno
+// MPU6050: VCC -&gt; 5V, GND -&gt; GND, SDA -&gt; A4, SCL -&gt; A5.
+
+#include &lt;Wire.h&gt;
+
+const int MPU = 0x68;
+struct Vec { float x, y, z; };
+Vec start;                                   // which way gravity pointed at power-up
+
+float dot(Vec a, Vec b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+float size(Vec a) { return sqrt(dot(a, a)); }
+Vec cross(Vec a, Vec b) {
+  Vec c = { a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x };
+  return c;
+}
+
+int16_t next16() {
+  byte high = Wire.read();                   // the high byte comes first
+  byte low = Wire.read();
+  return (int16_t)((high &lt;&lt; 8) | low);
+}
+
+Vec readG() {                                // average of 20 readings, in g
+  Vec sum = {0, 0, 0};
+  for (int i = 0; i &lt; 20; i++) {
+    Wire.beginTransmission(MPU);
+    Wire.write(0x3B);                        // first acceleration register
+    Wire.endTransmission(false);
+    Wire.requestFrom(MPU, 6);
+    sum.x += next16() / 16384.0;             // 16384 counts = 1 g on the 2 g range
+    sum.y += next16() / 16384.0;
+    sum.z += next16() / 16384.0;
+    delay(5);
+  }
+  Vec mean = { sum.x / 20, sum.y / 20, sum.z / 20 };
+  return mean;
+}
+
+void setup() {
+  Serial.begin(115200);
+  Wire.begin();
+  Wire.beginTransmission(MPU);
+  Wire.write(0x6B); Wire.write(0);           // wake it up
+  if (Wire.endTransmission() != 0) {
+    Serial.println(&quot;No MPU6050 found. Check SDA, SCL and power.&quot;);
+    while (true) { }
+  }
+  delay(100);
+  start = readG();
+}
+
+void loop() {
+  Vec g = readG();
+  float c = dot(g, start) / (size(g) * size(start));
+  float tilt = acos(constrain(c, -1.0, 1.0)) * 180 / PI;
+  Vec axis = cross(start, g);
+  Serial.print(&quot;g = (&quot;);  Serial.print(g.x, 2);
+  Serial.print(&quot;, &quot;);     Serial.print(g.y, 2);
+  Serial.print(&quot;, &quot;);     Serial.print(g.z, 2);
+  Serial.print(&quot;)  size &quot;); Serial.print(size(g), 2);
+  Serial.print(&quot;  tilt &quot;);  Serial.print(tilt, 1);
+  if (tilt &gt; 3) {
+    Serial.print(&quot;  mostly about &quot;);
+    Serial.print(fabs(axis.x) &gt; fabs(axis.y) ? &quot;x&quot; : &quot;y&quot;);
+  }
+  Serial.println();
+  delay(400);
+}</code></pre></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Run it flat</strong></label><div class="sc-body"><p>Press ▶ and don't touch the sensor.</p><p class="check"><strong>✅ Done when:</strong> g = (0.00, 0.00, 1.00), size 1.00, and a tilt of 0.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Tilt it by numbers</strong></label><div class="sc-body"><p>Click the sensor. Sliders appear. Set the acceleration to x = 0.5, y = 0, z = 0.87. Then try x = 0.7, z = 0.7.</p><p class="check"><strong>✅ Done when:</strong> About 30° and then 45°, both “mostly about y”.</p><p class="why">🤔 <strong>Why about y, when x changed?</strong> Tip a tray to the right and it turns around the line that points away from you. The cross product gives that line.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Shake it</strong></label><div class="sc-body"><p>Set x = 0.5 and z = 1.</p><p class="check"><strong>✅ Done when:</strong> The size is 1.12, not 1, so something besides gravity is pulling. The tilt of 27° isn't real, and the size is your warning.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>The dot product</summary><pre class="snip"><code>float c = dot(g, start) / (size(g) * size(start));</code></pre><p>a · b = |a||b| cos θ, turned round. Dividing by both sizes leaves only the cosine.</p></details><details class="sc-why"><summary>Remembering which way was down</summary><pre class="snip"><code>start = readG();</code></pre><p>It works however the sensor is mounted, because everything is measured from its own first reading. Separate x, y and z formulas would need a flat start.</p></details><details class="sc-why"><summary>Guarding acos</summary><pre class="snip"><code>acos(constrain(c, -1.0, 1.0))</code></pre><p>Rounding can make c come out as 1.0000001. acos of that isn't a number, and the whole line would print nan.</p></details><details class="sc-why"><summary>Two bytes, one number</summary><pre class="snip"><code>(int16_t)((high &lt;&lt; 8) | low)</code></pre><p>The chip sends each reading as two bytes. This glues them together, and int16_t lets the result be negative.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: you switch it on while it's upside down, then turn it the right way up. What does it show? (180°.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>📐 MPU6050 module (GY-521)</summary><p><strong>What it is:</strong> A motion sensor on a small blue board, with its own 3.3 V regulator.</p><p><strong>Why it's here:</strong> Measures the pull on it in three directions.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>MPU6050 module (GY-521)</td><td>1</td><td>£3</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Upload the code from your computer</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the same code you ran in Wokwi into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><p class="check"><strong>✅ Done when:</strong> The Serial Monitor shows the same messages as in Wokwi.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Wire it on a breadboard</strong></label><div class="sc-body"><p>Unplug USB first. Make these connections; they match the Wokwi circuit exactly.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Arduino Uno <strong>pin 5V</strong></td><td>MPU6050 motion sensor <strong>VCC</strong></td></tr><tr><td>Arduino Uno <strong>GND</strong></td><td>MPU6050 motion sensor <strong>GND</strong></td></tr><tr><td>Arduino Uno <strong>pin A4</strong></td><td>MPU6050 motion sensor <strong>SDA</strong></td></tr><tr><td>Arduino Uno <strong>pin A5</strong></td><td>MPU6050 motion sensor <strong>SCL</strong></td></tr></table><p class="hint">The GY-521 board runs from 5 V. A bare MPU6050 chip doesn't.</p><p class="check"><strong>✅ Done when:</strong> Plugged back in by USB, it behaves exactly like the simulation.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Check it against a real angle</strong></label><div class="sc-body"><p>Tape the sensor to a book. Switch on with the book flat, then prop up one edge. Measure the height of that edge and the length of the book: the angle is sin⁻¹(height ÷ length).</p><p class="check"><strong>✅ Done when:</strong> The two agree within about 2°.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Shake test</strong></label><div class="sc-body"><p>Hold the book level and move it quickly from side to side.</p><p class="check"><strong>✅ Done when:</strong> The tilt jumps, and so does the size. Type your reading for the 0.5 g and 0.87 g test into the lab step of the unit.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="15"><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Everything here runs from 5 V USB. Check VCC and GND before you plug in: swapped, they can kill the module.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Make a spirit level with LEDs that turns green within 1°.</li><li>Put it on your wrist to switch a prop on when you raise your arm.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Ignore any reading whose size is more than 5% from 1 g, and show that the shake test gets better.</li><li>Use the gyroscope as well, and mix the two so that the angle is quick and steady.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-m15">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-m15";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

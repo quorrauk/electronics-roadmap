@@ -125,7 +125,70 @@
         S("Prototype: 10,000 dividers", "<p>Give each part a random error inside its tolerance, work out the output, and repeat 10,000 times.</p>", "You can say which part causes most of the spread.", "Set the other tolerances to zero and see how much spread is left.", { why: "Factories do this before they build thousands of anything." })
       ],
       quiz: [Q("You want a more accurate circuit. Which part do you improve first?", ["The one that causes the biggest error", "The cheapest one", "All of them equally"], 0, "Improving a small contributor changes almost nothing.")],
-      challenge: "Do the same for a 555 timer and find what limits its accuracy." }
+      challenge: "Do the same for a 555 timer and find what limits its accuracy." },
+    { id: "deg-m10", after: 12, title: "Double integration", summary: "Work out how much light really lands on a panel by adding up a grid of readings.",
+      skills: ["Double integrals", "Grids and averages", "Light in lux and lumens"], parts: ["Python (online or on your computer)", "A phone with a light meter app"],
+      online: { mode: "mixed", parts: [], note: "Python first, then your own desk and a phone." },
+      steps: [
+        S("Guess first", "<p>Work out the light if the whole panel were as bright as its middle.</p>", "A number you know is too high.", "The corners are dimmer than the middle."),
+        S("Prototype: add up a grid", "<p>Take the brightness in the middle of each small square, multiply by its area and add.</p>", "The answer settles as the grid gets finer.", "Two loops, one inside the other.", { why: "Light, charge on a chip and current in a wire are all worked out this way." })
+      ],
+      quiz: [Q("Where in each square is the best place to take one reading?", ["The middle", "A corner", "The edge"], 0, "The middle is the most typical point.")],
+      challenge: "Measure your own desk and find the best place for your lamp." },
+    { id: "deg-m11", after: 12, title: "Fourier series", summary: "Make a square wave, then find and measure the sine waves hidden inside it.",
+      skills: ["Fourier series", "Harmonics", "Pulse waves"], parts: ["Tinkercad", "Optional: Uno, one jumper wire"],
+      online: { mode: "online", parts: [], note: `Build it in ${F.tinkercad}. It works on a real Uno too.` },
+      steps: [
+        S("Stack some sines", "<p>In Desmos, add sin(x), sin(3x) ÷ 3 and sin(5x) ÷ 5.</p>", "It starts to look like a square wave.", "Keep going with sin(7x) ÷ 7."),
+        S("Prototype: measure each harmonic", "<p>Multiply a recorded wave by one sine at a time and average it.</p>", "The third harmonic is about a third of the first.", "Everything that isn't the harmonic you want cancels out.", { why: "Harmonics decide how instruments sound and why fast circuits cause radio interference." })
+      ],
+      quiz: [Q("Which harmonics does an even square wave (half on, half off) have?", ["All of them", "Only odd ones", "Only even ones"], 1, "The even ones cancel by symmetry.")],
+      challenge: "Find the duty that removes the 5th harmonic." },
+    { id: "deg-m12", after: 12, title: "Fourier transforms", summary: "Pull three notes out of a noisy recording with ten lines of Python.",
+      skills: ["Fourier transform", "Resolution", "Aliasing"], parts: ["Python (online or on your computer)", "A phone with a spectrum analyser app"],
+      online: { mode: "mixed", parts: [], note: "Python first, then real sounds on your phone." },
+      steps: [
+        S("How long to listen", "<p>Work out the finest detail you can see in half a second of sound.</p>", "2 Hz.", "1 ÷ the recording time."),
+        S("Prototype: name that chord", "<p>Compare the sound with every frequency from 200 to 450 Hz and print the peaks.</p>", "Three notes you can name.", "Add up sound × cosine and sound × sine.", { why: "Music apps, radios and vibration sensors all do this." })
+      ],
+      quiz: [Q("You want finer detail between frequencies. What do you need?", ["A longer recording", "A louder sound", "A faster computer"], 0, "Detail = 1 ÷ recording time.")],
+      challenge: "Write a guitar tuner." },
+    { id: "deg-m13", after: 12, title: "Laplace transforms", summary: "Solve a circuit's start-up with fractions and a table, then check it in LTspice.",
+      skills: ["Laplace transform", "Partial fractions", "Poles"], parts: ["Pen and paper", "LTspice"],
+      online: { mode: "online", parts: [], note: "Paper and a free simulator." },
+      steps: [
+        S("Split a fraction", "<p>Write 6 ÷ (s(s + 2)) as A ÷ s + B ÷ (s + 2).</p>", "A = 3 and B = −3.", "Cover up one part of the bottom and put in the value that makes it zero."),
+        S("Prototype: paper against computer", "<p>Find a formula for the capacitor's voltage in a series RLC circuit and compare it with LTspice.</p>", "They agree at every point you check.", "Treat the coil as sL and the capacitor as 1 ÷ (sC).", { why: "The same method designs filters, motor controllers and power supplies." })
+      ],
+      quiz: [Q("All of a circuit's poles are negative. What does it do?", ["Settles", "Grows for ever", "Nothing"], 0, "Each negative pole is a piece that dies away.")],
+      challenge: "Solve it again with the capacitor already charged to 4 V." },
+    { id: "deg-m14", after: 12, title: "Fitting a model to data", summary: "Calibrate an Arduino against a multimeter with the method that trains neural networks.",
+      skills: ["Gradient descent", "Least squares", "Calibration"], parts: ["Python (online or on your computer)", "Tinkercad", "Optional: Uno, 10 kΩ potentiometer, multimeter"],
+      online: { mode: "online", parts: [], note: `Python for the fit and ${F.tinkercad} for the readings.` },
+      steps: [
+        S("One step downhill", "<p>Take one point and a bad guess for the line. Work out which way to change it.</p>", "A new guess with a smaller error.", "The slope of the error tells you which way is up. Go the other way."),
+        S("Prototype: teach the Arduino what a volt is", "<p>Collect nine readings, fit a line, and test it on a tenth.</p>", "The tenth point is right within about 0.02 V.", "Scale the reading to 0 to 1 first.", { why: "Every accurate instrument has been calibrated." })
+      ],
+      quiz: [Q("The error gets bigger at every step. What's wrong?", ["The step is too big", "The step is too small", "Too much data"], 0, "It jumps over the valley and lands higher up the other side.")],
+      challenge: "Fit a curve to a sensor that isn't straight." },
+    { id: "deg-m15", after: 12, title: "Vectors", summary: "Measure gravity as an arrow and turn it into a tilt angle with a dot product.",
+      skills: ["Vectors", "Dot and cross products", "Accelerometers"], parts: ["Wokwi (Uno and MPU6050)", "Optional: Uno, MPU6050 module"],
+      online: { mode: "online", parts: [], note: `Build it in ${F.wokwi}. It works on a real Uno too.` },
+      steps: [
+        S("Size of an arrow", "<p>Work out the size of (0.5, 0, 0.87).</p>", "Very close to 1.", "Square, add, take the root."),
+        S("Prototype: tilt meter", "<p>Compare the reading with the one at switch-on, using a dot product.</p>", "The right angle, whichever way the sensor is mounted.", "Divide the dot product by both sizes, then take cos⁻¹.", { why: "Phones, drones and wearables all need to know which way is up." })
+      ],
+      quiz: [Q("Two arrows are at right angles. What's their dot product?", ["0", "1", "−1"], 0, "cos 90° = 0.")],
+      challenge: "Ignore readings taken while it's being shaken." },
+    { id: "deg-m16", after: 12, title: "Linear algebra", summary: "Write a five-node circuit as one matrix, solve it yourself and check it three ways.",
+      skills: ["Matrices", "Gaussian elimination", "Nodal analysis"], parts: ["Python (online or on your computer)", "LTspice", "Optional: ten 1 kΩ resistors, 9 V battery, multimeter"],
+      online: { mode: "online", parts: [], note: "Python and a free simulator. The real ladder is optional." },
+      steps: [
+        S("Two unknowns by elimination", "<p>Solve 3x + y = 11 and x + 2y = 7 by removing x from the second line.</p>", "x = 3 and y = 2.", "Subtract a third of the first line from the second."),
+        S("Prototype: five unknowns at once", "<p>Fill in the 5 × 5 matrix for a ladder of ten resistors and let Python solve it.</p>", "Five voltages that match LTspice.", "The diagonal is everything touching that node.", { why: "This is how SPICE solves circuits with thousands of nodes." })
+      ],
+      quiz: [Q("A matrix has a determinant of 0. What does that mean for the circuit?", ["No single answer: something is probably unconnected", "All voltages are 0", "It's a perfect circuit"], 0, "A floating node could sit at any voltage.")],
+      challenge: "Add a second battery to the ladder." }
   ]);
 
   /* ================= CIRCUIT THEORY ================= */
