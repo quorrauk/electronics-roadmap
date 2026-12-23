@@ -140,11 +140,15 @@ EB.sfNovel = function (api) {
   // The jobs board: people in the story asking for the projects on the site.
   function jobsCard(c) {
     const jobs = (N.JOBS[c.n] || []).filter(([id]) => (window.ROADMAP ? (ROADMAP.projects || []).some((p) => p.id === id) : true));
-    if (!jobs.length) return "";
+    // 18+ jobs: only when the 18+ switch in Settings is on.
+    const adult = EB.adultOn && EB.adultOn() ? (N.ADULT_JOBS || {})[c.n] || [] : [];
+    const adultCard = adult.length ? `<div class="card nv-jobs"><p class="hint">🔞 18+ jobs · for adults, shown because the 18+ switch is on</p>
+      ${adult.map(([id, who, line]) => `<div class="nv-job"><p><b>${esc(tpl(who))}:</b> ${esc(tpl(line))}</p><a class="btn small ghost" href="#build/${encodeURIComponent(id)}">🛠️ ${esc((window.BUILDS18 && BUILDS18[id] && BUILDS18[id].title) || id)}</a></div>`).join("")}</div>` : "";
+    if (!jobs.length) return adultCard;
     const href = (id) => (window.BUILDS && BUILDS[id]) ? "#build/" + encodeURIComponent(id) : "#projects/" + encodeURIComponent(id);
     const title = (id) => { const p = window.ROADMAP && (ROADMAP.projects || []).find((x) => x.id === id); return p ? p.title : id; };
     return `<div class="card nv-jobs"><p class="hint">📋 Jobs board · optional builds people in the story asked for</p>
-      ${jobs.map(([id, who, line]) => `<div class="nv-job"><p><b>${esc(tpl(who))}:</b> ${esc(tpl(line))}</p><a class="btn small ghost" href="${href(id)}">🛠️ ${esc(title(id))}</a></div>`).join("")}</div>`;
+      ${jobs.map(([id, who, line]) => `<div class="nv-job"><p><b>${esc(tpl(who))}:</b> ${esc(tpl(line))}</p><a class="btn small ghost" href="${href(id)}">🛠️ ${esc(title(id))}</a></div>`).join("")}</div>${adultCard}`;
   }
 
   // ---------- Block kinds ----------
