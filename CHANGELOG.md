@@ -9,6 +9,14 @@ Notable changes to the Electronics Roadmap site and the Sparkbench app, newest f
 - The scout drone page now links to the right CAA registration site and to this build.
 - `tools/exact/compile.sh` compiles a sketch with USB-OTG when its first lines say `USB: OTG`.
 
+## Tidier Home screen (Sparkbench 1.21.1)
+
+- The "Code the chips" and "Tutorials" cards on Home no longer overlap. Each is a full-width card again, and so are the other link cards that had the same fault.
+- On phones, the round pencil button no longer covers the last line of a page.
+- Home reminders, such as your weekly recap, read as one sentence instead of being split over several lines.
+- The offline cache name is `sparkbench-v44`.
+
+
 ## Android app and device sync (Sparkbench 1.21.0)
 
 - **Sparkbench on Android**: the same app as an APK to install on your phone, added to each release next to the PC installer. It has your progress, the guide, Sparkfall, the parts scanner (camera) and everything else, works offline, and checks for updates in Settings.
