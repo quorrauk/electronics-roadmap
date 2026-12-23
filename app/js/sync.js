@@ -294,23 +294,27 @@
     const on = (id, fn) => { const b = $("#" + id, box); if (b) b.onclick = async () => { err = ""; try { await fn(b); } catch (e) { err = (e && e.message) || String(e); } draw(); }; };
     const twice = (id, fn) => on(id, async () => { if (sure !== id) { sure = id; setTimeout(() => { if (sure === id) { sure = ""; draw(); } }, 4000); return; } sure = ""; await fn(); });
     const lab = (id, t) => sure === id ? "Tap again to confirm" : t;
-    function draw() {
-      if (!box.isConnected) { if (redraw === draw) redraw = null; return; }
+    // quiet: a background update. Leave the buttons alone if nothing changed, or a tap in progress would be lost.
+    let shown = "";
+    const paint = (html, quiet) => { if (quiet && html === shown) return false; shown = html; box.innerHTML = html; return true; };
+    function draw(quiet) {
+      quiet = quiet === true;
+      if (!box.isConnected) { if (redraw === later) redraw = null; return; }
       if (document.activeElement && document.activeElement.id === "sy-code") return; // don't wipe what you're typing
-      if (!NATIVE) { box.innerHTML = `<p class="hint">Sync works in the PC and Android apps. In the browser, use a backup or a transfer code below.</p>`; return; }
+      if (!NATIVE) { paint(`<p class="hint">Sync works in the PC and Android apps. In the browser, use a backup or a transfer code below.</p>`); return; }
       if (!cfg) {
-        box.innerHTML = `<p class="hint">Keeps your progress the same on both devices by itself, through your own GitHub account or your home Wi-Fi. It's locked with a sync code that only your devices know.</p>
+        if (!paint(`<p class="hint">Keeps your progress the same on both devices by itself, through your own GitHub account or your home Wi-Fi. It's locked with a sync code that only your devices know.</p>
           ${ask ? `<label>Sync code from your other device <input id="sy-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH-JKMN-PQRS"></label>
             <div class="row"><button class="btn" id="sy-join">Join</button><button class="btn ghost" id="sy-back">Cancel</button></div>`
           : `<div class="row"><button class="btn" id="sy-start">Start sync</button><button class="btn ghost" id="sy-have">I have a sync code</button></div>
-            <p class="hint">Press <b>Start sync</b> on the device with your progress. Then use its code on the other one.</p>`}${err ? `<p class="warn">${esc(err)}</p>` : ""}`;
+            <p class="hint">Press <b>Start sync</b> on the device with your progress. Then use its code on the other one.</p>`}${err ? `<p class="warn">${esc(err)}</p>` : ""}`, quiet)) return;
         on("sy-start", async () => { await start(); showCode = true; tock(true); });
         on("sy-have", () => { ask = true; }); on("sy-back", () => { ask = false; });
         on("sy-join", async () => { const c = S.cleanCode($("#sy-code", box).value); if (!c) throw new Error("A sync code has 16 letters and numbers. Check it and try again."); await joinWith(c); ask = false; tock(true); });
         return;
       }
       const code = S.showCode(cfg.code);
-      box.innerHTML = `${cfg.joining ? `<p class="warn">Waiting for your progress. ${CLIENT_ID ? "Sign in to GitHub below, or have" : "Have"} Sparkbench open on both devices on the same Wi-Fi.</p>` : ""}
+      if (!paint(`${cfg.joining ? `<p class="warn">Waiting for your progress. ${CLIENT_ID ? "Sign in to GitHub below, or have" : "Have"} Sparkbench open on both devices on the same Wi-Fi.</p>` : ""}
         <p>Sync code: <b class="sb-mono" id="sy-show">${showCode ? code : "•••• •••• •••• ••••"}</b> <button class="btn small ghost" id="sy-eye">${showCode ? "Hide" : "Show"}</button></p>
         <p class="hint">On your other device: Settings → Sync → <b>I have a sync code</b>. Anyone with this code and your GitHub or Wi-Fi could read your progress, so keep it to yourself. Keep a copy: it can't be recovered.</p>
         ${CLIENT_ID ? `<h4>GitHub (works anywhere)</h4>${cfg.token ? `<p class="hint">Signed in as <b>${esc(cfg.login)}</b>. Last synced: ${ago(cfg.ghAt)}.</p><div class="row"><button class="btn small ghost" id="sy-out">Sign out</button><button class="btn small ghost danger" id="sy-del">${lab("sy-del", "Delete the copy on GitHub")}</button></div>`
@@ -319,7 +323,7 @@
         <h4>Home Wi-Fi</h4><label class="check-row"><input type="checkbox" id="sy-wifi"${cfg.wifi ? " checked" : ""}> Sync when both devices are on the same Wi-Fi with Sparkbench open</label>
         <p class="hint">Last synced: ${ago(cfg.lanAt)}.${cfg.wifi && note.lan ? " " + esc(note.lan) : ""}</p>
         ${err ? `<p class="warn">${esc(err)}</p>` : ""}
-        <div class="row"><button class="btn" id="sy-now">🔄 Sync now</button><button class="btn ghost" id="sy-off">${lab("sy-off", "Turn sync off here")}</button><button class="btn small ghost" id="sy-undo" hidden>${lab("sy-undo", "Put back this device's progress from before sync")}</button></div>`;
+        <div class="row"><button class="btn" id="sy-now">🔄 Sync now</button><button class="btn ghost" id="sy-off">${lab("sy-off", "Turn sync off here")}</button><button class="btn small ghost" id="sy-undo" hidden>${lab("sy-undo", "Put back this device's progress from before sync")}</button></div>`, quiet)) return;
       on("sy-eye", () => { showCode = !showCode; });
       on("sy-now", async (b) => { b.disabled = true; b.textContent = "Syncing…"; await tock(true); if (cfg && !cfg.joining) await run(() => apply(true)); });
       twice("sy-off", stop);
@@ -331,7 +335,8 @@
       twice("sy-undo", restoreBefore);
       load("before").then((b) => { const u = $("#sy-undo", box); if (u && b && !cfg.joining) u.hidden = false; });
     }
-    redraw = draw; draw();
+    const later = () => draw(true);
+    redraw = later; draw();
   };
 
   begin();

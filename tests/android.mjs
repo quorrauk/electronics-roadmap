@@ -75,7 +75,8 @@ try {
   await page.click("#sy-start"); await page.waitForSelector("#sy-show"); await shot("sync-on");
   // GitHub sign-in: the real app id gives a real one-time code to type in (nobody signs in here).
   await page.click("#sy-in"); await page.waitForSelector("#sy-copy", { timeout: 30000 }).catch(() => {});
-  expect(/[A-Z0-9]{4}-[A-Z0-9]{4}/.test(await page.evaluate(() => (document.querySelector(".sy-big") || {}).textContent || "none: " + document.querySelector("#sync-in").textContent.slice(-300))), "GitHub gives a sign-in code");
+  const card = await page.evaluate(() => (document.querySelector(".sy-big") || document.querySelector("#sync-in")).textContent.replace(/\s+/g, " "));
+  expect(/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(card), "GitHub gives a sign-in code" + (card.length > 12 ? ". The card says: " + card.slice(300) : ""));
   const keys = await S.keysFor(S.cleanCode(await page.innerText("#sy-show")));
   adb("forward", "tcp:47821", "tcp:47821");
   const say = (m) => S.seal(keys, m).then((data) => new Promise((ok, bad) => {
