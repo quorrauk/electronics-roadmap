@@ -2,6 +2,12 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
+## Safety fix: chargers matched to small batteries (Sparkbench 1.14.1)
+
+- **Status Band:** the build paired a standard TP4056 module, which charges at 1 A, with a 100 to 180 mAh cell. That is at least five times too fast and could overheat it. The build now uses a 100 mA USB-C charger board and a 150 mAh cell, with new wiring steps. The pod and pendant are 18 mm deep to fit.
+- **Every other build** was checked for the same problem. Rain, remote, badge, smartwatch, morse ring, mood clips, pendant, locket, wristband, blaster and pet tag builds now name a charger setting or a battery size that suit each other.
+- The shared battery safety note, the parts wishlist, the parts scanner and the safety coach now say to match the charger's current to the battery's capacity.
+
 ## Code the chips, levels C6 and C7: bigger code and pro firmware (Sparkbench 1.13.0)
 
 - **C6 · Bigger code**, on the XIAO ESP32-S3: functions and structs, a Button class with debouncing and long presses, prop modes as classes with a virtual draw(), splitting code into files with namespaces, enum class and PlatformIO, logs with levels, reset reasons and a black-box event log (plus git habits), and self-tests that run on the chip.

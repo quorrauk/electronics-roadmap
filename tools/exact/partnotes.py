@@ -28,7 +28,7 @@ RULES = [
      'The build runs from it when it is not plugged into USB. The voltage and the peak current have to suit every part downstream.'),
     (r'tp4056|charger|mcp73831',
      'A lithium charger board. It takes 5 V from USB and charges a single LiPo cell safely, then stops.',
-     'A bare LiPo must not be charged from a plain 5 V supply. This board is the safe way to refill it.'),
+     'A bare LiPo must not be charged from a plain 5 V supply. This board is the safe way to refill it, as long as its charge current (mA) is no more than the cell\'s capacity (mAh).'),
     (r'ubec|buck|ldo|regulator|boost',
      'A voltage regulator. It turns one DC voltage into a steady lower (or higher) one that the rest of the circuit can use.',
      'LEDs, boards and servos often need a different voltage from the battery. The regulator is what makes those voltages meet.'),

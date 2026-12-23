@@ -375,7 +375,7 @@ EB.screen("scanner", function (root) {
     [/^1N400[1-7]/, "1N4001–4007 rectifier diode", "Blocks reverse current; protects circuits and catches motor spikes.", "Band = cathode.", "Everywhere."],
     [/^1N4148/, "1N4148 signal diode", "Small, fast diode for logic and protection.", "Band = cathode.", "Everywhere."],
     [/^1N58(1[7-9])/, "1N5817–5819 Schottky diode", "Low voltage drop diode for battery circuits.", "Band = cathode.", "Wearables."],
-    [/^TP4056/, "TP4056 Li-ion charger", "Charges a single lithium cell from USB.", "Usually on a module: B+ and B− to the cell, OUT to your circuit.", "Wearables."],
+    [/^TP4056/, "TP4056 Li-ion charger", "Charges a single lithium cell from USB.", "Usually on a module: B+ and B− to the cell, OUT to your circuit. Most modules charge at 1 A, so only use them with cells of 1000 mAh or more unless you change the R3 resistor.", "Wearables."],
     [/^ESP32/, "ESP32 module", "Wi-Fi + Bluetooth microcontroller, the heart of most of your builds.", "Check your board's pinout diagram; avoid strapping pins for buttons.", "Step 2 onwards."],
     [/^CH340|^CP210/, "USB-to-serial chip", "Lets your computer talk to a microcontroller over USB.", "On the board; you may need a driver on Windows.", "Microcontrollers."]
   ];
