@@ -10,7 +10,7 @@ try { pw = await import("playwright"); } catch { pw = createRequire(path.join(pr
 const { chromium } = pw;
 import { playModule } from "./maths-play.mjs";
 
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../app");
+const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json" };
 const server = http.createServer((req, res) => {
   const p = path.join(root, decodeURIComponent(new URL(req.url, "http://x").pathname));
@@ -20,7 +20,7 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { "content-type": types[path.extname(f)] || "application/octet-stream" });
   fs.createReadStream(f).pipe(res);
 }).listen(0);
-const base = `http://localhost:${server.address().port}/`;
+const base = `http://localhost:${server.address().port}/app/`;
 // A tiny valid PNG to stand in for a photo of a build.
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGNgYGD4z8DAwMDAwMDAAAANBAEAPu9g9QAAAABJRU5ErkJggg==", "base64");
 
