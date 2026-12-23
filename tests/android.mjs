@@ -7,6 +7,9 @@ import net from "node:net";
 import path from "node:path";
 import { _android } from "playwright";
 const adb = (...a) => execFileSync("adb", a, { encoding: "utf8", maxBuffer: 64e6 });
+// Slow CI emulators show "Pixel Launcher isn't responding" over the app, and that box takes the key presses.
+// Hiding the boxes hides ours too, so the end of the run looks in the log for our app freezing or crashing.
+adb("shell", "settings", "put", "global", "hide_error_dialogs", "1");
 const PKG = "io.github.quorrauk.sparkbench", OUT = "android-shots";
 fs.mkdirSync(OUT, { recursive: true });
 const errors = [], expect = (ok, m) => { console.log(ok ? "ok  " : "FAIL", m); if (!ok) errors.push(m); };
@@ -55,6 +58,9 @@ try {
   await page.waitForSelector("#bk-all"); await page.evaluate(() => document.querySelector("#bk-all").click()); await sleep(1500);
   expect(/sparkbench-all-profiles/.test(adb("shell", "ls", "/sdcard/Download")), "a backup lands in the Download folder");
   const focus = () => (adb("shell", "dumpsys", "window").match(/mCurrentFocus=.*/) || [""])[0];
+  // A box that was up before they were hidden closes when the frozen app behind it is stopped.
+  const frozen = (focus().match(/Not Responding: ([\w.]+)/) || [])[1];
+  if (frozen && frozen !== PKG) { console.log("closing the emulator's own frozen app:", frozen); adb("shell", "am", "force-stop", frozen); await sleep(2000); }
   const before = focus(); // if this isn't the app, something of Android's own is on top and gets the key instead
   adb("shell", "input", "keyevent", "4");
   const back = await page.waitForFunction(() => location.hash !== "#settings", null, { timeout: 10000 }).then(() => true, () => false);
@@ -107,6 +113,9 @@ try {
   await device.screenshot({ path: `${OUT}/failure.png` }).catch(() => {});
   fs.writeFileSync(`${OUT}/logcat.txt`, adb("logcat", "-d", "-t", "1500"));
 }
+const log = adb("logcat", "-d"), name = PKG.replaceAll(".", "\\.");
+expect(!new RegExp(`ANR in ${name}|FATAL EXCEPTION.*\\n.*Process: ${name}`).test(log), "the app never froze or crashed");
+adb("shell", "settings", "delete", "global", "hide_error_dialogs");
 await device.close();
 if (errors.length) { console.error("\n" + errors.join("\n")); process.exit(1); }
 console.log("android: all checks passed");
