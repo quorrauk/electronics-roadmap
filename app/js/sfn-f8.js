@@ -31,6 +31,28 @@ Spectra thought about this. "Does it do anything?"
 Juno worked whenever she wasn't sleeping, which was most of the time.` }
   },
 
+  31: {
+    "Thirteen nodes": { post: `Very late, when everyone else was asleep on the flour sacks, Juno sat under the single bulb with her father's notebook open on her knees, at the first blank page after his last entry, and wrote him a letter.
+
+She hadn't meant to. She'd opened it to check a figure, the tunnel distances he had paced out with Mags the summer she was two, and found herself at the end of his writing, where the pages went white, and picked up the pencil.
+
+<i>Dad.</i>
+
+<i>Tomorrow I'm going to do the most dangerous thing anybody's ever done with something I wrote. I've checked it forty times. Wren's checked it. Relay's checked it. Piotr checked the sums and found a mistake in the battery budget that the rest of us missed, and he's thirteen, and he was so pleased he had to go and lie down.</i>
+
+<i>You told me to keep my hands still. I did, for eight years. Then I didn't, for a bit. I think I understand now what you meant, and it wasn't what I thought. You didn't mean don't use it. You meant don't use it instead of thinking. The gift tells me where something's wrong. It doesn't tell me what. Only the working does that. You knew that. You wrote it down for me in pencil and hoped I'd watch.</i>
+
+<i>I watched.</i>
+
+<i>I've written everything down. What I measured, what I expected, the difference. If it goes wrong tomorrow, it'll be in here, and somebody will be able to read it and find out why, and do it better. That's the most I can do. I think it's the most anyone can do.</i>
+
+<i>Mags says hello. She says you'd have hated all of this and been brilliant at it.</i>
+
+<i>J.</i>
+
+She read it through once. She didn't change anything. Then she closed the book, and put it in the bottom of her bag, under the laptop, where it sat like a stone, and lay down on the flour sacks, and for the first time in a week, she slept.` }
+  },
+
   32: {
     "23:58": { pre: `At half past ten, in the cellar, they said goodbye without saying it.
 
