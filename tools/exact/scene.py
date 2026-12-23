@@ -29,8 +29,8 @@ PARTS = [
 ("💡 Three 3 mm LEDs: green, yellow, red (frosted)", "Light-emitting diodes. The long leg is the anode (+), the short leg the cathode (−).", "One per colour. Frosted (diffused) LEDs glow evenly instead of showing a bright dot. Choose a <em>yellow-green</em> (about 570 nm, 2.1 V) green: a true green or blue LED needs about 3 V, which a 3.3 V pin can't light properly through a resistor."),
 ("〰️ Three resistors, one per LED", "They limit each LED's current. You work out the values in Step 6.", "Each colour has its own forward voltage, so each needs its own resistor. About 270 Ω for green and yellow and 330 Ω for red gives about 4–5 mA: bright enough indoors, gentle on the battery."),
 ("🔘 Three 6 mm tactile buttons", "Small push switches that connect while pressed. The four legs are joined in pairs: use two legs on opposite corners.", "One per colour, on the side of the pod. Colour-matched caps, or a dot of paint, let you find the right one by feel."),
-("🔋 3.7 V LiPo with protection", "A flat rechargeable lithium cell: 402030 (about 150–180 mAh) for the pendant, 301230 (about 100 mAh) for the bracelet pod.", "Buy one with a <strong>protection circuit</strong> (a small board under the tape at the wire end). It cuts the power if the battery is shorted, over-charged or drained too far."),
-("🔌 TP4056 USB-C charger module, with protection", "Charges the LiPo safely from any USB charger and stops at 4.2 V. Pads: IN+/IN− (USB), B+/B− (battery), OUT+/OUT− (your circuit).", "Get the 6-pad version with the extra protection chips. Red light = charging, blue or green = full."),
+("🔋 3.7 V LiPo with protection", "A flat rechargeable lithium cell, size 402030 (4 × 20 × 30 mm, about 150–180 mAh).", "Buy one with a <strong>protection circuit</strong> (a small board under the tape at the wire end). It cuts the power if the battery is shorted, over-charged or drained too far. Check its maximum charge current is 100 mA or more, to suit the charger below."),
+("🔌 100 mA USB-C LiPo charger board (MCP73831 type)", "Charges the LiPo from any USB charger and stops at 4.2 V. The battery plugs in or solders to its battery pads, marked BAT or VBAT, and GND.", "The charge current matters. A cell should charge at no more than its capacity: 150 mAh means 150 mA at most, and gentler is better. The <a href=\"https://www.adafruit.com/products/4410\" target=\"_blank\" rel=\"noopener\">Adafruit Micro-Lipo USB-C</a> is 100 mA as sold: leave its 500 mA jumper open. <strong>Don't use a standard TP4056 module here.</strong> It charges at 1 A, about six times too fast, which can overheat the cell."),
 ("🎚️ Mini slide switch", "Connects its middle pin to one side or the other.", "Turns the band fully off, so it doesn't drain in a drawer."),
 ("🧵 30 AWG silicone wire, heat-shrink, Kapton tape", "Very thin, soft wire; shrink tube; heat-proof tape.", "Thin silicone wire survives bending on a wrist. Kapton stops bare joints touching the battery."),
 ("🪡 Strap or cord", "Bracelet: a 20–25 mm fabric or leather strap with a buckle or press studs. Pendant: a cord or chain with a breakaway clasp.", "The pod carries the electronics; the strap is whatever you like wearing."),
@@ -57,13 +57,13 @@ st("Get the parts", table(["Part", "Bracelet", "Pendant", "About"], [
   ["3 mm frosted LEDs: yellow-green, yellow, red", "1 each", "1 each", "pennies"],
   ["Resistors: 270 Ω ×2, 330 Ω ×1", "3", "3", "pennies"],
   ["6 mm tactile buttons", "3", "3", "pennies"],
-  ["3.7 V LiPo with protection", "301230 (~100 mAh)", "402030 (~150–180 mAh)", "£3–4"],
-  ["TP4056 USB-C charger module with protection", "1", "1", "£1–2"],
+  ["3.7 V LiPo with protection", "402030 (~150–180 mAh)", "402030 (~150–180 mAh)", "£3–4"],
+  ["100 mA USB-C LiPo charger board (MCP73831 type), <strong>not</strong> a standard 1 A TP4056", "1", "1", "£5–8"],
   ["Mini slide switch (SS12D00)", "1", "1", "pennies"],
   ["30 AWG silicone wire, heat-shrink, Kapton tape", "some", "some", "£5 (shared)"],
   ["Wear it", "20–25 mm fabric or leather strap, press studs or a buckle", "Cord or chain, 50 cm+, with a breakaway clasp", "£3–8"],
   ["Filament", "PETG or PLA for the pod, white or clear PETG for the light window", "Same", "—"]]) +
-  '<p class="muted">About £15–20 per band.</p>'),
+  '<p class="muted">About £20–25 per band.</p>'),
 st("Set up the Arduino IDE", '''<ol>
 <li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li>
 <li><strong>File → Preferences → Additional boards manager URLs</strong>: paste <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code>.</li>
@@ -79,17 +79,19 @@ st("Wire it on a breadboard", table(["From", "To"], [
   ["C6 <strong>GPIO 2</strong>", "red button → GND"]]) +
   '<p class="check"><strong>✅ Done when:</strong> On USB power it behaves exactly like the simulation.</p><p class="why">🤔 <strong>Why no resistors on the buttons?</strong> <code>INPUT_PULLUP</code> switches on a resistor inside the chip that holds each pin HIGH. Pressing connects it to GND, so pressed reads LOW.</p>'),
 st("Add the battery", '''<ol>
-<li>LiPo red → TP4056 <strong>B+</strong>, black → <strong>B−</strong>.</li>
-<li>TP4056 <strong>OUT+</strong> → slide switch middle pin; switch side pin → C6 <strong>5V</strong>.</li>
-<li>TP4056 <strong>OUT−</strong> → C6 <strong>GND</strong>.</li>
-<li>Charge through the <strong>TP4056's</strong> USB-C socket.</li></ol>
+<li>Check the charger board says <strong>100 mA</strong>, and its 500 mA jumper (if it has one) is open.</li>
+<li>LiPo red → the charger's <strong>battery +</strong> (BAT or VBAT), black → <strong>GND</strong>. Check the plug's polarity with a multimeter first: some batteries have the wires swapped.</li>
+<li>The charger's <strong>battery +</strong> pad → slide switch middle pin; switch side pin → C6 <strong>5V</strong>.</li>
+<li>Charger <strong>GND</strong> → C6 <strong>GND</strong>.</li>
+<li>Charge through the <strong>charger board's</strong> USB-C socket, with the band switched <strong>off</strong> so it can tell when the battery is full.</li></ol>
+<p class="warn">⚠️ <strong>Never charge this battery with a standard TP4056 module.</strong> Those charge at 1 A. This cell should have 150 mA at most.</p>
 <p class="warn">⚠️ <strong>Switch the band OFF before plugging USB into the C6 itself</strong> (to reprogram it). Otherwise USB and the battery are joined, which can damage both.</p>'''),
 st("Measure it: will it last 12 hours?", '''<p>Put your multimeter on <strong>mA</strong>, in series between the switch and the C6's 5V pin. Light one colour and wait 2 seconds for the chip to fall asleep.</p>
 <p><strong>Hours ≈ battery mAh × 0.8 ÷ your mA</strong> (use 80% of the label: batteries age, and cold reduces them).</p>
-<details class="sc-why"><summary>What to expect</summary><p>About 4–5 mA for the LED, plus well under 1 mA for the sleeping chip and the board's regulator: roughly 5–6 mA in all. 150 mAh × 0.8 ÷ 6 = 20 hours. 100 mAh × 0.8 ÷ 6 = 13 hours. If you measure 20 mA or more, the chip isn't sleeping: check <code>ONLINE_PROTOTYPE</code> is 0.</p></details>
+<details class="sc-why"><summary>What to expect</summary><p>About 4–5 mA for the LED, plus well under 1 mA for the sleeping chip and the board's regulator: roughly 5–6 mA in all. 150 mAh × 0.8 ÷ 6 = 20 hours. If you measure 20 mA or more, the chip isn't sleeping: check <code>ONLINE_PROTOTYPE</code> is 0.</p></details>
 <p class="check"><strong>✅ Done when:</strong> Your sum gives 12 hours or more. If not, use a bigger battery or the next resistor up.</p>'''),
 st("Safety check", '''<ul>
-<li>Use a battery <strong>with protection</strong>. Never puncture, bend or crush it, and pad it with foam.</li>
+<li>Use a battery <strong>with protection</strong>, and a charger set to 100 mA. Never puncture, bend or crush it, and pad it with foam.</li>
 <li>Don't charge it while you're wearing it, and don't leave it charging unattended.</li>
 <li>No bare metal or solder should touch skin. Line the back with fabric or felt.</li>
 <li>A pendant cord needs a <strong>breakaway clasp</strong>, so it can't pull tight if it gets caught.</li></ul>'''),
@@ -98,11 +100,11 @@ st("Safety check", '''<ul>
 BR = [
 st("Plan the strap and pod", '''<ol>
 <li>Measure round your wrist with a strip of paper and add 15–20 mm.</li>
-<li>The pod sits on the outside of the wrist, LEDs facing out. Inside, it needs about 36 × 24 × 12 mm for the C6, TP4056, battery and switch.</li>
+<li>The pod sits on the outside of the wrist, LEDs facing out. Inside, it needs about 36 × 24 × 16 mm for the C6, charger, battery and switch, stacked. Stack your real parts and measure before you print.</li>
 <li>Draw it full size on paper and lay the parts on it, with the three buttons along one long side, the switch and USB-C on the short ends.</li></ol>
 <p class="check"><strong>✅ Done when:</strong> A paper plan with every part placed and nothing overlapping.</p>'''),
 st("Design the pod in Fusion", '''<ol>
-<li>New design. <strong>Create Sketch</strong> on the XY plane: a <strong>Center Rectangle</strong> 40 × 28 mm with 4 mm corner <strong>Fillets</strong>. <strong>Extrude</strong> it 14 mm.</li>
+<li>New design. <strong>Create Sketch</strong> on the XY plane: a <strong>Center Rectangle</strong> 40 × 28 mm with 4 mm corner <strong>Fillets</strong>. <strong>Extrude</strong> it 18 mm.</li>
 <li><strong>Shell</strong> it: select the top face, thickness 2 mm. You now have an open box.</li>
 <li>On one long side, sketch three 6.5 mm squares 9 mm apart and <strong>Extrude → Cut</strong> them through the wall for the buttons. Cut a 9 × 4 mm slot for the switch and a 10 × 4 mm slot for the USB-C port on the ends.</li>
 <li>Under the base, add two <strong>strap loops</strong>: 26 mm wide (for a 25 mm strap), 2 mm thick, with a 3 mm gap.</li>
@@ -110,7 +112,7 @@ st("Design the pod in Fusion", '''<ol>
 <li><strong>File → Export → STL</strong> for each body. Print the pod in PETG or PLA, and the lid in white or clear PETG so the LEDs glow through.</li></ol>
 <p class="why">🤔 <strong>Why Shell?</strong> One command turns a solid block into a box with even walls, so changing the size later means editing one sketch, not rebuilding the box.</p>'''),
 st("Wire the pod", '''<ol>
-<li>Battery to the TP4056 (red B+, black B−). OUT+ to the switch middle pin, switch side pin to the C6 5V. OUT− to C6 GND.</li>
+<li>Battery to the charger (red to battery +, black to GND). Charger battery + to the switch middle pin, switch side pin to the C6 5V. Charger GND to C6 GND.</li>
 <li>Each LED with its resistor on the long leg, through the lid's holes, short legs joined to GND.</li>
 <li>Buttons pushed into their holes from inside and glued, each wired to its GPIO and to GND.</li>
 <li>Test <strong>everything</strong> before closing: all three colours, switching off, and that the battery runs it.</li>
@@ -124,13 +126,13 @@ st("Fit the strap", '''<ul>
 
 PD = [
 st("Design the pendant in Fusion", '''<ol>
-<li>New design. Sketch a 42 mm <strong>circle</strong> and <strong>Extrude</strong> 15 mm. <strong>Shell</strong> it from the top face, 2 mm.</li>
+<li>New design. Sketch a 42 mm <strong>circle</strong> and <strong>Extrude</strong> 18 mm. <strong>Shell</strong> it from the top face, 2 mm.</li>
 <li>Bail (the loop for the cord): sketch a 10 mm circle with a 5 mm hole on the top edge, extrude it 3 mm, centred.</li>
 <li>Cut three 6.5 mm button holes round the edge (green, yellow, red, left to right), plus slots for the switch and USB-C at the bottom.</li>
 <li>Lid: a 41.6 mm disc, 1.2 mm thick, with the three LEDs in a row through 3.2 mm holes. Print it in white or clear PETG.</li></ol>'''),
 st("Pack the pendant", '''<ol>
 <li>Battery flat on the back, on double-sided foam tape, with Kapton over it.</li>
-<li>TP4056 lined up with its USB-C slot, the C6 beside it, a dot of hot glue each.</li>
+<li>Charger lined up with its USB-C slot, the C6 beside it, a dot of hot glue each.</li>
 <li>Buttons glued into their holes from inside, LEDs through the lid.</li>
 <li>Fold the wires in gently and press the lid on.</li></ol>
 <p class="check"><strong>✅ Done when:</strong> Nothing rattles, and every button clicks cleanly from outside.</p>'''),
@@ -148,7 +150,7 @@ HOWTO = '''<h2>How it works</h2>
 <li>Steady colours only. The chip sleeps between presses, so it runs 12 hours or more per charge.</li>
 <li>One circuit, two ways to wear it: a bracelet pod on a fabric or leather strap, or a round pendant.</li>
 </ul>
-<p class="muted">Time: one evening online, then a weekend to build. Cost: about £15–20.</p>'''
+<p class="muted">Time: one evening online, then a weekend to build. Cost: about £20–25.</p>'''
 
 MORE = '''<h2>💡 What else you can do with it</h2>
 <ul>
