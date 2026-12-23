@@ -7,6 +7,7 @@ $PSNativeCommandUseErrorActionPreference = $false
 
 # The newest engine lives in a versioned folder; fall back to the one in Program Files.
 $mp = Get-ChildItem "$env:ProgramData\Microsoft\Windows Defender\Platform\*\MpCmdRun.exe" -ErrorAction SilentlyContinue |
+  Where-Object { $_.Directory.Name -match '^\d+(\.\d+)+' } |
   Sort-Object { [version]($_.Directory.Name -replace '-.*$') } | Select-Object -Last 1 -ExpandProperty FullName
 if (-not $mp) { $mp = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" }
 
