@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Invisible beacons and a finder · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-r1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 1 · Design project, stage 3</span></div>
+    <h1>Invisible beacons and a finder</h1>
+    <p class="lede-left">The riskiest part of the project, tested first: four beacons that nobody can see, and a sensor that knows which is which.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Four infrared LEDs flash at 400, 500, 600 and 800 Hz.</li><li>One sensor measures the strength of all four at once.</li><li>It says “nothing sure” sooner than give a wrong name.</li></ul><p class="muted">Lab for <a href="degree.html#dp13">Electronics Design Project 1, stage 3</a>. Time: two hours. Cost: about £3, and one Uno (two make it easier).</p></section>
+    <h2>📐 Part A: Decide on paper</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Pick four rates</strong></label><div class="sc-body"><p>You take 4,000 samples a second, 200 at a time. Choose four rates below 2,000 Hz. Each must be a multiple of 20 Hz, and none may be hit by another's 3rd harmonic.</p><details class="sc-why"><summary>Check your answer</summary><p>This page uses <strong>400, 500, 600 and 800 Hz</strong>. Their 3rd harmonics are 1,200, 1,500, 1,800 and 2,400 Hz (which folds back to 1,600). None of them is one of the four.</p><p>If yours are different and pass the same check, use yours.</p></details><p class="check"><strong>✅ Done when:</strong> Four rates, and a line of working for each.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Work out the LED resistor</strong></label><div class="sc-body"><p>An infrared LED drops about 1.2 V. An Uno pin should give no more than 20 mA. Choose the resistor.</p><details class="sc-why"><summary>Check your answer</summary><p>(5 − 1.2) ÷ 0.02 = 190 Ω, so <strong>220 Ω</strong>. That gives 17 mA.</p></details><p class="check"><strong>✅ Done when:</strong> A value, and the current that it gives.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Plan the detector</strong></label><div class="sc-body"><p>How do you find out how much 400 Hz there is in 200 numbers? You did this in Maths 1B.</p><details class="sc-why"><summary>Remind me</summary><p>Multiply the samples by a 400 Hz sine and add them all up. Do the same with a cosine. Then take √(s² + c²). Repeat for each rate.</p></details><p class="why">🤔 <strong>Why is a sine table faster?</strong> An Uno needs about a tenth of a millisecond for one sin(). All four rates need 1,600 of them, so 160 ms. With a table of 40 whole numbers it's down to a few.</p><p class="check"><strong>✅ Done when:</strong> Four lines of plan in your own words.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Every 250 µs, exactly</summary><pre class="snip"><code>next += 250;</code></pre><p>The time of each sample is counted from the last planned time, and not from when it happened to finish. So small delays don't add up.</p></details><details class="sc-why"><summary>A quarter turn</summary><pre class="snip"><code>wave[(turn + 10) % 40]</code></pre><p>A cosine is a sine that started a quarter of a turn earlier. 40 steps make a full turn, so that's 10 steps, and one table does both jobs.</p></details><details class="sc-why"><summary>Not sure? Say so.</summary><pre class="snip"><code>if (r != best &amp;&amp; strength[r] &gt; strength[best] / 2) return 0;</code></pre><p>If two beacons are nearly as strong as each other, a name would be a guess.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: how much of a 100 Hz lamp flicker shows up at 400 Hz? (None: 100 Hz fits a whole number of times into 50 ms.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="5"><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>🔦 Four infrared LEDs, 940 nm</summary><p><strong>What it is:</strong> They look clear or bluish. Long leg +, short leg −.</p><p><strong>Why it's here:</strong> The beacons.</p></details><details class="sc-why"><summary>👁️ Infrared phototransistor, 940 nm, in a black case</summary><p><strong>What it is:</strong> The black case lets infrared through and keeps room light out. Look up which leg is the collector.</p><p><strong>Why it's here:</strong> The rover's eye.</p></details><details class="sc-why"><summary>〰️ Four 220 Ω and one 10 kΩ resistor</summary><p><strong>What it is:</strong> Red-red-brown, and brown-black-orange.</p><p><strong>Why it's here:</strong> For the LEDs, and for the sensor.</p></details></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Four infrared LEDs, 940 nm</td><td>4</td><td>£1</td></tr><tr><td>Infrared phototransistor, 940 nm, in a black case</td><td>1</td><td>50p</td></tr><tr><td>Four 220 Ω and one 10 kΩ resistor</td><td>5</td><td>20p</td></tr></table></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Wire the finder and one beacon</strong></label><div class="sc-body"><p>Unplug the USB. Point the LED at the sensor, about 10 cm apart.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Uno pin 3</td><td>220 Ω, then the infrared LED's long leg</td></tr><tr><td>LED short leg</td><td>GND</td></tr><tr><td>Uno 5V</td><td>phototransistor, collector</td></tr><tr><td>Phototransistor, emitter</td><td>Uno A0, and 10 kΩ to GND</td></tr></table><p class="check"><strong>✅ Done when:</strong> They face each other. Look at the LED through a phone's front camera: many can see infrared as a faint purple.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Write your finder</strong></label><div class="sc-body"><p>Send each rate in turn from pin 3 with <code>tone(3, rate)</code>, listen, and print the four strengths.</p><details class="sc-why"><summary>Show me a finished one</summary><p>This is one way that works, not the only way. Try yours first.</p><details class="g-code" open><summary>⌨️ deg-r1.ino</summary><button type="button" class="copy">Copy</button><pre><code>// Beacon finder: listens to infrared light, and names the beacon by its flashing rate.
+// Board: Arduino Uno
+// Phototransistor: collector to 5V, emitter to A0, 10 k from A0 to GND.
+// To test it with one board: pin 3 -&gt; 220 ohm -&gt; infrared LED -&gt; GND, and SELF_TEST true.
+
+const bool SELF_TEST = true;
+const int RATES[4] = {400, 500, 600, 800};   // hertz
+const int N = 200;                           // 200 samples at 4,000 a second = 50 ms
+const float WEAKEST = 4;                     // below this, it&#x27;s only noise
+int samples[N];
+int wave[40];                                // one turn of a sine, 40 steps
+float strength[4];
+
+void listen() {
+  unsigned long next = micros();
+  long total = 0;
+  for (int k = 0; k &lt; N; k++) {
+    while ((long)(micros() - next) &lt; 0) { }
+    next += 250;
+    samples[k] = analogRead(A0);
+    total += samples[k];
+  }
+  int middle = total / N;
+  for (byte r = 0; r &lt; 4; r++) {
+    long s = 0, c = 0;
+    int step = RATES[r] / 100, turn = 0;     // 40 steps x 100 Hz = 4,000
+    for (int k = 0; k &lt; N; k++) {
+      s += (long)(samples[k] - middle) * wave[turn];
+      c += (long)(samples[k] - middle) * wave[(turn + 10) % 40];
+      turn = (turn + step) % 40;
+    }
+    strength[r] = 2 * sqrt((float)s * s + (float)c * c) / N / 100;
+  }
+}
+
+int name() {                                 // which beacon, or 0 if not sure
+  byte best = 0;
+  for (byte r = 1; r &lt; 4; r++) if (strength[r] &gt; strength[best]) best = r;
+  if (strength[best] &lt; WEAKEST) return 0;
+  for (byte r = 0; r &lt; 4; r++) if (r != best &amp;&amp; strength[r] &gt; strength[best] / 2) return 0;
+  return RATES[best];
+}
+
+void setup() {
+  Serial.begin(115200);
+  for (int i = 0; i &lt; 40; i++) wave[i] = round(100 * sin(2 * PI * i / 40));
+}
+
+void loop() {
+  static byte turn = 0;
+  int sent = turn &lt; 4 ? RATES[turn] : 0;     // the fifth time: off
+  if (SELF_TEST) {
+    if (sent) tone(3, sent); else noTone(3);
+    delay(50);
+  }
+  listen();
+  for (byte r = 0; r &lt; 4; r++) { Serial.print(strength[r], 1); Serial.print(&quot;  &quot;); }
+  int heard = name();
+  Serial.print(&quot;heard: &quot;);
+  if (heard) Serial.print(heard); else Serial.print(&quot;nothing sure&quot;);
+  if (SELF_TEST) { Serial.print(&quot;   sent: &quot;); Serial.print(sent); }
+  Serial.println();
+  turn = (turn + 1) % 5;
+  delay(500);
+}</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Four lines, each with one strong number and three close to 0. The fifth line, with the LED off, says “nothing sure”.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Now all four beacons</strong></label><div class="sc-body"><p>If you have a second Uno, put this on it, with an LED and a 220 Ω resistor on each of pins 3, 4, 5 and 6. Use long wires, so that you can put them in different places. In the finder set <code>SELF_TEST</code> to false.</p><details class="g-code" open><summary>⌨️ deg-r1-beacon.ino</summary><button type="button" class="copy">Copy</button><pre><code>// Four beacons from one Arduino: each infrared LED flashes at its own rate.
+// Board: Arduino Uno
+// Pins 3, 4, 5, 6 -&gt; 220 ohm -&gt; infrared LED -&gt; GND
+
+const byte PINS[4] = {3, 4, 5, 6};
+const unsigned int HALF[4] = {1250, 1000, 833, 625};   // microseconds: 400, 500, 600 and 800 Hz
+unsigned long last[4];
+bool lit[4];
+
+void setup() {
+  for (byte i = 0; i &lt; 4; i++) pinMode(PINS[i], OUTPUT);
+}
+
+void loop() {
+  for (byte i = 0; i &lt; 4; i++) {
+    if (micros() - last[i] &gt;= HALF[i]) {
+      last[i] += HALF[i];
+      lit[i] = !lit[i];
+      digitalWrite(PINS[i], lit[i]);
+    }
+  }
+}</code></pre></details><p class="why">🤔 <strong>Could a 555 do it?</strong> Its resistors and capacitor are each a few per cent out, so 400 Hz may be 380 or 420. The finder wants it within about 10 Hz. You could trim each one with a potentiometer. That's a fair choice too, if you write down why.</p><p class="check"><strong>✅ Done when:</strong> It names each beacon that you point it at.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Measure strength against distance</strong></label><div class="sc-body"><p>Take readings at 10, 15, 20, 30, 50, 75 and 100 cm. Plot strength against 1 ÷ distance².</p><p class="check"><strong>✅ Done when:</strong> A straight line in the middle. Near the sensor it bends down, and far away it disappears into the noise. You now know your range.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Try to fool it</strong></label><div class="sc-body"><p>Room lights on. A lamp close by. Two beacons side by side. The sun. A TV remote.</p><p class="check"><strong>✅ Done when:</strong> A list in your notebook of what fools it and what doesn't. Put a 3 cm tube of black paper round the sensor and try again.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="12"><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>17 mA through a small infrared LED is weak, but you can't see it and won't blink. Don't hold it close to your eye.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Run the beacons from a USB power bank.</li><li>Try 100 ms of listening in place of 50. How much further can you hear?</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Make an eight-beacon version. Which rates would you choose?</li><li>Send a short message by switching the beacon on and off.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-r1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-r1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

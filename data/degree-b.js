@@ -161,6 +161,24 @@
       ],
       quiz: [Q("Ten times as many nodes. How much more work is elimination?", ["10 times", "100 times", "1,000 times"], 2, "It grows with the cube.")],
       challenge: "Add a diode with Newton's method." },
+    { id: "deg-r1", after: 12, title: "Which one is it?", summary: "Make four infrared beacons and a sensor that can name them.",
+      skills: ["Design choices", "Rate detection", "Measuring range"], parts: ["Uno", "Four infrared LEDs", "Infrared phototransistor", "Resistors"],
+      online: { mode: "online", parts: [], note: "Choose the rates and write the detector first. The beam of light itself needs real parts." },
+      steps: [
+        S("Pick the rates", "<p>Choose four flashing rates that don't disturb each other in 50 ms of listening.</p>", "Four multiples of 20 Hz, with no 3rd harmonic on another's rate.", "A square wave has parts at 3, 5 and 7 times its rate."),
+        S("Prototype: beacon finder", "<p>Measure the strength of all four rates from one phototransistor and print the name.</p>", "It names each beacon, and says \"nothing sure\" when they're all off.", "Multiply by a sine and a cosine, and add up.", { why: "Remote controls and light barriers ignore room light in the same way." })
+      ],
+      quiz: [Q("A beacon is twice as far away. How strong is it?", ["Half", "A quarter", "The same"], 1, "Light spreads over four times the area.")],
+      challenge: "Choose rates for eight beacons." },
+    { id: "deg-r2", after: 13, title: "Seek and report", summary: "Design, build and test a rover that finds three hidden beacons in three minutes.",
+      skills: ["Search plans", "Motor control", "Test plans"], parts: ["Python (online or on your computer)", "Uno", "Two-wheel chassis", "TB6612FNG motor driver", "4×AA holder", "USB power bank"],
+      online: { mode: "online", parts: [], note: "Write and test the search plan in a Python arena before you buy any parts." },
+      steps: [
+        S("Simulate", "<p>Write a search plan and run it 200 times in the simulated arena.</p>", "It finds all three beacons in at least 180 runs.", "Go part of the way, then look again."),
+        S("Prototype: the rover", "<p>Build your own design, calibrate it, and do ten timed runs.</p>", "A table of ten runs, and a pass or a fail for each requirement.", "Test one block at a time.", { why: "It's the whole of Year 1 in one machine." })
+      ],
+      quiz: [Q("Three good runs in a row. Is it proved to work 90% of the time?", ["Yes", "No"], 1, "Even a 70% robot does that one time in three.")],
+      challenge: "Cope with furniture in the room." },
     { id: "deg-p1", after: 8, title: "Motor drivers and H-bridges", summary: "Drive motors forwards and backwards and control their speed, first with a simulator, then with a real driver.",
       skills: ["H-bridges", "PWM speed control", "MOSFETs as switches", "Back-EMF"], parts: ["Tinkercad", "Optional: DRV8833 or L293D, small DC motor"],
       online: { mode: "mixed", parts: [4], note: `${F.tinkercad} has an L293D and DC motors. Step 4 uses a real driver board.` },
