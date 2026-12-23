@@ -31,15 +31,25 @@ if (release) {
 const apk = find(/-debug\.apk$/);
 adb("install", "-r", path.join(dir, apk));
 adb("shell", "am", "start", "-W", "-n", `${PKG}/.MainActivity`);
-const [device] = await _android.devices();
+// Connecting to the app's page can hang for good, with no error, so give each try a time limit.
+const within = (ms, job) => { let t; return Promise.race([job, new Promise((_, no) => { t = setTimeout(() => no(new Error("no answer: connection closed")), ms); })]).finally(() => clearTimeout(t)); };
+console.log("test build started, connecting to it");
+let [device] = await within(60000, _android.devices());
 // After a restart, Playwright can hand back the old, closed page for a moment, so ask again until it's a live one.
 const open = async () => {
   for (let i = 0; ; i++) {
     try {
-      const p = await (await device.webView({ pkg: PKG })).page();
+      const p = await within(45000, device.webView({ pkg: PKG }).then((v) => v.page()));
       await p.waitForFunction(() => window.EB && document.querySelector("#s-home h1, #s-home .card"), null, { timeout: 60000 });
       return p;
-    } catch (e) { if (i > 14 || !/closed|destroyed|navigation/i.test(e.message)) throw e; await sleep(1000); }
+    } catch (e) { if (i > 14 || !/closed|destroyed|navigation/i.test(e.message)) throw e;
+      console.log("connecting to the app again:", e.message.split("\n")[0]);
+      if (/no answer/.test(e.message)) {   // start afresh: Playwright remembers the connection that hung
+        within(5000, device.close()).catch(() => {});
+        [device] = await within(45000, _android.devices());
+      }
+      await sleep(1000);
+    }
   }
 };
 const shot = async (n) => { await sleep(600); await device.screenshot({ path: `${OUT}/${n}.png` }); };
@@ -116,7 +126,7 @@ try {
 const log = adb("logcat", "-d"), name = PKG.replaceAll(".", "\\.");
 expect(!new RegExp(`ANR in ${name}|FATAL EXCEPTION.*\\n.*Process: ${name}`).test(log), "the app never froze or crashed");
 adb("shell", "settings", "delete", "global", "hide_error_dialogs");
-await device.close();
+await within(10000, device.close()).catch(() => {});
 if (errors.length) { console.error("\n" + errors.join("\n")); process.exit(1); }
 console.log("android: all checks passed");
 process.exit(0);
