@@ -33,7 +33,7 @@ Full details (parts, costs, links) are on the site.
 - **Roadmap**: thirteen sections in `data/learn-path.js`, from circuits to the networked suit. Each section has one milestone build, a software-first pass in Tinkercad, Wokwi, KiCad or Fusion, and optional practice projects that use the same skill. The scene colour band is the Wokwi rebuild in the LED section, then the real bracelet after Bluetooth.
 - **Step-by-step guides** (`guide.html?p=<id>`, content in `data/guides.js`): numbered instructions, checkpoints and hidden hints for each project.
 - **Side quests**: 80 optional guided builds (Step 1 spin-offs, showcase builds, goth, furry, sci-fi props, adult lifestyle and more), plus an idea bank. Guides in `data/side-guides.js`, `data/more-guides.js` and `data/scifi-guides.js`.
-- **Project catalogue**: 149 projects across 13 tracks, including the 32-step path, 80 side quests and 37 degree levels. Each has level, skills, parts, rough GBP cost, time and starter links. Filter by track, level or keyword, and tick projects off as you build them (saved in your browser).
+- **Project catalogue**: 152 projects across 13 tracks, including the 32-step path, 83 side quests and 37 degree levels. Each has level, skills, parts, rough GBP cost, time and starter links. Filter by track, level or keyword, and tick projects off as you build them (saved in your browser).
 - **Degree syllabus** (`degree.html`, and `#degree` in the app): four years of electronic engineering, following the published structure and topic order of Imperial College London's MEng in Electrical and Electronic Engineering, with our own lessons, problem sheets, labs and module exams. It isn't an Imperial course. The syllabus is `app/js/degree-data.js`; each module's lessons are a `app/js/degree-<module>.js` file that calls `EB.DEGREE.add(module, unit number, {...})` in the maths-module step format. So far: Analysis and Design of Circuits (8 units). Its lab pages are in `tools/exact/b/g7_degree.py`.
 - **Degree path**: 37 university-level levels in 9 tracks (maths, circuit theory, analogue, digital/FPGA, signals and control, power and RF, embedded, PCB pro, professional skills and capstone). Each ramps gently and ends with a prototype, online or real. Defined in `data/degree-a.js` and `data/degree-b.js` with `addDegreeTrack(title, blurb, levels)`, which adds the projects (`degree: true`), guides, ONLINE entries and `window.DEGREE` groups. Finishing them all gives the Graduate Engineer rank.
 - **Exact builds**: fully spelled-out step-by-step pages. Each one has Part A, prototype it online (Wokwi diagram.json and full code, or exact Tinkercad, Falstad or KiCad steps); Part B, make it real (what each part is, shopping list, upload, wiring table, power); and Part C, assembly, safety, "what else you can do" and challenges. See [Exact build pages](#exact-build-pages) below.
@@ -107,6 +107,21 @@ A step-by-step learning app built from this site. **PC first** (a Windows instal
 | `npm run app:data` | Rebuilds the app's data from the site's `data/` files. CI checks it is up to date and has no adult content. |
 | `npm run desktop:dev` | Runs the PC app (Tauri) in development. |
 | `npm run desktop:build` | Builds the PC app locally. |
+
+### Android app
+
+The **Android app (APK)** GitHub Action adds `Sparkbench_<version>.apk` to each release after the PC installer. Download it on the phone and open it (Android asks once to allow installs from your browser). To sync with the PC, use Settings → Sync on both.
+
+It needs one repository secret, `ANDROID_KEYSTORE_BASE64`: a signing key as a base64 PKCS#12 file with the password `sparkbench`. The secret itself is the protection, so never commit the file, and keep a backup: phones refuse updates signed with another key. On Windows, in PowerShell:
+
+```powershell
+$c = New-SelfSignedCertificate -Subject "CN=Sparkbench" -KeyAlgorithm RSA -KeyLength 2048 -KeyExportPolicy Exportable -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddYears(30)
+$f = "$HOME\Documents\sparkbench-android-key.pfx"
+Export-PfxCertificate -Cert $c -FilePath $f -Password (ConvertTo-SecureString "sparkbench" -AsPlainText -Force) | Out-Null
+[Convert]::ToBase64String([IO.File]::ReadAllBytes($f)) | Set-Clipboard
+```
+
+To build it yourself (Android SDK, NDK and Rust needed): `cd native && npm ci && npm run android:init && npm run android:build`.
 
 ### Releasing
 

@@ -13,6 +13,16 @@ Notable changes to the Electronics Roadmap site and the Sparkbench app, newest f
 - The build pages can now use the ESP32-C6 in Wokwi, and list a real circuit that differs from the simulated one.
 - The offline cache name is `sparkbench-v44`.
 
+## Android app and device sync (Sparkbench 1.21.0)
+
+- **Sparkbench on Android**: the same app as an APK to install on your phone, added to each release next to the PC installer. It has your progress, the guide, Sparkfall, the parts scanner (camera) and everything else, works offline, and checks for updates in Settings.
+- **Sync your PC and phone** (Settings): press Start sync on one device and type its sync code into the other. Progress then stays the same on both by itself, through your own GitHub account (anywhere) and over home Wi-Fi (when both have Sparkbench open).
+- Work done on both devices while apart is joined up: XP adds together, lists and builds combine, the best scores stay, and the newest change wins elsewhere. Theme, text size and the 18+ switch stay separate on each device.
+- Everything is encrypted with the sync code before it leaves the device. GitHub only holds a locked file in a private gist, which you can delete from Settings.
+- A sync that goes wrong can be undone: each device keeps a safety copy from before sync was turned on and one for each of the last three days (Settings → Sync → Go back to earlier progress).
+- On Android, backups and certificates save to the Download folder, and read aloud and the novel's voices use the phone's own voices.
+- The offline cache name is `sparkbench-v43`.
+
 ## Degree syllabus: the first module (Sparkbench 1.20.0)
 
 - **New Degree screen** in the app (Guide or More, then Degree syllabus) and a matching `degree.html` on the site: four years, 32 modules and 177 units. It follows the published structure and topic order of Imperial College London's MEng in Electrical and Electronic Engineering. The lessons, problems and labs are our own, and it isn't an Imperial course.
