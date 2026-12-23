@@ -2,6 +2,13 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
+## Head tracker for a drone simulator
+
+- **New build** (`build-head-tracker.html`, and in the app): two thumbsticks and a motion sensor become one USB game controller for a drone simulator. Hold a button and your head turns the drone. It is the first stage of the scout drone.
+- **You design the head steering.** The program works but isn't good yet. The page asks three questions and gives tests, and never shows an answer.
+- The scout drone page now links to the right CAA registration site and to this build.
+- `tools/exact/compile.sh` compiles a sketch with USB-OTG when its first lines say `USB: OTG`.
+
 ## "Here's my design. What do you think?" (Sparkbench 1.19.0)
 
 - **Design your own Status Band PCB** (`status-band-pcb.html`, and in the app): a 21-step challenge that turns the band into your own board in KiCad. It gives a brief, limits, sums that check your own numbers, and things to look up. It never shows a finished design.
