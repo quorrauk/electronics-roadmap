@@ -354,7 +354,7 @@ And Atlas's glasses, with the cracked lens, sat on a shelf in the new workshop, 
 
 It had a sign over the door that Juno had built herself, a row of eight little lights, MSB first, that spelled OPEN in a code everyone in the street could read. It had a bench for anybody, and a shelf of salvage that anybody could take from, and a board on the wall where people pinned the things they needed: a visor, a communicator, a pet's collar, a lamp for a child who was afraid of the dark, a hand that would light up when someone couldn't speak.
 
-On the first morning she opened the door, Juno Vale, whom the city called {{codename}}, stood in the doorway in the spring sun with a soldering iron in her hand and a notebook in her pocket, and looked at the street. There was a queue.
+On the first morning she opened the door, Juno Vale, whom the city called {{codename}}, stood in the doorway in the thin November sun with a soldering iron in her hand and a notebook in her pocket, and looked at the street. There was a queue.
 
 At the front of it was a girl of about eleven with a broken torch, and a band on her wrist that glowed green.
 
