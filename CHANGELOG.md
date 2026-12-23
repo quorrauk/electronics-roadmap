@@ -8,7 +8,17 @@ Notable changes to the Electronics Roadmap site and the Sparkbench app, newest f
 - **It reviews your KiCad files.** Give it a schematic netlist or a `.kicad_pcb` file. It says what works and asks a question about what doesn't. One tap gives a hint, and a second tap gives the answer. The file is read on your device and isn't uploaded. It uses plain rules, so it needs no AI key.
 - **The same loop for the early stages** (Design briefs, in the app): six circuits to design in the sandbox, from a torch to a fused lamp. The first ones start you off with questions. The later ones are only a brief.
 - The sandbox no longer scrolls sideways on phones.
+- **Safety fix for the app's 18+ builds:** in versions 1.17.0 and 1.18.0, four of them still had the old charger and battery advice, including a 1 A charger with a small battery. They now match the corrected website pages.
 - `assets/pcb-check.js` holds the reviewer and is copied to the app by `tools/app/build-data.mjs`. The challenge page comes from `tools/exact/bandpcb.py`.
+
+## Sparkfall read aloud, with a voice for each character (Sparkbench 1.18.0)
+
+- **🎧 Listen to this chapter** reads the novel with a narrator and a different voice for each main character. Smaller parts share four voices.
+- Scenes run on by themselves. The reading stops at every puzzle, lesson and choice, and carries on when you've done it.
+- Tap any paragraph to hear it from there. It remembers where you stopped, and 🔊 or R starts it too.
+- **🎭 Voices** lets you pick and try a voice for each character, and set the speed. It uses the voices on your device, so it's free and works offline.
+- Lines in italics in the novel no longer show their `<i>` tags.
+- The offline cache name is `sparkbench-v40`.
 
 ## Logic track L1 to L8: binary up to a tiny CPU (Sparkbench 1.16.0)
 
