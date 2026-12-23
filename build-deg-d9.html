@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Poll a button in assembly · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-d9">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 1 · Digital, unit 8</span></div>
+    <h1>Poll a button in assembly</h1>
+    <p class="lede-left">Three machine instructions wait for a button and light an LED. Then use the chip's own timer to count exactly how much time you saved.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Waits for a button in a loop that takes 187.5 ns.</li><li>Reads a pin in assembly and in ordinary Arduino code.</li><li>Counts the clock cycles each one takes.</li></ul><p class="muted">Lab for <a href="degree.html#dig8">Digital Electronics, unit 8</a>. Time: an hour. Cost: 20p if you have an Uno.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Count the cycles</strong></label><div class="sc-body"><p>From the lesson: <code>clr</code>, <code>inc</code> and <code>sbis</code> (when it doesn't skip) take 1 cycle each. Storing a byte in memory with <code>sts</code> takes 2. How many cycles does it take to read a button that <strong>isn't</strong> pressed and store the answer? (sbis skips one short instruction then, and that makes it 2 cycles.)</p><details class="sc-why"><summary>Check your answer</summary><p>clr 1 + sbis with a skip 2 + sts 2 = <strong>5</strong>. Pressed: clr 1 + sbis 1 + inc 1 + sts 2 = 5 as well.</p></details><p class="check"><strong>✅ Done when:</strong> A number to check, and a guess for digitalRead().</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Open a new Arduino Uno project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/arduino-uno" target="_blank" rel="noopener">wokwi.com/projects/new/arduino-uno</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you. Then open the file again and find one wire: which part, which pin. If that is new, <a href="wokwi.html">Wokwi Level 2</a> reads a diagram.json line by line.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;wokwi-arduino-uno&quot;, &quot;id&quot;: &quot;uno&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;btn&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;color&quot;: &quot;blue&quot;, &quot;label&quot;: &quot;PRESS&quot; } }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;btn:1.l&quot;, &quot;uno:2&quot;, &quot;blue&quot;, [] ],
+    [ &quot;btn:2.l&quot;, &quot;uno:GND.1&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> You can see an Uno and a blue button.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Poll a button in assembly, and count clock cycles against digitalRead().
+// Board: Arduino Uno
+// Button from pin 2 to GND. LED on pin 13 (built in).
+
+// Wait until pin 2 (bit 2 of port D) is low, then light pin 13 (bit 5 of port B).
+void waitAndLight() {
+  asm volatile(
+    &quot;1: sbic %[pind], 2   \n&quot;      // skip the next line if the bit is clear (pressed)
+    &quot;   rjmp 1b           \n&quot;      // not pressed: go round again
+    &quot;   sbi  %[portb], 5  \n&quot;      // pressed: light on
+    : : [pind] &quot;I&quot; (_SFR_IO_ADDR(PIND)), [portb] &quot;I&quot; (_SFR_IO_ADDR(PORTB)));
+}
+
+// Read the button into a byte: 1 if pressed, 0 if not.
+byte asmRead() {
+  byte pressed;
+  asm volatile(
+    &quot;   clr  %[out]       \n&quot;      // out = 0
+    &quot;   sbis %[pind], 2   \n&quot;      // skip if the bit is set (not pressed)
+    &quot;   inc  %[out]       \n&quot;      // out = 1
+    : [out] &quot;=&amp;r&quot; (pressed) : [pind] &quot;I&quot; (_SFR_IO_ADDR(PIND)));
+  return pressed;
+}
+
+volatile byte sink;                 // somewhere to put answers, so nothing is skipped
+
+unsigned int cycles(byte which) {   // Timer 1 counts every clock cycle
+  noInterrupts();
+  TCNT1 = 0;
+  if (which == 1) sink = asmRead();
+  if (which == 2) sink = digitalRead(2);
+  unsigned int t = TCNT1;
+  interrupts();
+  return t;
+}
+
+void setup() {
+  pinMode(2, INPUT_PULLUP);
+  pinMode(13, OUTPUT);
+  Serial.begin(115200);
+  TCCR1A = 0;
+  TCCR1B = _BV(CS10);               // no divider: one count = one cycle = 62.5 ns
+  unsigned int empty = cycles(0);   // the cost of measuring
+  Serial.print(&quot;Assembly read: &quot;);  Serial.print(cycles(1) - empty);  Serial.println(&quot; cycles&quot;);
+  Serial.print(&quot;digitalRead(): &quot;);  Serial.print(cycles(2) - empty);  Serial.println(&quot; cycles&quot;);
+  Serial.println(&quot;Now press the button.&quot;);
+}
+
+void loop() {
+  digitalWrite(13, LOW);
+  waitAndLight();
+  Serial.println(&quot;Pressed. Light on.&quot;);
+  while (asmRead()) { }             // wait for you to let go
+  delay(20);
+}</code></pre></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Read the two counts</strong></label><div class="sc-body"><p>Press ▶ and read the Serial Monitor.</p><p class="check"><strong>✅ Done when:</strong> The assembly read takes <strong>5 cycles</strong>. digitalRead() takes around 40. The exact number depends on the version of the compiler.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Press the button</strong></label><div class="sc-body"><p>Click it, and watch the LED marked <strong>L</strong> on the board.</p><p class="check"><strong>✅ Done when:</strong> The light is on while you hold it, and “Pressed. Light on.” appears once for each press.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Swap it round</strong></label><div class="sc-body"><p>Change <code>sbic</code> to <code>sbis</code> in <code>waitAndLight()</code>. Say first what will happen.</p><details class="sc-why"><summary>Check your answer</summary><p>It now waits for the pin to be <strong>high</strong>, and that's true when nobody is pressing. So it lights at once, again and again, and the message scrolls past.</p></details><p class="check"><strong>✅ Done when:</strong> It does what you said. Change it back.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Skip the next line</summary><pre class="snip"><code>sbic %[pind], 2</code></pre><p>“Skip if bit in I/O register is clear.” There's no “if” in machine code, only skips and jumps.</p></details><details class="sc-why"><summary>Jump back</summary><pre class="snip"><code>rjmp 1b</code></pre><p>1b means “the label 1, looking backwards”. This one line is the whole waiting loop.</p></details><details class="sc-why"><summary>Take off the cost of measuring</summary><pre class="snip"><code>cycles(1) - empty</code></pre><p>Reading the timer takes a few cycles itself. Measure nothing first, then subtract.</p></details><details class="sc-why"><summary>A place for the answer</summary><pre class="snip"><code>volatile byte sink;</code></pre><p>Without volatile, the compiler might see that nobody uses the answer and leave out the whole read.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: how many cycles does the assembly read take, with its answer stored? (5.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>🔘 Push button</summary><p><strong>What it is:</strong> Joins its two sides while you press it.</p><p><strong>Why it's here:</strong> From pin 2 to GND.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Push button</td><td>1</td><td>20p</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Upload the code from your computer</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the same code you ran in Wokwi into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><p class="check"><strong>✅ Done when:</strong> The Serial Monitor shows the same messages as in Wokwi.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Wire it on a breadboard</strong></label><div class="sc-body"><p>Unplug USB first. Make these connections; they match the Wokwi circuit exactly.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Arduino Uno <strong>pin 2</strong></td><td>Button <strong>1</strong></td></tr><tr><td>Arduino Uno <strong>GND</strong></td><td>Button <strong>2</strong></td></tr></table><p class="check"><strong>✅ Done when:</strong> Plugged back in by USB, it behaves exactly like the simulation.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Look at what the compiler wrote</strong></label><div class="sc-body"><p>Go to <a href="https://godbolt.org/" target="_blank" rel="noopener">Compiler Explorer</a>, choose <strong>C++</strong> and an <strong>AVR gcc</strong> compiler, and type <code>-Os -mmcu=atmega328p</code> in the options box. Paste this:</p><details class="g-code" open><summary>⌨️ A function that reads pin 2</summary><button type="button" class="copy">Copy</button><pre><code>#include &lt;avr/io.h&gt;
+unsigned char pressed() { return !(PIND &amp; (1 &lt;&lt; 2)); }
+</code></pre></details><p class="check"><strong>✅ Done when:</strong> A few lines of assembly appear. Find <code>in</code> or <code>sbis</code>, and look up any others you don't know.</p><p class="why">🤔 <strong>So is assembly worth it?</strong> Rarely. PIND in plain C gets you nearly the same speed and is far easier to read. But being able to read assembly tells you what your chip is really doing.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="14"><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Pin 2 is an input here. Don't set it as an output while the button can connect it to GND.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Do the same with an interrupt: attachInterrupt() on pin 2. Measure how long it takes to answer.</li><li>Flash an LED as fast as sbi, cbi and rjmp allow. What frequency do you get?</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Write a delay of exactly 1 µs (16 cycles) in assembly and prove it with the timer.</li><li>Debounce the button without using delay() or any library.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-d9">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-d9";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

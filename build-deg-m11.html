@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Find the hidden sines · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-m11">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 1 · Maths 1B, unit 2</span></div>
+    <h1>Find the hidden sines</h1>
+    <p class="lede-left">A square wave is a stack of sines. Make one with an Arduino, then pull it apart and measure each layer.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Measures nine harmonics of any repeating wave.</li><li>Compares each one with the Fourier series.</li><li>Shows harmonics disappearing when you change the duty.</li></ul><p class="muted">Lab for <a href="degree.html#ma22">Mathematics 1B, unit 2</a>. Time: an hour. Cost: nothing if you have an Uno.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict it</strong></label><div class="sc-body"><p>The wave is 0 to 5 V, half on and half off: 2.5 V ± 2.5 V. Work out harmonics 1, 2, 3 and 5 from 4A ÷ (nπ).</p><details class="sc-why"><summary>Check your answers</summary><p><strong>3.18 V, 0, 1.06 V and 0.64 V.</strong></p></details><p class="check"><strong>✅ Done when:</strong> Four numbers.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>See the stack</strong></label><div class="sc-body"><p>Open <a href="https://www.desmos.com/calculator" target="_blank" rel="noopener">Desmos</a> and type <code>y = sin(x)</code>. Then make it <code>y = sin(x) + sin(3x)/3</code>, and keep adding: <code>+ sin(5x)/5</code>, <code>+ sin(7x)/7</code>.</p><p class="check"><strong>✅ Done when:</strong> The curve gets squarer with every term, with a small ear beside each edge.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Build it in Tinkercad</strong></label><div class="sc-body"><p>Open <a href="https://www.tinkercad.com/circuits" target="_blank" rel="noopener">Tinkercad Circuits</a>, sign in (free) and click <strong>Create → Circuit</strong> for a new circuit. On the right is the <strong>Components</strong> panel: change its drop-down from <em>Basic</em> to <em>All</em> if you can't find a part, or type its name in the search box. Drag a part onto the workplane, then click it to set its value in the small box that appears.</p><p>You only need an <strong>Arduino Uno R3</strong> and one wire, from pin <strong>8</strong> to <strong>A0</strong>.</p><p class="check"><strong>✅ Done when:</strong> One wire. Pin 8 makes the wave and A0 listens.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Run the code</strong></label><div class="sc-body"><p>Click <strong>Code</strong>, choose <strong>Text</strong>, delete what's there and paste this. Start the simulation and open the Serial Monitor at the bottom.</p><details class="g-code" open><summary>⌨️ deg-m11.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Harmonic finder: how much of each sine is hidden in a wave?
+// Board: Arduino Uno
+// Pin 8 makes a 10 Hz wave. A0 listens to it.
+
+const int DRIVE = 8;
+const float SUPPLY = 5.00;           // measure your Uno&#x27;s 5V pin
+const int N = 64;                    // readings in each wave
+const int HIGH_STEPS = 32;           // 32 of 64 = half on, half off
+const int WAVES = 10;                // waves to average
+const unsigned long TICK = 1562;     // microseconds, so one wave is 100 ms
+long total[N];
+
+void waitUntil(unsigned long t) { while ((long)(micros() - t) &lt; 0) { } }
+
+void setup() {
+  pinMode(DRIVE, OUTPUT);
+  Serial.begin(9600);
+}
+
+void loop() {
+  for (int k = 0; k &lt; N; k++) total[k] = 0;
+  unsigned long next = micros() + TICK;
+  for (int w = -2; w &lt; WAVES; w++) {             // two waves to settle first
+    for (int k = 0; k &lt; N; k++) {
+      waitUntil(next);
+      digitalWrite(DRIVE, k &lt; HIGH_STEPS ? HIGH : LOW);
+      waitUntil(next + TICK / 2);
+      int a = analogRead(A0);
+      if (w &gt;= 0) total[k] += a;
+      next += TICK;
+    }
+  }
+  Serial.println(&quot;harmonic, volts, square wave predicts&quot;);
+  for (int n = 1; n &lt;= 9; n++) {
+    float re = 0, im = 0;
+    for (int k = 0; k &lt; N; k++) {
+      float volts = total[k] * SUPPLY / 1023.0 / WAVES;
+      float angle = 2 * PI * n * (k + 0.5) / N;
+      re += volts * cos(angle);
+      im += volts * sin(angle);
+    }
+    float size = 2 * sqrt(re * re + im * im) / N;
+    Serial.print(n);        Serial.print(&quot;, &quot;);
+    Serial.print(size, 3);  Serial.print(&quot;, &quot;);
+    Serial.println(n % 2 ? 2 * SUPPLY / (PI * n) : 0.0, 3);
+  }
+  Serial.println();
+  delay(5000);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> Nine lines. The odd harmonics are close to the prediction and the even ones are close to 0.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Make one vanish</strong></label><div class="sc-body"><p>Change <code>HIGH_STEPS</code> to <strong>16</strong>, so the wave is on for a quarter of the time. Which harmonics should be zero now? The third column still shows the square wave, so ignore it.</p><details class="sc-why"><summary>Check your answer</summary><p>n × 0.25 must be a whole number: the <strong>4th and 8th</strong>. And now there's a 2nd: 10 × sin(π ÷ 2) ÷ (2π) = <strong>1.59 V</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> The 4th and 8th read almost 0, and the 2nd is about 1.59 V. Put HIGH_STEPS back to 32.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Filter it</strong></label><div class="sc-body"><p>Predict first: a 10 kΩ and 1 µF filter at 10 Hz has H = 0.847 for the first harmonic. What is it for the 3rd, at 30 Hz? Multiply to get both outputs.</p><details class="sc-why"><summary>Check your answers</summary><p>At 30 Hz H = 0.469. First: 3.183 × 0.847 = <strong>2.70 V</strong>. Third: 1.061 × 0.469 = <strong>0.50 V</strong>.</p></details><p>Now take out the wire from A0. Add a 10 kΩ resistor from pin 8 to A0, and a 1 µF capacitor from A0 to GND.</p><p class="check"><strong>✅ Done when:</strong> About 2.7 V and 0.5 V. The filter handled each sine separately, just as the maths said.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Averaging many waves</summary><pre class="snip"><code>if (w &gt;= 0) total[k] += a;</code></pre><p>Each of the 64 points is averaged over 10 waves, so random noise shrinks. The first two waves are thrown away while things settle.</p></details><details class="sc-why"><summary>The Fourier sum</summary><pre class="snip"><code>re += volts * cos(angle);
+im += volts * sin(angle);</code></pre><p>Multiply by the harmonic you're looking for and add over one full cycle. Everything else cancels. Using a cosine and a sine means it doesn't matter where the wave starts.</p></details><details class="sc-why"><summary>Doubling</summary><pre class="snip"><code>float size = 2 * sqrt(re * re + im * im) / N;</code></pre><p>The average of sin² is ½, so double it to get the size.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: why do the high harmonics read slightly high? (With only 64 readings a wave, harmonics above the 32nd fold back down and add a little. That's aliasing.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🔌 One jumper wire</summary><p><strong>What it is:</strong> Male to male.</p><p><strong>Why it's here:</strong> Joins pin 8 to A0.</p></details><details class="sc-why"><summary>〰️ 10 kΩ resistor and 1 µF capacitor</summary><p><strong>What it is:</strong> For the filter step.</p><p><strong>Why it's here:</strong> The same parts as the phase meter.</p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>One jumper wire</td><td>1</td><td>5p</td></tr><tr><td>10 kΩ resistor and 1 µF capacitor</td><td>1 of each</td><td>35p</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Join pin 8 to A0</strong></label><div class="sc-body"><p>Unplug the USB, push one jumper wire into pin 8 and A0, and plug in again.</p><p class="check"><strong>✅ Done when:</strong> One wire, nothing else.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>9600</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-m11.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Harmonic finder: how much of each sine is hidden in a wave?
+// Board: Arduino Uno
+// Pin 8 makes a 10 Hz wave. A0 listens to it.
+
+const int DRIVE = 8;
+const float SUPPLY = 5.00;           // measure your Uno&#x27;s 5V pin
+const int N = 64;                    // readings in each wave
+const int HIGH_STEPS = 32;           // 32 of 64 = half on, half off
+const int WAVES = 10;                // waves to average
+const unsigned long TICK = 1562;     // microseconds, so one wave is 100 ms
+long total[N];
+
+void waitUntil(unsigned long t) { while ((long)(micros() - t) &lt; 0) { } }
+
+void setup() {
+  pinMode(DRIVE, OUTPUT);
+  Serial.begin(9600);
+}
+
+void loop() {
+  for (int k = 0; k &lt; N; k++) total[k] = 0;
+  unsigned long next = micros() + TICK;
+  for (int w = -2; w &lt; WAVES; w++) {             // two waves to settle first
+    for (int k = 0; k &lt; N; k++) {
+      waitUntil(next);
+      digitalWrite(DRIVE, k &lt; HIGH_STEPS ? HIGH : LOW);
+      waitUntil(next + TICK / 2);
+      int a = analogRead(A0);
+      if (w &gt;= 0) total[k] += a;
+      next += TICK;
+    }
+  }
+  Serial.println(&quot;harmonic, volts, square wave predicts&quot;);
+  for (int n = 1; n &lt;= 9; n++) {
+    float re = 0, im = 0;
+    for (int k = 0; k &lt; N; k++) {
+      float volts = total[k] * SUPPLY / 1023.0 / WAVES;
+      float angle = 2 * PI * n * (k + 0.5) / N;
+      re += volts * cos(angle);
+      im += volts * sin(angle);
+    }
+    float size = 2 * sqrt(re * re + im * im) / N;
+    Serial.print(n);        Serial.print(&quot;, &quot;);
+    Serial.print(size, 3);  Serial.print(&quot;, &quot;);
+    Serial.println(n % 2 ? 2 * SUPPLY / (PI * n) : 0.0, 3);
+  }
+  Serial.println();
+  delay(5000);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> Nine lines every 6 seconds or so. Type your 3rd harmonic into the lab step of the unit.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Make it exact</strong></label><div class="sc-body"><p>Measure the 5V pin with a meter, put it in as <code>SUPPLY</code>, and compare again.</p><p class="check"><strong>✅ Done when:</strong> The first harmonic is within 1% of the prediction.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="13"><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Pin 8 is an output. Never join it straight to GND or 5V.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Feed A0 from the breathing LED's filter, or any slow wave between 0 and 5 V.</li><li>Make the pin play a tone and use the phone app from the next lab to see the same harmonics as sound.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Find the duty that makes the 3rd harmonic vanish. (HIGH_STEPS can't hit it exactly. How close can you get?)</li><li>Print the angle of each harmonic as well, and use them to rebuild the wave in a spreadsheet.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-m11">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-m11";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Where does 0 become 1? · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-d6">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 1 · Digital, unit 3</span></div>
+    <h1>Where does 0 become 1?</h1>
+    <p class="lede-left">Slide a gate's input slowly from 0 to 5 V and watch its output fall off a cliff. Then read your chip's noise margins off your own graph.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Makes a slowly rising voltage from a PWM pin.</li><li>Records an inverter's input and output 86 times.</li><li>Finds the exact switching point.</li></ul><p class="muted">Lab for <a href="degree.html#dig3">Digital Electronics, unit 3</a>. Time: an hour. Cost: about £1 if you have an Uno.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict it</strong></label><div class="sc-body"><p>Sketch a graph with the input (0 to 5 V) across and the output up. Mark where the datasheet promises a 1 and where it promises a 0: V<sub>IH</sub> = 0.7 × 5 V and V<sub>IL</sub> = 0.3 × 5 V.</p><details class="sc-why"><summary>Check your answer</summary><p>Below 1.5 V in, the output is near 5 V. Above 3.5 V in, it's near 0. In between there's a steep drop, and the datasheet doesn't say where.</p></details><p class="check"><strong>✅ Done when:</strong> You have a sketch with 1.5 V and 3.5 V marked.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Place the parts in Tinkercad</strong></label><div class="sc-body"><p>Open <a href="https://www.tinkercad.com/circuits" target="_blank" rel="noopener">Tinkercad Circuits</a>, sign in (free) and click <strong>Create → Circuit</strong> for a new circuit. On the right is the <strong>Components</strong> panel: change its drop-down from <em>Basic</em> to <em>All</em> if you can't find a part, or type its name in the search box. Drag a part onto the workplane, then click it to set its value in the small box that appears.</p><p>Search for <strong>74HC04</strong> (the hex inverter).</p><p>Place these parts on the breadboard. Holes are named by column letter and row number, like <strong>e12</strong>.</p><table class="sc-table"><tr><th>Part</th><th>Set it to</th><th>Where</th></tr><tr><td>Arduino Uno R3</td><td></td><td>on the workplane</td></tr><tr><td>Breadboard Small</td><td></td><td>beside it</td></tr><tr><td>74HC04</td><td></td><td>across the gap in the middle, near the right end</td></tr><tr><td>Resistor</td><td>10 kΩ</td><td><strong>b3</strong> and <strong>b8</strong></td></tr><tr><td>Polarized Capacitor</td><td>10 µF</td><td>+ in <strong>c8</strong>, − in <strong>c10</strong></td></tr></table><p class="check"><strong>✅ Done when:</strong> Row 8 is where the smooth voltage will be.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Wire it</strong></label><div class="sc-body"><p>Find the notch at one end of the chip. With the notch on the left, leg 1 is bottom left. Count along the bottom, then back along the top. In Tinkercad, hover over a leg to see its name.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Uno pin 9</td><td>a3</td></tr><tr><td>Row 8 (a8)</td><td>chip leg 1 (input)</td></tr><tr><td>Row 8 (d8)</td><td>Uno A0</td></tr><tr><td>a10 (capacitor −)</td><td>GND</td></tr><tr><td>Chip leg 2 (output)</td><td>Uno A1</td></tr><tr><td>Chip leg 14</td><td>Uno 5V</td></tr><tr><td>Chip leg 7</td><td>Uno GND</td></tr><tr><td>Chip legs 3, 5, 9, 11 and 13</td><td>GND</td></tr></table><p class="why">🤔 <strong>Why ground the inputs you don't use?</strong> A floating input drifts to the middle, where both of its transistors are partly on. That warms the chip and spoils your measurement.</p><p class="check"><strong>✅ Done when:</strong> Five spare inputs are on GND, and their outputs (4, 6, 8, 10 and 12) have nothing on them.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Run the code</strong></label><div class="sc-body"><p>Click <strong>Code</strong>, choose <strong>Text</strong>, delete what's there and paste this. Start the simulation and open the Serial Monitor at the bottom.</p><details class="g-code" open><summary>⌨️ deg-d6.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Sweep a 74HC04 inverter&#x27;s input from 0 to 5 V and record its output.
+// Board: Arduino Uno
+// Pin 9 -&gt; 10 k -&gt; inverter input and A0, with 10 uF from there to GND. Inverter output -&gt; A1.
+
+const int PWM_PIN = 9;
+const float SUPPLY = 5.00;              // measure your Uno&#x27;s 5V pin
+
+float readVolts(int pin) {
+  long total = 0;
+  for (int i = 0; i &lt; 200; i++) total += analogRead(pin);
+  return total / 200.0 * SUPPLY / 1023.0;
+}
+
+void setup() {
+  pinMode(PWM_PIN, OUTPUT);
+  Serial.begin(9600);
+}
+
+void loop() {
+  Serial.println(&quot;in, out&quot;);
+  analogWrite(PWM_PIN, 0);
+  delay(1000);
+  float highOut = readVolts(A1), lastIn = 0, lastOut = highOut, threshold = 0;
+  for (int duty = 0; duty &lt;= 255; duty += 3) {
+    analogWrite(PWM_PIN, duty);
+    delay(300);                         // three time constants of the 10 k and 10 uF filter
+    float in = readVolts(A0), out = readVolts(A1);
+    if (threshold == 0 &amp;&amp; out &lt; SUPPLY / 2)     // it crossed halfway: find where
+      threshold = lastIn + (lastOut - SUPPLY / 2) / (lastOut - out) * (in - lastIn);
+    lastIn = in;  lastOut = out;
+    Serial.print(in, 2);  Serial.print(&quot;, &quot;);  Serial.println(out, 2);
+  }
+  Serial.print(&quot;Output high: &quot;);       Serial.print(highOut, 2);
+  Serial.print(&quot; V  low: &quot;);           Serial.print(lastOut, 2);
+  Serial.print(&quot; V  switches at: &quot;);   Serial.print(threshold, 2);
+  Serial.println(&quot; V&quot;);
+  delay(10000);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> 86 lines of “in, out”, then a summary with the output high, the output low and the switching point. One sweep takes about 30 seconds, and longer in the simulator.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Draw the real graph</strong></label><div class="sc-body"><p>Copy the lines into a spreadsheet and make a scatter chart of out against in. Put it beside your sketch.</p><p class="check"><strong>✅ Done when:</strong> A flat top, a steep drop near the middle, and a flat bottom. The simulator's chip may switch more sharply than a real one, because it's a simple model.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Work out your noise margins</strong></label><div class="sc-body"><p>High margin = output high − 3.5 V. Low margin = 1.5 V − output low.</p><details class="sc-why"><summary>Check your answer</summary><p>With outputs of about 5.0 V and 0.0 V, both are about <strong>1.5 V</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> Two margins, and you can say what they protect you from.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>A smooth voltage from an on-off pin</summary><pre class="snip"><code>analogWrite(PWM_PIN, duty);</code></pre><p>The pin is only ever 0 or 5 V. The 10 kΩ resistor and 10 µF capacitor average it out. Without them, the gate would just see 0s and 1s.</p></details><details class="sc-why"><summary>Waiting</summary><pre class="snip"><code>delay(300);</code></pre><p>The filter's time constant is 10 kΩ × 10 µF = 100 ms. After three of them it has covered 95% of the small step.</p></details><details class="sc-why"><summary>Between two readings</summary><pre class="snip"><code>lastIn + (lastOut - SUPPLY / 2) / (lastOut - out) * (in - lastIn)</code></pre><p>The crossing falls between two samples. This draws a straight line between them and finds where it passes halfway.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: at what input does the output cross halfway? (Around 2.5 V. For a 74HC chip it's near half the supply.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>📏 Multimeter</summary><p><strong>What it is:</strong> Measures voltage, current and resistance.</p><p><strong>Why it's here:</strong> Checks your prediction.</p></details><details class="sc-why"><summary>🔳 74HC04 hex inverter chip</summary><p><strong>What it is:</strong> 14 legs. A 74HC14 (Schmitt trigger) as well makes a good comparison.</p><p><strong>Why it's here:</strong> The gate you're measuring.</p></details><details class="sc-why"><summary>🔹 100 nF ceramic capacitor</summary><p><strong>What it is:</strong> Marked 104.</p><p><strong>Why it's here:</strong> Goes across each chip's supply legs. It gives the chip the short gulp of current it needs each time it switches.</p></details><details class="sc-why"><summary>〰️ 10 kΩ resistor</summary><p><strong>What it is:</strong> Brown, black, orange.</p><p><strong>Why it's here:</strong> Half of the smoothing filter.</p></details><details class="sc-why"><summary>🥫 10 µF electrolytic capacitor, 10 V or more</summary><p><strong>What it is:</strong> The stripe marks −.</p><p><strong>Why it's here:</strong> The other half of the filter.</p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Multimeter</td><td>1</td><td>£10–15</td></tr><tr><td>74HC04 hex inverter chip</td><td>1</td><td>30–60p</td></tr><tr><td>100 nF ceramic capacitor</td><td>1 a chip</td><td>10p</td></tr><tr><td>10 kΩ resistor</td><td>1</td><td>5p</td></tr><tr><td>10 µF electrolytic capacitor, 10 V or more</td><td>1</td><td>10p</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Wire it</strong></label><div class="sc-body"><p>Unplug the USB. Use the same wiring. The capacitor's stripe goes to GND, and the 100 nF capacitor goes between legs 14 and 7. Measure your Uno's 5V pin and put the value in the code as <code>SUPPLY</code>.</p><p class="check"><strong>✅ Done when:</strong> 5V is on leg 14, GND is on leg 7, and the five spare inputs are on GND.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>9600</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-d6.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Sweep a 74HC04 inverter&#x27;s input from 0 to 5 V and record its output.
+// Board: Arduino Uno
+// Pin 9 -&gt; 10 k -&gt; inverter input and A0, with 10 uF from there to GND. Inverter output -&gt; A1.
+
+const int PWM_PIN = 9;
+const float SUPPLY = 5.00;              // measure your Uno&#x27;s 5V pin
+
+float readVolts(int pin) {
+  long total = 0;
+  for (int i = 0; i &lt; 200; i++) total += analogRead(pin);
+  return total / 200.0 * SUPPLY / 1023.0;
+}
+
+void setup() {
+  pinMode(PWM_PIN, OUTPUT);
+  Serial.begin(9600);
+}
+
+void loop() {
+  Serial.println(&quot;in, out&quot;);
+  analogWrite(PWM_PIN, 0);
+  delay(1000);
+  float highOut = readVolts(A1), lastIn = 0, lastOut = highOut, threshold = 0;
+  for (int duty = 0; duty &lt;= 255; duty += 3) {
+    analogWrite(PWM_PIN, duty);
+    delay(300);                         // three time constants of the 10 k and 10 uF filter
+    float in = readVolts(A0), out = readVolts(A1);
+    if (threshold == 0 &amp;&amp; out &lt; SUPPLY / 2)     // it crossed halfway: find where
+      threshold = lastIn + (lastOut - SUPPLY / 2) / (lastOut - out) * (in - lastIn);
+    lastIn = in;  lastOut = out;
+    Serial.print(in, 2);  Serial.print(&quot;, &quot;);  Serial.println(out, 2);
+  }
+  Serial.print(&quot;Output high: &quot;);       Serial.print(highOut, 2);
+  Serial.print(&quot; V  low: &quot;);           Serial.print(lastOut, 2);
+  Serial.print(&quot; V  switches at: &quot;);   Serial.print(threshold, 2);
+  Serial.println(&quot; V&quot;);
+  delay(10000);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> A sweep and a summary line. Type the switching point into the lab step of the unit.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Swap in another chip</strong></label><div class="sc-body"><p>Unplug the USB and try a second 74HC04, or a 74HC14 (same legs).</p><p class="check"><strong>✅ Done when:</strong> Two chips of the same type can differ by a few tenths of a volt. A 74HC14 switches later on the way up, at about 2.9 V, because it wants to be sure.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="13"><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Never put more than 5.5 V on a chip that's running from 5 V.</li><li>The electrolytic capacitor's stripe goes to GND.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Sweep downwards as well and plot both. With a 74HC14 you get two curves: that gap is the hysteresis.</li><li>Put all six inverters in a ring of five plus one as a buffer, and work out the gate delay from its frequency.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Run the chip from the Uno's 3.3V pin with the input limited to 3.3 V. Predict the new switching point first.</li><li>Measure the chip's supply current with the input at 0 V, 2.5 V and 5 V, and explain the middle one.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-d6">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-d6";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

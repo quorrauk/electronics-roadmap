@@ -2,7 +2,17 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
-## My parts (next Sparkbench release)
+## Degree syllabus: Year 1 maths and digital (Sparkbench 1.22.0)
+
+- **Mathematics 1A** (8 units): complex numbers, functions, limits, differentiation, integration, series, differential equations and partial derivatives.
+- **Mathematics 1B** (7 units): double integrals, Fourier series and transforms, Laplace transforms, fitting a model to data, vectors and linear algebra.
+- **Digital Electronics and Computer Architecture** (8 units): two's complement, combinational logic, what's inside a gate, adders and memory, timing and state machines, building a reaction timer, designing a processor, and assembly on a real chip.
+- Each unit has lessons one idea at a time, a worked example, fault finding, a lab and a problem sheet with new numbers every time. Each module has an exam.
+- **23 new step-by-step labs**, on the site and in the app, including a chord finder, a phase meter, a self-calibrating voltmeter, a tilt meter, a door lock on one chip, an adder that gets tested with all 512 sums, a pedestrian crossing, and an 8-bit processor in Logisim Evolution. Designs are yours to work out, and the answers stay hidden until you ask.
+- Python labs run in a browser, so they work on a phone.
+- The offline cache name is `sparkbench-v45`.
+
+## My parts (Sparkbench 1.22.0)
 
 - **New My parts screen** (More, or your parts box in Projects): a picture card for each part you own, with its name, what it has, what it can do, any safety note, and the builds that use it.
 - **Load a parts file** to add many identified parts at once, pictures included. It ticks them in your parts box, and loading it again updates cards instead of doubling them.
@@ -10,7 +20,7 @@ Notable changes to the Electronics Roadmap site and the Sparkbench app, newest f
 - A build's parts list links to the parts you own by name.
 - Your parts and their pictures stay on your devices. They sync with your PC and phone, and are in your backups.
 
-## Reset all and start fresh (next Sparkbench release)
+## Reset all and start fresh (Sparkbench 1.22.0)
 
 - **Settings → Reset all and start fresh** takes your profile back to the very start: XP, levels, badges, streak, lessons, builds, degree, coding, maths and Sparkfall. You can keep your notebook, parts box and wishlist.
 - With sync on, your other devices reset too, and their old progress can't bring itself back.

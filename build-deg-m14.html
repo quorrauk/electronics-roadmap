@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Teach the Arduino what a volt is · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-m14">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 1 · Maths 1B, unit 5</span></div>
+    <h1>Teach the Arduino what a volt is</h1>
+    <p class="lede-left">An Arduino's readings are only as good as its 5 V supply, and nobody checked that. Calibrate it against a multimeter, using the same method that trains neural networks.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Collects nine pairs of readings from a knob.</li><li>Fits a straight line by gradient descent.</li><li>Turns raw readings into volts you can trust.</li></ul><p class="muted">Lab for <a href="degree.html#ma25">Mathematics 1B, unit 5</a>. Time: an hour. Cost: about £1 if you have an Uno and a meter.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict the line</strong></label><div class="sc-body"><p>If the supply were exactly 5 V, volts = a × (reading ÷ 1023) + b. What would a and b be?</p><details class="sc-why"><summary>Check your answer</summary><p>a = <strong>5</strong> and b = <strong>0</strong>. If the supply is really 4.9 V, a is 4.9.</p></details><p class="check"><strong>✅ Done when:</strong> Two numbers.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Do one step by hand</strong></label><div class="sc-body"><p>One point: reading ÷ 1023 = 0.5, true voltage 2.5 V. Start at a = 1, b = 1 with a step of 0.5. Find the miss, both slopes, and the new a and b.</p><details class="sc-why"><summary>Check your answer</summary><p>Prediction 1.5, miss −1. Slopes: 2 × (−1) × 0.5 = −1 and 2 × (−1) = −2. New a = 1 + 0.5 = <strong>1.5</strong>, new b = 1 + 1 = <strong>2</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> A new a and b, both bigger than before.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-m14-fit.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Fit volts = a * x + b by walking downhill on the error.
+# (raw Arduino reading, volts on the multimeter): put your own pairs here.
+data = [(102.4, 0.52), (205.1, 1.01), (307.2, 1.53), (410.0, 2.01),
+        (512.3, 2.52), (614.1, 3.01), (717.0, 3.51), (819.4, 4.02), (921.8, 4.51)]
+
+points = [(raw / 1023, volts) for raw, volts in data]     # squeeze the reading into 0 to 1
+a, b = 1.0, 1.0                                           # a deliberately bad first guess
+STEP = 0.5
+
+def error(a, b):                                          # mean square error
+    return sum((a * x + b - v) ** 2 for x, v in points) / len(points)
+
+for i in range(301):
+    if i in (0, 1, 2, 5, 10, 50, 100, 200, 300):
+        print(f&quot;step {i:3d}   a = {a:.4f}   b = {b:+.4f}   error = {error(a, b):.7f}&quot;)
+    da = sum(2 * (a * x + b - v) * x for x, v in points) / len(points)
+    db = sum(2 * (a * x + b - v) for x, v in points) / len(points)
+    a -= STEP * da                                        # one step downhill
+    b -= STEP * db
+
+n = len(points)                                           # the exact answer, for comparison
+mx, mv = sum(x for x, _ in points) / n, sum(v for _, v in points) / n
+exact = sum((x - mx) * (v - mv) for x, v in points) / sum((x - mx) ** 2 for x, _ in points)
+print(f&quot;exact      a = {exact:.4f}   b = {mv - exact * mx:+.4f}&quot;)
+worst = max(abs(a * x + b - v) for x, v in points)
+print(f&quot;Largest miss: {worst * 1000:.0f} mV&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> The error falls from about 2 to 0.00005. It ends at <strong>a = 4.987</strong> and <strong>b = +0.019</strong>, the same as the exact answer on the last line but one.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Break it</strong></label><div class="sc-body"><p>Change <code>STEP</code> to <strong>0.05</strong>, then to <strong>1.0</strong>.</p><p class="check"><strong>✅ Done when:</strong> At 0.05 it's still far from the answer after 300 steps. At 1.0 the error grows without end. Put it back to 0.5.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Build the collector in Tinkercad</strong></label><div class="sc-body"><p>Open <a href="https://www.tinkercad.com/circuits" target="_blank" rel="noopener">Tinkercad Circuits</a>, sign in (free) and click <strong>Create → Circuit</strong> for a new circuit. On the right is the <strong>Components</strong> panel: change its drop-down from <em>Basic</em> to <em>All</em> if you can't find a part, or type its name in the search box. Drag a part onto the workplane, then click it to set its value in the small box that appears.</p><p>Add an <strong>Arduino Uno R3</strong>, a <strong>Potentiometer</strong> and a <strong>Multimeter</strong> set to Voltage.</p><table class="sc-table"><tr><th>From</th><th>To</th><th>Colour</th></tr><tr><td>Uno <strong>5V</strong></td><td>potentiometer, one outer pin</td><td>Red</td></tr><tr><td>Uno <strong>GND</strong></td><td>potentiometer, other outer pin</td><td>Black</td></tr><tr><td>Uno <strong>A0</strong></td><td>potentiometer, middle pin</td><td>Green</td></tr><tr><td>Multimeter red</td><td>potentiometer, middle pin</td><td>Red</td></tr><tr><td>Multimeter black</td><td>Uno GND</td><td>Black</td></tr></table><p class="check"><strong>✅ Done when:</strong> Turning the knob moves the meter between 0 and 5 V.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Run the code</strong></label><div class="sc-body"><p>Click <strong>Code</strong>, choose <strong>Text</strong>, delete what's there and paste this. Start the simulation and open the Serial Monitor at the bottom.</p><details class="g-code" open><summary>⌨️ deg-m14.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Calibration helper: prints a steady average of the raw reading on A0.
+// Board: Arduino Uno
+// Potentiometer: ends to 5V and GND, middle to A0. Multimeter on A0 and GND.
+
+void setup() {
+  Serial.begin(9600);
+  Serial.println(&quot;Turn the knob, wait, then write down this number and the meter&#x27;s volts.&quot;);
+}
+
+void loop() {
+  long total = 0;
+  for (int i = 0; i &lt; 256; i++) total += analogRead(A0);
+  Serial.println(total / 256.0, 1);
+  delay(1000);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> One number a second, from 0 to 1023, that follows the knob.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Scaling the reading</summary><pre class="snip"><code>(raw / 1023, volts)</code></pre><p>Now both slopes are about the same size, so one step size suits both. Leave the reading at 0 to 1023 and it blows up unless the step is tiny.</p></details><details class="sc-why"><summary>The slope of the error</summary><pre class="snip"><code>da = sum(2 * (a * x + b - v) * x ...) / len(points)</code></pre><p>The chain rule: 2 × miss × how much a matters at this point. Average it over all the points.</p></details><details class="sc-why"><summary>Both at once</summary><pre class="snip"><code>a -= STEP * da
+b -= STEP * db</code></pre><p>Work out both slopes first, then move. That's one step in the direction of steepest descent.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: you have 1,000 points and not 9. What changes in the code? (Nothing. The average takes care of it.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>📏 Multimeter</summary><p><strong>What it is:</strong> Measures voltage, current and resistance.</p><p><strong>Why it's here:</strong> Checks your prediction.</p></details><details class="sc-why"><summary>🎚️ 10 kΩ potentiometer</summary><p><strong>What it is:</strong> A knob with three pins. The middle one slides between the outer two.</p><p><strong>Why it's here:</strong> Gives any voltage from 0 to 5 V.</p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Multimeter</td><td>1</td><td>£10–15</td></tr><tr><td>10 kΩ potentiometer</td><td>1</td><td>60p</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Wire it</strong></label><div class="sc-body"><p>Unplug the USB.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Potentiometer outer pins</td><td>Uno 5V and GND</td></tr><tr><td>Potentiometer middle pin</td><td>Uno A0</td></tr><tr><td>Meter red</td><td>the middle pin</td></tr><tr><td>Meter black</td><td>Uno GND</td></tr></table><p class="check"><strong>✅ Done when:</strong> Meter on 20 V DC, or auto.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>9600</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-m14.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Calibration helper: prints a steady average of the raw reading on A0.
+// Board: Arduino Uno
+// Potentiometer: ends to 5V and GND, middle to A0. Multimeter on A0 and GND.
+
+void setup() {
+  Serial.begin(9600);
+  Serial.println(&quot;Turn the knob, wait, then write down this number and the meter&#x27;s volts.&quot;);
+}
+
+void loop() {
+  long total = 0;
+  for (int i = 0; i &lt; 256; i++) total += analogRead(A0);
+  Serial.println(total / 256.0, 1);
+  delay(1000);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> A steady number each second.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Collect nine pairs</strong></label><div class="sc-body"><p>Turn the knob to about 0.5 V on the meter, wait for the number to settle, and write down both. Repeat at about every half volt up to 4.5 V.</p><p class="check"><strong>✅ Done when:</strong> Nine pairs. Replace the ones in <code>data</code> with yours and run the fit.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Use it</strong></label><div class="sc-body"><p>In your next project, turn readings into volts with <code>a * reading / 1023.0 + b</code>. Then check it on a tenth voltage that wasn't in your data.</p><p class="check"><strong>✅ Done when:</strong> The tenth point agrees with the meter within about 0.02 V. Type your a into the lab step of the unit.</p><p class="why">🤔 <strong>Why test on a new point?</strong> Fitting the points you used proves little. Predicting one you didn't use is real evidence.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="14"><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Connect the outer pins to 5V and GND, never the middle pin to either. At one end of its travel that would be a short circuit.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Do the same for a temperature or soil sensor.</li><li>Unplug the USB, power the Uno from a different supply, and see how much a changes.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Write the whole fit on the Arduino itself, so that it calibrates as you turn the knob.</li><li>Fit a curve, v = a x² + b x + c, to a sensor that isn't straight. Show that it's better on points it hasn't seen.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-m14">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-m14";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>
