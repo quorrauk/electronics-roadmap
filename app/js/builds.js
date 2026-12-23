@@ -3,9 +3,13 @@
 // Route: #build/<project id>. Ticks are saved per profile.
 (function () {
   const { $, $$, esc } = EB;
-  const B = window.BUILDS || {};
-  EB.hasBuild = (id) => !!B[id];
-  EB.buildLink = (id, cls) => B[id] ? `<a class="btn${cls ? " " + cls : ""}" href="#build/${encodeURIComponent(id)}">🛠️ Step-by-step build</a>` : "";
+  const B0 = window.BUILDS || {}, B18 = window.BUILDS18 || {};
+  // 18+ builds (app/data/builds-18.js) only exist for the app when the 18+ switch in Settings is on.
+  EB.adultOn = () => !!(EB.prefs && EB.prefs().adult18);
+  EB.isAdultBuild = (id) => !!B18[id];
+  const get = (id) => B0[id] || (EB.adultOn() ? B18[id] : null);
+  EB.hasBuild = (id) => !!get(id);
+  EB.buildLink = (id, cls) => get(id) ? `<a class="btn${cls ? " " + cls : ""}" href="#build/${encodeURIComponent(id)}">🛠️ Step-by-step build</a>` : "";
 
   function ticks(id) { return new Set((EB.get("buildticks", {})[id]) || []); }
   function saveTicks(id, s) { const all = EB.get("buildticks", {}); all[id] = [...s]; EB.set("buildticks", all); }
@@ -13,10 +17,15 @@
   EB.screen("build", function (root) {
     function render() {
       const id = decodeURIComponent((location.hash.split("/")[1] || ""));
-      const b = B[id];
+      const b = get(id);
+      if (!b && B18[id]) {
+        root.innerHTML = `<h1>🔞 An 18+ build</h1><p class="lead">This build is for adults. To see it, turn on the 18+ switch in <a href="#settings">Settings</a>.</p>`;
+        return;
+      }
       if (!b) {
+        const adult = EB.adultOn() ? `<div class="card"><h3>🔞 18+ builds</h3><p class="hint">For adults only. Shown because the 18+ switch is on in Settings.</p><ul>${Object.entries(B18).map(([k, x]) => `<li><a href="#build/${encodeURIComponent(k)}">${esc(x.title)}</a></li>`).join("")}</ul></div>` : "";
         root.innerHTML = `<h1>🛠️ Step-by-step builds</h1><p class="lead">Every project, spelled out: an online prototype first, then the parts, wiring, code and assembly.</p>
-          <div class="card"><ul>${Object.entries(B).map(([k, x]) => `<li><a href="#build/${encodeURIComponent(k)}">${esc(x.title)}</a></li>`).join("")}</ul></div>`;
+          <div class="card"><ul>${Object.entries(B0).map(([k, x]) => `<li><a href="#build/${encodeURIComponent(k)}">${esc(x.title)}</a></li>`).join("")}</ul></div>${adult}`;
         return;
       }
       const t = ticks(id);
@@ -24,7 +33,7 @@
       const done = EB.built ? EB.built().has(id) : false;
       const firstOpen = Math.max(0, b.parts.findIndex((p) => p.steps.some((s) => !t.has(s.n))));
       root.innerHTML = `<p class="hint"><a href="#paths">← Projects</a></p>
-        <h1>🛠️ ${esc(b.title)}</h1><p class="lead">${b.lede}</p>
+        <h1>🛠️ ${esc(b.title)}</h1>${B18[id] ? `<p class="hint">🔞 18+ build, for adults. Shown because the 18+ switch is on in Settings.</p>` : ""}<p class="lead">${b.lede}</p>
         <div class="card course-body">${b.howto}</div>
         ${EB.codeLinks ? EB.codeLinks(id) : ""}
         <div class="card"><div class="bprog"><i style="width:${Math.round(100 * t.size / total)}%"></i></div><p class="hint" id="bp-n">${t.size} of ${total} steps done</p>
