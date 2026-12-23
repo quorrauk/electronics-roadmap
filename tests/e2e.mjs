@@ -46,6 +46,17 @@ for (const size of SIZES) {
   expect(await page.locator("#s-home .sb-meter").count() === 1, `${tag}: home has no segmented level meter`);
   expect(await page.locator('.tabs a[aria-current="page"]').getAttribute("href") === "#home", `${tag}: home tab is not marked current`);
   await shot("home-meter");
+  // Home cards must not overlap, and the round whiteboard button must not cover the last line.
+  const crowd = await page.evaluate(() => {
+    scrollTo(0, document.body.scrollHeight);
+    const kids = [...document.querySelectorAll("#s-home > *")].filter((e) => e.offsetParent), box = (e) => e.getBoundingClientRect();
+    const f = box(document.querySelector("#wb-fab")), l = box(kids.at(-1));
+    const out = kids.slice(1).filter((e, i) => box(e).top < box(kids[i]).bottom - 1).map((e) => e.textContent.trim().slice(0, 30));
+    if (f.top < l.bottom && f.left < l.right) out.push("the whiteboard button covers the last line");
+    scrollTo(0, 0);
+    return out;
+  });
+  expect(!crowd.length, `${tag}: Home is crowded: ${crowd.join("; ")}`);
 
   // Wishlist: add the next builds' parts, a common component, change a quantity, tick one off.
   await page.goto(base + "#wishlist"); await page.waitForTimeout(150);

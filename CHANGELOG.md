@@ -13,6 +13,13 @@ Notable changes to the Electronics Roadmap site and the Sparkbench app, newest f
 - The page says plainly to keep both out of the water: 2.4 GHz radio is lost within about 18 cm of pool water, and a printed case isn't waterproof.
 - `tests/checkin.test.mjs` compiles the real sketch and plays both jewels through silence, lost links, scene colours and accidental presses.
 - The build pages can now use the ESP32-C6 in Wokwi, and list a real circuit that differs from the simulated one.
+- The offline cache name is `sparkbench-v45`.
+
+## Tidier Home screen (Sparkbench 1.21.1)
+
+- The "Code the chips" and "Tutorials" cards on Home no longer overlap. Each is a full-width card again, and so are the other link cards that had the same fault.
+- On phones, the round pencil button no longer covers the last line of a page.
+- Home reminders, such as your weekly recap, read as one sentence instead of being split over several lines.
 - The offline cache name is `sparkbench-v44`.
 
 ## Android app and device sync (Sparkbench 1.21.0)
