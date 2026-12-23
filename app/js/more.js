@@ -22,6 +22,7 @@
     EB.set("built", [...s]);
     if (sharesSite()) localStorage.setItem(SITE_DONE, JSON.stringify([...s]));
   }
+  EB.setSiteBuilt = (ids) => { if (sharesSite()) localStorage.setItem(SITE_DONE, JSON.stringify(ids)); };
   function syncBuiltStats() {
     const b = built(), ok = new Set(projects().map((p) => p.id));
     EB.setStat("built", [...b].filter((id) => ok.has(id)).length);

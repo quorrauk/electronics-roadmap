@@ -10,6 +10,12 @@ Notable changes to the Electronics Roadmap site and the Sparkbench app, newest f
 - A build's parts list links to the parts you own by name.
 - Your parts and their pictures stay on your devices. They sync with your PC and phone, and are in your backups.
 
+## Reset all and start fresh (next Sparkbench release)
+
+- **Settings → Reset all and start fresh** takes your profile back to the very start: XP, levels, badges, streak, lessons, builds, degree, coding, maths and Sparkfall. You can keep your notebook, parts box and wishlist.
+- With sync on, your other devices reset too, and their old progress can't bring itself back.
+- A safety copy is made first, so Settings can undo the reset. Theme, text size, the 18+ switch and sync stay as they are.
+
 ## Head tracker for a drone simulator
 
 - **New build** (`build-head-tracker.html`, and in the app): two thumbsticks and a motion sensor become one USB game controller for a drone simulator. Hold a button and your head turns the drone. It is the first stage of the scout drone.
