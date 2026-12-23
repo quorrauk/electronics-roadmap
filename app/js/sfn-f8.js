@@ -67,5 +67,28 @@ In sublevel four, Juno watched the timer.
 <i>23:59:58.</i>
 
 <i>23:59:59.</i>` }
+  },
+  33: {
+    "Null": { post: `Before they took him down the stairs, Juno asked him the question she had carried since October.
+
+"The nail," she said. "In my fuse holder. The night the power came back. Was it you?"
+
+Elias Crane looked at her for a long time, as if he were trying to remember which of a great many small things he had done she meant.
+
+"Not my hand," he said at last. "I don't climb stairs at three in the morning. I sent someone. A man with a blue Tag and a daughter coming up to twelve, who was told that if he did one small thing for the Division, his daughter would be tested kindly." He said it without any weight, the way you'd read out a line in a ledger. "The Static heard a dead core wake up over a launderette on the Quiet Night. I wanted to know who had woken it. So I wanted to know what they'd do when it caught fire. Whether they'd use the gift and save it, and light up every sentinel on the east side. Or whether they'd pull the plug."
+
+"I pulled the plug."
+
+"You pulled the plug. And then you sat on the floor and made a list." He almost smiled. "That was when I knew you'd be trouble. Nobody had ever made a list before."
+
+Juno stood very still.
+
+{{band_vik ? She thought of a red light flashing against wet brick in a tunnel under the river, red, red, red, from a man who had already done one thing he couldn't undo and would not do another. She understood, at last, why he had flashed it so hard. | She thought of a tunnel under the river, and a man in a work jacket with burn scars on his hands, who had told her once that blue means they ask you things, and you answer. She understood, at last, how long he had been answering.}}
+
+"Was the daughter tested kindly?" she said.
+
+Elias looked out of the window at the city.
+
+"I don't know," he said. "I never checked." And for the first time, he sounded as if that mattered.` }
   }
 });
