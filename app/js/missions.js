@@ -94,7 +94,7 @@
     { id: "mains", re: /\bmains\b|230 ?V|240 ?V|wall socket|plug socket|AC outlet|energy monitor/i, icon: "⚡", title: "Mains electricity can kill",
       rules: ["Never open, touch or wire anything plugged into the wall.", "Use clip-on current sensors (CT clamps) or ready-made smart plugs instead.", "Leave mains wiring to a qualified electrician."] },
     { id: "lipo", re: /LiPo|lithium|18650|Li-ion/i, icon: "🔋", title: "Lithium batteries can catch fire",
-      rules: ["Never short, puncture, bend or overcharge one.", "Charge with a proper charger board (TP4056 with protection), never unattended or overnight.", "Stop using any battery that swells. Keep it away from heat."] },
+      rules: ["Never short, puncture, bend or overcharge one.", "Charge with a proper charger board, never unattended or overnight.", "Match the charger to the cell: its current in mA must be no more than the cell's mAh. A standard TP4056 module charges at 1 A, too fast for anything under 1000 mAh.", "Stop using any battery that swells. Keep it away from heat."] },
     { id: "solder", re: /solder/i, icon: "🔥", title: "Soldering irons run at 350 °C",
       rules: ["Always put the iron back in its stand.", "Work in fresh air or with a fan pulling fumes away from your face.", "Wear safety glasses: solder can spit. Wash hands after (leaded solder)."] },
     { id: "laser", re: /laser/i, icon: "🔴", title: "Lasers damage eyes",
