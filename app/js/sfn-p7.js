@@ -262,7 +262,7 @@ By midnight, the Lantern Works was empty. The Division took the stolen sentinel,
     blocks: [
       { k: "scene", title: "The cellar", text: `They scattered, the way Orrin had always planned they would.
 
-Thirty-one people in nine safe houses across the city: a church crypt, a canal boat, the Belfry's attic, the back room of a chip shop on the quay. Juno and Spectra and Relay {{wren=hidden ? " : "and Wren }}ended up in the cellar under the bakery on Calder Street, the one below Mrs Halloran's flat, because Mrs Halloran came down the stairs at three in the morning in her dressing gown and said, "Well, you can't stand in my street all night," and that was that.
+Thirty-one people in nine safe houses across the city: a church crypt, a canal boat, the Belfry's attic, the back room of a chip shop on the quay. Juno and Spectra and {{wren=hidden ? Relay | Relay and Wren}} ended up in the cellar under the bakery on Calder Street, the one below Mrs Halloran's flat, because Mrs Halloran came down the stairs at three in the morning in her dressing gown and said, "Well, you can't stand in my street all night," and that was that.
 
 There was a single bulb, sacks of flour, the smell of yeast from the ovens upstairs, a camp bed, a borrowed laptop with a cracked hinge. No bench. No scope. No salvage. No OHMI.
 
