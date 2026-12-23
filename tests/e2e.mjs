@@ -701,7 +701,7 @@ for (const size of SIZES) {
   page.on("console", (m) => { if (m.type() === "error") errors.push(`${tag} console: ${m.text()}`); });
   await page.goto(base + "#maths"); await page.waitForTimeout(200);
   expect(await page.locator("#s-maths .mrow").count() >= 7, `${tag}: maths track lists too few modules`);
-  const mods = size.name === "phone" ? ["m0", "m1", "m2", "torch", "m3", "m4", "m5", "m6", "m7", "m8", "m9", "m10", "m11", "m12", "m13"] : ["m0"];
+  const mods = size.name === "phone" ? ["m0", "m1", "m2", "torch", "m3", "m4", "m5", "m6", "m7", "m8", "m9", "m10", "m11", "m12", "m13", "l1", "l2", "l3", "l4", "l5", "l6", "l7", "l8"] : ["m0"];
   for (const id of mods) {
     await page.goto(base + "#maths/" + id); await page.waitForTimeout(150);
     const ok = await playModule(page, "#s-maths", (m) => errors.push(`${tag} ${id}: ${m}`));

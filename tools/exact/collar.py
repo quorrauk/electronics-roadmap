@@ -26,7 +26,7 @@ WHY = [
 
 PARTS = [
 ("🐾 Seeed XIAO ESP32-C6 (the tag)", "A thumb-sized ESP32-C6 with a built-in LiPo charger. About 1 g.", "Small and light enough for a collar, and it can charge its own battery from USB-C. Your ESP32-C6 Super Mini is perfect for testing on USB; switch to the XIAO for the real tag because it has the charger."),
-("🔋 Tiny LiPo, 100–250 mAh, with protection", "A small flat lithium cell, 3–6 g.", "Pick the biggest that keeps the whole tag light: under about 15 g in total for a cat, and under 3% of your pet's weight for any pet."),
+("🔋 Tiny LiPo, 150–250 mAh, with protection", "A small flat lithium cell, 3–6 g.", "Pick the biggest that keeps the whole tag light: under about 15 g in total for a cat, and under 3% of your pet's weight for any pet."),
 ("💡 One bright LED + 100 Ω resistor", "A 3 mm or 5 mm LED in a bright colour.", "Blinks while your pet is out of range, so you can spot it at night."),
 ("📳 Coin vibration motor (8–10 mm) + NPN transistor (2N2222 or S8050) + 1 kΩ + diode (1N4148)", "A tiny flat motor that buzzes, the same as in a phone.", "The one-off gentle buzz. The transistor switches the motor's current (too much for a pin) and the diode soaks up the motor's voltage kick when it stops."),
 ("🛰️ Small GPS module, e.g. ATGM336H or a mini u-blox board (one for the tag, one for you)", "Receives satellite signals and works out its position. Talks over serial at 9600 baud.", "Optional, for direction and range beyond the radio. It's the hungriest part, so it's a later upgrade."),
@@ -51,7 +51,7 @@ realsec = [
 st("Know your parts", parts(PARTS, '<p>What each part is and why it\'s here.</p>')),
 st("Get the parts", table(["Part", "About"], [
   ["Seeed XIAO ESP32-C6 (tag)", "£5–7"],
-  ["100–250 mAh 1S LiPo with protection, JST lead", "£4–6"],
+  ["150–250 mAh 1S LiPo with protection, JST lead", "£4–6"],
   ["Coin vibration motor, 2N2222/S8050, 1N4148, resistors, bright LED", "£3"],
   ["QMC5883L compass module", "£3–5"],
   ["2 × small GPS modules (ATGM336H or similar) (optional, for far mode)", "£8–12 each"],

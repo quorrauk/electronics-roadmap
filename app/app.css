@@ -972,3 +972,22 @@ html[data-theme="light"] .ladder .rung.base { background: #dcefff; }
 .listening main { padding-bottom: 9rem; }
 .listening #wb-fab { display: none; }
 @media (min-width: 900px) { #nv-bar { bottom: 1rem; left: calc(50% + 95px); } }
+
+/* ---------- Logic track: truth tables, bit flipper, tiny CPU ---------- */
+.tt-t { width: auto; }
+.tt-t th, .tt-t td { text-align: center; padding: .25rem .7rem; }
+.tt-o { min-width: 2.6rem; font-family: var(--sb-font-mono); }
+.tt-o.bad { border-color: var(--bad); color: var(--bad); }
+.bt-row { display: flex; flex-wrap: wrap; gap: .3rem; margin: .5rem 0; }
+.bit { display: flex; flex-direction: column; align-items: center; min-width: 2.6rem; padding: .3rem .4rem; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--text); cursor: pointer; font: inherit; }
+.bit small { font-size: .7rem; color: var(--muted); }
+.bit b { font-family: var(--sb-font-mono); font-size: 1.2rem; }
+.bit.on { background: var(--accent); border-color: var(--accent); color: #111; }
+.bit.on small { color: #222; }
+.cpu-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .8rem; align-items: start; }
+.cpu-mem td, .cpu-mem th { padding: .1rem .4rem; font-size: .85rem; }
+.cpu-mem tr.pc td { background: var(--accent); color: #111; }
+.cpu-reg { font-size: .9rem; }
+.cpu-log { font-size: .85rem; color: var(--muted); padding-left: 1.2rem; }
+.cpu-log li:first-child { color: var(--text); }
+@media (max-width: 700px) { .cpu-grid { grid-template-columns: 1fr; } }
