@@ -54,8 +54,11 @@ try {
   await page.evaluate(() => { EB.addXP(100); location.hash = "#settings"; });
   await page.waitForSelector("#bk-all"); await page.evaluate(() => document.querySelector("#bk-all").click()); await sleep(1500);
   expect(/sparkbench-all-profiles/.test(adb("shell", "ls", "/sdcard/Download")), "a backup lands in the Download folder");
-  adb("shell", "input", "keyevent", "4"); await sleep(1000);
-  expect(await page.evaluate(() => location.hash) !== "#settings", "the back button goes back inside the app");
+  const focus = () => (adb("shell", "dumpsys", "window").match(/mCurrentFocus=.*/) || [""])[0];
+  const before = focus(); // if this isn't the app, something of Android's own is on top and gets the key instead
+  adb("shell", "input", "keyevent", "4");
+  const back = await page.waitForFunction(() => location.hash !== "#settings", null, { timeout: 10000 }).then(() => true, () => false);
+  expect(back, `the back button goes back inside the app (in front: ${before})`);
 
   // The phone's own voices, through the same speechSynthesis the PC has.
   const spoke = await page.evaluate(async () => {
