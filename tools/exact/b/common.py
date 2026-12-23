@@ -23,7 +23,7 @@ MULTI = ('<p>To measure, drag a <strong>Multimeter</strong> onto the workplane, 
          'Its red lead is +, its black lead is −. Voltage is measured <em>across</em> a part (one lead each side); current is measured <em>in line</em> (you break the circuit and the meter becomes part of the wire).</p>')
 
 LIPO = [
-    'Use a lithium battery <strong>with a protection circuit</strong> and charge it with a proper charger board, never directly from USB.',
+    'Use a lithium battery <strong>with a protection circuit</strong> and charge it with a proper charger board, never directly from USB. Match the two: the charger\'s current (mA) must be no more than the battery\'s capacity (mAh), or the lower limit in the battery\'s datasheet. A standard TP4056 module charges at 1 A, so it only suits cells of 1000 mAh or more unless you change its resistor.',
     'Never puncture, bend, crush or short a lithium battery. If one swells, gets hot or smells sweet, stop using it and take it to a battery recycling point.',
     'Don\'t leave it charging unattended or overnight, and don\'t charge it while you\'re wearing it.',
 ]

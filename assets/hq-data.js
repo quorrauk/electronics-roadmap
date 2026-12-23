@@ -13,7 +13,7 @@ window.PART_CATS = [
   ["meter", "📏", "Multimeter", "", /multimeter/i],
   ["iron", "🔥", "Soldering iron and solder", "", /soldering|solder(?! paste)|Pinecil|\biron\b/i],
   ["lipo", "🔋", "Battery", "LiPo, 18650 or coin cell", /LiPo|battery|18650|CR2032|coin cell|AAA?\b/i],
-  ["charger", "🔌", "Battery charger board", "TP4056 or similar", /TP4056|charger|MCP73831/i],
+  ["charger", "🔌", "Battery charger board", "Its charge current (mA) must not be more than the battery's mAh", /TP4056|charger|MCP73831/i],
   ["power", "⚡", "Power supply or regulators", "USB supply, buck module, LDO", /supply|USB power|PSU|buck|boost|AMS1117|LDO|regulator|power bank/i],
   ["display", "🖼️", "Small screen", "SSD1306 OLED, TFT or e-paper", /OLED|SSD1306|TFT|display|LCD|ILI9341|ST77|e-paper|e-ink|round screen|GC9A01/i],
   ["servo", "🦾", "Servos", "SG90 / MG90S", /servo|SG90|MG90/i],
@@ -93,8 +93,9 @@ window.COMMON_PARTS = [
     ["ldr", "LDRs (light-dependent resistors)", 5, "light", ""]
   ]],
   ["⚡ Power", [
-    ["tp4056", "TP4056 USB-C charger boards with protection", 3, "charger", "Get the version with DW01 protection"],
-    ["lipo500", "1S LiPo, 500 mAh, with protection", 2, "lipo", "Check the plug polarity"],
+    ["tp4056", "TP4056 USB-C charger boards with protection", 3, "charger", "Charges at 1 A: only for cells of 1000 mAh or more, unless you change its R3 resistor"],
+    ["charger100", "100 mA USB-C LiPo charger board (MCP73831 type)", 1, "charger", "For small cells of about 150 to 500 mAh. Check it says 100 mA"],
+    ["lipo500", "1S LiPo, 500 mAh, with protection", 2, "lipo", "Check the plug polarity. Charge at 500 mA or less, not with a standard 1 A TP4056"],
     ["holder18", "18650 battery holders", 2, "lipo", ""],
     ["buck", "MP1584 buck converter modules", 3, "power", ""],
     ["psu5v4", "5 V 4 A power supply with barrel jack", 1, "power", "For LED strips and the 8x32 matrix"],
