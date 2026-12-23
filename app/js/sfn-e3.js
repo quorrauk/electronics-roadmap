@@ -32,7 +32,7 @@ He picked up the collar and held it in his palm, where it looked like a bracelet
   10: {
     "The dead man's switch": { pre: `They buried Teo Marsh on the bank above the outfall, where the Lanterns buried everyone, under a hawthorn that had been growing out of the brickwork for longer than anyone knew. There was no priest. Atlas read something, very quietly, that Juno didn't recognise and didn't need to. Relay stood at the back with her headphones round her neck and her eyes shut, listening to something nobody else could hear, and didn't say what it was.
 
-Afterwards the children came, one by one, and left things on the turned earth: a marble, a bottle top, a drawing of a dog, a toy tram with one wheel missing. Lark came last. She didn't leave anything. She stood at the foot of the grave with her band on red for a long time, and then she switched it to yellow, and then, deliberately, to green, and walked away. Juno didn't know what it meant. She thought maybe Lark didn't either.
+Afterwards the children came, one by one, and left things on the turned earth: a marble, a bottle top, a drawing of a dog, a bus ticket folded into a star. Lark came last. She didn't leave anything. She stood at the foot of the grave with her band on red for a long time, and then she switched it to yellow, and then, deliberately, to green, and walked away. Juno didn't know what it meant. She thought maybe Lark didn't either.
 
 That night at the long table there was an argument, the first Juno had seen at the Works. It was about the tunnel.
 
@@ -110,15 +110,15 @@ She thought about that later, on the third Friday, behind the fire door.` }
   12: {
     "Two places": { pre: `Anvil walked her through the hospital on the Monday night, on the night shift, in a borrowed tabard with a lanyard and a clipboard, because nobody stops a woman with a clipboard.
 
-The Zone hospital was a Victorian workhouse with strip lights, four storeys of long wards on either side of a stone stair. It smelled of disinfectant and boiled vegetables and, underneath that, of damp. The children's ward was on the ground floor. They walked past it slowly, and Anvil didn't stop, and didn't turn her head, and Juno saw her hands go grey and hard as iron at the knuckles and then soften again, as if she'd caught them at something.
+The Zone hospital was a Victorian workhouse with strip lights, four storeys of long wards on either side of a stone stair. It smelled of disinfectant and boiled vegetables and, underneath that, of damp. Ward 4 was at the top, in the east wing: children at one end, the old ones on oxygen at the other, because the Zone had one ward with backup power and everyone who needed it went there. They walked past the children's end slowly, and Anvil didn't stop, and didn't turn her head, and Juno saw her hands go grey and hard as iron at the knuckles and then soften again, as if she'd caught them at something.
 
-"He's in there," Anvil said, when they were on the stairs. "Bed six. By the window. He's got the asthma, and the Zone air's bad, and in the winter it gets into him and they bring him here." She took the stairs two at a time. "Twelve. Mad on trains. He draws me holding up houses. He thinks I'm stronger than anything." Her voice did something. "I'm not allowed in the ward. Registered Sparks aren't allowed near the patients. In case."
+"He's in there," Anvil said, out on the landing. "Bed six. By the window. He's got the asthma, and the Zone air's bad, and in the winter it gets into him and they bring him here." "Twelve. Mad on trains. He draws me holding up houses. He thinks I'm stronger than anything." Her voice did something. "I'm not allowed in the ward. Registered Sparks aren't allowed near the patients. In case."
 
 "In case of what?"
 
-"In case we're dangerous." Anvil stopped on the landing and looked down at her hands. "I lift the beds when the hoists break. I lift people. Fourteen stone, twenty stone, I lift them like babies and put them down so gently they don't wake. Every nurse on this floor asks for me by name." She flexed her fingers, and the grey came and went in them like a cloud crossing the sun. "But I'm not allowed to sit with my own brother in case I hurt him."
+"In case we're dangerous." Anvil looked down at her hands. "I lift the beds when the hoists break. I lift people. Fourteen stone, twenty stone, I lift them like babies and put them down so gently they don't wake. Every nurse on this floor asks for me by name." She flexed her fingers, and the grey came and went in them like a cloud crossing the sun. "But I'm not allowed to sit with my own brother in case I hurt him."
 
-They went on up to Ward 4, where the backup board was, and the old people slept in rows with their machines ticking beside them, and Juno started measuring.` },
+They went in at the far end, where the backup board was, and the old people slept in rows with their machines ticking beside them, and Juno started measuring.` },
 
     "Report": { post: `{{ch12=hospital ? <i>The next night.</i>
 
