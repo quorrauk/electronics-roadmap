@@ -2,7 +2,7 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
-## Logic track L1 to L8: binary up to a tiny CPU (Sparkbench 1.17.0)
+## Logic track L1 to L8: binary up to a tiny CPU (Sparkbench 1.16.0)
 
 - **L1 Binary and hex:** place values, converting both ways, hex nibbles, how many values n bits hold, and what an ADC reading means in volts.
 - **L2 Logic gates:** fill in the truth tables yourself (AND, OR, XOR, NAND, three inputs), a 74HC08 datasheet hunt (what voltage counts as a 1, and why a 3.3 V pin can't reliably drive 5 V 74HC), a 74HC08 on a breadboard, floating inputs, and a Tinkercad bench.
@@ -15,7 +15,7 @@ Notable changes to the Electronics Roadmap site and the Sparkbench app, newest f
 - New step types: truth tables to fill in, a bit flipper, and the CPU stepper. They also work on the website's maths page.
 - New diagrams: the six gates, a 74HC08 on a breadboard (tap a pin for its name), OR from NANDs, a half adder, an SR latch, a 74HC595 and the CPU's blocks.
 - The maths track is now complete: M0 to M13, the Pocket torch and L1 to L8.
-- Sparkbench is version 1.17.0. The offline cache name is `sparkbench-v38`.
+- Sparkbench is version 1.16.0. The offline cache name is `sparkbench-v37`.
 
 ## Code the chips, levels C6 and C7: bigger code and pro firmware (Sparkbench 1.13.0)
 
