@@ -84,7 +84,7 @@ Settings → Pages → Source: *Deploy from a branch* → Branch: `main`, folder
 A step-by-step learning app built from this site. **PC first** (a Windows installer built by GitHub Actions: Actions → "PC app (Windows installer)"), then Android and Google Play from the same code (`native/`, Tauri 2). It also runs in the browser at `/app/` and works offline.
 
 - **Sparkfall (story mode)**: play Juno Vale, an inventor with no powers, who saves Brightwater by designing gadgets. Each mission teaches guide lessons (progress counts in both), then a spec sheet, a worked calculation from those figures, a design on a blank Bench to a strict spec (predict first, then power on), a field test driven by your own numbers, a rebuild in Tinkercad or Falstad with the readings typed in (checked against your design, not by AI), and the worked maths from your own design. Act 0 and Act 1 are in, including the Glitch boss; Acts 2 to 7 follow the course stages. Story and missions: `app/js/sparkfall-data.js`. **The novel** (Part I, chapters 1 to 4) reads as prose with the work between the scenes: idea cards, estimates, sums with fresh random numbers, the Bench, Tinkercad readings, Wokwi telemetry pasted back (a forgiving check), bug hunts, and Juno's notebook. Help is free and nobody gets stuck: OHMI works a version with different numbers after three tries, and Patch's note gets you through (marked as assisted). Chapters: `app/js/sparkfall-novel-data.js`; reader: `app/js/sparkfall-novel.js`.
-- **Maths and logic track** (`#maths`, also `maths.html` on the site): modules M0 to M13 (units, Ohm's law, LEDs, power, series, parallel, Kirchhoff, dividers, batteries and regulators, RC and the 555 timer, transistors and MOSFETs, Thevenin, op-amps, AC and filters) and the Pocket torch demo, each run one step at a time: an idea card with "How would you know?", a worked example with every figure's source, the equation builder (drag tiles or type; it shows the unit as you build and flags wrong units), the rearranger, breadboard diagrams, then 10 random practice questions (8 to pass, 2 from earlier modules, estimate first) and predict, build, measure. The modules are also steps in the guide, straight after the lesson they build on. Daily drill, mistake journal and a printable formula sheet that fills in as modules finish. 📐 in the header opens the reference panel and 🔧 opens the Bench from any screen. Modules: `app/js/maths-data.js`; builder `app/js/eqb.js`; diagrams `app/js/bb.js`; screens `app/js/maths.js`.
+- **Maths and logic track** (`#maths`, also `maths.html` on the site): modules M0 to M13 (units, Ohm's law, LEDs, power, series, parallel, Kirchhoff, dividers, batteries and regulators, RC and the 555 timer, transistors and MOSFETs, Thevenin, op-amps, AC and filters), the Pocket torch demo and the logic track L1 to L8 (binary and hex, gates, Boolean algebra, adders, flip-flops and the 74HC595, counters and state machines, memory, and a tiny 4-bit CPU you step through and then build in Logisim Evolution; truth tables, a bit flipper and the CPU stepper are their own step types), each run one step at a time: an idea card with "How would you know?", a worked example with every figure's source, the equation builder (drag tiles or type; it shows the unit as you build and flags wrong units), the rearranger, breadboard diagrams, then 10 random practice questions (8 to pass, 2 from earlier modules, estimate first) and predict, build, measure. The modules are also steps in the guide, straight after the lesson they build on. Daily drill, mistake journal and a printable formula sheet that fills in as modules finish. 📐 in the header opens the reference panel and 🔧 opens the Bench from any screen. Modules: `app/js/maths-data.js`; builder `app/js/eqb.js`; diagrams `app/js/bb.js`; screens `app/js/maths.js`.
 - **Step-by-step guide**: tell it where you're starting (or take a quick check), then follow one list from zero to degree level: hands-on Tinkercad and Wokwi steps, short lessons with fresh questions and worked answers, and real builds, each stage ending with a "put it all together" project.
 - **Help on every step**: a "Stuck?" panel with likely problems for that step, tap-to-explain jargon, "explain it back" before the answer is shown, a parts box that checks each build's parts list, and a photo check of your build.
 - **Stages you earn**: each stage ends with a boss fight and a stage quiz; passing unlocks the next stage and gives a certificate. Predict-first simulator steps, spaced review of anything you got wrong, a safety coach, and a costed UK shopping list per stage.
@@ -105,6 +105,21 @@ A step-by-step learning app built from this site. **PC first** (a Windows instal
 | `npm run app:data` | Rebuilds the app's data from the site's `data/` files. CI checks it is up to date and has no adult content. |
 | `npm run desktop:dev` | Runs the PC app (Tauri) in development. |
 | `npm run desktop:build` | Builds the PC app locally. |
+
+### Android app
+
+The **Android app (APK)** GitHub Action adds `Sparkbench_<version>.apk` to each release after the PC installer. Download it on the phone and open it (Android asks once to allow installs from your browser). To sync with the PC, use Settings → Sync on both.
+
+It needs one repository secret, `ANDROID_KEYSTORE_BASE64`: a signing key as a base64 PKCS#12 file with the password `sparkbench`. The secret itself is the protection, so never commit the file, and keep a backup: phones refuse updates signed with another key. On Windows, in PowerShell:
+
+```powershell
+$c = New-SelfSignedCertificate -Subject "CN=Sparkbench" -KeyAlgorithm RSA -KeyLength 2048 -KeyExportPolicy Exportable -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddYears(30)
+$f = "$HOME\Documents\sparkbench-android-key.pfx"
+Export-PfxCertificate -Cert $c -FilePath $f -Password (ConvertTo-SecureString "sparkbench" -AsPlainText -Force) | Out-Null
+[Convert]::ToBase64String([IO.File]::ReadAllBytes($f)) | Set-Clipboard
+```
+
+To build it yourself (Android SDK, NDK and Rust needed): `cd native && npm ci && npm run android:init && npm run android:build`.
 
 ### Releasing
 

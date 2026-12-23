@@ -1,4 +1,4 @@
-// The maths track: modules M0 to M13 and the Pocket torch demo project.
+// The maths track: modules M0 to M13, the Pocket torch demo project and the logic track L1 to L8.
 // Each module is a list of steps run one at a time by maths.js:
 //   card     one idea, with "How would you know?" and often one question
 //   worked   a worked example, line by line, each figure tagged with where it came from
@@ -743,10 +743,332 @@ EB.MATHS = (function () {
     ]
   };
 
-  const MODULES = [m0, m1, m2, torch, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13];
-  // Stage D, shown locked so the whole track is visible.
+  // ---------- Logic track (L1 to L8): binary up to a tiny CPU ----------
+  const OPS = { NOP: 0, LDA: 1, ADD: 2, SUB: 3, STA: 4, LDI: 5, JMP: 6, JC: 7, JZ: 8, OUT: 14, HLT: 15 };
+  const OPN = Object.fromEntries(Object.entries(OPS).map(([k, v]) => [v, k]));
+  const NOARG = ["NOP", "OUT", "HLT"];
+  const SAYS = { NOP: "does nothing", LDA: "loads A from address", ADD: "adds the byte at address", SUB: "subtracts the byte at address", STA: "stores A at address", LDI: "loads A with the value", JMP: "jumps to address", JC: "jumps, if the carry flag is set, to address", JZ: "jumps, if A is zero, to address", OUT: "shows A on the output", HLT: "stops" };
+  function assemble(prog) { return Array.from({ length: 16 }, (_, i) => { const x = prog[i]; return x == null ? 0 : Array.isArray(x) ? (OPS[x[0]] << 4) | (x[1] || 0) : x & 255; }); }
+  function cpuNew(prog) { return { mem: assemble(prog), pc: 0, a: 0, z: true, c: false, out: [], halt: false, steps: 0, log: [] }; }
+  function cpuStep1(c) {
+    if (c.halt) return c;
+    const byte = c.mem[c.pc], op = OPN[byte >> 4] || "NOP", arg = byte & 15, at = c.pc;
+    c.pc = (c.pc + 1) & 15; c.steps++;
+    if (op === "LDA") c.a = c.mem[arg];
+    else if (op === "LDI") c.a = arg;
+    else if (op === "ADD" || op === "SUB") { const r = op === "ADD" ? c.a + c.mem[arg] : c.a - c.mem[arg]; c.c = op === "ADD" ? r > 255 : r >= 0; c.a = r & 255; }
+    else if (op === "STA") c.mem[arg] = c.a;
+    else if (op === "JMP") c.pc = arg;
+    else if (op === "JC" && c.c) c.pc = arg;
+    else if (op === "JZ" && c.a === 0) c.pc = arg;
+    else if (op === "OUT") c.out.push(c.a);
+    else if (op === "HLT") c.halt = true;
+    c.z = c.a === 0;
+    c.log.unshift(`${at}: ${op}${NOARG.includes(op) ? "" : " " + arg} ${SAYS[op]}${NOARG.includes(op) ? "" : " " + arg}. A = ${c.a}.`);
+    if (c.steps > 500) c.halt = true;
+    return c;
+  }
+  function cpuRun(prog) { const c = cpuNew(prog); while (!c.halt) cpuStep1(c); return c; }
+  EB.tinyCPU = { assemble, run: cpuRun, OPS, NOARG, make: cpuNew, step: cpuStep1 };
+
+  const bin = (n, w) => n.toString(2).padStart(w || 0, "0");
+  const hex = (n) => n.toString(16).toUpperCase();
+  const prog = (o) => Array.from({ length: 16 }, (_, i) => o[i]);
+  const P_ADD = (a, b) => prog({ 0: ["LDA", 14], 1: ["ADD", 15], 2: ["OUT"], 3: ["HLT"], 14: a, 15: b });
+  const P_MUL = (x, n) => prog({ 0: ["LDA", 13], 1: ["ADD", 14], 2: ["STA", 13], 3: ["LDA", 15], 4: ["SUB", 12], 5: ["STA", 15], 6: ["JZ", 8], 7: ["JMP", 0], 8: ["LDA", 13], 9: ["OUT"], 10: ["HLT"], 12: 1, 13: 0, 14: x, 15: n });
+  const P_DOWN = (n) => prog({ 0: ["LDA", 15], 1: ["OUT"], 2: ["SUB", 14], 3: ["STA", 15], 4: ["JZ", 6], 5: ["JMP", 1], 6: ["OUT"], 7: ["HLT"], 14: 1, 15: n });
+  const OPTABLE = `<table class="mini"><tr><th>Opcode</th><th>Bits</th><th>Does</th></tr><tr><td>LDA a</td><td>0001</td><td>A = memory[a]</td></tr><tr><td>ADD a</td><td>0010</td><td>A = A + memory[a]</td></tr><tr><td>SUB a</td><td>0011</td><td>A = A − memory[a]</td></tr><tr><td>STA a</td><td>0100</td><td>memory[a] = A</td></tr><tr><td>LDI n</td><td>0101</td><td>A = n (0 to 15)</td></tr><tr><td>JMP a</td><td>0110</td><td>go to a</td></tr><tr><td>JC a</td><td>0111</td><td>go to a if the last add carried</td></tr><tr><td>JZ a</td><td>1000</td><td>go to a if A is 0</td></tr><tr><td>OUT</td><td>1110</td><td>show A</td></tr><tr><td>HLT</td><td>1111</td><td>stop</td></tr></table>`;
+  const DS74HC = SHEET("Example datasheet · 74HC08 quad AND gate", [
+    ["Supply voltage, V<sub>CC</sub>", "2", "5", "6", "V", ""], ["High-level input voltage, V<sub>IH</sub>", "0.7 × V<sub>CC</sub>", "", "", "V", "3.5 V at V<sub>CC</sub> = 5 V"], ["Low-level input voltage, V<sub>IL</sub>", "", "", "0.3 × V<sub>CC</sub>", "V", "1.5 V at V<sub>CC</sub> = 5 V"],
+    ["Output current per pin", "", "", "±25", "mA", "absolute max"], ["Propagation delay", "", "9", "18", "ns", "V<sub>CC</sub> = 5 V"]]);
+
+  const l1 = {
+    id: "l1", code: "L1", icon: "🔢", title: "Binary and hex", after: "m-binary", tier: "mcu", logic: true,
+    summary: "Count like a chip: bits, bytes, place values, hex as shorthand, and what an ADC reading really means.",
+    diagrams: [],
+    formulas: [
+      { f: "Bit values 128 64 32 16 8 4 2 1", says: "Each place is double the one to its right. Add the places that hold a 1.", ex: "1011 = 8 + 2 + 1 = 11" },
+      { f: "n bits → 2ⁿ values (0 to 2ⁿ − 1)", says: "How many different numbers n bits can hold.", ex: "8 bits → 256; 12 bits → 4,096" },
+      { f: "1 hex digit = 4 bits", says: "Group bits in fours from the right; 10 to 15 are A to F.", ex: "1010 1111 = 0xAF = 175" },
+      { f: "reading = V ÷ Vref × (2ⁿ − 1)", says: "What an n-bit ADC gives for a voltage.", ex: "1.65 V of 3.3 V, 12-bit → 2,048" }
+    ],
+    steps: [
+      { t: "card", title: "Place values", html: `<p>In decimal each place is worth 10 times the one to its right. In <b>binary</b> it's 2 times: <b>… 128, 64, 32, 16, 8, 4, 2, 1</b>. A 1 means “count this place”.</p><p>1011 = 8 + 0 + 2 + 1 = <b>11</b>.</p>`,
+        how: "Write the place values over the bits, then add up the ones under a 1. Start from the right with 1.",
+        q: { kind: "plain", q: "What is binary 1101 in decimal?", a: 13, unit: "", exact: true, working: "8 + 4 + 0 + 1 = <b>13</b>." } },
+      { t: "bits", title: "Flip the bits", ask: "Make <b>42</b>. Hint: take the biggest place that fits, subtract, repeat.", target: 42, why: "42 = 32 + 8 + 2 = 0010 1010. That subtract-the-biggest-place method converts any decimal number." },
+      { t: "card", title: "Decimal to binary", html: `<p>Take away the biggest place value that fits, write a 1 there, and repeat with what's left. Places you skip get a 0.</p><p>13: 8 fits (5 left), 4 fits (1 left), 2 doesn't, 1 fits → <b>1101</b>.</p>`,
+        q: { kind: "plain", q: "Write 22 in binary (just the 1s and 0s).", a: 10110, unit: "", exact: true, working: "16 (6 left), 8 doesn't fit, 4 (2 left), 2 (0 left), 1 doesn't → <b>10110</b>." } },
+      { t: "card", title: "Hex: binary in fours", html: `<p>Long binary is hard to read, so engineers group it in fours. Each group of 4 bits (a <b>nibble</b>) is one <b>hex</b> digit, 0 to 15, with 10 to 15 written A to F. <code>0x</code> in front means hex.</p><table class="mini"><tr><td>1010</td><td>A (10)</td></tr><tr><td>1011</td><td>B (11)</td></tr><tr><td>1100</td><td>C (12)</td></tr><tr><td>1111</td><td>F (15)</td></tr></table><p>0x3F = 3 × 16 + 15 = <b>63</b>.</p>`,
+        how: "Datasheets give register addresses and settings in hex (I²C address 0x68, register 0x6B). That's why C4 used it.",
+        q: { kind: "choice", q: "What's 1010 1111 in hex?", options: ["0xAF", "0xFA", "0x1015", "0xA9"], answer: 0, why: "1010 = A, 1111 = F, so 0xAF (175)." } },
+      { t: "bits", title: "Hex to bits", ask: "Set the bits for <b>0xA5</b>.", target: 0xA5, why: "A = 1010, 5 = 0101, so 1010 0101 = 165. Alternating bits like this are a favourite test pattern." },
+      { t: "card", title: "How many values?", html: `<p>n bits give <b>2ⁿ</b> different values: from 0 up to 2ⁿ − 1. A byte (8 bits) holds 0 to 255.</p>`,
+        q: { kind: "plain", q: "The ESP32's ADC is 12-bit. What's the biggest reading it can give?", a: 4095, unit: "", exact: true, working: "2¹² = 4,096 values, so 0 to <b>4,095</b>." } },
+      { t: "card", title: "An ADC reading in volts", html: `<p>An ADC splits the range 0 to Vref into 2ⁿ steps. Reading = V ÷ Vref × (2ⁿ − 1), and back again: V = reading ÷ (2ⁿ − 1) × Vref.</p>`,
+        how: "Sanity check: half of Vref should give about half the top reading.",
+        q: { kind: "plain", q: "1.65 V on a 3.3 V, 12-bit ADC. Reading?", a: 1.65 / 3.3 * 4095, unit: "", tol: 0.002, working: "1.65 ÷ 3.3 × 4,095 = <b>2,048</b> (2,047.5, and the ADC rounds)." } },
+      { t: "practice", title: "Practice: binary and hex" }
+    ],
+    gens: [
+      () => { const n = 1 + Math.floor(Math.random() * 254); return { kind: "plain", q: `Binary ${bin(n)} in decimal?`, a: n, unit: "", exact: true, working: `Add the places with a 1: <b>${n}</b>.` }; },
+      () => { const n = 2 + Math.floor(Math.random() * 60); return { kind: "plain", q: `${n} in binary (just the 1s and 0s)?`, a: +bin(n), unit: "", exact: true, working: `<b>${bin(n)}</b>.` }; },
+      () => { const n = 16 + Math.floor(Math.random() * 239); return { kind: "plain", q: `0x${hex(n)} in decimal?`, a: n, unit: "", exact: true, working: `${hex(n)[0]} × 16 + ${parseInt(hex(n)[1], 16)} = <b>${n}</b>.` }; },
+      () => { const b = M.pick([4, 6, 8, 10, 12, 16]); return { kind: "plain", q: `How many different values can ${b} bits hold?`, a: 2 ** b, unit: "", exact: true, working: `2^${b} = <b>${2 ** b}</b>.` }; },
+      () => { const b = M.pick([8, 10, 12]), vr = M.pick([3.3, 5]), v = r3(vr * M.pick([0.2, 0.25, 0.4, 0.5, 0.75])); const top = 2 ** b - 1; return { kind: "plain", q: `${v} V on a ${vr} V, ${b}-bit ADC. Reading?`, a: v / vr * top, unit: "", tol: 0.003, working: `${v} ÷ ${vr} × ${top} = <b>${r3(v / vr * top)}</b>.` }; },
+      () => { const n = Math.floor(Math.random() * 16), o = [n, (n + 1) % 16, (n + 5) % 16, (n + 10) % 16], k = Math.floor(Math.random() * 4), opts = [...o.slice(k), ...o.slice(0, k)]; return { kind: "choice", q: `Which hex digit is ${bin(n, 4)}?`, options: opts.map(hex), answer: opts.indexOf(n), why: `${bin(n, 4)} = ${n} = ${hex(n)}.` }; }
+    ]
+  };
+
+  const l2 = {
+    id: "l2", code: "L2", icon: "🚪", title: "Logic gates", after: "d-logic", tier: "deg1", logic: true,
+    summary: "AND, OR, NOT, NAND, NOR, XOR: truth tables you fill in yourself, then a real 74HC08 on a breadboard and its voltage levels.",
+    diagrams: ["gates", "hc08"],
+    formulas: [
+      { f: "AND: 1 if all 1 · OR: 1 if any 1 · XOR: 1 if different", says: "The gates in one line. NAND and NOR are the same, flipped.", ex: "1 AND 0 = 0, 1 OR 0 = 1, 1 XOR 1 = 0" },
+      { f: "VIH ≥ 0.7 × VCC · VIL ≤ 0.3 × VCC", says: "74HC input levels: what counts as a 1 and a 0.", ex: "on 5 V: high ≥ 3.5 V, low ≤ 1.5 V" }
+    ],
+    steps: [
+      { t: "diagram", id: "gates" },
+      { t: "truth", title: "AND", ins: ["A", "B"], label: "A AND B", f: (a, b) => a & b, html: `<p>AND is 1 only when <b>both</b> inputs are 1. Think of two switches in series.</p>` },
+      { t: "truth", title: "OR", ins: ["A", "B"], label: "A OR B", f: (a, b) => a | b, html: `<p>OR is 1 when <b>either</b> input is 1 (or both). Two switches in parallel.</p>` },
+      { t: "truth", title: "XOR", ins: ["A", "B"], label: "A XOR B", f: (a, b) => a ^ b, html: `<p>XOR (exclusive OR) is 1 when the inputs are <b>different</b>.</p>`, why: "XOR is the sum bit of binary addition: 1 + 1 = 0 carry 1. You'll use it in L4." },
+      { t: "truth", title: "NAND", ins: ["A", "B"], label: "A NAND B", f: (a, b) => 1 - (a & b), html: `<p>NAND is AND then NOT: the opposite of every AND row.</p>`, why: "NAND can build every other gate (L3). It's the cheapest gate to make in silicon." },
+      { t: "truth", title: "Three inputs", ins: ["A", "B", "C"], label: "(A AND B) OR C", f: (a, b, c) => (a & b) | c, html: `<p>Do the brackets first, like in maths. Three inputs means 2³ = 8 rows.</p>` },
+      { t: "card", title: "Datasheet hunt: what counts as a 1?", html: `<p>A chip doesn't see “1” and “0”: it sees voltages. Find the thresholds.</p>${DS74HC}`,
+        how: "Between VIL and VIH is a no-man's-land: the chip may read either. Good designs never sit there.",
+        q: { kind: "calc", q: "📄 On 5 V, what's the lowest voltage a 74HC08 is sure to read as a 1?", a: 3.5, unit: "V", tol: 0.01, working: "0.7 × 5 = <b>3.5 V</b>." } },
+      { t: "ask", q: { kind: "choice", q: "An ESP32 pin (3.3 V high) drives a 74HC08 running on 5 V. Safe?", options: ["Yes, 3.3 V is a 1", "No: 3.3 V is below 3.5 V, so it might read 0. Use a 74HCT part or run the 74HC at 3.3 V", "Only for AND gates"], answer: 1, why: "74HCT parts have TTL levels (high ≥ 2.0 V), made for this. Or power the 74HC from 3.3 V: then high ≥ 2.3 V." } },
+      { t: "diagram", id: "hc08" },
+      { t: "card", title: "Fault finding: the flickering LED", html: `<p>You build the 74HC08 circuit with a pull-down switch on input B, but the switch's wire has come out. The LED flickers when your hand goes near.</p>`,
+        q: { kind: "choice", q: "Why?", options: ["The LED is faulty", "Input B is floating: CMOS inputs pick up noise and read randomly", "The chip is overheating"], answer: 1, why: "A CMOS input has almost infinite resistance, so a loose one drifts. Always tie inputs to + or − (directly or through 10 kΩ), including unused gates." } },
+      { t: "card", title: "Your bench: an AND gate", html: `<p>In <b>Tinkercad</b> (search “74HC08”): build the breadboard diagram. Measure the output, pin 3 to −, with both inputs high. Then move one input wire to − and watch it fall.</p>`, diagram: "hc08" },
+      { t: "measure", id: "vh", ask: "Output voltage (pin 3) with both inputs high?", unit: "V", min: 3, max: 5.2 },
+      { t: "compare", label: "high output", pred: () => 5, meas: (v) => v.vh, unit: "V", explain: "A 74HC output high sits close to VCC, less a little for the LED current through the output transistor. Anything above 3.5 V counts as a solid 1 for the next gate." },
+      { t: "practice", title: "Practice: gates" }
+    ],
+    gens: [
+      () => { const g = M.pick(["AND", "OR", "XOR", "NAND", "NOR"]), a = M.pick([0, 1]), b = M.pick([0, 1]); const v = { AND: a & b, OR: a | b, XOR: a ^ b, NAND: 1 - (a & b), NOR: 1 - (a | b) }[g]; return { kind: "choice", q: `${a} ${g} ${b} = ?`, options: ["0", "1"], answer: v, why: `${g}: ${{ AND: "1 only if both are 1", OR: "1 if either is 1", XOR: "1 if they differ", NAND: "AND, then flipped", NOR: "OR, then flipped" }[g]}. So ${v}.` }; },
+      () => { const n = M.pick([2, 3, 4, 5]); return { kind: "plain", q: `How many rows in a truth table with ${n} inputs?`, a: 2 ** n, unit: "", exact: true, working: `2^${n} = <b>${2 ** n}</b>.` }; },
+      () => { const v = M.pick([3.3, 5]); return { kind: "calc", q: `74HC on ${v} V: lowest voltage that's surely a 1?`, a: 0.7 * v, unit: "V", tol: 0.02, working: `0.7 × ${v} = <b>${r3(0.7 * v)} V</b>.` }; },
+      () => { const v = M.pick([3.3, 5]); return { kind: "calc", q: `74HC on ${v} V: highest voltage that's surely a 0?`, a: 0.3 * v, unit: "V", tol: 0.02, working: `0.3 × ${v} = <b>${r3(0.3 * v)} V</b>.` }; },
+      () => { const a = M.pick([0, 1]), b = M.pick([0, 1]), c = M.pick([0, 1]); const v = (a & b) | c; return { kind: "choice", q: `A = ${a}, B = ${b}, C = ${c}. (A AND B) OR C = ?`, options: ["0", "1"], answer: v, why: `A AND B = ${a & b}; OR ${c} = ${v}.` }; }
+    ]
+  };
+
+  const l3 = {
+    id: "l3", code: "L3", icon: "🧩", title: "Boolean algebra", after: "l2", tier: "deg1", logic: true,
+    summary: "Write logic as algebra, flip it with De Morgan, build anything from NAND, and turn a truth table into a circuit.",
+    diagrams: ["nandOr"],
+    formulas: [
+      { f: "A·B = AND · A + B = OR · A′ = NOT A", says: "Boolean notation.", ex: "A·B + C = (A AND B) OR C" },
+      { f: "(A·B)′ = A′ + B′ · (A + B)′ = A′·B′", says: "De Morgan: flip each input, swap AND and OR.", ex: "NAND = OR of the flipped inputs" },
+      { f: "A·B + A·B′ = A", says: "If the output is 1 whatever B is, B doesn't matter.", ex: "simplify before you build" }
+    ],
+    steps: [
+      { t: "card", title: "Logic as algebra", html: `<p>Boolean algebra writes gates like maths: <b>A·B</b> (or AB) is AND, <b>A + B</b> is OR, and <b>A′</b> (or A with a bar over it) is NOT. AND before OR, like × before +.</p>`,
+        q: { kind: "choice", q: "What does A + B·C mean?", options: ["(A OR B) AND C", "A OR (B AND C)", "A AND B AND C"], answer: 1, why: "AND binds tighter than OR, like × and +." } },
+      { t: "card", title: "De Morgan's law", html: `<p>To flip a whole AND: flip each input and change AND to OR. <b>(A·B)′ = A′ + B′</b>. And the other way: <b>(A + B)′ = A′·B′</b>.</p>` },
+      { t: "truth", title: "Check De Morgan", ins: ["A", "B"], label: "A′ + B′", f: (a, b) => (1 - a) | (1 - b), why: "Same column as NAND in L2. De Morgan isn't a trick: you've just checked every possible case." },
+      { t: "truth", title: "And the other one", ins: ["A", "B"], label: "A′ · B′", f: (a, b) => (1 - a) & (1 - b), why: "That's NOR: (A + B)′." },
+      { t: "diagram", id: "nandOr" },
+      { t: "ask", q: { kind: "plain", q: "How many NAND gates does it take to make one OR?", a: 3, unit: "", exact: true, working: "Two to flip A and B, one to NAND them: <b>3</b>." } },
+      { t: "truth", title: "Simplify: A·B + A·B′", ins: ["A", "B"], label: "A·B + A·B′", f: (a, b) => (a & b) | (a & (1 - b)), why: "The column is just A. Whatever B does, the output follows A, so A·B + A·B′ = A: two ANDs, an OR and a NOT replaced by one wire." },
+      { t: "card", title: "From a truth table to a circuit", html: `<p>For every row with a 1, write an AND of its inputs (flipping the ones that are 0). Then OR those together. That's the <b>sum of products</b>.</p><p>A majority voter (1 when two or more of three inputs are 1) comes out as <b>A·B + B·C + A·C</b> after simplifying.</p>` },
+      { t: "truth", title: "The majority voter", ins: ["A", "B", "C"], label: "A·B + B·C + A·C", f: (a, b, c) => (a & b) | (b & c) | (a & c), why: "Spacecraft use three computers and a voter like this, so one faulty computer is outvoted. Keep this column: it's also the carry of a full adder (L4)." },
+      { t: "truth", title: "Design: a prop's alarm", ins: ["Door", "Armed", "Panic"], label: "Door·Armed + Panic", f: (d, a, p) => (d & a) | p, html: `<p>Sound the alarm if the door opens while it's armed, or any time the panic button is pressed.</p>` },
+      { t: "practice", title: "Practice: Boolean algebra" }
+    ],
+    gens: [
+      () => { const a = M.pick([0, 1]), b = M.pick([0, 1]); const v = (1 - a) | (1 - b); return { kind: "choice", q: `A = ${a}, B = ${b}. A′ + B′ = ?`, options: ["0", "1"], answer: v, why: `A′ = ${1 - a}, B′ = ${1 - b}; OR them: ${v}. (Same as A NAND B.)` }; },
+      () => { const a = M.pick([0, 1]), b = M.pick([0, 1]), c = M.pick([0, 1]); const v = a | (b & c); return { kind: "choice", q: `A = ${a}, B = ${b}, C = ${c}. A + B·C = ?`, options: ["0", "1"], answer: v, why: `B·C = ${b & c} first; then OR A: ${v}.` }; },
+      () => ({ kind: "choice", q: "(A + B)′ is the same as…", options: ["A′ + B′", "A′ · B′", "A · B"], answer: 1, why: "De Morgan: flip each input and swap OR for AND." }),
+      () => ({ kind: "choice", q: "A·B + A·B′ simplifies to…", options: ["B", "A", "1"], answer: 1, why: "Whatever B is, the output follows A." }),
+      () => { const n = M.pick([2, 3, 4]); return { kind: "plain", q: `How many rows does a ${n}-input truth table have?`, a: 2 ** n, unit: "", exact: true, working: `<b>${2 ** n}</b>.` }; },
+      () => { const a = M.pick([0, 1]), b = M.pick([0, 1]), c = M.pick([0, 1]); const v = (a & b) | (b & c) | (a & c); return { kind: "choice", q: `Majority voter with inputs ${a}, ${b}, ${c}. Output?`, options: ["0", "1"], answer: v, why: `${a + b + c} of 3 are high, so ${v}.` }; }
+    ]
+  };
+
+  const l4 = {
+    id: "l4", code: "L4", icon: "➕", title: "Adders and binary arithmetic", after: "l3", tier: "deg1", logic: true,
+    summary: "Build addition out of gates: half adder, full adder, a 4-bit adder, then negative numbers and subtraction with two's complement.",
+    diagrams: ["halfAdder"],
+    formulas: [
+      { f: "Sum = A ⊕ B ⊕ Cin · Cout = A·B + B·Cin + A·Cin", says: "A full adder. ⊕ is XOR. The carry is the majority voter from L3.", ex: "1 + 1 + 1 = 11: sum 1, carry 1" },
+      { f: "−x = (flip every bit) + 1", says: "Two's complement: how chips store negative numbers.", ex: "−5 in 8 bits = 1111 1011 = 251" },
+      { f: "A − B = A + (−B), drop the carry out", says: "Subtraction is addition with two's complement.", ex: "7 − 3 = 0111 + 1101 = (1)0100 = 4" }
+    ],
+    steps: [
+      { t: "card", title: "Adding in binary", html: `<p>Same as column addition, but 1 + 1 = 10 (write 0, carry 1), and 1 + 1 + 1 = 11 (write 1, carry 1).</p><pre class="sb-mono">  0101  (5)
++ 0011  (3)
+  ----
+  1000  (8)</pre>`,
+        q: { kind: "plain", q: "0110 + 0111 = ? (in binary)", a: 1101, unit: "", exact: true, working: "6 + 7 = 13 = <b>1101</b>." } },
+      { t: "diagram", id: "halfAdder" },
+      { t: "truth", title: "Half adder: the sum bit", ins: ["A", "B"], label: "Sum", f: (a, b) => a ^ b },
+      { t: "truth", title: "Half adder: the carry bit", ins: ["A", "B"], label: "Carry", f: (a, b) => a & b, why: "Sum is XOR, carry is AND. Two gates add two bits." },
+      { t: "card", title: "The full adder", html: `<p>For the next column you also have to add the carry coming in. Three inputs: A, B and Cin.</p>` },
+      { t: "truth", title: "Full adder: sum", ins: ["A", "B", "Cin"], label: "Sum", f: (a, b, c) => a ^ b ^ c, why: "Sum is 1 when an odd number of inputs are 1: A ⊕ B ⊕ Cin." },
+      { t: "truth", title: "Full adder: carry out", ins: ["A", "B", "Cin"], label: "Cout", f: (a, b, c) => (a & b) | (b & c) | (a & c), why: "The majority voter from L3. Chain four full adders, carry out to carry in, and you have the 74HC283 4-bit adder." },
+      { t: "card", title: "Overflow", html: `<p>4 bits hold 0 to 15. Add 9 + 8 = 17 and the answer needs 5 bits: the 4-bit result is 0001 and the <b>carry out</b> is 1. In a CPU that carry sets a flag (L8).</p>`,
+        q: { kind: "plain", q: "12 + 7 in a 4-bit adder. What do the 4 result bits show, in decimal?", a: 3, unit: "", exact: true, working: "19 = 1 0011. The 4 bits show 0011 = <b>3</b>, with carry out 1." } },
+      { t: "card", title: "Negative numbers: two's complement", html: `<p>To make −x: <b>flip every bit, then add 1</b>. In 8 bits, −5: 5 = 0000 0101 → flipped 1111 1010 → +1 = <b>1111 1011</b>.</p><p>Read as unsigned that's 251 (= 256 − 5). The top bit is 1 for every negative number.</p>`,
+        q: { kind: "plain", q: "What 8-bit pattern, read as an unsigned number, means −1?", a: 255, unit: "", exact: true, working: "1 = 0000 0001 → flip 1111 1110 → +1 = 1111 1111 = <b>255</b>." } },
+      { t: "bits", title: "Make −20", ask: "Set the 8 bits for <b>−20</b> in two's complement.", target: 236, why: "20 = 0001 0100 → flip 1110 1011 → +1 = 1110 1100 (236 = 256 − 20)." },
+      { t: "card", title: "Subtracting by adding", html: `<p>A − B = A + (−B). In 4 bits, 7 − 3: −3 = 1101. 0111 + 1101 = 1 0100. Drop the carry out: <b>0100 = 4</b> ✓. So one adder does both, which is exactly what the L8 CPU's ALU does.</p>`,
+        q: { kind: "plain", q: "In 4 bits, −6 is what pattern? (1s and 0s)", a: 1010, unit: "", exact: true, working: "6 = 0110 → flip 1001 → +1 = <b>1010</b>." } },
+      { t: "practice", title: "Practice: binary arithmetic" }
+    ],
+    gens: [
+      () => { const a = 1 + Math.floor(Math.random() * 7), b = 1 + Math.floor(Math.random() * 7); return { kind: "plain", q: `${bin(a, 4)} + ${bin(b, 4)} = ? (in binary)`, a: +bin(a + b), unit: "", exact: true, working: `${a} + ${b} = ${a + b} = <b>${bin(a + b)}</b>.` }; },
+      () => { const x = 1 + Math.floor(Math.random() * 100); return { kind: "plain", q: `−${x} in 8-bit two's complement, read as unsigned?`, a: 256 - x, unit: "", exact: true, working: `256 − ${x} = <b>${256 - x}</b> (${bin(256 - x, 8)}).` }; },
+      () => { const a = 8 + Math.floor(Math.random() * 8), b = 9 + Math.floor(Math.random() * 7); return { kind: "plain", q: `${a} + ${b} in a 4-bit adder. What do the 4 result bits show (decimal)?`, a: (a + b) & 15, unit: "", exact: true, working: `${a + b} = ${bin(a + b)}. Low 4 bits: <b>${(a + b) & 15}</b>, carry out 1.` }; },
+      () => { const a = M.pick([0, 1]), b = M.pick([0, 1]), c = M.pick([0, 1]); return { kind: "choice", q: `Full adder: A = ${a}, B = ${b}, Cin = ${c}. Carry out?`, options: ["0", "1"], answer: a + b + c >= 2 ? 1 : 0, why: `${a} + ${b} + ${c} = ${a + b + c} = ${bin(a + b + c, 2)}: carry ${a + b + c >= 2 ? 1 : 0}, sum ${(a + b + c) & 1}.` }; },
+      () => { const a = 5 + Math.floor(Math.random() * 10), b = 1 + Math.floor(Math.random() * 4); return { kind: "plain", q: `${a} − ${b} done as ${a} + (−${b}) in 8 bits. Result (decimal)?`, a: a - b, unit: "", exact: true, working: `${a} + ${256 - b} = ${a + 256 - b}; drop the carry: <b>${a - b}</b>.` }; }
+    ]
+  };
+
+  const l5 = {
+    id: "l5", code: "L5", icon: "📥", title: "Flip-flops and shift registers", after: "d-counters", tier: "deg1", logic: true,
+    summary: "Memory from gates: the SR latch, the D flip-flop and its clock edge, registers, and the 74HC595 that gives you eight outputs from three pins.",
+    diagrams: ["srLatch", "sr595"],
+    formulas: [
+      { f: "D flip-flop: on the clock's rising edge, Q = D", says: "It ignores D the rest of the time.", ex: "D = 1 at the edge → Q stays 1 until the next edge" },
+      { f: "chained 595s: outputs = 8 × chips", says: "Still three pins from the microcontroller.", ex: "3 chips → 24 outputs" },
+      { f: "ripple delay = stages × tpd", says: "Each flip-flop waits for the one before it.", ex: "4 × 14 ns = 56 ns" }
+    ],
+    steps: [
+      { t: "diagram", id: "srLatch" },
+      { t: "card", title: "A latch remembers", html: `<p>In the SR latch each NAND's output feeds the other's input. Once set, it holds itself there. That loop is the difference between <b>combinational</b> logic (output depends only on inputs now) and <b>sequential</b> logic (it remembers).</p>`,
+        q: { kind: "choice", q: "S̄ goes low for a moment, then back high. R̄ stays high. What's Q now?", options: ["0", "1", "It flickers"], answer: 1, why: "S̄ low sets Q to 1. With both inputs high again the latch holds: Q stays 1." } },
+      { t: "card", title: "The D flip-flop", html: `<p>A D flip-flop has one data input D and a clock. On each <b>rising edge</b> of the clock (0 → 1), Q copies D. Between edges, D can do anything and Q won't change. The 74HC74 has two.</p>`,
+        how: "Most bugs in clocked logic are about timing: D must be steady a few nanoseconds before the edge (setup time) and after it (hold time).",
+        q: { kind: "choice", q: "D is 1, 0, 1, 1 at clock edges 1 to 4, and wiggles between them. Q after edge 2?", options: ["0", "1", "Whatever D is right now"], answer: 0, why: "Q takes D at each edge only: at edge 2, D was 0." } },
+      { t: "card", title: "Registers and delays", html: `<p>Put 8 D flip-flops side by side on one clock and you have an <b>8-bit register</b>: a byte of memory. The L8 CPU's A register is exactly this.</p>${SHEET("Example datasheet · 74HC74 dual D flip-flop", [["Propagation delay, clock to Q", "", "14", "44", "ns", "V<sub>CC</sub> = 5 V"], ["Maximum clock frequency", "", "60", "", "MHz", "V<sub>CC</sub> = 5 V"], ["Setup time, D before clock", "", "", "15", "ns", ""]])}`,
+        q: { kind: "calc", q: "📄 Four flip-flops in a ripple chain (each clocked by the last). Typical delay before the last one changes?", a: 4 * 14e-9, unit: "s", tol: 0.01, working: "4 × 14 ns = <b>56 ns</b>. That's why fast counters clock every flip-flop together (synchronous)." } },
+      { t: "diagram", id: "sr595" },
+      { t: "card", title: "Shifting in", html: `<p>A shift register is a row of D flip-flops, each feeding the next. Every SRCLK pulse moves every bit along one place and takes a new bit in from DATA. After 8 pulses, 8 bits are inside. A pulse on RCLK (the latch) then copies them to the outputs all at once, so the LEDs don't flicker through the in-between patterns.</p><p>Arduino's <code>shiftOut(dataPin, clockPin, MSBFIRST, value)</code> does the 8 pulses for you.</p>` },
+      { t: "bits", title: "What lights up?", ask: "You shift out <b>0xB1</b>, MSB first, then latch. Set the bits to match Q7 to Q0.", target: 0xB1, why: "0xB1 = 1011 0001: Q7, Q5, Q4 and Q0 are lit. MSB first means bit 7 goes in first and is pushed furthest, to Q7." },
+      { t: "ask", q: { kind: "plain", q: "Three 595s chained (Q7′ into the next SER). How many outputs, from how many pins? (outputs)", a: 24, unit: "", exact: true, working: "3 × 8 = <b>24</b> outputs, still from DATA, SRCLK and RCLK." } },
+      { t: "card", title: "Fault finding: the scrambled pattern", html: `<p>Your 595 shows the right pattern for a moment, then it changes to a wrong one that shifts along every time you send. RCLK is wired to the same pin as SRCLK.</p>`,
+        q: { kind: "choice", q: "What's wrong?", options: ["The 595 is faulty", "The latch updates on every shift pulse, so the outputs show the bits mid-shift. Give RCLK its own pin and pulse it once after all 8 bits", "The LEDs need bigger resistors"], answer: 1, why: "SRCLK moves bits; RCLK shows them. Tied together, you see every half-shifted pattern." } },
+      { t: "practice", title: "Practice: flip-flops and the 595" }
+    ],
+    gens: [
+      () => { const n = M.pick([2, 3, 4, 5]); return { kind: "plain", q: `${n} 595s chained. How many outputs?`, a: 8 * n, unit: "", exact: true, working: `8 × ${n} = <b>${8 * n}</b>.` }; },
+      () => { const n = M.pick([4, 8, 12]), t = M.pick([9, 14, 20]); return { kind: "calc", q: `${n} flip-flops in a ripple chain, ${t} ns each. Delay to the last?`, a: n * t * 1e-9, unit: "s", tol: 0.01, working: `${n} × ${t} ns = <b>${n * t} ns</b>.` }; },
+      () => { const v = Math.floor(Math.random() * 256), b = Math.floor(Math.random() * 8); return { kind: "choice", q: `You shift out 0x${hex(v).padStart(2, "0")} MSB first and latch. Is Q${b} lit?`, options: ["Off", "Lit"], answer: (v >> b) & 1, why: `0x${hex(v).padStart(2, "0")} = ${bin(v, 8)}; bit ${b} is ${(v >> b) & 1}.` }; },
+      () => { const d = [M.pick([0, 1]), M.pick([0, 1]), M.pick([0, 1])], k = M.pick([1, 2, 3]); return { kind: "choice", q: `D is ${d.join(", ")} at clock edges 1, 2, 3. Q just after edge ${k}?`, options: ["0", "1"], answer: d[k - 1], why: `At edge ${k}, D was ${d[k - 1]}, so Q = ${d[k - 1]}.` }; },
+      () => { const v = 1 + Math.floor(Math.random() * 254); return { kind: "plain", q: `LEDs Q7 to Q0 show ${bin(v, 8)}. What byte (decimal) was sent?`, a: v, unit: "", exact: true, working: `<b>${v}</b> (0x${hex(v)}).` }; }
+    ]
+  };
+
+  const l6 = {
+    id: "l6", code: "L6", icon: "🔁", title: "Counters and state machines", after: "d-fsm", tier: "deg1", logic: true,
+    summary: "Flip-flops that count, divide a clock down to 1 Hz, and step through states: traffic lights, menus and props.",
+    diagrams: ["chaser"],
+    formulas: [
+      { f: "f out = f in ÷ 2ⁿ", says: "Each flip-flop in a counter halves the frequency.", ex: "32,768 Hz ÷ 2¹⁵ = 1 Hz" },
+      { f: "flip-flops = ⌈log₂ N⌉", says: "Bits needed to count N states.", ex: "100 states → 7 bits (128)" }
+    ],
+    steps: [
+      { t: "card", title: "Divide by two, again and again", html: `<p>A flip-flop wired to toggle changes once per clock pulse, so its output runs at <b>half</b> the clock. Chain n of them and the last runs at f ÷ 2ⁿ. Together their outputs count up in binary: a <b>counter</b> (74HC393, 74HC4040).</p>`,
+        q: { kind: "calc", q: "1 MHz into a 4-stage counter. Frequency out of the last stage?", a: 1e6 / 16, unit: "Hz", tol: 0.01, working: "1,000,000 ÷ 2⁴ = <b>62.5 kHz</b>." } },
+      { t: "ask", q: { kind: "plain", q: "A watch crystal runs at 32,768 Hz. How many divide-by-2 stages to get 1 Hz?", a: 15, unit: "", exact: true, working: "32,768 = 2¹⁵, so <b>15</b>. That's why watch crystals are that odd number." } },
+      { t: "ask", q: { kind: "plain", q: "How many flip-flops to count 0 to 99 (100 states)?", a: 7, unit: "", exact: true, working: "2⁶ = 64 is too few, 2⁷ = 128 is enough: <b>7</b>." } },
+      { t: "diagram", id: "chaser" },
+      { t: "card", title: "Counting to N", html: `<p>A 4-bit counter counts 0 to 15. To make it count 0 to 9 (mod 10), detect 10 (1010) and reset it straight away. The 4017 from M9 does the same idea inside, with ten one-hot outputs.</p>`,
+        q: { kind: "choice", q: "To reset a counter at 6 (0110), which outputs do you AND together?", options: ["Q0 and Q3", "Q1 and Q2", "Q0 and Q1"], answer: 1, why: "6 = 0110: Q2 and Q1 are the 1s. It's the first count where both are high, so AND them into the reset." } },
+      { t: "card", title: "State machines", html: `<p>A <b>state machine</b> is a set of states, what each one does, and the rule for moving to the next. A UK traffic light: Red (30 s) → Red + Amber (2 s) → Green (25 s) → Amber (3 s) → back to Red.</p><p>In hardware the state is held in flip-flops. In firmware it's a variable and a <code>switch</code>, as in the coding track.</p>`,
+        q: { kind: "calc", q: "How long is one full cycle of that traffic light?", a: 60, unit: "s", tol: 0.01, working: "30 + 2 + 25 + 3 = <b>60 s</b>." } },
+      { t: "ask", q: { kind: "plain", q: "4 states. How many flip-flops to hold the state?", a: 2, unit: "", exact: true, working: "2² = 4, so <b>2</b>." } },
+      { t: "card", title: "Design a 2-bit counter", html: `<p>Two flip-flops Q1 Q0 count 00 → 01 → 10 → 11 → 00. Work out what each one should be next, from where it is now. That's the next-state logic.</p>` },
+      { t: "truth", title: "Next Q0", ins: ["Q1", "Q0"], label: "next Q0", f: (q1, q0) => 1 - q0, why: "Q0 just flips every time: next Q0 = Q0′." },
+      { t: "truth", title: "Next Q1", ins: ["Q1", "Q0"], label: "next Q1", f: (q1, q0) => q1 ^ q0, why: "Q1 flips when Q0 is 1: next Q1 = Q1 ⊕ Q0. Two flip-flops, one NOT and one XOR make a synchronous counter." },
+      { t: "card", title: "Fault finding: the button that counts twice", html: `<p>A push button clocks your counter, but one press sometimes adds 2 or 3.</p>`,
+        q: { kind: "choice", q: "Why?", options: ["The counter is faulty", "Contact bounce: the button's metal bounces and makes several edges in a few milliseconds", "The supply is too high"], answer: 1, why: "Debounce it: an RC filter (M9) and a Schmitt-trigger input (74HC14), or ignore edges for 20 ms in firmware." } },
+      { t: "practice", title: "Practice: counters" }
+    ],
+    gens: [
+      () => { const f = M.pick([1e6, 4e6, 16e6, 32768]), n = M.pick([2, 4, 8, 10]); return { kind: "calc", q: `${eng(f, "Hz")} into a ${n}-stage counter. Output frequency?`, a: f / 2 ** n, unit: "Hz", tol: 0.01, working: `${f} ÷ 2^${n} = <b>${eng(f / 2 ** n, "Hz")}</b>.` }; },
+      () => { const n = M.pick([5, 10, 12, 50, 100, 200, 1000]); const b = Math.ceil(Math.log2(n)); return { kind: "plain", q: `How many flip-flops to count ${n} states?`, a: b, unit: "", exact: true, working: `2^${b - 1} = ${2 ** (b - 1)} is too few, 2^${b} = ${2 ** b} is enough: <b>${b}</b>.` }; },
+      () => { const t = [M.pick([20, 30, 40]), 2, M.pick([20, 25, 30]), 3]; return { kind: "calc", q: `Lights: red ${t[0]} s, red + amber ${t[1]} s, green ${t[2]} s, amber ${t[3]} s. Cycle time?`, a: t[0] + t[1] + t[2] + t[3], unit: "s", tol: 0.01, working: `<b>${t[0] + t[1] + t[2] + t[3]} s</b>.` }; },
+      () => { const q1 = M.pick([0, 1]), q0 = M.pick([0, 1]); const n = ((q1 << 1) | q0) + 1 & 3; return { kind: "choice", q: `2-bit counter at Q1 Q0 = ${q1}${q0}. Next state?`, options: ["00", "01", "10", "11"], answer: n, why: `${(q1 << 1) | q0} + 1 = ${n} (wrapping at 4) = ${bin(n, 2)}.` }; },
+      () => { const f = M.pick([2, 5, 10]); return { kind: "calc", q: `A 4017 (one-hot, mod 10) clocked at ${f} Hz. Time for one lap?`, a: 10 / f, unit: "s", tol: 0.01, working: `10 ÷ ${f} = <b>${r3(10 / f)} s</b>.` }; }
+    ]
+  };
+
+  const l7 = {
+    id: "l7", code: "L7", icon: "🗄️", title: "Memory and buses", after: "l6", tier: "deg1", logic: true,
+    summary: "Address lines, how big a memory is, a ROM as a lookup table, and why only one chip may talk on a bus at a time.",
+    diagrams: [],
+    formulas: [
+      { f: "locations = 2^(address lines)", says: "Each extra address line doubles the memory.", ex: "16 lines → 65,536" },
+      { f: "size = locations × data width", says: "In bits; ÷ 8 for bytes.", ex: "2¹¹ × 8 bits = 2 KB" }
+    ],
+    steps: [
+      { t: "card", title: "Addresses", html: `<p>A memory chip is a big table. The <b>address</b> lines choose a row; the <b>data</b> lines carry what's in it. n address lines choose between 2ⁿ rows.</p>`,
+        q: { kind: "plain", q: "16 address lines. How many locations?", a: 65536, unit: "", exact: true, working: "2¹⁶ = <b>65,536</b> (64 K)." } },
+      { t: "ask", q: { kind: "plain", q: "A 32 KB memory with 8-bit data. How many address lines?", a: 15, unit: "", exact: true, working: "32 × 1,024 = 32,768 = 2¹⁵, so <b>15</b>." } },
+      { t: "ask", q: { kind: "plain", q: "📄 A 24LC256 EEPROM holds 256 kbit. How many bytes is that?", a: 32768, unit: "", exact: true, working: "256 × 1,024 ÷ 8 = <b>32,768</b> bytes (32 KB). The k in memory sizes is 1,024." } },
+      { t: "card", title: "A ROM is a lookup table", html: `<p>Any truth table can be stored in a ROM: the inputs are the address, the outputs are the data. A 7-segment decoder is a 16-row ROM: digit in, segment pattern out.</p><p>Segments, from bit 0: a (top), b, c, d (bottom), e, f, g (middle).</p>` },
+      { t: "bits", title: "Program the ROM: the digit 3", n: 7, ask: "Light segments a, b, c, d and g to draw a <b>3</b>.", target: 0x4F, why: "a + b + c + d + g = 1 + 2 + 4 + 8 + 64 = 79 = 0x4F. That's the byte a real 7-segment font table stores for 3." },
+      { t: "card", title: "Buses and tri-state", html: `<p>Many chips share the same data wires: a <b>bus</b>. Each has a <b>tri-state</b> output: 0, 1, or disconnected. Only one may drive the bus at a time; the rest let go. The L8 CPU works this way.</p>`,
+        q: { kind: "choice", q: "Two chips drive the bus at once, one high and one low. What happens?", options: ["The bus reads the average", "Bus contention: a short through both outputs, heat, wrong data and possibly damage", "The higher one wins safely"], answer: 1, why: "One output connects the bus to +, the other to −. The control logic must enable only one at a time." } },
+      { t: "card", title: "Memory maps", html: `<p>A CPU's address space is split between chips. With 16 address lines: RAM at 0x0000 to 0x7FFF and ROM at 0x8000 to 0xFFFF. The top address bit (A15) chooses the chip.</p>`,
+        q: { kind: "plain", q: "How many bytes from 0x0000 to 0x7FFF?", a: 32768, unit: "", exact: true, working: "0x7FFF = 32,767, plus address 0: <b>32,768</b>." } },
+      { t: "ask", q: { kind: "plain", q: "I²C uses 7-bit addresses. How many possible addresses?", a: 128, unit: "", exact: true, working: "2⁷ = <b>128</b> (a few are reserved)." } },
+      { t: "practice", title: "Practice: memory" }
+    ],
+    gens: [
+      () => { const n = M.pick([8, 10, 12, 16, 20]); return { kind: "plain", q: `${n} address lines. How many locations?`, a: 2 ** n, unit: "", exact: true, working: `2^${n} = <b>${2 ** n}</b>.` }; },
+      () => { const k = M.pick([1, 2, 4, 8, 16, 32, 64]); return { kind: "plain", q: `${k} KB of byte-wide memory. How many address lines?`, a: 10 + Math.log2(k), unit: "", exact: true, working: `${k} × 1,024 = 2^${10 + Math.log2(k)}: <b>${10 + Math.log2(k)}</b>.` }; },
+      () => { const kb = M.pick([16, 32, 64, 128, 256, 512]); return { kind: "plain", q: `A ${kb} kbit EEPROM. How many bytes?`, a: kb * 128, unit: "", exact: true, working: `${kb} × 1,024 ÷ 8 = <b>${kb * 128}</b>.` }; },
+      () => { const top = M.pick([0x0FFF, 0x1FFF, 0x3FFF, 0x7FFF, 0xFFFF]); return { kind: "plain", q: `How many bytes from 0x0000 to 0x${hex(top)}?`, a: top + 1, unit: "", exact: true, working: `0x${hex(top)} = ${top}; + 1 = <b>${top + 1}</b>.` }; },
+      () => { const d = M.pick([[1, 6, "b, c"], [7, 7, "a, b, c"], [0, 63, "a to f"], [8, 127, "all seven"]]); return { kind: "plain", q: `7-segment ROM (bit 0 = a … bit 6 = g). The digit ${d[0]} lights ${d[2]}. What byte (decimal)?`, a: d[1], unit: "", exact: true, working: `<b>${d[1]}</b> (0x${hex(d[1])}).` }; }
+    ]
+  };
+
+  const l8 = {
+    id: "l8", code: "L8", icon: "🖥️", title: "A tiny 4-bit CPU", after: "l7", tier: "deg1", logic: true,
+    summary: "Put it all together: a program counter, memory, a register, the adder and a decoder make a computer. Run programs by hand, then build it in Logisim Evolution.",
+    diagrams: ["cpu"],
+    formulas: [
+      { f: "byte = opcode × 16 + address", says: "Top 4 bits say what to do, bottom 4 say where.", ex: "ADD 15 = 0010 1111 = 47" },
+      { f: "fetch → decode → execute, PC + 1", says: "Every instruction, forever, until HLT.", ex: "LDA 14: read byte 14 into A" }
+    ],
+    steps: [
+      { t: "diagram", id: "cpu" },
+      { t: "card", title: "The instruction set", html: `<p>Each instruction is one byte. The top 4 bits are the <b>opcode</b>; the bottom 4 are an address (or a small number for LDI).</p>${OPTABLE}`,
+        how: "A real CPU's datasheet has the same kind of table, just longer. The ESP32's has hundreds of instructions.",
+        q: { kind: "plain", q: "What byte (in decimal) encodes ADD 15?", a: 0x2F, unit: "", exact: true, working: "ADD = 0010, 15 = 1111. 0010 1111 = 0x2F = <b>47</b>." } },
+      { t: "ask", q: { kind: "choice", q: "Memory holds 0001 1110. What instruction is it?", options: ["LDA 14", "ADD 14", "STA 1", "JMP 14"], answer: 0, why: "0001 = LDA, 1110 = 14." } },
+      { t: "cpu", title: "Program 1: add two numbers", prog: P_ADD(28, 14), html: `<p>Step through it one instruction at a time. Watch the program counter (highlighted row) and A.</p>`, why: "Fetch the byte at PC, decode the top 4 bits, do it, move PC on. Four instructions, and the CPU added 28 + 14." },
+      { t: "ask", q: { kind: "plain", q: "What did Program 1 output?", a: 42, unit: "", exact: true, working: "28 + 14 = <b>42</b>." } },
+      { t: "cpu", title: "Program 2: multiply by adding", prog: P_MUL(3, 4), html: `<p>No multiply instruction? Add 3 to a total 4 times. Address 13 is the total, 14 is the number, 15 counts down, and 12 holds the constant 1. <b>JZ</b> leaves the loop when the count hits 0.</p>`, why: "A loop, a counter and a conditional jump: every program you've written in C uses these, compiled down to instructions like these." },
+      { t: "ask", q: { kind: "plain", q: "What did Program 2 output?", a: 12, unit: "", exact: true, working: "3 + 3 + 3 + 3 = <b>12</b>." } },
+      { t: "ask", q: { kind: "plain", q: "Change address 15 to 6 (and address 14 to 5). What will it output?", a: 30, unit: "", exact: true, working: "5 added 6 times = <b>30</b>." } },
+      { t: "card", title: "8 bits wrap round", html: `<p>A is 8 bits, so it holds 0 to 255. Go past and it wraps, and ADD sets the <b>carry flag</b> (L4's carry out). <b>JC</b> can test it.</p>`,
+        q: { kind: "plain", q: "A holds 200 and you ADD a byte holding 100. What's in A?", a: 44, unit: "", exact: true, working: "300 − 256 = <b>44</b>, with carry set." } },
+      { t: "cpu", title: "Program 3: count down", prog: P_DOWN(5), html: `<p>OUT inside a loop: watch the output list grow.</p>` },
+      { t: "ask", q: { kind: "plain", q: "How many numbers did Program 3 output?", a: 6, unit: "", exact: true, working: "5, 4, 3, 2, 1, 0: <b>6</b>." } },
+      { t: "card", title: "Build it in Logisim Evolution", html: `<ol><li><b>Program counter:</b> a 4-bit Counter component, clocked.</li><li><b>Memory:</b> a RAM with 4-bit address and 8-bit data. Type the program in with the poke tool.</li><li><b>Instruction register:</b> an 8-bit Register. Split its output: top 4 bits to the control, bottom 4 to the address.</li><li><b>A register</b> and an <b>ALU:</b> an 8-bit Adder from L4. For SUB, put the operand through a NOT and set carry in to 1 (two's complement).</li><li><b>Control:</b> a small ROM (L7) whose address is the opcode plus a 2-bit step counter (L6), and whose data bits are the load and enable signals. Each instruction takes fetch, decode and execute steps.</li><li><b>Bus:</b> use Controlled Buffers so only one block drives it (L7).</li><li><b>OUT:</b> a register feeding a hex display.</li></ol><p><b>Done when:</b> Program 1 runs from address 0 and the display shows 2A (42 in hex), then Program 2 shows 0C.</p>`,
+        how: "Build and test one block at a time: get the PC counting through memory first, then load A, then add. When it misbehaves, single-step the clock and compare with the stepper above." },
+      { t: "practice", title: "Practice: the CPU" }
+    ],
+    gens: [
+      () => { const a = 1 + Math.floor(Math.random() * 120), b = 1 + Math.floor(Math.random() * 120); return { kind: "plain", q: `Program 1 with ${a} at address 14 and ${b} at 15. Output?`, a: cpuRun(P_ADD(a, b)).out[0], unit: "", exact: true, working: `${a} + ${b} = <b>${a + b}</b>.` }; },
+      () => { const x = 2 + Math.floor(Math.random() * 8), n = 2 + Math.floor(Math.random() * 6); return { kind: "plain", q: `Program 2 (multiply by adding) with ${x} at address 14 and ${n} at 15. Output?`, a: cpuRun(P_MUL(x, n)).out[0], unit: "", exact: true, working: `${x} added ${n} times = <b>${x * n}</b>.` }; },
+      () => { const ops = ["LDA", "ADD", "SUB", "STA", "JMP", "JZ"], o = M.pick(ops), a = Math.floor(Math.random() * 16); const code = { LDA: 1, ADD: 2, SUB: 3, STA: 4, JMP: 6, JZ: 8 }[o]; return { kind: "plain", q: `What byte (decimal) encodes ${o} ${a}?`, a: code * 16 + a, unit: "", exact: true, working: `${bin(code, 4)} ${bin(a, 4)} = ${code} × 16 + ${a} = <b>${code * 16 + a}</b>.` }; },
+      () => { const a = 150 + Math.floor(Math.random() * 100), b = 120 + Math.floor(Math.random() * 100); return { kind: "plain", q: `A holds ${a}; ADD a byte holding ${b}. What's in A (8 bits)?`, a: (a + b) & 255, unit: "", exact: true, working: `${a + b} − 256 = <b>${(a + b) & 255}</b>, carry set.` }; },
+      () => { const n = 2 + Math.floor(Math.random() * 9); return { kind: "plain", q: `Program 3 (count down) starting from ${n}. How many numbers does it output?`, a: cpuRun(P_DOWN(n)).out.length, unit: "", exact: true, working: `${n} down to 0: <b>${n + 1}</b>.` }; },
+      () => { const o = M.pick([["0010", "ADD"], ["0100", "STA"], ["1000", "JZ"], ["0001", "LDA"], ["0110", "JMP"]]); return { kind: "choice", q: `Which instruction has opcode ${o[0]}?`, options: ["LDA", "ADD", "STA", "JMP", "JZ"].filter((x, i, arr) => arr.indexOf(x) === i), answer: ["LDA", "ADD", "STA", "JMP", "JZ"].indexOf(o[1]), why: `${o[0]} = ${o[1]}.` }; }
+    ]
+  };
+
+  const MODULES = [m0, m1, m2, torch, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13, l1, l2, l3, l4, l5, l6, l7, l8];
+  // Anything still to come, shown locked so the whole track is visible.
   const COMING = [
-    ["L1–L8", "Logic, up to a tiny CPU", "Truth tables, 74HC gates, 74HC595, flip-flops, a 4-bit CPU"]
   ];
   return { MODULES, COMING, byId: Object.fromEntries(MODULES.map((m) => [m.id, m])), DS, IV, SRC, LEDS };
 })();

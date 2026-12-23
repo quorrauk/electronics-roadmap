@@ -113,6 +113,7 @@ await now(pc); await phone.evaluate(() => { location.hash = "#home"; });
 await until(pc, `EB.get("xp",0) === ${x0 + 50}`, "Wi-Fi sync on the PC"); await until(phone, `EB.get("xp",0) === ${x0 + 50}`, "Wi-Fi sync on the phone");
 
 // In the middle of something: don't reload, offer a button instead.
+await phone.waitForTimeout(1200); // let the last reload finish
 await steady(() => phone.evaluate(() => { location.hash = "#learn/mix"; })); await phone.waitForTimeout(100); await phone.mouse.click(200, 300);
 await steady(() => pc.evaluate(() => EB.addXP(7, null, true)));
 for (let i = 0; i < 4 && !(await phone.locator("#sync-pill").count()); i++) await now(pc);

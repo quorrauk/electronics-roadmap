@@ -11,8 +11,9 @@ then Android and Google Play from the same code.
   - **PC app** via **Tauri 2** (`native/`): a small native window (WebView2 on Windows),
     a ~5 MB binary, a Windows installer built by GitHub Actions.
   - **Android** via the same Tauri project (`npm run android:init`, then
-    `npm run android:build` for a Google Play `.aab`).
-- **Data stays on the device** in `localStorage`. No accounts and no database.
+    `npm run android:build` for the APK).
+- **Data stays on the device** in `localStorage`. No accounts of our own and no server. Optional sync shares it
+  between a learner's own devices (see Device sync).
 - **Optional AI part identification** goes through a small proxy (`server/ai-proxy/`,
   a Cloudflare Worker) that holds the API key, or the learner's own key. No key ships in the app.
 
@@ -99,6 +100,21 @@ self-updating would use Tauri's updater plugin, which needs a signing key pair: 
 with `npx tauri signer generate`, add the private key as the `TAURI_SIGNING_PRIVATE_KEY`
 repository secret and the public key to `tauri.conf.json`, then turn on `createUpdaterArtifacts`.
 
+## Device sync
+- `js/sync-core.js` (pure, tested by `tests/sync.test.mjs`): splits saved data into small paths and keeps a document with
+  a time and device for each. Counters (XP, right answers) keep one total per device and add up; best scores keep the
+  highest; the rest is latest-change-wins, with markers for deletions. Merging works in any order. **When you add a saved
+  key**, check the rules at the top of the file: is it a counter, a set, a list with ids, or a record to keep whole?
+- `js/sync.js`: the Settings card, when to sync, GitHub (OAuth device flow, `gist` scope, one private gist) and Wi-Fi.
+  Its state (document, sync code, GitHub token) is in IndexedDB `sparkbench-sync`, so backups never contain it.
+  Incoming progress reloads the app only when that interrupts nothing; otherwise a button appears.
+- `native/src-tauri/src/sync.rs`: the two GitHub sign-in calls (GitHub doesn't answer web pages there) and the sockets.
+  The phone listens on port 47821 (TCP and UDP) and the PC calls out, so Windows Firewall isn't involved.
+- Encryption: 16-character sync code, PBKDF2 to an AES-256-GCM key plus a group tag. GitHub and the network see only the tag and ciphertext.
+- Never synced: `prefs` (looks and the 18+ switch), backup reminders, update checks, the AI key, teach-mode tasks.
+- `CLIENT_ID` in `js/sync.js` is the public id of the GitHub OAuth app (device flow on). Empty hides GitHub sign-in.
+- `tests/sync-e2e.mjs` runs a pretend PC and phone; `tests/android.mjs` runs the real app on an emulator.
+
 ## Pop-out whiteboard
 `#wb` opens the whiteboard on its own. On the web it's a pop-up window; in the PC app it's a
 second Tauri window called `board` (allowed by `core:webview:allow-create-webview-window`).
@@ -123,12 +139,23 @@ Schema 1 data (`ebench.<key>`) is moved into the first profile on start.
 
 ## Release: PC first
 1. Actions → **PC app (Windows installer)** → Run workflow (or push a tag `v1.0.0`).
-2. A draft release appears with the `.exe` and `.msi`. Test it, then publish.
-3. Windows SmartScreen warns about unsigned apps; a code-signing certificate removes that.
+2. The workflow builds a draft release, scans the `.exe` and `.msi` with Microsoft
+   Defender, and publishes only if the scan is clean. Untick **publish** to build and
+   scan without releasing.
+3. The installers aren't code-signed, so SmartScreen shows "Windows protected your PC"
+   for a copy downloaded in a browser. Every unsigned version starts with no reputation,
+   so tidying the build can't remove it. Apps from the Microsoft Store are signed by
+   Microsoft and don't show it.
+4. If Defender itself names a threat, report the file as a false positive at
+   https://www.microsoft.com/wdsi/filesubmission.
+
+## Release: Android
+The **Android app (APK)** workflow runs after each PC release, builds the APK, signs it with the
+`ANDROID_KEYSTORE_BASE64` secret and adds it to the same release. `native/android/` holds our
+MainActivity and `prepare.mjs`, which finishes the project that `tauri android init` generates.
 
 ## Google Play checklist (later)
-- `npm run android:init` once, then `npm run android:build` for the `.aab`.
-- Create an upload signing key; keep it out of the repo.
+- Build with `tauri android build --aab`. Apps that target Android 17 must also ask for the local network permission (Wi-Fi sync).
 - Privacy policy (`privacy.html`) needs a contact email for Play.
 - Data safety form: no data collected; camera used on-device; photos sent for AI only when the learner taps.
 - Content rating questionnaire; target age 13+.
