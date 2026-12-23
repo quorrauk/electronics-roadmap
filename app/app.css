@@ -817,6 +817,7 @@ svg.iv { width: 100%; max-width: 360px; display: block; margin: .4rem auto; colo
 .mrow > div { flex: 1; }
 .mrow.done { border-color: var(--ok); }
 .mrow.locked { opacity: .55; }
+.mrow.planned { border-style: dashed; }
 .m-st { font-family: var(--sb-font-mono); color: var(--accent); white-space: nowrap; }
 .fs-row { display: grid; gap: .1rem; padding: .5rem 0; border-bottom: 1px solid var(--line); }
 .fs-row b { font-family: var(--sb-font-mono); color: var(--accent-2); }
@@ -958,6 +959,12 @@ html[data-theme="light"] .ladder .rung.base { background: #dcefff; }
 .nv-line code, .nv-code code, .nv-block pre code, #nv-end pre code { background: none; padding: 0; border: 0; }
 #sb-preset { max-width: 100%; min-width: 0; }
 
+
+/* Device sync */
+#sync-pill { position: fixed; left: 50%; transform: translateX(-50%); top: calc(62px + env(safe-area-inset-top)); z-index: 9; box-shadow: 0 4px 16px #0006; white-space: nowrap; }
+.sy-big { font-size: 1.4rem; letter-spacing: .08em; user-select: all; }
+#sy-code { font-family: var(--sb-mono, monospace); text-transform: uppercase; }
+#sync-card .check-row { display: flex; gap: .6rem; align-items: flex-start; }
 
 /* The novel, read aloud */
 #nv-listen { margin-top: .6rem; }

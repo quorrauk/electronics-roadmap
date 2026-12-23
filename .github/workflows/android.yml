@@ -1,0 +1,121 @@
+name: Android app (APK)
+# On pull requests that touch the app shell or sync: build the app and try it on an emulator.
+# After each PC release (or by hand): build the signed APK and add it to that same release.
+# Needs the repo secret ANDROID_KEYSTORE_BASE64 (how to make it: README, "Android app").
+# Phones only accept an update signed with the same key, so never replace that key.
+on:
+  pull_request:
+    paths: ["native/**", "app/js/sync*.js", "app/js/android.js", "app/js/core.js", "app/index.html", "tests/android.mjs", ".github/workflows/android.yml"]
+  workflow_run:
+    workflows: ["PC app (Windows installer)"]
+    types: [completed]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  NDK: "27.2.12479018"
+jobs:
+  test:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 21 }
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: x86_64-linux-android }
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: native/src-tauri, shared-key: android-test }
+      - name: Set up the Android project
+        working-directory: native
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK" > /dev/null
+          echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK" >> "$GITHUB_ENV"
+          export NDK_HOME="$ANDROID_HOME/ndk/$NDK"
+          npm ci
+          npm run android:init
+      - name: Build the test app
+        working-directory: native
+        run: |
+          npx tauri android build --debug --apk --target x86_64
+          # The release build too, signed with a throwaway key.
+          export SPARKBENCH_KEYSTORE="$RUNNER_TEMP/test.p12" SPARKBENCH_KEYSTORE_PASSWORD=sparkbench SPARKBENCH_KEY_ALIAS=test
+          keytool -genkeypair -keystore "$SPARKBENCH_KEYSTORE" -storetype PKCS12 -storepass sparkbench -alias test -keyalg RSA -keysize 2048 -validity 30 -dname CN=Test
+          npx tauri android build --apk --target x86_64
+      - run: npm install
+      - name: Allow the emulator to use the faster virtual machine
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Try it on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: node tests/android.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-test
+          path: |
+            android-shots/
+            native/src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          retention-days: 7
+  release:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Check the signing key is set
+        id: key
+        env:
+          KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEY" ]; then echo "::warning::No ANDROID_KEYSTORE_BASE64 secret yet, so no APK was made."; echo "ok=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "$KEY" | base64 -d > "$RUNNER_TEMP/key.p12"
+          export P=sparkbench
+          alias=$(keytool -list -keystore "$RUNNER_TEMP/key.p12" -storetype PKCS12 -storepass:env P | grep PrivateKeyEntry | head -1 | cut -d, -f1)
+          test -n "$alias"
+          { echo "SPARKBENCH_KEYSTORE=$RUNNER_TEMP/key.p12"; echo "SPARKBENCH_KEYSTORE_PASSWORD=sparkbench"; echo "SPARKBENCH_KEY_ALIAS=$alias"; } >> "$GITHUB_ENV"
+          echo "ok=yes" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v5
+        if: steps.key.outputs.ok == 'yes'
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v5
+        if: steps.key.outputs.ok == 'yes'
+        with: { distribution: temurin, java-version: 21 }
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.key.outputs.ok == 'yes'
+        with: { targets: "aarch64-linux-android,armv7-linux-androideabi" }
+      - name: Build the signed APK
+        if: steps.key.outputs.ok == 'yes'
+        working-directory: native
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK" > /dev/null
+          export NDK_HOME="$ANDROID_HOME/ndk/$NDK"
+          npm ci
+          npm run android:init
+          npx tauri android build --apk --target aarch64 armv7
+      - name: Check it and add it to the release
+        if: steps.key.outputs.ok == 'yes'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          V=$(node -p "require('./native/src-tauri/tauri.conf.json').version")
+          APK=$(find native/src-tauri/gen/android/app/build/outputs/apk -name '*release*.apk' ! -name '*unsigned*' | head -1)
+          test -n "$APK"
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs "$APK"
+          cp "$APK" "Sparkbench_$V.apk"
+          gh release upload "sparkbench-v$V" "Sparkbench_$V.apk" --clobber

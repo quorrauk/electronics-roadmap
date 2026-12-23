@@ -1,0 +1,6 @@
+* Unit C3: RC low-pass filter, frequency sweep
+V1 in 0 AC 1
+R1 in out 1k
+C1 out 0 100n
+.ac dec 50 10 1meg
+.end
