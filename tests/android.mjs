@@ -6,7 +6,7 @@ import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import { _android } from "playwright";
-const adb = (...a) => execFileSync("adb", a, { encoding: "utf8" });
+const adb = (...a) => execFileSync("adb", a, { encoding: "utf8", maxBuffer: 64e6 });
 const PKG = "io.github.quorrauk.sparkbench", OUT = "android-shots";
 fs.mkdirSync(OUT, { recursive: true });
 const errors = [], expect = (ok, m) => { console.log(ok ? "ok  " : "FAIL", m); if (!ok) errors.push(m); };

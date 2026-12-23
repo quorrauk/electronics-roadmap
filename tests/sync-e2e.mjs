@@ -12,7 +12,7 @@ const server = http.createServer((req, res) => {
   const p = path.join(root, decodeURIComponent(new URL(req.url, "http://x").pathname)), f = p.endsWith("/") ? p + "index.html" : p;
   if (!f.startsWith(root) || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { "content-type": types[path.extname(f)] || "application/octet-stream" });
-  // The app ships without GitHub sign-in until its OAuth app exists, so switch it on for the test.
+  // Never use the real GitHub app id in the test.
   res.end(f.endsWith("sync.js") ? fs.readFileSync(f, "utf8").replace(/const CLIENT_ID = "[^"]*"/, 'const CLIENT_ID = "test"') : fs.readFileSync(f));
 }).listen(0);
 const base = `http://localhost:${server.address().port}/`;

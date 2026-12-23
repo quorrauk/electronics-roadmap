@@ -9,7 +9,6 @@ Notable changes to the Electronics Roadmap site and the Sparkbench app, newest f
 - Work done on both devices while apart is joined up: XP adds together, lists and builds combine, the best scores stay, and the newest change wins elsewhere. Theme, text size and the 18+ switch stay separate on each device.
 - Everything is encrypted with the sync code before it leaves the device. GitHub only holds a locked file in a private gist, which you can delete from Settings.
 - On Android, backups and certificates save to the Download folder, and read aloud and the novel's voices use the phone's own voices.
-- GitHub sign-in appears once the app's GitHub registration is filled in (`CLIENT_ID` in `app/js/sync.js`). Wi-Fi sync works without it.
 - The offline cache name is `sparkbench-v42`.
 
 ## Sparkfall read aloud, with a voice for each character (Sparkbench 1.18.0)

@@ -3,8 +3,8 @@
 // your sync code first. The joining-up rules are in sync-core.js; sockets are in native/ (sync.rs).
 (function () {
   const S = window.EBSync, { $, esc } = EB, P = "ebench.";
-  // Public id of the "Sparkbench" GitHub OAuth app (not a secret). Empty hides GitHub sign-in.
-  const CLIENT_ID = "";
+  // Public id of the "Sparkbench" GitHub OAuth app (not a secret; Steveland registered it). Empty hides GitHub sign-in.
+  const CLIENT_ID = "Ov23liWXVmTaX5BT52iY";
   const T = window.__TAURI__;
   const NATIVE = !!(T && T.core && EB.PLATFORM !== "web");
   const PHONE = EB.PLATFORM === "android";
