@@ -9,7 +9,7 @@ Notable changes to the Electronics Roadmap site and the Sparkbench app, newest f
 - Tap any paragraph to hear it from there. It remembers where you stopped, and 🔊 or R starts it too.
 - **🎭 Voices** lets you pick and try a voice for each character, and set the speed. It uses the voices on your device, so it's free and works offline.
 - Lines in italics in the novel no longer show their `<i>` tags.
-- The offline cache name is `sparkbench-v39`.
+- The offline cache name is `sparkbench-v40`.
 
 ## Code the chips, level C8: the capstone (Sparkbench 1.15.0)
 
