@@ -1,0 +1,14 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "sync",
+  "description": "Main window only: sign in to GitHub and pass encrypted progress between your own devices on the same Wi-Fi. On Android, also save backups to the Download folder.",
+  "windows": ["main"],
+  "permissions": [
+    "allow-gh-device-start",
+    "allow-gh-device-poll",
+    "allow-lan-listen",
+    "allow-lan-reply",
+    "allow-lan-exchange",
+    "allow-save-download"
+  ]
+}

@@ -108,6 +108,21 @@ A step-by-step learning app built from this site. **PC first** (a Windows instal
 | `npm run desktop:dev` | Runs the PC app (Tauri) in development. |
 | `npm run desktop:build` | Builds the PC app locally. |
 
+### Android app
+
+The **Android app (APK)** GitHub Action adds `Sparkbench_<version>.apk` to each release after the PC installer. Download it on the phone and open it (Android asks once to allow installs from your browser). To sync with the PC, use Settings → Sync on both.
+
+It needs one repository secret, `ANDROID_KEYSTORE_BASE64`: a signing key as a base64 PKCS#12 file with the password `sparkbench`. The secret itself is the protection, so never commit the file, and keep a backup: phones refuse updates signed with another key. On Windows, in PowerShell:
+
+```powershell
+$c = New-SelfSignedCertificate -Subject "CN=Sparkbench" -KeyAlgorithm RSA -KeyLength 2048 -KeyExportPolicy Exportable -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddYears(30)
+$f = "$HOME\Documents\sparkbench-android-key.pfx"
+Export-PfxCertificate -Cert $c -FilePath $f -Password (ConvertTo-SecureString "sparkbench" -AsPlainText -Force) | Out-Null
+[Convert]::ToBase64String([IO.File]::ReadAllBytes($f)) | Set-Clipboard
+```
+
+To build it yourself (Android SDK, NDK and Rust needed): `cd native && npm ci && npm run android:init && npm run android:build`.
+
 ### Releasing
 
 Bump the version, then push a tag such as `v1.3.2`. The "PC app (Windows installer)" workflow builds the installer and the signed updater files. Sparkbench is version 1.4.0 and the offline cache name is `sparkbench-v24`. Architecture, security and full release steps: `app/docs/architecture.md`.
