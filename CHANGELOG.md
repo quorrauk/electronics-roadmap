@@ -2,14 +2,16 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
-## Check-in jewels: "are you OK?" (Sparkbench 1.22.0)
+## Scene jewels with "are you OK?" (Sparkbench 1.22.0)
 
-- **A new exact build:** a round bracelet and a droplet necklace, each one gem you press or hold. Press the bracelet to ask. The necklace glows blue and buzzes; press it for "I'm OK" (green), or hold it for "not OK" (flashing red).
-- No answer, or no radio link, shows its own white double blink. Silence never looks like "OK", and an old "OK" can't answer a new question.
-- Accidental presses: knocks are ignored, a press in the first 0.7 s can't mean OK, leaning on the gem reads as "not OK", and holding corrects an "OK" given by mistake.
-- Drawings to scale show how the board, battery, motor and light fit: about 43 mm across for the bracelet and 40 × 60 mm for the necklace, both about 20 mm thick.
+- **A new exact build:** a round bracelet and a droplet necklace, each one gem you press or hold. Each glows in its wearer's own scene colour, such as "come and talk" or "not now".
+- **Check-in:** press the bracelet to ask "are you OK?". The necklace pulses blue and buzzes; press it for OK, or hold it at any time for "not OK". No answer, or no radio link, blinks white.
+- **Still light is a scene, moving light is a check-in**, so a green or red scene colour can't be mistaken for an answer. "Not OK" also switches the necklace's own colour to "not now".
+- **Settings from a phone:** each jewel serves its own page over its own Wi-Fi, with no internet or account. It needs a password, and the gem held while switching on.
+- Accidental presses can't send "OK" or change a colour, and an old "OK" can't answer a new question.
+- Drawings to scale show how the parts fit: about 43 mm across for the bracelet and 40 × 60 mm for the necklace, both about 20 mm thick.
 - The page says plainly to keep both out of the water: 2.4 GHz radio is lost within about 18 cm of pool water, and a printed case isn't waterproof.
-- `tests/checkin.test.mjs` compiles the real sketch and plays both jewels through silence, lost links and accidental presses.
+- `tests/checkin.test.mjs` compiles the real sketch and plays both jewels through silence, lost links, scene colours and accidental presses.
 - The build pages can now use the ESP32-C6 in Wokwi, and list a real circuit that differs from the simulated one.
 - The offline cache name is `sparkbench-v44`.
 

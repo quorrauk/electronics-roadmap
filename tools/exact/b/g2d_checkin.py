@@ -1,7 +1,7 @@
 from b.common import *
 from math import asin, cos, hypot, sin, sqrt
 
-# Check-in jewels (Steveland, 23 Dec 2026): a round bracelet asks "are you OK?", a droplet necklace answers.
+# Scene jewels (Steveland, 23 Dec 2026): a round bracelet and a droplet necklace that show a scene colour and check in.
 # "All you do is press it or hold it. No extra." Both hold the same electronics.
 # tests/checkin.test.mjs plays both through silence, lost links and accidental presses.
 
@@ -89,12 +89,19 @@ def drawing():
 RW, RH = size('round'); DW, DH = size('drop')
 
 MEANING = table(['Light', 'Buzz', 'It means'], [
-    ['Slow <strong>purple</strong>', 'a tick for a press', 'Your question or answer is on its way'],
-    ['Slow <strong>blue</strong> (necklace)', 'two buzzes, every 5 s', 'You\'re being asked "are you OK?"'],
-    ['Steady <strong>green</strong>', 'one short', '<strong>I\'m OK</strong>. The bracelet shows it for 10 s, the necklace for 5 s'],
-    ['Fast flashing <strong>red</strong>', 'four long, every 5 s', '<strong>Not OK</strong>. The bracelet keeps going until you hold it. The necklace shows it for 5 s'],
+    ['<strong>Still</strong>, any colour', 'none', 'The wearer\'s own scene colour. It\'s <strong>never</strong> an answer'],
+    ['Pulsing <strong>purple</strong>', 'a tick for a press', 'Your question or answer is on its way'],
+    ['Pulsing <strong>blue</strong> (necklace)', 'two buzzes, every 5 s', 'You\'re being asked "are you OK?"'],
+    ['Pulsing <strong>green</strong>', 'one short', '<strong>I\'m OK</strong>. The bracelet shows it for 10 s, the necklace for 5 s'],
+    ['Fast flashing <strong>red</strong>', 'four long, every 5 s', '<strong>Not OK</strong>. The bracelet keeps going until you hold it'],
     ['<strong>White</strong> double blinks', 'six quick, then two every 5 s', '<strong>No answer</strong>, or no radio link. Go and look'],
-    ['Dark', 'none', 'Nothing to report. It <strong>never</strong> means OK']])
+    ['Slow <strong>rainbow</strong>', 'none', 'Settings are open, and check-ins are off'],
+    ['Dark', 'none', 'No scene colour chosen. It <strong>never</strong> means OK']])
+
+GESTURES = table(['', 'Bracelet', 'Necklace'], [
+    ['<strong>Press</strong>', 'Ask "are you OK?"', 'Answer "I\'m OK"'],
+    ['<strong>Hold</strong> 1.5 s', 'Clear a red or white light. Otherwise, switch to "Not now"', '<strong>Not OK</strong>, at any time, asked or not'],
+    ['<strong>Double press</strong>, then press to step through', 'Choose your scene colour', 'Choose your scene colour']])
 
 WATER = ('Keep it out of the water', '''<p><strong>Don\'t wear either jewel in a hot tub, pool, bath or shower.</strong> There are three separate reasons:</p>
 <ul><li><strong>The radio stops working.</strong> Water soaks up 2.4 GHz radio. In <a href="https://www.mdpi.com/1424-8220/12/4/4237" target="_blank" rel="noopener">a test in a swimming pool</a>, two 2.4 GHz radios lost nearly every message once they were 18 cm apart. A wrist under the water can't be relied on to reach another room.</li>
@@ -110,14 +117,15 @@ WATER = ('Keep it out of the water', '''<p><strong>Don\'t wear either jewel in a
 <p class="check"><strong>✅ Done when:</strong> From where you sit in the tub, you can press the gem through the pouch and get an answer from the room the other person will be in, with the doors shut.</p>''')
 
 BUILDS = [dict(
-id='status-checkin', title='Check-in jewels: "are you OK?"', meta='⌚ Wearables · side quest after Step 11',
-lede='A round jewel on your wrist and a droplet on their necklace. Press yours, and theirs glows blue and buzzes: are you OK? They press it for yes, and yours turns green. They hold it for no, and yours flashes red. The whole gem is the button, so there\'s nothing else to see or learn.',
-does=['<strong>Bracelet:</strong> press to ask. Hold to clear a red or white light.',
-      '<strong>Necklace:</strong> press for "I\'m OK" (green). Hold for 1.5 seconds for "not OK" (flashing red).',
+id='status-checkin', title='Scene jewels with "are you OK?"', meta='⌚ Wearables · side quest after Step 11',
+lede='A round jewel on your wrist and a droplet on their necklace. Each glows softly in a colour its wearer has chosen: come and talk, ask me first, not now, or whatever you\'ve agreed. Press the bracelet and the necklace asks "are you OK?". They press for yes, or hold for no. The whole gem is the button, and you set the colours from your phone.',
+does=['<strong>Scene colour:</strong> a still, dim glow in one of four colours. You choose what each one means.',
+      '<strong>Check-in:</strong> a moving light that takes over until it\'s dealt with. Then the scene colour comes back.',
+      '<strong>Still is a scene, moving is a check-in.</strong> So a green or red scene colour can\'t be mistaken for an answer.',
+      '"Not OK" works at any time, and it also switches the necklace\'s own colour to "Not now".',
       'No answer in 30 seconds, or no radio link: the bracelet blinks white. Silence never looks like "OK".',
-      'Knocks and leaning on the gem can\'t send "I\'m OK" by accident.',
-      'Both jewels have the same parts inside. Only the case and one line of code differ.'],
-howto_note='Time: an evening online, then 2 weekends for the pair. Cost: about £40–50 for two. It\'s a convenience, not a safety device: it doesn\'t replace staying within sight or earshot of someone who might need help.',
+      'A settings page on the jewel itself, for your phone, with no app, account or internet.'],
+howto_note='Time: an evening online, then 2 weekends for the pair. Cost: about £40–50 for two. It\'s a convenience, not a safety device: it doesn\'t replace staying within sight or earshot of someone who might need help. And a colour is an invitation to ask, never a yes.',
 sim=dict(board='c6', libs=['Adafruit NeoPixel'], code='status-checkin.ino',
  parts=[('bracelet', 'wokwi-pushbutton', {'color': 'blue', 'label': 'BRACELET'}, 'Bracelet gem'), ('necklace', 'wokwi-pushbutton', {'color': 'white', 'label': 'NECKLACE'}, 'Necklace gem'), ('link', 'wokwi-slide-switch', {}, 'LINK switch'),
         ('lights', 'wokwi-led-ring', {'pixels': '2'}, 'Lights (bracelet\'s, necklace\'s)'), ('r1', 'wokwi-resistor', {'value': '220'}, '220 Ω resistor'), ('r2', 'wokwi-resistor', {'value': '220'}, '220 Ω resistor'),
@@ -127,20 +135,25 @@ sim=dict(board='c6', libs=['Adafruit NeoPixel'], code='status-checkin.ino',
         ('esp:20', 'r1:1', 'orange'), ('r1:2', 'm1:A', 'orange'), ('m1:C', 'esp:GND.1', 'black'), ('esp:21', 'r2:1', 'orange'), ('r2:2', 'm2:A', 'orange'), ('m2:C', 'esp:GND.1', 'black'),
         ('link:2', 'esp:22', 'white'), ('link:1', 'esp:GND.1', 'black')],
  see='You see the board, two buttons (the gems), a ring of two lights, two orange LEDs (the motors) and a LINK switch. Wokwi runs one board, so this one plays <strong>both</strong> jewels.',
- tests=[('Ask, and press for OK', '<p>Press ▶. Click BRACELET. Wait until the necklace\'s light has pulsed blue for a second, then click NECKLACE.</p><p class="check"><strong>✅ Done when:</strong> The bracelet\'s light turns steady green for 10 seconds, then goes dark. If you see "NO LINK" instead, slide the LINK switch the other way and try again.</p>'),
-  ('Hold for not OK', '<p>Click BRACELET. Then press NECKLACE and keep it down for 2 seconds.</p><p class="check"><strong>✅ Done when:</strong> The bracelet flashes red and keeps going. Clicking it does nothing. Holding it for 2 seconds clears it.</p>'),
+ tests=[('Ask, and press for OK', '<p>Press ▶. Click BRACELET. Wait until the necklace\'s light has pulsed blue for a second, then click NECKLACE.</p><p class="check"><strong>✅ Done when:</strong> The bracelet\'s light pulses green for 10 seconds, then goes dark. It waits half a second before asking, in case you press twice. If you see "NO LINK" instead, slide the LINK switch the other way and try again.</p>'),
+  ('Hold for not OK', '<p>Click BRACELET. Then press NECKLACE and keep it down for 2 seconds.</p><p class="check"><strong>✅ Done when:</strong> The bracelet flashes red and keeps going. Clicking it does nothing. Holding it for 2 seconds clears it. The necklace now glows a still, dim red: "not OK" set its scene colour to "Not now".</p>'),
+  ('Say not OK without being asked', '<p>With both lights quiet, hold NECKLACE for 2 seconds.</p><p class="check"><strong>✅ Done when:</strong> The bracelet flashes red, though it never asked. Clear it.</p>'),
   ('Change an OK to not OK', '<p>Ask again and click NECKLACE for OK. A few seconds later, hold NECKLACE for 2 seconds.</p><p class="check"><strong>✅ Done when:</strong> The bracelet goes from green to flashing red. Clear it.</p>'),
   ('Don\'t answer', '<p>Click BRACELET and do nothing for 30 seconds.</p><p class="check"><strong>✅ Done when:</strong> The bracelet blinks <strong>white</strong> and the Serial Monitor says <code>NO ANSWER. Go and look.</code></p>'),
   ('Break the link', '<p>Hold BRACELET to clear the white. Slide LINK across and click BRACELET.</p><p class="check"><strong>✅ Done when:</strong> Within 5 seconds it blinks white with <code>NO LINK</code>. It never shows green.</p>'),
-  ('Learn the lights', '<p>This is everything the gem can say:</p>' + MEANING + '<p class="check"><strong>✅ Done when:</strong> You can say what white means without looking, and why it isn\'t just "off".</p>')]),
-why=[('One button, two meanings', 'if (down && !b.holdDone && now - b.downAt >= HOLD_MS) { b.holdDone = true; heldDown(b); }\nif (!down && b.down && !b.holdDone && now - b.downAt >= PRESS_MS) pressed(b);', 'A hold acts at 1.5 seconds, while your finger is still down, and gives one long buzz so you know it worked. A press can only act when you let go, because until then it might turn into a hold. <code>holdDone</code> stops one long hold from also counting as a press.'),
- ('Guarding against accidental "OK"', 'bool waiting = b.replying == QUESTION || ...;\nif (waiting && !b.tooSoon) answer(b, OK_ANSWER);', 'With only one control, a bump could say "I\'m OK" for you. So an "OK" only counts if a question is waiting, the gem was pressed for at least 80 ms, and the press started at least 0.7 seconds after the question arrived. If the gem was already pressed when the question came, letting go isn\'t an answer, and staying on it for 1.5 seconds reads as "not OK". When a press is unclear, it can only fall on the side that gets someone checked.'),
- ('Correcting a mistake', 'if (recent && ...) answer(b, NOT_OK_ANSWER);', 'After an "OK", holding the gem changes it to "not OK" for the next 5 minutes. It doesn\'t work the other way: a "not OK" can\'t be taken back from the necklace. The other person clears it, once they\'ve seen it.'),
+  ('Choose a scene colour', '<p>Clear any warning. Click BRACELET twice quickly, then once more, and leave it for 3 seconds.</p><p class="check"><strong>✅ Done when:</strong> The bracelet glows a still green. The Serial Monitor says <code>scene Come and talk</code>, then <code>scene set</code>. Nothing was sent to the necklace.</p>'),
+  ('Check in on top of a scene colour', '<p>With the bracelet still green, ask, and don\'t answer.</p><p class="check"><strong>✅ Done when:</strong> The green goes away and you see pulsing purple, then white blinks. Hold to clear it. The light stays dark for a second, then the still green comes back.</p>'),
+  ('Learn the presses and lights', '<p>There are three things to do:</p>' + GESTURES + '<p>And this is everything the gem can say:</p>' + MEANING + '<p class="check"><strong>✅ Done when:</strong> You can say what white means without looking, and how to tell a green scene colour from a green answer.</p>')]),
+why=[('Still or moving', 'if (checkingIn(b)) b.checkInAt = millis();\nelse if (b.checkInAt == 0 || millis() - b.checkInAt >= GAP_MS) c = sceneColour(settings.scenes[b.scene]);', 'One light now does two jobs, and both use green and red. So the <em>movement</em> tells them apart: every check-in light pulses, flashes or blinks, and a scene colour never does. A check-in always wins. When it ends, the light stays dark for one second before the scene colour returns, so a green answer can\'t blend into a green scene.'),
+ ('One button, three meanings', 'if (!checkingIn(b)) {\n  if (b.onePress) { b.onePress = false; startChoosing(b); }\n  else { b.onePress = true; b.upAt = millis(); }\n}', 'A hold acts at 1.5 seconds, while your finger is still down. A press acts when you let go. When nothing\'s happening, the code then waits 0.4 seconds to see if a second press makes it a double. While a question is waiting there\'s no such wait: one press answers at once, and colours can\'t be changed.'),
+ ('Guarding against accidents', 'if (waiting && !b.tooSoon) answer(b, OK_ANSWER);', 'An "OK" only counts if a question is waiting, the gem was pressed for at least 80 ms, and the press started at least 0.7 seconds after the question arrived. If you were tapping through the colours when it came, you have to stop for a second first. And changing colour takes three presses: a double press only opens the chooser, and it closes unchanged after 3 seconds.'),
+ ('Not OK beats everything', 'b.scene = NOT_NOW;\nanswer(b, NOT_OK_ANSWER);', 'A hold on the necklace always means the same thing, so nobody has to remember whether they were asked. Leaning on the gem can set it off by accident. That\'s the safer mistake: someone comes to check. It also drops the necklace\'s scene colour to "Not now", so it can\'t go on inviting people over after its wearer has said no.'),
+ ('Settings behind a password', 'if (digitalRead(jewels[0].buttonPin) == LOW) {   // switched on with the gem held down\n  if (strlen(SETUP_PASSWORD) >= 8) { startSetup(); return; }', 'To open the settings, you have to hold the gem while you switch the jewel on. Nobody can do that from across a room. The Wi-Fi it makes also needs your password. While settings are open the check-in radio is off, and the jewel shows a rainbow. The other jewel doesn\'t get a receipt, so it blinks white instead of pretending all is well.'),
  ('Two receipts, not one', 'if (p.kind == GOT_ASK && ...) b.asking = WAITING;', 'The necklace replies twice. The first message comes from the <em>jewel</em>: "the question arrived". The second comes from the <em>person</em>. That\'s how your bracelet can tell "no radio link" from "nobody answered". Only the person\'s answer can turn it green.'),
  ('Repeat until received', 'if (b.asking == SENDING && now - b.askSentAt >= RESEND_MS) { ...send(me, ASK, 0, b.myQuestion); }', 'Radio messages get lost. So the question repeats four times a second until its receipt comes back, for up to 5 seconds. The answer does the same.'),
  ('Old answers can\'t count', 'b.myQuestion = random(1, 65536);', 'Every question gets a new random number, and an answer must carry the same number. A late "I\'m OK" to an earlier question doesn\'t match, so it\'s ignored.'),
  ('"OK" expires, "not OK" doesn\'t', 'bool keepSending = b.replying == REPLYING || (b.replying == NOT_DELIVERED && ANSWERS[b.myAnswer].urgent);', 'If the link is down, an "I\'m OK" stops being sent after 5 seconds, because it may not be true by the time it arrives. A "not OK" keeps trying for as long as it takes.'),
- ('Change the colours', 'const Answer ANSWERS[2] = { { "I\'M OK", 0, 160, 0, STEADY, false }, { "NOT OK", 255, 0, 0, FLASH, true } };', 'One line per answer: its name, how much red, green and blue (0 to 255), its pattern, and whether it\'s urgent. Upload the same list to both. Keep a different <em>pattern</em> for each one as well as a different colour, so it still works for someone who can\'t tell red from green.'),
+ ('Checking what the page sends', 'Settings s = settings;\n...\nif (!ok || !settingsOk(s)) { server.send(400, ...); return; }', 'The new settings go into a copy first. If any value is missing or out of range, nothing changes. The check-in colours aren\'t on the page on purpose: green, red and white should mean the same to everyone who learns them. You can still change them in the code, in <code>ANSWERS</code>.'),
  ('A queue for the radio', 'xQueueSend(inbox, &p, 0);', 'On the real board, messages arrive in a separate task that interrupts your program. It only drops each message in a queue, and <code>loop()</code> picks it up when it\'s ready, so the two never change the same variable at once.')],
 predict='you ask, and the necklace\'s battery is flat. What does the bracelet show, and after how long? (White double blinks after 5 seconds: no receipt, so no link.)',
 partB_note='Both jewels use this same circuit. Build it twice.',
@@ -154,20 +167,28 @@ parts=[('🧠 Seeed XIAO ESP32-C6', 'A tiny board, 21 × 17.8 mm, with the radio
  ('🪡 Wrist strap, and a cord with a breakaway clasp', '', 'The clasp opens if the cord gets caught, so it can\'t pull tight.', '1 of each', '£5–8'),
  ('💧 Clear waterproof phone pouch, IPX8', '', 'Only if one of you will be near water. See Part C.', '1', '£5')],
 upload_board='XIAO_ESP32C6',
-upload_check='Set <code>ONLINE_PROTOTYPE</code> to <strong>0</strong> and change <code>PAIR_ID</code> to your own number. Upload with <code>NECKLACE</code> at <strong>1</strong> to one board and <strong>0</strong> to the other. Both say <code>Ready</code>. Do choose the XIAO board in the menu: it switches on the XIAO\'s antenna for you.',
+upload_check='Set <code>ONLINE_PROTOTYPE</code> to <strong>0</strong>, change <code>PAIR_ID</code> to your own number, and put a password of 8 letters or more in <code>SETUP_PASSWORD</code>. Upload with <code>NECKLACE</code> at <strong>1</strong> to one board and <strong>0</strong> to the other. Both say <code>Ready</code>. Do choose the XIAO board in the menu: it switches on the XIAO\'s antenna for you.',
 real_wires_intro='This is the circuit for one jewel. The second gem, light and motor and the LINK switch were only for the simulation.',
 real_wires=[['XIAO <strong>D0</strong>', 'push switch → GND'], ['XIAO <strong>D8</strong>', 'light <strong>DIN</strong>'], ['XIAO <strong>5V</strong>', 'light <strong>VCC</strong> for now (it moves in the battery step); its GND → GND'],
  ['XIAO <strong>D9</strong>', '1 kΩ → MOSFET <strong>gate</strong>; also 100 kΩ from the gate → GND'], ['MOSFET <strong>source</strong>', 'GND'], ['MOSFET <strong>drain</strong>', 'motor −'], ['XIAO <strong>3V3</strong>', 'motor +'], ['1N4148 across the motor', 'stripe to motor +, other end to motor −']],
 wire_check='On USB power, pressing one switch makes the other light glow blue, and both answers come back.',
 real=[('Test the link where you\'ll use it', '<p>Put one in each place you\'ll really be, with the doors shut. Ask 20 times and count the answers that come back. Then switch the other one off and ask again.</p><p class="check"><strong>✅ Done when:</strong> All 20 get through, and with the other one off you see white within 5 seconds. If some fail, move closer. Thick walls, foil-backed insulation and bodies all block 2.4 GHz.</p>'),
+ ('Set the colours from your phone', '''<ol><li>Hold the gem down while you switch the jewel on (or press the XIAO's reset button), until you see a slow rainbow.</li>
+<li>On your phone, join the Wi-Fi called <strong>Jewel setup Bracelet</strong> or <strong>Jewel setup Necklace</strong>, with your password. If the phone says there's no internet, stay connected.</li>
+<li>Open <strong>http://192.168.4.1</strong> in the browser.</li>
+<li>Pick each colour, type what it means to you, and untick any you don't want. You can also set the brightness and, on the bracelet, how long to wait for an answer.</li>
+<li>Press <strong>Save</strong>. The jewel restarts and check-ins come back on. If you forget, it restarts by itself after 10 minutes.</li></ol>
+<p>Each jewel keeps its own list, so do the other one too. The starter set is Come and talk (green), Ask me first (yellow), What we agreed (pink) and Not now (red). You can rename Not now and change its colour, but it's always there.</p>
+<p class="hint">💡 Wokwi can't show this page. Online, change the list near the top of the code instead.</p>
+<p class="check"><strong>✅ Done when:</strong> Your own colours come up when you double press and step through them. And when you ask while the necklace's settings are open, the bracelet blinks white.</p>'''),
  ('Add the battery', '''<ol><li>Check the battery\'s polarity with a multimeter. Battery + → slide switch middle pin. Switch side pin → the XIAO\'s <strong>BAT +</strong> pad, underneath. Battery − → the <strong>BAT −</strong> pad.</li>
 <li>Move the light\'s <strong>VCC</strong> wire from 5V to the switch\'s side pin. The XIAO\'s 5V pin is dead on battery power.</li>
 <li>To charge, plug USB-C into the XIAO with the slide switch <strong>on</strong>. Its red light flashes while it charges and goes off when it\'s full. Allow 3 to 4 hours.</li></ol>
-<p>A sleeping radio wouldn\'t hear the question, so both jewels listen all the time. Espressif\'s datasheet gives about <strong>78 mA</strong> for that. Allow 100 mA for everything.</p>
+<p>A sleeping radio wouldn\'t hear the question, so both jewels listen all the time. That uses nearly all the power: the dim scene glow only adds about 2 mA. Espressif\'s datasheet gives about <strong>78 mA</strong> for that. Allow 100 mA for everything.</p>
 <p><strong>Hours ≈ battery mAh × 0.8 ÷ mA.</strong></p>
-<details class="sc-why"><summary>Check your answer</summary><p>300 × 0.8 ÷ 100 = 2.4 hours. For a longer evening, use a bigger cell and make the case bigger: 500 mAh (5 × 30 × 35 mm) lasts about 4 hours, but the round jewel grows from ''' + f'{RW:.0f}' + ''' to about 52 mm across.</p></details>
+<details class="sc-why"><summary>Check your answer</summary><p>300 × 0.8 ÷ 100 = 2.4 hours, and the scene glow only takes a few minutes off that. There are two ways to a longer evening. Set <code>SAVE_BATTERY</code> to 1 on both jewels, so they listen for a quarter of the time. That could roughly double it, but it hasn\'t been tried on real boards, so measure it and repeat the 20-question link test. Or use a bigger cell in a bigger case: 500 mAh (5 × 30 × 35 mm) lasts about 4 hours, but the round jewel grows from ''' + f'{RW:.0f}' + ''' to about 52 mm across.</p></details>
 <p class="check"><strong>✅ Done when:</strong> You\'ve measured the real current with your multimeter in series, and your sum covers the time you need.</p>'''),
- ('Agree what it means', '<p>Before you use it, agree together: green means OK, red means go straight away, and white means <strong>go and look</strong>.</p><p>If someone feels faint or unwell, they may not be able to press anything. So treat no answer as seriously as red.</p><p class="check"><strong>✅ Done when:</strong> You\'ve both given each answer with your eyes shut, and can tell them apart by the buzz.</p>')],
+ ('Agree what it means', '<p>Before you use it, agree together what each scene colour means. <strong>A colour is an invitation to ask, never a yes.</strong> Anyone can change their mind at any time, whatever their jewel shows.</p><p>For check-ins: pulsing green means OK, flashing red means go straight away, and white means <strong>go and look</strong>.</p><p>If someone feels faint or unwell, they may not be able to press anything. So treat no answer as seriously as red.</p><p class="check"><strong>✅ Done when:</strong> You\'ve both given each answer with your eyes shut, and can tell them apart by the buzz.</p>')],
 build=[('See how it all fits', '<p>Both jewels, drawn to scale from the parts\' real sizes:</p>' + drawing() + f'<p>The bracelet is about <strong>{RW:.0f} mm across</strong>, and the necklace about <strong>{DW:.0f} × {DH:.0f} mm</strong>. Both are about <strong>{DEEP:.0f} mm thick</strong>, which is chunky: a statement piece. The thickness comes from stacking ready-made boards.</p><p class="check"><strong>✅ Done when:</strong> You\'ve stacked your real parts the same way, measured them, and changed the sizes to match.</p>'),
  ('Design the cases in Fusion', f'''<ol><li><strong>Bracelet:</strong> sketch a {RW:.0f} mm circle. <strong>Necklace:</strong> sketch a {DW:.0f} mm circle, a point {DROP_TIP * (DROP_R + WALL):.0f} mm above its centre, and two lines from the point that just touch the circle (use the <strong>Tangent</strong> constraint). Trim the inside, and round the point with a small fillet.</li>
 <li>Extrude it {DEEP - 2.5:.0f} mm. <strong>Shell</strong> it from the top, {WALL} mm thick.</li>
@@ -183,12 +204,11 @@ build=[('See how it all fits', '<p>Both jewels, drawn to scale from the parts\' 
 <li>Sand the underside of the gem with fine wet paper until it\'s frosted. The whole gem then glows, instead of one bright dot.</li>
 <li>Hold the gem in with a thin ring glued to the rim.</li></ol>
 <p class="check"><strong>✅ Done when:</strong> A press anywhere on the gem clicks, turning it upside down doesn\'t, and with your eyes shut you feel the question arrive and can answer it.</p>'''), WATER],
-safety=['It\'s a convenience, not a safety device. It can\'t tell that someone has fainted or slipped. In a hot tub, someone should stay within sight or earshot, and <a href="https://www.cdc.gov/healthywater/swimming/swimmers/hot-tub-user-information.html" target="_blank" rel="noopener">health advice</a> is to keep the water at 40 °C or below and not to drink alcohol.',
+safety=['A scene colour never replaces asking. It can be out of date, or picked by mistake.', 'It\'s a convenience, not a safety device. It can\'t tell that someone has fainted or slipped. In a hot tub, someone should stay within sight or earshot, and <a href="https://www.cdc.gov/healthywater/swimming/swimmers/hot-tub-user-information.html" target="_blank" rel="noopener">health advice</a> is to keep the water at 40 °C or below and not to drink alcohol.',
  'White, or no light at all, means you don\'t know. Go and look.',
  'Never put either jewel under water, and never charge one that\'s wet or still warm. If water gets in, switch it off, don\'t charge it again, and take the battery to a recycling point.'] + LIPO + WEARABLE[:1] + ['The necklace needs a <strong>breakaway clasp</strong>.'],
 more=['<strong>Make it slimmer:</strong> design one round circuit board that carries the chip, switch, light and motor driver side by side. That could take about 5 mm off the thickness, and the same board fits both jewels.',
- '<strong>Longer battery life:</strong> look up ESP-NOW\'s <em>wake window</em>. The radio listens for part of each second, so the battery lasts longer but questions may take a little longer to arrive.',
  '<strong>Low-battery warning:</strong> measure the battery through two 100 kΩ resistors and warn before it runs out.',
  '<strong>Private messages:</strong> ESP-NOW can encrypt between two known boards. As built, anyone nearby with the same code and <code>PAIR_ID</code> could read or send a check-in.'],
-challenges=['Make the bracelet ask by itself every 15 minutes until you hold it to stop.', 'Let the necklace send "not OK" without being asked, and make sure leaning on it can\'t trigger it.'],
+challenges=['Make the bracelet ask by itself every 15 minutes until you hold it to stop.', 'Give each scene colour its own small shape or texture on a card, so someone who can\'t tell red from green can learn them by the number of ticks.'],
 )]
