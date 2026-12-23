@@ -2,11 +2,18 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
-## Safety fix: chargers matched to small batteries (Sparkbench 1.14.1)
+## Safety fix: chargers matched to small batteries (Sparkbench 1.15.1)
 
 - **Status Band:** the build paired a standard TP4056 module, which charges at 1 A, with a 100 to 180 mAh cell. That is at least five times too fast and could overheat it. The build now uses a 100 mA USB-C charger board and a 150 mAh cell, with new wiring steps. The pod and pendant are 18 mm deep to fit.
 - **Every other build** was checked for the same problem. Rain, remote, badge, smartwatch, morse ring, mood clips, pendant, locket, wristband, blaster and pet tag builds now name a charger setting or a battery size that suit each other.
 - The shared battery safety note, the parts wishlist, the parts scanner and the safety coach now say to match the charger's current to the battery's capacity.
+## Code the chips, level C8: the capstone (Sparkbench 1.15.0)
+
+- **C8 · Capstone: ship a prop**, on the XIAO ESP32-S3, taking your team communicator badge from a blank file to firmware you can trust: the spec as a state table; a Radio interface with a lossy FakeRadio for Wokwi and ESP-NOW for real; events into one queue with a single dispatcher and entry actions; unit tests, fault injection and a 1,000-message soak test checked against the spec's 99%; a watchdog, a version and a release checklist.
+- **Final challenge: Team badge firmware 1.0**, written from an almost empty file with a simulated teammate: status, push-to-talk, SOS until SEEN, resends with confirmation, battery warning, saved status, sleep, self-tests and a watchdog. Links to the tap badge build.
+- A new "What does this print?" drill on losses in both directions.
+- All 17 new sketches compile for the XIAO ESP32-S3, and the radio lesson and the final solution also compile with real ESP-NOW switched on.
+- Sparkbench is version 1.15.0. The offline cache name is `sparkbench-v36`.
 
 ## Code the chips, levels C6 and C7: bigger code and pro firmware (Sparkbench 1.13.0)
 

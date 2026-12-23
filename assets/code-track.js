@@ -23,9 +23,7 @@
     document.getElementById("g-progress").textContent = c.done + " of " + c.total + " lessons and boss challenges done";
   }
 
-  const COMING = [
-    ["🎓", "Capstone · Your own prop", "Plan, write, test and ship the firmware for one of your builds from a blank file: requirements, design, Wokwi prototype, tests, real board, over-the-air updates."]
-  ];
+  const COMING = [];
 
   function overview() {
     const p = get(), nx = C.next(p);

@@ -13,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
 sys.path.insert(0, HERE)
 
-LEVELS = ['c0', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7']
+LEVELS = ['c0', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8']
 PINS = json.load(open(os.path.join(HERE, 'wokwi-pins.json')))
 # Site-only projects (never shown in the app), so never used as examples here.
 ADULT = {'signal-band', 'dnd-sign', 'mood-lighting', 'club-harness', 'checkin-buzzers', 'safeword-band', 'scene-timer', 'partner-heartrate', 'time-lock-box'}
@@ -70,6 +70,11 @@ USED = {
     'c7-4': [('notify-glasses', 'the glasses sleep between notifications'), ('fitness-band', 'deep sleep between readings for days of battery')],
     'c7-5': [('ble-remote', 'a GATT service with a command and a status characteristic'), ('notify-glasses', 'notifications arrive from the phone over Bluetooth LE')],
     'c7-6': [('tap-badge', 'new badge firmware over Wi-Fi without opening the emblem'), ('suit-network', 'every limb updated over the air, with rollback if it fails')],
+    'c8-1': [('tap-badge', 'the badge\'s whole behaviour is one state table'), ('repulsor', 'charge, fire and cool-down as table rows')],
+    'c8-2': [('tap-badge', 'the badge logic talks to a Radio it is handed: fake in Wokwi, ESP-NOW for real'), ('suit-network', 'every limb\'s link is a swappable radio class')],
+    'c8-3': [('tap-badge', 'buttons and packets become events for one dispatcher'), ('wrist-terminal', 'dial, sensors and radio feed one event queue')],
+    'c8-4': [('tap-badge', 'a soak test proves 99% of status changes get through'), ('suit-network', 'limb messages are soak-tested with lost packets')],
+    'c8-5': [('tap-badge', 'a watchdog restarts a frozen badge in 3 seconds'), ('led-wings', 'a watchdog stops a hung sketch holding the servos')],
     'c4-6': [('smd-breakout', 'a small driver for your own sensor board'), ('ghost-meter', 'the compass code is a tiny driver')],
     'c3-6': [('radar-screen', 'the radar sweep is drawn on an SPI screen'), ('smartwatch', 'the watch face is an SPI display'), ('tricorder', 'readings on a colour screen')],
 }
