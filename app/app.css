@@ -817,6 +817,7 @@ svg.iv { width: 100%; max-width: 360px; display: block; margin: .4rem auto; colo
 .mrow > div { flex: 1; }
 .mrow.done { border-color: var(--ok); }
 .mrow.locked { opacity: .55; }
+.mrow.planned { border-style: dashed; }
 .m-st { font-family: var(--sb-font-mono); color: var(--accent); white-space: nowrap; }
 .fs-row { display: grid; gap: .1rem; padding: .5rem 0; border-bottom: 1px solid var(--line); }
 .fs-row b { font-family: var(--sb-font-mono); color: var(--accent-2); }

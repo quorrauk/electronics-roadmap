@@ -125,7 +125,17 @@
         S("Prototype: LC resonance", "<p>Simulate an LC circuit and an RLC band-pass filter with an AC sweep (.ac). Find the resonant frequency and compare with f = 1 ÷ (2π√LC).</p>", "Peak at the calculated frequency.", "Higher resistance makes the peak wider and lower (lower Q).", { quiz: Q("Doubling the capacitance makes the resonant frequency…", ["Double", "Fall by about 30% (÷√2)", "Halve"], 1, "f ∝ 1/√C.") })
       ],
       quiz: [Q("What is resonance used for?", ["Tuning radios to one station", "Making circuits hotter", "Nothing"], 0, "An LC circuit picks out one frequency.")],
-      challenge: "Simulate your metal detector coil's oscillator (from the side quest) and predict how adding a coin changes its frequency." }
+      challenge: "Simulate your metal detector coil's oscillator (from the side quest) and predict how adding a coin changes its frequency." },
+    { id: "deg-c5", after: 12, title: "SPICE simulation", summary: "Make a computer solve four circuits you've already solved by hand, and learn to tell when it's wrong.",
+      skills: ["Netlists", "Operating point, DC, AC and transient analysis", "Checking a simulation"], parts: ["LTspice (free)"],
+      online: { mode: "online", parts: [], note: `All in ${F.ltspice}.` },
+      steps: [
+        S("Your first netlist", "<p>Write the two-battery circuit from Circuit theory 1 as text, one line for each part, and find its node voltage with .op.</p>", "LTspice's node voltage matches your sum.", "Node 0 is always ground. The first letter of each line says what the part is.", { lookup: ["LTspice netlist syntax"], why: "Every SPICE schematic is turned into a netlist before it's solved. Reading one tells you what's really being simulated." }),
+        S("Pick the right analysis", "<p>Sweep a filter's frequency with .ac, sweep a diode's voltage with .dc, and watch a capacitor charge with .tran.</p>", "Three plots, each checked against one number you worked out first.", "Ask what's on the bottom axis: frequency, a source's voltage, or time.", { quiz: Q("In SPICE, 10M means…", ["Ten million", "Ten thousandths", "It's an error"], 1, "M is milli, whatever the capitals. Ten million is 10MEG.") }),
+        S("Prototype: break it on purpose", "<p>Change one value by a factor of 1,000 and see how confidently wrong the answer looks.</p>", "You can say which check would have caught it.", "Estimate before you run.")
+      ],
+      quiz: [Q("Which analysis can show an amplifier clipping?", [".ac", ".tran", ".op"], 1, ".ac uses the small-signal circuit, which can't clip.")],
+      challenge: "Simulate a circuit you've really built, and explain every difference between the simulation and your measurements." }
   ]);
 
   /* ================= ANALOGUE ================= */

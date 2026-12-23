@@ -1,0 +1,8 @@
+* Unit C1 checked by computer: two batteries feeding one node
+V1 a 0 9
+V2 b 0 3
+R1 a n 10k
+R2 b n 1k
+R3 n 0 1k
+.op
+.end

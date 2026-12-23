@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Microphone preamp and a two-MOSFET inverter · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-a2">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 1 · Circuits, unit 6</span></div>
+    <h1>Microphone preamp and a two-MOSFET inverter</h1>
+    <p class="lede-left">One transistor makes a microphone's whisper 34 times bigger. Then two MOSFETs make the logic gate that every phone and computer is built from.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Amplifies an electret microphone and shows the level on an Arduino clap meter.</li><li>Shows how to check an amplifier's operating point before you trust it.</li><li>Turns two transistors into a working NOT gate.</li></ul><p class="muted">Lab for <a href="degree.html#cir6">Analysis and Design of Circuits, unit 6</a>. Time: two evenings. Cost: about £5 if you have an Uno.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Do the DC design on paper</strong></label><div class="sc-body"><p>9 V supply, R1 = 47 kΩ, R2 = 10 kΩ, RC = 4.7 kΩ, RE = 100 Ω + 910 Ω. Find the base, emitter and collector voltages, assuming V<sub>BE</sub> = 0.65 V. Then find the gain with a 100 kΩ load.</p><details class="sc-why"><summary>Check your answers</summary><p>Base 1.58 V, emitter 0.93 V, 0.92 mA, collector 4.68 V. r<sub>e</sub> = 28 Ω, so the gain is 4.49k ÷ 128 = <strong>35</strong>, upside down.</p></details><p class="check"><strong>✅ Done when:</strong> Three voltages and a gain.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Install LTspice</strong></label><div class="sc-body"><p>Download <a href="https://www.analog.com/en/resources/design-tools-and-calculators/ltspice-simulator.html" target="_blank" rel="noopener">LTspice</a> (free, for Windows and Mac) and install it. On a phone or a Chromebook, read along and do this lab later on a computer.</p><p class="check"><strong>✅ Done when:</strong> LTspice opens with an empty grey window.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Simulate it</strong></label><div class="sc-body"><p>Open Notepad (Windows) or TextEdit in plain text mode (Mac). Paste this and save it as <code>preamp.cir</code>. Choose <strong>All files</strong> as the type, so it isn't saved as .txt.</p><details class="g-code" open><summary>📄 preamp.cir</summary><button type="button" class="copy">Copy</button><pre><code>* Microphone preamp: one 2N3904, 9 V supply
+VCC vcc 0 9
+VIN in 0 SIN(0 10m 1k) AC 1
+C1 in b 1u
+R1 vcc b 47k
+R2 b 0 10k
+RC vcc c 4.7k
+Q1 c b e Q2N3904
+RE1 e e2 100
+RE2 e2 0 910
+CE e2 0 100u
+C2 c out 1u
+RL out 0 100k
+.model Q2N3904 NPN(IS=1E-14 VAF=100 BF=300 IKF=0.4 XTB=1.5 BR=4 CJC=4E-12 CJE=8E-12 RB=20 RC=0.1 RE=0.1 TR=250E-9 TF=350E-12 ITF=1 VTF=2 XTF=3)
+.tran 5u 205m 200m 5u
+.end</code></pre></details><p>In LTspice choose <strong>File → Open</strong>, set the file type to <strong>Netlists</strong>, open <code>preamp.cir</code> and click <strong>Run</strong>.</p><p>An empty graph appears. Right-click it, choose <strong>Add Traces</strong> and pick what to plot.</p><p>Plot <strong>V(in)</strong> and <strong>V(out)</strong>. The input is a 10 mV sine at 1 kHz.</p><p class="check"><strong>✅ Done when:</strong> The output is about 34 times bigger than the input and upside down: 10 mV in gives roughly 340 mV out. Plot V(c): it swings around <strong>4.8 V</strong>.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Overload it</strong></label><div class="sc-body"><p>Change <code>10m</code> to <code>200m</code> in the VIN line and run it again.</p><p class="check"><strong>✅ Done when:</strong> The output is flat at the bottom, where the transistor is fully on and can't pull any lower, and squashed at the top, where it's nearly off. That's clipping.</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="5"><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>📏 Multimeter</summary><p><strong>What it is:</strong> Measures voltage, current and resistance.</p><p><strong>Why it's here:</strong> Checks your prediction.</p></details><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🔺 2N3904 transistor</summary><p><strong>What it is:</strong> A small NPN bipolar transistor. Flat side facing you, legs down: emitter, base, collector.</p><p><strong>Why it's here:</strong> The amplifier.</p></details><details class="sc-why"><summary>🎤 Electret microphone capsule</summary><p><strong>What it is:</strong> A microphone with a tiny transistor inside, so it needs a supply through a resistor. The pad joined to the metal case is −.</p><p><strong>Why it's here:</strong> Gives a few millivolts when you speak near it.</p></details><details class="sc-why"><summary>〰️ Resistors: 100 Ω ×2, 910 Ω, 4.7 kΩ, 10 kΩ ×3, 47 kΩ, 100 kΩ ×2</summary><p><strong>What it is:</strong> They set the operating point, feed the microphone and protect the Uno.</p><p><strong>Why it's here:</strong> Standard values from any kit. If there's no 910 Ω, use 1 kΩ.</p></details><details class="sc-why"><summary>🥫 Capacitors: 1 µF ×2, 100 µF</summary><p><strong>What it is:</strong> The 1 µF ones pass sound but block DC. The 100 µF one bypasses the lower emitter resistor.</p><p><strong>Why it's here:</strong> They separate the signal from the operating point.</p></details><details class="sc-why"><summary>🔋 9 V battery and clip</summary><p><strong>What it is:</strong> A PP3 block battery.</p><p><strong>Why it's here:</strong> Clean power with no hum.</p></details><details class="sc-why"><summary>🔲 2N7000 (N-channel) and BS250 (P-channel) MOSFETs</summary><p><strong>What it is:</strong> Two small MOSFETs that behave as opposites.</p><p><strong>Why it's here:</strong> The two halves of the inverter. Handle them by the plastic: static can kill the gate.</p></details></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Multimeter</td><td>1</td><td>£10–15</td></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>2N3904 transistor</td><td>1</td><td>20p</td></tr><tr><td>Electret microphone capsule</td><td>1</td><td>£1</td></tr><tr><td>Resistors: 100 Ω ×2, 910 Ω, 4.7 kΩ, 10 kΩ ×3, 47 kΩ, 100 kΩ ×2</td><td>1 kit</td><td>£5</td></tr><tr><td>Capacitors: 1 µF ×2, 100 µF</td><td>3</td><td>50p</td></tr><tr><td>9 V battery and clip</td><td>1</td><td>£3</td></tr><tr><td>2N7000 (N-channel) and BS250 (P-channel) MOSFETs</td><td>1 of each</td><td>£1</td></tr></table><p class="hint">💡 Pin orders differ between makers, above all for the BS250. Check the pin drawing in the datasheet of the exact part you bought.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Build the DC part first</strong></label><div class="sc-body"><p>No microphone and no capacitors yet.</p><table class="sc-table"><tr><th>Part</th><th>From</th><th>To</th></tr><tr><td>R1 47 kΩ</td><td>+9 V</td><td>base</td></tr><tr><td>R2 10 kΩ</td><td>base</td><td>GND</td></tr><tr><td>RC 4.7 kΩ</td><td>+9 V</td><td>collector</td></tr><tr><td>RE1 100 Ω</td><td>emitter</td><td>joint E2</td></tr><tr><td>RE2 910 Ω</td><td>joint E2</td><td>GND</td></tr></table><p class="check"><strong>✅ Done when:</strong> Measured from GND: base about <strong>1.6 V</strong>, emitter about <strong>0.9 V</strong>, collector about <strong>4.8 V</strong>. Collector near 9 V means the transistor is off. Collector near 1 V means it's fully on. Fix either before you go on.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Add the microphone</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>From</th><th>To</th></tr><tr><td>10 kΩ</td><td>+9 V</td><td>microphone +</td></tr><tr><td>Microphone −</td><td></td><td>GND</td></tr><tr><td>C1 1 µF</td><td>microphone + (capacitor +)</td><td>base (capacitor −)</td></tr><tr><td>CE 100 µF</td><td>joint E2 (capacitor +)</td><td>GND (stripe)</td></tr></table><p class="why">🤔 <strong>Which way round does C1 go?</strong> The + leg goes to the side with the higher DC voltage. The microphone sits at several volts and the base at 1.6 V.</p><p class="check"><strong>✅ Done when:</strong> The collector voltage hasn't moved. The microphone's + pad reads between 3 V and 8 V.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Connect the Arduino</strong></label><div class="sc-body"><p>The amplifier runs on 9 V but the Uno's inputs only take 0 to 5 V. Two 100 kΩ resistors put the signal in the middle, and a 10 kΩ resistor limits the current if a loud clap goes over.</p><table class="sc-table"><tr><th>Part</th><th>From</th><th>To</th></tr><tr><td>C2 1 µF</td><td>collector (capacitor +)</td><td>joint M (capacitor −)</td></tr><tr><td>100 kΩ</td><td>Uno 5V</td><td>joint M</td></tr><tr><td>100 kΩ</td><td>joint M</td><td>GND</td></tr><tr><td>10 kΩ</td><td>joint M</td><td>Uno A0</td></tr><tr><td>Wire</td><td>Uno GND</td><td>battery −</td></tr></table><p class="check"><strong>✅ Done when:</strong> Joint M reads about 2.5 V. Check this <strong>before</strong> you connect the 10 kΩ to A0.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-a2.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Clap meter: shows how loud the microphone preamp&#x27;s output is.
+// Board: Arduino Uno
+// The preamp&#x27;s output reaches A0 through 10 k, sitting on 2.5 V from two 100 k resistors.
+
+const int IN = A0;
+
+void setup() {
+  Serial.begin(115200);
+}
+
+void loop() {
+  int low = 1023, high = 0;
+  unsigned long start = millis();
+  while (millis() - start &lt; 50) {              // listen for 50 ms
+    int v = analogRead(IN);
+    if (v &lt; low) low = v;
+    if (v &gt; high) high = v;
+  }
+  long mv = (long)(high - low) * 5000 / 1023;  // peak to peak, in millivolts
+  Serial.print(mv);
+  Serial.print(&quot; mV &quot;);
+  for (int i = 0; i &lt; mv / 50; i++) Serial.print(&#x27;#&#x27;);
+  Serial.println();
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> A bar of # signs jumps when you clap or speak close to the microphone. Silence gives a few tens of millivolts.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Build the inverter</strong></label><div class="sc-body"><p>Disconnect the 9 V battery. This part runs from the Uno's 5V pin.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Uno 5V</td><td>100 Ω resistor, then the BS250's <strong>source</strong></td></tr><tr><td>BS250 drain</td><td>2N7000 drain: this joint is the <strong>output</strong></td></tr><tr><td>2N7000 source</td><td>GND</td></tr><tr><td>Both gates</td><td>joined: this is the <strong>input</strong></td></tr><tr><td>10 kΩ</td><td>input to GND, so it never floats</td></tr></table><p class="why">🤔 <strong>What is the 100 Ω for?</strong> While the input is halfway, both MOSFETs conduct at once. The resistor limits that current to under 50 mA.</p><p class="check"><strong>✅ Done when:</strong> Input to GND: the output reads 5 V. Input to 5V: the output reads 0 V.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Find the switching point</strong></label><div class="sc-body"><p>Feed the input from a 10 kΩ potentiometer between 5V and GND, and turn it slowly while you measure the output. Take the 10 kΩ pull-down out first.</p><p class="check"><strong>✅ Done when:</strong> The output stays high, falls steeply over a small range of input, then stays low. Write down the input voltage where it falls.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Peak to peak</summary><pre class="snip"><code>if (v &lt; low) low = v;
+if (v &gt; high) high = v;</code></pre><p>Sound swings up and down around 2.5 V. The highest reading minus the lowest gives its size, and the 2.5 V cancels out.</p></details><details class="sc-why"><summary>Listening for 50 ms</summary><pre class="snip"><code>while (millis() - start &lt; 50)</code></pre><p>The lowest note you'll hear is about 20 Hz, one wave every 50 ms. Listen for less and you might miss a peak.</p></details></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="14"><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Never connect the amplifier's output straight to the Uno. It can swing above 5 V.</li><li>Don't plug this into headphones: a 4.7 kΩ output can't drive them, and a sudden pop could hurt your ears.</li><li>Touch something earthed before you handle MOSFETs.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Add an emitter follower and drive a small speaker.</li><li>Make a clap switch for a lamp prop.</li><li>Build a NAND gate: two 2N7000 in series and two BS250 in parallel.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Redesign the preamp for a gain of 15 from 5 V, and simulate it before you build it.</li><li>Make a ring oscillator from three inverters and measure its frequency.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-a2">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-a2";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

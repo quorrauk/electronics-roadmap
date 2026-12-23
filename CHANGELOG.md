@@ -12,6 +12,16 @@ Notable changes to the Electronics Roadmap site and the Sparkbench app, newest f
 - On Android, backups and certificates save to the Download folder, and read aloud and the novel's voices use the phone's own voices.
 - The offline cache name is `sparkbench-v43`.
 
+## Degree syllabus: the first module (Sparkbench 1.20.0)
+
+- **New Degree screen** in the app (Guide or More, then Degree syllabus) and a matching `degree.html` on the site: four years, 32 modules and 177 units. It follows the published structure and topic order of Imperial College London's MEng in Electrical and Electronic Engineering. The lessons, problems and labs are our own, and it isn't an Imperial course.
+- **Analysis and Design of Circuits** is written: nodal analysis, Thévenin and Norton with controlled sources, phasors and AC power, small-signal models, SPICE, amplifier stages and CMOS, feedback and op-amps, and RC and RL transients. Each unit has one idea at a time, worked examples, an equation to build, fault finding, a lab, and a 10-question problem sheet with new numbers every time.
+- **Module exam:** 20 questions from every unit. 40% passes, 70% is a First, and marks count by credits towards your year.
+- **Eight step-by-step lab builds**, on the site and in the app: two sources at one node, the sealed box, PWM to a smooth voltage, a diode curve tracer, four circuits in SPICE, a microphone preamp and CMOS inverter, a photodiode light meter, and a relay coil's inductance and spike.
+- New degree level: SPICE simulation. The 36 earlier levels keep your progress and now sit inside the units they match.
+- Units open in order, with "Open anyway" if you want to jump ahead. Degree units also feed the daily drill, formula sheet and mistake journal.
+- Sparkbench is version 1.20.0. The offline cache name is `sparkbench-v42`.
+
 ## "Here's my design. What do you think?" (Sparkbench 1.19.0)
 
 - **Design your own Status Band PCB** (`status-band-pcb.html`, and in the app): a 21-step challenge that turns the band into your own board in KiCad. It gives a brief, limits, sums that check your own numbers, and things to look up. It never shows a finished design.
