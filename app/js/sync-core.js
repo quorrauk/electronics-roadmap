@@ -17,7 +17,7 @@ window.EBSync = (function () {
   // Records whose parts only make sense together.
   const WHOLE = [/^(resume|listen|codeDrill|recentQ|start|circuit|board)$/, /^(review|codeSR|hunt)\/[^/]+$/];
   const COUNTERS = [/^xp$/, /^(xplog|learn|mweak)\/[^/]+$/, /^sf\/salvage$/, /^stats\/(?!best|learnMastered$|degMastered$|built$)[^/]+$/];
-  const BEST = [/^stats\/(best\w*|learnMastered|degMastered|built)$/, /^mdrill\/[^/]+$/];
+  const BEST = [/^stats\/(best\w*|learnMastered|degMastered|built)$/, /^mdrill\/[^/]+$/, /^degexam\/[^/]+\/best$/];
   const any = (list, s) => list.some((re) => re.test(s));
   const js = JSON.stringify;
   const plain = (v) => v && typeof v === "object" && !Array.isArray(v);
