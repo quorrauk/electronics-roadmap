@@ -249,6 +249,20 @@ EB.SFN = (function () {
     CH.sort((a, b) => a.n - b.n);
     Object.assign(JOBS, jobs || {});
   }
+  // Deeper prose without moving any block: saved progress counts blocks by position, so
+  // extra writing is added inside existing scenes, before or after their text.
+  // deepen({ 5: { "Scene title": { pre: "…", post: "…" } } })
+  function deepen(map) {
+    for (const [n, scenes] of Object.entries(map)) {
+      const c = byN[n]; if (!c) throw new Error("deepen: no chapter " + n);
+      for (const [title, d] of Object.entries(scenes)) {
+        const [t, w] = title.split(" @ ");   // "Title @ when" picks one of two same-named scenes
+        const hits = c.blocks.filter((b) => b.k === "scene" && b.title === t && (w == null || b.when === w));
+        if (!hits.length) throw new Error(`deepen: chapter ${n} has no scene "${title}"`);
+        for (const b of hits) b.text = (d.pre ? d.pre.trim() + "\n\n" : "") + b.text + (d.post ? "\n\n" + d.post.trim() : "");
+      }
+    }
+  }
 
   const CAST = {
     mags: { name: "Mags", bg: "#4b3b2a", fg: "#f0d9a8", mark: "radio" },
@@ -268,5 +282,5 @@ EB.SFN = (function () {
   };
   const SHAPES = { build: "🔧 Build chapter", investigation: "🔍 Investigation", breather: "🌙 Breather", gauntlet: "⚔️ Gauntlet", run: "🏃 Run", twist: "🌀 Twist" };
 
-  return { CH, byN, JOBS, PARTS, add, BENCH, G, CAST, SHAPES, lines, checkFirstWords, STARTER4, SOLVED4, EIGHTH };
+  return { CH, byN, JOBS, PARTS, add, deepen, BENCH, G, CAST, SHAPES, lines, checkFirstWords, STARTER4, SOLVED4, EIGHTH };
 })();
