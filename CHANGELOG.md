@@ -2,6 +2,11 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
+## First flights through goggles
+
+- **New build** (`build-goggles-flight.html`, and in the app): stage 2 of the scout drone. Check over a small ready-made drone with its propellers off, fly it indoors by eye, then through goggles. It covers the UK rules, battery care and testing what happens when the signal is lost.
+- Your flight plan is yours to design: the page asks the questions and doesn't answer them.
+
 ## Head tracker for a drone simulator
 
 - **New build** (`build-head-tracker.html`, and in the app): two thumbsticks and a motion sensor become one USB game controller for a drone simulator. Hold a button and your head turns the drone. It is the first stage of the scout drone.

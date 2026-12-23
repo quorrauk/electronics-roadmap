@@ -114,6 +114,11 @@
     quiz: [Q("Why must you hold a button for head steering to work?", ["It saves power", "So letting go always gives control back to your hands", "The gyro needs it"], 1, "A control you hold down switches itself off when you let go.")],
     challenge: "Fly the same course five times by hand and five times by head, and compare your times."
   });
+  enrich("goggles-flight", {
+    steps: { 2: { why: "Faults are cheap on the bench and expensive in the air. Real pilots check the same list every time, however often they've flown.", lookup: ["FPV drone pre-flight checklist", "drone failsafe explained"], quiz: Q("Why do the lost-signal test with the propellers off first?", ["It saves battery", "If the motors misbehave, nothing can fly off or cut you", "The signal is stronger"], 1, "Remove the danger, then test the fault.") } },
+    quiz: [Q("You fly outdoors through goggles. Who must watch the drone itself?", ["Nobody, the camera sees enough", "A person standing next to you", "Anyone in the park"], 1, "UK rules need an observer beside you who can see the drone and talk to you.")],
+    challenge: "Teach your spotter to fly, then be their spotter. Which words did you wish you had agreed?"
+  });
   enrich("scout-drone", {
     steps: { 1: { why: "PID control is everywhere: drones, 3D printer heaters, cruise control and robot arms.", lookup: ["PID controller explained simply", "quadcopter PID tuning"], quiz: Q("Which PID term stops wobble by reacting to how fast the error changes?", ["P", "I", "D"], 2, "D (derivative) damps quick changes.") }, 5: { why: "A fail-safe is designed for the moment things go wrong. Real products are judged on what happens when they fail.", lookup: ["Betaflight failsafe setup"] } },
     quiz: [Q("Why use a proven flight controller instead of your own code?", ["It's cheaper", "Keeping a drone stable is hard and safety-critical; build your own ideas on top", "It's the only legal way"], 1, "Stand on proven work for the hard, risky part.")],
