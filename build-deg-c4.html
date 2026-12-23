@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Relay coil: watch it charge and tame its spike · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-c4">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 1 · Circuits, unit 8</span></div>
+    <h1>Relay coil: watch it charge and tame its spike</h1>
+    <p class="lede-left">Switch off a relay coil and it can throw hundreds of volts at your transistor. See that spike safely in a simulator, then use an Arduino to time a real coil and work out its inductance.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Shows a 714 V spike in simulation, and the diode that stops it.</li><li>Measures the current climbing in a real relay coil, 10,000 times a second.</li><li>Works out the coil's inductance from its time constant.</li></ul><p class="muted">Lab for <a href="degree.html#cir8">Analysis and Design of Circuits, unit 8</a>. Time: an evening. Cost: about £4 if you have an Uno.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict it</strong></label><div class="sc-body"><p>A relay coil has 70 Ω and about 100 mH, on 5 V. Work out the final current, the time constant, and the energy stored.</p><details class="sc-why"><summary>Check your answers</summary><p>5 ÷ 70 = <strong>71.4 mA</strong>. 0.1 ÷ 70 = <strong>1.43 ms</strong>. ½ × 0.1 × 0.0714² = <strong>255 µJ</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> Three numbers.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Install LTspice</strong></label><div class="sc-body"><p>Download <a href="https://www.analog.com/en/resources/design-tools-and-calculators/ltspice-simulator.html" target="_blank" rel="noopener">LTspice</a> (free, for Windows and Mac) and install it. On a phone or a Chromebook, read along and do this lab later on a computer.</p><p class="check"><strong>✅ Done when:</strong> LTspice opens with an empty grey window.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Simulate the switch-off</strong></label><div class="sc-body"><p>Open Notepad (Windows) or TextEdit in plain text mode (Mac). Paste this and save it as <code>spike.cir</code>. Choose <strong>All files</strong> as the type, so it isn't saved as .txt.</p><details class="g-code" open><summary>📄 spike.cir</summary><button type="button" class="copy">Copy</button><pre><code>* Relay coil switched off, with a diode (coil A) and without one (coil B)
+* Coil: 70 ohm and 100 mH. S1 and S2 are the switch (closed for 20 ms, then open).
+V5 vcc 0 5
+VG g 0 PULSE(5 0 20m 1u 1u 50m 100m)
+* A: with a flyback diode
+LA vcc a1 100m
+RA a1 a 70
+S1 a 0 g 0 SW1
+D1 a vcc D1N4007
+* B: no diode. 1 nF stands for the coil&#x27;s own stray capacitance.
+LB vcc b1 100m
+RB b1 b 70
+CB b 0 1n
+S2 b 0 g 0 SW1
+.model SW1 SW(VT=2.5 VH=0.1 RON=0.1 ROFF=100meg)
+.model D1N4007 D(IS=7.03n RS=0.034 N=1.8 CJO=10p BV=1000)
+.tran 1u 30m 0 1u
+.end</code></pre></details><p>In LTspice choose <strong>File → Open</strong>, set the file type to <strong>Netlists</strong>, open <code>spike.cir</code> and click <strong>Run</strong>.</p><p>An empty graph appears. Right-click it, choose <strong>Add Traces</strong> and pick what to plot.</p><p>Plot <strong>V(a)</strong> first, then add <strong>V(b)</strong>. The switch opens at 20 ms.</p><p class="check"><strong>✅ Done when:</strong> V(a), with the diode, stops at about <strong>5.8 V</strong>. V(b), without it, shoots up to about <strong>714 V</strong> and rings.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Follow the current</strong></label><div class="sc-body"><p>Delete both traces and plot <strong>I(LA)</strong>.</p><p>To read a value, click the trace's name at the top of the graph. A cursor appears that you can drag.</p><p class="check"><strong>✅ Done when:</strong> It climbs to 71 mA, then fades after 20 ms, falling to 37% in just over 1 ms. The coil's energy ends up as heat in its own wire and in the diode.</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="5"><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>📏 Multimeter</summary><p><strong>What it is:</strong> Measures voltage, current and resistance.</p><p><strong>Why it's here:</strong> Checks your prediction.</p></details><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🧲 5 V relay (bare, coil about 70 Ω)</summary><p><strong>What it is:</strong> An electromagnet that closes a switch. The SRD-05VDC is common. Leave the contacts unconnected.</p><p><strong>Why it's here:</strong> The coil you're measuring.</p></details><details class="sc-why"><summary>🔲 IRLZ44N MOSFET</summary><p><strong>What it is:</strong> A logic-level N-channel MOSFET. Front facing you: gate, drain, source.</p><p><strong>Why it's here:</strong> The switch. It turns on fully from a 5 V pin.</p></details><details class="sc-why"><summary>🔺 1N4007 diode</summary><p><strong>What it is:</strong> A rectifier diode. The band is the cathode (−).</p><p><strong>Why it's here:</strong> The flyback diode. It must be fitted before you power up.</p></details><details class="sc-why"><summary>〰️ Resistors: 10 Ω, 220 Ω, 10 kΩ</summary><p><strong>What it is:</strong> 10 Ω turns the coil's current into a small voltage. 220 Ω protects the pin. 10 kΩ keeps the MOSFET off while the Uno starts.</p><p><strong>Why it's here:</strong> Measure the 10 Ω one and type its value into the code.</p></details></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Multimeter</td><td>1</td><td>£10–15</td></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>5 V relay (bare, coil about 70 Ω)</td><td>1</td><td>£1</td></tr><tr><td>IRLZ44N MOSFET</td><td>1</td><td>£1</td></tr><tr><td>1N4007 diode</td><td>1</td><td>10p</td></tr><tr><td>Resistors: 10 Ω, 220 Ω, 10 kΩ</td><td>3</td><td>30p</td></tr></table></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Find the coil</strong></label><div class="sc-body"><p>Set the meter to resistance and try pairs of the relay's pins until one pair reads between 50 and 100 Ω. That's the coil. The other pins are the contacts: leave them empty.</p><p class="check"><strong>✅ Done when:</strong> You have the coil's two pins and its resistance written down.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Wire it, diode first</strong></label><div class="sc-body"><p>Unplug the USB. The coil has no + or −, but the diode does.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Uno 5V</td><td>coil pin 1 and the diode's <strong>banded</strong> end</td></tr><tr><td>Coil pin 2</td><td>the diode's other end and the MOSFET's <strong>drain</strong> (middle leg)</td></tr><tr><td>MOSFET source (right leg)</td><td>10 Ω resistor and Uno <strong>A0</strong></td></tr><tr><td>Other end of the 10 Ω</td><td>Uno GND</td></tr><tr><td>Uno pin 8</td><td>220 Ω, then the MOSFET's gate (left leg)</td></tr><tr><td>Gate</td><td>10 kΩ to GND</td></tr></table><p class="warn">⚠️ Check the diode twice. Its band goes to 5V. Backwards, it shorts the supply when the relay turns on. Missing, the spike can destroy the MOSFET.</p><p class="check"><strong>✅ Done when:</strong> The relay doesn't click when you plug the USB in.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>9600</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-c4.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Measure a relay coil&#x27;s inductance from how fast its current climbs.
+// Board: Arduino Uno
+// Pin 8 -&gt; 220 ohm -&gt; MOSFET gate. Source -&gt; 10 ohm -&gt; GND, with A0 on the source.
+
+const int GATE = 8;
+const float SUPPLY = 5.00;     // measure your Uno&#x27;s 5V pin while the relay is on
+const float SENSE = 10.0;      // measure this resistor
+const float REF = 1.1;         // the Uno&#x27;s internal reference, in volts
+const int N = 250;
+const unsigned int STEP_US = 100;
+unsigned int reading[N];
+
+float amps(float raw) { return raw / 1023.0 * REF / SENSE; }
+
+void capture() {
+  unsigned long next = micros();
+  digitalWrite(GATE, HIGH);
+  for (int i = 0; i &lt; N; i++) {
+    while ((long)(micros() - next) &lt; 0) { }    // wait for the next 100 us tick
+    reading[i] = analogRead(A0);
+    next += STEP_US;
+  }
+  digitalWrite(GATE, LOW);
+}
+
+void report() {
+  float last = 0;
+  for (int i = N - 20; i &lt; N; i++) last += reading[i];
+  last /= 20;                                  // the settled reading
+  if (last &lt; 50) { Serial.println(&quot;Almost no current. Check the wiring.&quot;); return; }
+  float target = last * 0.632, tau = 0;
+  for (int i = 1; i &lt; N; i++) {
+    if (reading[i] &gt;= target) {                // find where it crosses 63.2%
+      float part = (target - reading[i - 1]) / (float)(reading[i] - reading[i - 1]);
+      tau = (i - 1 + part) * STEP_US / 1e6;
+      break;
+    }
+  }
+  float r = SUPPLY / amps(last);               // everything in the loop
+  Serial.println(&quot;ms,mA&quot;);
+  for (int i = 0; i &lt; N; i += 5) {
+    Serial.print(i * STEP_US / 1000.0, 1); Serial.print(&quot;,&quot;);
+    Serial.println(amps(reading[i]) * 1000, 1);
+  }
+  Serial.print(&quot;Final current: &quot;); Serial.print(amps(last) * 1000, 1); Serial.println(&quot; mA&quot;);
+  Serial.print(&quot;Resistance in the loop: &quot;); Serial.print(r, 1); Serial.println(&quot; ohm&quot;);
+  Serial.print(&quot;Time constant: &quot;); Serial.print(tau * 1000, 2); Serial.println(&quot; ms&quot;);
+  Serial.print(&quot;Inductance: &quot;); Serial.print(tau * r * 1000, 0); Serial.println(&quot; mH&quot;);
+}
+
+void setup() {
+  pinMode(GATE, OUTPUT);
+  digitalWrite(GATE, LOW);
+  Serial.begin(9600);
+  analogReference(INTERNAL);                   // 1.1 V full scale, for a small voltage
+  ADCSRA = (ADCSRA &amp; 0xF8) | 0x05;             // ADC clock / 32: about 30 us a reading
+  for (int i = 0; i &lt; 10; i++) { analogRead(A0); delay(5); }   // let the reference settle
+  Serial.println(&quot;Send any key to pulse the relay.&quot;);
+}
+
+void loop() {
+  if (Serial.available()) {
+    delay(20);
+    while (Serial.available()) Serial.read();
+    capture();
+    report();
+  }
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> Send any key: the relay clicks, then a table of time and current appears, with four results under it.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Read your coil</strong></label><div class="sc-body"><p>The final current should be close to 5 ÷ (coil + 10 Ω), about <strong>62 mA</strong> for a 70 Ω coil. If a 100 mH coil has 80 Ω in the loop, the time constant is 100 ÷ 80 = 1.25 ms. Yours will be different.</p><p class="check"><strong>✅ Done when:</strong> You have your own coil's inductance. The small relays this suits are usually between tens and a few hundred millihenries.</p><p class="why">🤔 <strong>Why might the curve have a dent?</strong> As the armature snaps in, the magnetic circuit changes, and that pushes back on the current for a moment. The dent marks when the relay actually moved.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Plot it</strong></label><div class="sc-body"><p>Copy the table into a spreadsheet and draw a line chart. Add a column for the prediction: final × (1 − e^(−t ÷ τ)).</p><p class="check"><strong>✅ Done when:</strong> The two curves sit close together. Explain any gap.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>A small full scale for a small voltage</summary><pre class="snip"><code>analogReference(INTERNAL);</code></pre><p>62 mA through 10 Ω is only 0.62 V. Against the usual 5 V that would use an eighth of the converter's range. Against 1.1 V it uses more than half.</p></details><details class="sc-why"><summary>Faster readings</summary><pre class="snip"><code>ADCSRA = (ADCSRA &amp; 0xF8) | 0x05;</code></pre><p>Normally a reading takes about 110 µs, which is too slow here. Running the converter's clock four times faster brings that down to about 30 µs, for a little less accuracy.</p></details><details class="sc-why"><summary>Keeping even time</summary><pre class="snip"><code>while ((long)(micros() - next) &lt; 0) { }</code></pre><p>It waits for the next 100 µs tick instead of adding a fixed delay, so small delays don't pile up.</p></details><details class="sc-why"><summary>Between two readings</summary><pre class="snip"><code>float part = (target - reading[i - 1]) / (float)(reading[i] - reading[i - 1]);</code></pre><p>The current passes 63.2% somewhere between two readings. This works out how far along, which gives a finer answer than 100 µs.</p></details></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="13"><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Always fit the flyback diode on the real circuit. See the 714 V spike in the simulator only.</li><li>Don't connect anything to the relay's contacts, and never mains.</li><li>The coil gets warm if it stays on. The code only pulses it for 25 ms.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Measure a small motor or a solenoid under 100 mA the same way.</li><li>Hold the relay closed by hand and measure again: the inductance changes when the armature is in.</li><li>Put a second 1N4007 in series with the first and see how much faster the current dies.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Work out from your own data when the relay moved.</li><li>Design a circuit that switches the relay off three times faster but keeps the MOSFET under 30 V. Simulate it.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-c4">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-c4";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

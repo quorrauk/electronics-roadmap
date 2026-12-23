@@ -70,6 +70,7 @@ function clean(h) {
   if (/<script|\son\w+\s*=|javascript:/i.test(tags)) { console.error("Unsafe markup in a step"); process.exit(1); }
   return h
     .replace(/\s(target|rel)="[^"]*"/g, "")
+    .replace(/href="degree\.html#([a-z]+\d)"/g, 'href="#degree/u/$1"')
     .replace(/href="(https:\/\/[^"]+)"/g, 'href="$1" data-ext')
     .replace(/href="(?!https:|#)([^"]+)"/g, (_, rel) => `href="${SITE}${rel}" data-ext`);
 }
