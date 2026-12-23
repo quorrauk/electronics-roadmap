@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A unit converter with its own tests · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-g2">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 1 · Programming, unit 2</span></div>
+    <h1>A unit converter with its own tests</h1>
+    <p class="lede-left">Eighteen tests are waiting, and most of them fail. Write two functions that turn 4k7 into 4700 and back again, and watch the list go green.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Reads “4.7k”, “4k7”, “100n” and “22u”.</li><li>Prints 0.005 as “5 mA”.</li><li>Checks itself every time it runs.</li></ul><p class="muted">Lab for <a href="degree.html#prg2">Programming for Engineers, unit 2</a>. Time: an hour and a half. Cost: nothing.</p></section>
+    <h2>⌨️ Part A: From red to green</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Open a C++ compiler</strong></label><div class="sc-body"><p>Open <a href="https://www.onlinegdb.com/online_c++_compiler" target="_blank" rel="noopener">OnlineGDB</a>. It runs in your browser, on a phone too. In the <strong>Language</strong> list, top right, choose <strong>C++17</strong> (or C++20). Delete what's there, paste this and press <strong>Run</strong>.</p><p>On your own computer: <code>g++ -std=c++17 -Wall -o lab lab.cpp</code></p><details class="g-code" open><summary>⌨️ deg-g2-start.cpp (your starting point)</summary><button type="button" class="copy">Copy</button><pre><code>// Units in and out, with tests written first. Make all the tests pass.
+#include &lt;cmath&gt;
+#include &lt;iostream&gt;
+#include &lt;string&gt;
+using namespace std;
+
+// &quot;4.7k&quot; -&gt; 4700, &quot;100n&quot; -&gt; 1e-7, &quot;2M2&quot; -&gt; 2200000. Gives NAN if it makes no sense.
+double parse(const string&amp; text) {
+    return NAN;                       // TODO: your code
+}
+
+// 4700, &quot;ohm&quot; -&gt; &quot;4.7 kohm&quot;
+string show(double value, const string&amp; unit) {
+    return &quot;&quot;;                        // TODO: your code
+}
+
+int failed = 0;
+
+void check(const string&amp; name, bool ok) {
+    cout &lt;&lt; (ok ? &quot;ok    &quot; : &quot;FAIL  &quot;) &lt;&lt; name &lt;&lt; &quot;\n&quot;;
+    if (!ok) failed++;
+}
+
+bool close(double a, double b) { return fabs(a - b) &lt;= 1e-9 * fabs(b); }
+
+int main() {
+    check(&quot;plain number&quot;,        close(parse(&quot;330&quot;), 330));
+    check(&quot;kilo&quot;,                close(parse(&quot;4.7k&quot;), 4700));
+    check(&quot;nano&quot;,                close(parse(&quot;100n&quot;), 100e-9));
+    check(&quot;micro as u&quot;,          close(parse(&quot;22u&quot;), 22e-6));
+    check(&quot;m is milli&quot;,          close(parse(&quot;5m&quot;), 5e-3));
+    check(&quot;M is mega&quot;,           close(parse(&quot;1M&quot;), 1e6));
+    check(&quot;letter as the point&quot;, close(parse(&quot;2M2&quot;), 2.2e6));
+    check(&quot;4k7&quot;,                 close(parse(&quot;4k7&quot;), 4700));
+    check(&quot;negative&quot;,            close(parse(&quot;-3.3&quot;), -3.3));
+    check(&quot;empty is refused&quot;,    isnan(parse(&quot;&quot;)));
+    check(&quot;words are refused&quot;,   isnan(parse(&quot;hello&quot;)));
+    check(&quot;junk at the end&quot;,     isnan(parse(&quot;10kz&quot;)));
+    check(&quot;two points&quot;,          isnan(parse(&quot;1.2k3&quot;)));
+    check(&quot;show kilo&quot;,           show(4700, &quot;ohm&quot;) == &quot;4.7 kohm&quot;);
+    check(&quot;show nano&quot;,           show(100e-9, &quot;F&quot;) == &quot;100 nF&quot;);
+    check(&quot;show plain&quot;,          show(330, &quot;ohm&quot;) == &quot;330 ohm&quot;);
+    check(&quot;show zero&quot;,           show(0, &quot;V&quot;) == &quot;0 V&quot;);
+    check(&quot;show negative milli&quot;, show(-0.005, &quot;A&quot;) == &quot;-5 mA&quot;);
+    cout &lt;&lt; (failed ? to_string(failed) + &quot; failed\n&quot; : &quot;All 18 tests pass.\n&quot;);
+    return failed;
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> 18 lines, and “14 failed” at the end. Four pass already: the ones that want bad input refused. Why?</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Read the tests first</strong></label><div class="sc-body"><p>The tests <strong>are</strong> the job description. Go through them and write down every rule they set.</p><details class="sc-why"><summary>Check your answer</summary><p>p, n, u, m, k, M and G are allowed. m and M are different. The letter can stand where the point goes. Nothing at all, words, and junk after the number are refused with NAN. You can't have a point <strong>and</strong> a letter in the middle. show() uses the letter that puts the number between 1 and 999.</p></details><p class="check"><strong>✅ Done when:</strong> At least five rules, in your own words.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Plain numbers</strong></label><div class="sc-body"><p>Make <code>parse("330")</code> work, and no more. An <code>istringstream</code> reads a number out of a string, just like cin.</p><details class="sc-why"><summary>Stuck? A hint</summary><p>Add <code>#include &lt;sstream&gt;</code>. Then: <code>istringstream in(text); double value; if (!(in >> value)) return NAN; return value;</code></p></details><p class="check"><strong>✅ Done when:</strong> Two more tests pass. Some that passed before may fail now, and that's fine.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Letters at the end</strong></label><div class="sc-body"><p>Find the first letter from <code>"pnumkMG"</code> in the text. Everything before it is the number, and the letter says how much to multiply by.</p><details class="sc-why"><summary>Stuck? A hint</summary><p><code>text.find_first_of("pnumkMG")</code> gives its position, or <code>string::npos</code> if there isn't one. <code>text.substr(0, at)</code> is the part before it.</p></details><p class="check"><strong>✅ Done when:</strong> Kilo, nano, micro, milli and mega pass.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>A letter for the point</strong></label><div class="sc-body"><p>If something comes <strong>after</strong> the letter, then 4k7 means 4.7k.</p><p class="check"><strong>✅ Done when:</strong> “2M2” and “4k7” pass.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Refuse rubbish</strong></label><div class="sc-body"><p>After the number, nothing should be left. Try to read one more character: if that works, there was junk.</p><p class="check"><strong>✅ Done when:</strong> All 13 parse tests pass, the refusals included.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Now show()</strong></label><div class="sc-body"><p>Divide by 1,000 until the number is under 1,000, and count the steps. Multiply if it's under 1. Mind zero: multiplying it won't ever get you to 1.</p><p class="check"><strong>✅ Done when:</strong> “All 18 tests pass.”</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first. If you're stuck on one TODO, look only at that one, close this, and write it yourself.</p><details class="g-code" open><summary>⌨️ deg-g2.cpp (finished)</summary><button type="button" class="copy">Copy</button><pre><code>// Units in and out, with tests
+#include &lt;cmath&gt;
+#include &lt;iostream&gt;
+#include &lt;sstream&gt;
+#include &lt;string&gt;
+using namespace std;
+
+// &quot;4.7k&quot; -&gt; 4700, &quot;100n&quot; -&gt; 1e-7, &quot;2M2&quot; -&gt; 2200000. Gives NAN if it makes no sense.
+double parse(const string&amp; text) {
+    const string letters = &quot;pnumkMG&quot;;
+    const double sizes[] = {1e-12, 1e-9, 1e-6, 1e-3, 1e3, 1e6, 1e9};
+    size_t at = text.find_first_of(letters);
+    double scale = 1;
+    string digits = text;
+    if (at != string::npos) {
+        scale = sizes[letters.find(text[at])];
+        string after = text.substr(at + 1);
+        if (!after.empty()) {                             // &quot;4k7&quot;: the letter is the point
+            if (text.find(&#x27;.&#x27;) != string::npos) return NAN;
+            after = &quot;.&quot; + after;
+        }
+        digits = text.substr(0, at) + after;
+    }
+    if (digits.empty()) return NAN;
+    istringstream in(digits);
+    double value;
+    char extra;
+    if (!(in &gt;&gt; value) || in &gt;&gt; extra) return NAN;        // not a number, or junk after it
+    return value * scale;
+}
+
+// 4700, &quot;ohm&quot; -&gt; &quot;4.7 kohm&quot;
+string show(double value, const string&amp; unit) {
+    const string letters[] = {&quot;p&quot;, &quot;n&quot;, &quot;u&quot;, &quot;m&quot;, &quot;&quot;, &quot;k&quot;, &quot;M&quot;, &quot;G&quot;};
+    int step = 4;                                         // no letter
+    double size = fabs(value);
+    while (size &gt;= 999.9995 &amp;&amp; step &lt; 7) { size /= 1000; step++; }
+    while (size &gt; 0 &amp;&amp; size &lt; 0.9999995 &amp;&amp; step &gt; 0) { size *= 1000; step--; }
+    ostringstream out;
+    out &lt;&lt; (value &lt; 0 ? -size : size) &lt;&lt; &quot; &quot; &lt;&lt; letters[step] &lt;&lt; unit;
+    return out.str();
+}
+
+int failed = 0;
+
+void check(const string&amp; name, bool ok) {
+    cout &lt;&lt; (ok ? &quot;ok    &quot; : &quot;FAIL  &quot;) &lt;&lt; name &lt;&lt; &quot;\n&quot;;
+    if (!ok) failed++;
+}
+
+bool close(double a, double b) { return fabs(a - b) &lt;= 1e-9 * fabs(b); }
+
+int main() {
+    check(&quot;plain number&quot;,        close(parse(&quot;330&quot;), 330));
+    check(&quot;kilo&quot;,                close(parse(&quot;4.7k&quot;), 4700));
+    check(&quot;nano&quot;,                close(parse(&quot;100n&quot;), 100e-9));
+    check(&quot;micro as u&quot;,          close(parse(&quot;22u&quot;), 22e-6));
+    check(&quot;m is milli&quot;,          close(parse(&quot;5m&quot;), 5e-3));
+    check(&quot;M is mega&quot;,           close(parse(&quot;1M&quot;), 1e6));
+    check(&quot;letter as the point&quot;, close(parse(&quot;2M2&quot;), 2.2e6));
+    check(&quot;4k7&quot;,                 close(parse(&quot;4k7&quot;), 4700));
+    check(&quot;negative&quot;,            close(parse(&quot;-3.3&quot;), -3.3));
+    check(&quot;empty is refused&quot;,    isnan(parse(&quot;&quot;)));
+    check(&quot;words are refused&quot;,   isnan(parse(&quot;hello&quot;)));
+    check(&quot;junk at the end&quot;,     isnan(parse(&quot;10kz&quot;)));
+    check(&quot;two points&quot;,          isnan(parse(&quot;1.2k3&quot;)));
+    check(&quot;show kilo&quot;,           show(4700, &quot;ohm&quot;) == &quot;4.7 kohm&quot;);
+    check(&quot;show nano&quot;,           show(100e-9, &quot;F&quot;) == &quot;100 nF&quot;);
+    check(&quot;show plain&quot;,          show(330, &quot;ohm&quot;) == &quot;330 ohm&quot;);
+    check(&quot;show zero&quot;,           show(0, &quot;V&quot;) == &quot;0 V&quot;);
+    check(&quot;show negative milli&quot;, show(-0.005, &quot;A&quot;) == &quot;-5 mA&quot;);
+    cout &lt;&lt; (failed ? to_string(failed) + &quot; failed\n&quot; : &quot;All 18 tests pass.\n&quot;);
+    return failed;
+}</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> You found at least one thing that you did better, or would now do differently.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>A test in one line</summary><pre class="snip"><code>check(&quot;kilo&quot;, close(parse(&quot;4.7k&quot;), 4700));</code></pre><p>It has a name, what you do and what you expect. When it fails, the name tells you what broke.</p></details><details class="sc-why"><summary>Exit code</summary><pre class="snip"><code>return failed;</code></pre><p>main gives back the number of failures. 0 means all is well. Automatic systems look at exactly this number to decide if a program may be released.</p></details><details class="sc-why"><summary>A tolerance that grows</summary><pre class="snip"><code>fabs(a - b) &lt;= 1e-9 * fabs(b)</code></pre><p>One part in a thousand million, whether the number is a nanofarad or a megaohm.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: how many tests fail at the start? (14 of the 18.)</p></div></li></ol><h2>🧪 Part B: Test the tests</h2><ol class="sc-steps" start="10"><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or any C++ compiler</summary><p><strong>What it is:</strong> OnlineGDB is free and needs no account.</p><p><strong>Why it's here:</strong> Where your program runs.</p></details></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or any C++ compiler</td><td>1</td><td>£0</td></tr></table></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Break it on purpose</strong></label><div class="sc-body"><p>In your finished version, change <code>1e6</code> to <code>1e5</code>. Run it.</p><p class="check"><strong>✅ Done when:</strong> Two tests fail, and both have mega in them. If nothing fails when you break something, a test is missing.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Write three more tests</strong></label><div class="sc-body"><p>What about “0”, “ 10k” with a space in front, “1e3” or “.5”? Decide what <strong>should</strong> happen, write the test, and only then run it.</p><p class="check"><strong>✅ Done when:</strong> Three new tests. At least one surprised you.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Use it</strong></label><div class="sc-body"><p>Replace the input of your resistor calculator with <code>parse()</code>, so that people can type 20m for 20 mA.</p><p class="check"><strong>✅ Done when:</strong> You used an old function in a new program without looking inside it. That's what functions are for.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="15"><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>In real life, m and M are a thousand million times apart. Read parts lists twice.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Accept “µ” as well as “u”.</li><li>Add a round trip test: parse(show(x)) should give x back for a hundred random values.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Give a reason for each refusal, and not just NAN. How will the caller get it?</li><li>Swap with a friend: each writes tests that the other's code fails.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-g2">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-g2";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

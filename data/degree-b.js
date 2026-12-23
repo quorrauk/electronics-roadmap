@@ -116,6 +116,51 @@
       ],
       quiz: [Q("How big is each sideband at a depth of 0.5?", ["0.5 of the carrier", "0.25 of the carrier", "The same as the carrier"], 1, "Half of the depth.")],
       challenge: "Send two tones on two carriers." },
+    { id: "deg-g1", after: 12, title: "A program that says no", summary: "Write a resistor calculator that bad input can't fool.",
+      skills: ["C++ basics", "Input checking", "Standard values"], parts: ["C++ compiler (online or on your computer)"],
+      online: { mode: "online", parts: [], note: "A C++ compiler in your browser." },
+      steps: [
+        S("By hand first", "<p>9 V supply, 2 V LED, 15 mA. Which resistor do you buy?</p>", "470 Ω.", "7 V ÷ 15 mA, then the next value up."),
+        S("Prototype: resistor calculator", "<p>Ask for three numbers, refuse nonsense, and print the next E12 value up.</p>", "9, 2, 15 gives 470 and abc gives a clear message.", "Check before you calculate.", { why: "You'll use it in every build with an LED." })
+      ],
+      quiz: [Q("In C++, what's 7 / 2 with two ints?", ["3.5", "3", "4"], 1, "The fraction is thrown away.")],
+      challenge: "Handle several LEDs in series." },
+    { id: "deg-g2", after: 12, title: "Red, then green", summary: "Make 18 failing tests pass by writing a unit converter.",
+      skills: ["Functions", "Testing", "Text handling"], parts: ["C++ compiler (online or on your computer)"],
+      online: { mode: "online", parts: [], note: "A C++ compiler in your browser." },
+      steps: [
+        S("Read the tests", "<p>List the rules that the tests set for parse().</p>", "At least five rules.", "Look at what must be refused as well."),
+        S("Prototype: unit converter", "<p>Write parse() and show(), one test at a time.</p>", "All 18 tests pass.", "Do plain numbers first, then letters.", { why: "Tests let you change old code without fear." })
+      ],
+      quiz: [Q("When is a passing test worth something?", ["Always", "When you've also seen it fail"], 1, "A test that can't fail tells you nothing.")],
+      challenge: "Write three more tests that surprise you." },
+    { id: "deg-g3", after: 12, title: "Eight bytes", summary: "Pack a sensor reading into 8 bytes and find out how good a checksum is.",
+      skills: ["Structs", "Bytes and shifts", "Checksums"], parts: ["Wokwi", "Optional: Uno"],
+      online: { mode: "online", parts: [], note: `Do it in ${F.wokwi}.` },
+      steps: [
+        S("Two bytes", "<p>Split 3,712 into a high and a low byte.</p>", "0x0E and 0x80.", "Divide by 256. The remainder is the low byte."),
+        S("Prototype: packed message", "<p>Pack, damage and unpack a message three thousand times.</p>", "Every single-bit error is refused and about 8% of double ones get through.", "XOR all the bytes.", { why: "Radios and sensors all pack data in this way." })
+      ],
+      quiz: [Q("Two bits flip in the same column of two bytes. What does an XOR checksum say?", ["Damaged", "All is well"], 1, "They cancel each other out.")],
+      challenge: "Replace the XOR with a CRC-8." },
+    { id: "deg-g5", after: 12, title: "Your own library", summary: "Write a Button and an Led class that you'll use in every later build.",
+      skills: ["Classes", "Timing without waiting", "Header files"], parts: ["Wokwi", "Optional: Uno, two buttons, two LEDs, two 220 Ω resistors"],
+      online: { mode: "online", parts: [], note: `Do it in ${F.wokwi}.` },
+      steps: [
+        S("Outside in", "<p>Write the three lines of loop() you wish you could write.</p>", "Something like: if (b.update() == SHORT) led.toggle();", "Design how it's used before how it works."),
+        S("Prototype: two buttons, two lights", "<p>A tap toggles, a long hold blinks, and both pairs work at once.</p>", "B still answers while A blinks.", "Never use delay().", { why: "Props have many buttons and lights running at once." })
+      ],
+      quiz: [Q("Two Led objects. You turn one on. What does the other do?", ["Turns on too", "Nothing"], 1, "Each object has its own data.")],
+      challenge: "Add a double press." },
+    { id: "deg-g6", after: 12, title: "SPICE in a hundred lines", summary: "Write a program that solves any circuit of resistors and sources you type in.",
+      skills: ["Data structures", "Gaussian elimination", "Nodal analysis"], parts: ["C++ compiler (online or on your computer)", "LTspice, to check it"],
+      online: { mode: "online", parts: [], note: "A C++ compiler in your browser." },
+      steps: [
+        S("Count the unknowns", "<p>A circuit has 3 nodes besides ground and 1 voltage source. How many equations?</p>", "4.", "One for each node and one for each voltage source."),
+        S("Prototype: circuit solver", "<p>Write the elimination and the four numbers that each resistor adds.</p>", "V(a) = 5.70 V, the same as by hand.", "Bring up the row with the biggest number first.", { why: "It's the core of every circuit simulator." })
+      ],
+      quiz: [Q("Ten times as many nodes. How much more work is elimination?", ["10 times", "100 times", "1,000 times"], 2, "It grows with the cube.")],
+      challenge: "Add a diode with Newton's method." },
     { id: "deg-p1", after: 8, title: "Motor drivers and H-bridges", summary: "Drive motors forwards and backwards and control their speed, first with a simulator, then with a real driver.",
       skills: ["H-bridges", "PWM speed control", "MOSFETs as switches", "Back-EMF"], parts: ["Tinkercad", "Optional: DRV8833 or L293D, small DC motor"],
       online: { mode: "mixed", parts: [4], note: `${F.tinkercad} has an L293D and DC motors. Step 4 uses a real driver board.` },

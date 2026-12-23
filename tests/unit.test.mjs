@@ -467,7 +467,7 @@ test("Sparkfall: every mission has a worked example between the sheet and the Be
 });
 
 // ---------- Maths track ----------
-for (const f of ["eqb.js", "bb.js", "maths-data.js", "degree-data.js", "degree-maths1.js", "degree-maths2.js", "degree-digital.js", "degree-devices.js", "degree-circuits.js"]) vm.runInContext(fs.readFileSync(new URL(`../app/js/${f}`, import.meta.url), "utf8"), ctx, { filename: f });
+for (const f of ["eqb.js", "bb.js", "maths-data.js", "degree-data.js", "degree-maths1.js", "degree-maths2.js", "degree-digital.js", "degree-devices.js", "degree-programming.js", "degree-circuits.js"]) vm.runInContext(fs.readFileSync(new URL(`../app/js/${f}`, import.meta.url), "utf8"), ctx, { filename: f });
 
 test("equation builder works out the value and the unit", () => {
   const Q = EB.EQ, vars = { Vs: { v: 3, u: "V" }, Vf: { v: 2, u: "V" }, I: { v: 0.015, u: "A" } };

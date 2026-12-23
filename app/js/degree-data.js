@@ -29,8 +29,8 @@ EB.DEGREE = (function () {
         ["Electrons, holes and energy bands", "LED colour against forward voltage", "deg-v1"], ["The pn diode", "Diode as a thermometer", "deg-v2"], ["Solar cells", "Plot a small panel's curve and find its best operating point", "deg-v3"], ["Bipolar transistors", "Measure gain across several transistors", "deg-v4"],
         ["MOSFETs", "Threshold voltage and on-resistance", "deg-v5"], ["The electricity grid and connecting solar", "Simulated solar inverter", "deg-v6"], ["Switch-mode supplies", "Buck converter in LTspice, then measure a module", "deg-p2"], ["Signals, AM and FM", "Send a tone over a beam of light using AM", "deg-v8"]]),
       mod("prg", "Programming for Engineers", 10, "Autumn and spring", [
-        ["Variables, types and control flow in C++", "Resistor calculator that checks for bad input"], ["Functions and testing", "Unit converter with its own tests"], ["Arrays, structs and strings", "Packed sensor message"],
-        ["Pointers, memory and bits", "Drive a shift register one bit at a time", "deg-e1"], ["Classes", "Reusable button and LED library"], ["Data structures and algorithms", "Circuit solver that reads a list of parts"]]),
+        ["Variables, types and control flow in C++", "Resistor calculator that checks for bad input", "deg-g1"], ["Functions and testing", "Unit converter with its own tests", "deg-g2"], ["Arrays, structs and strings", "Packed sensor message", "deg-g3"],
+        ["Pointers, memory and bits", "Drive a shift register one bit at a time", "deg-e1"], ["Classes", "Reusable button and LED library", "deg-g5"], ["Data structures and algorithms", "Circuit solver that reads a list of parts", "deg-g6"]]),
       mod("dp1", "Electronics Design Project 1", 7.5, "All year", stages(["The client brief", "The specification", "The design", "Build and test plan", "Report and demonstration"]), { note: "The brief: a rover that finds and identifies hidden signal beacons." })
     ] },
     { n: 2, title: "Year 2", weight: 20, pass: 40, blurb: "From single circuits to whole systems: signals, fields, power, radio and control.", modules: [
