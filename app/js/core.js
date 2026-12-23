@@ -136,6 +136,7 @@ window.EB = (function () {
     { id: "learn-10", icon: "📚", name: "Ten down", how: "Master 10 lessons", test: (s) => s.learnMastered >= 10 },
     { id: "learn-deg", icon: "🎓", name: "Degree level", how: "Master a degree-level lesson", test: (s) => s.degMastered >= 1 },
     { id: "learn-deg10", icon: "🧑‍🔬", name: "Undergraduate", how: "Master 10 degree-level lessons", test: (s) => s.degMastered >= 10 },
+    { id: "deg-unit", icon: "📐", name: "Fresher", how: "Finish a unit of the degree syllabus", test: (s) => s.degUnits >= 1 },
     { id: "learn-hero", icon: "🦸", name: "Zero to hero", how: "Finish every lesson in the guide", test: (s) => s.hero },
     { id: "sim-5", icon: "🖥️", name: "Simulator pilot", how: "Finish 5 Tinkercad or Wokwi steps", test: (s) => s.simSteps >= 5 },
     { id: "sim-all", icon: "🛰️", name: "Tool master", how: "Finish every Tinkercad and Wokwi step", test: (s) => s.simSteps >= 27 },

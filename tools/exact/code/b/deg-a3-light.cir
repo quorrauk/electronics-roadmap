@@ -1,0 +1,9 @@
+* Photodiode amplifier. I1 stands in for a BPW34 photodiode: 0 to 30 uA of light current.
+VCC vcc 0 5
+I1 inv 0 0
+RF inv out 100k
+CF inv out 100p
+* A simple op-amp: gain 100,000, output limited to 0 to 3.5 V like an LM358 on 5 V
+B1 out 0 V=max(0, min(3.5, 100000*(0-V(inv))))
+.dc I1 0 50u 0.5u
+.end

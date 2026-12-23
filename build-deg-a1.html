@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Diode curve tracer · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-a1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 1 · Circuits, unit 4</span></div>
+    <h1>Diode curve tracer</h1>
+    <p class="lede-left">Make an Arduino push a slowly rising current through a diode, plot the curve, and measure the number in the diode equation for the diode in your hand.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Plots current against voltage for any diode or LED.</li><li>Works out n from the slope.</li><li>Shows the curve shift when the diode warms up.</li></ul><p class="muted">Lab for <a href="degree.html#cir4">Analysis and Design of Circuits, unit 4</a>. Time: an evening. Cost: about £1 if you have an Uno.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Understand the circuit</strong></label><div class="sc-body"><p>Pin 9 and an RC filter make a smooth voltage at point <strong>F</strong> (that's unit 3). From F, a 1 kΩ resistor feeds point <strong>D</strong>, the top of the diode. The bottom of the diode goes to ground.</p><p>The Uno can't measure current, but the 1 kΩ resistor turns it into a voltage: <strong>I = (V<sub>F</sub> − V<sub>D</sub>) ÷ 1,000</strong>. So 1 V across it means 1 mA.</p><p class="check"><strong>✅ Done when:</strong> You can say why the diode's current is the same as the resistor's. (Almost nothing flows into A1.)</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Predict it</strong></label><div class="sc-body"><p>What's the most current this can give? Assume the pin gives a full 5 V, the diode drops 0.7 V, and there are two 1 kΩ resistors in the way.</p><details class="sc-why"><summary>Check your answer</summary><p>(5 − 0.7) ÷ 2,000 = <strong>2.15 mA</strong>, far below the 1N4148's limit.</p></details><p class="check"><strong>✅ Done when:</strong> You have a maximum current.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Build it in Tinkercad</strong></label><div class="sc-body"><p>Open <a href="https://www.tinkercad.com/circuits" target="_blank" rel="noopener">Tinkercad Circuits</a>, sign in (free) and click <strong>Create → Circuit</strong> for a new circuit. On the right is the <strong>Components</strong> panel: change its drop-down from <em>Basic</em> to <em>All</em> if you can't find a part, or type its name in the search box. Drag a part onto the workplane, then click it to set its value in the small box that appears.</p><p>Place these parts on the breadboard. Holes are named by column letter and row number, like <strong>e12</strong>.</p><table class="sc-table"><tr><th>Part</th><th>Set it to</th><th>Where</th></tr><tr><td>Arduino Uno R3</td><td></td><td>on the workplane</td></tr><tr><td>Breadboard Small</td><td></td><td>beside it</td></tr><tr><td>Resistor</td><td>1 kΩ</td><td><strong>b5</strong> and <strong>b10</strong></td></tr><tr><td>Polarized Capacitor</td><td>100 µF</td><td>+ in <strong>c10</strong>, − in <strong>c12</strong></td></tr><tr><td>Resistor</td><td>1 kΩ</td><td><strong>d10</strong> and <strong>d15</strong></td></tr><tr><td>Diode</td><td></td><td>anode in <strong>b15</strong>, cathode (stripe) in <strong>b18</strong></td></tr></table><p>Now the wires. Click a hole to start a wire and click the end hole to finish it. Click a wire to change its colour: use red for +, black for −.</p><table class="sc-table"><tr><th>From</th><th>To</th><th>Colour</th></tr><tr><td>Uno pin <strong>9</strong></td><td><strong>a5</strong></td><td>Yellow</td></tr><tr><td>Uno <strong>A0</strong></td><td><strong>a10</strong></td><td>Green</td></tr><tr><td>Uno <strong>A1</strong></td><td><strong>a15</strong></td><td>Blue</td></tr><tr><td>Uno <strong>GND</strong></td><td>Top blue rail</td><td>Black</td></tr><tr><td><strong>a12</strong></td><td>Top blue rail</td><td>Black</td></tr><tr><td><strong>a18</strong></td><td>Top blue rail</td><td>Black</td></tr></table><p class="check"><strong>✅ Done when:</strong> Row 10 is F and row 15 is D.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Run the trace</strong></label><div class="sc-body"><p>Click <strong>Code</strong>, choose <strong>Text</strong>, paste this and start the simulation. Open the Serial Monitor. A trace takes about 20 seconds, and longer in the simulator.</p><details class="g-code" open><summary>⌨️ deg-a1.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Diode curve tracer: pin 9 -&gt; 1 k -&gt; F -&gt; 1 k -&gt; D -&gt; diode -&gt; GND, with 100 uF from F to GND.
+// Board: Arduino Uno
+// A0 reads F and A1 reads D. The current is (F - D) / 1 k.
+
+const int DRIVE = 9;
+const int F_PIN = A0;
+const int D_PIN = A1;
+const float SUPPLY = 5.00;    // measure your Uno&#x27;s 5V pin and type it here
+const float RS = 1000.0;      // measure the resistor between F and D too
+const float VT = 0.0259;      // thermal voltage at about 27 degrees C
+
+float readVolts(int pin) {
+  long total = 0;
+  for (int i = 0; i &lt; 400; i++) total += analogRead(pin);
+  return total / 400.0 * SUPPLY / 1023.0;
+}
+
+void trace() {
+  // Running sums for a straight-line fit of V against ln(I).
+  float n = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
+  Serial.println(&quot;volts,milliamps&quot;);
+  for (int duty = 20; duty &lt;= 250; duty += 10) {
+    analogWrite(DRIVE, duty);
+    delay(700);
+    float f = readVolts(F_PIN), d = readVolts(D_PIN);
+    float amps = (f - d) / RS;
+    Serial.print(d, 3); Serial.print(&quot;,&quot;); Serial.println(amps * 1000, 3);
+    if (amps &gt; 0.0001) {        // below 0.1 mA the Uno&#x27;s steps are too coarse
+      float x = log(amps);
+      n++; sx += x; sy += d; sxx += x * x; sxy += x * d;
+    }
+  }
+  analogWrite(DRIVE, 0);
+  float slope = (n * sxy - sx * sy) / (n * sxx - sx * sx);
+  Serial.print(&quot;Volts for 10 times the current: &quot;);
+  Serial.println(slope * log(10.0), 3);
+  Serial.print(&quot;n = &quot;);
+  Serial.println(slope / VT, 2);
+}
+
+void setup() {
+  pinMode(DRIVE, OUTPUT);
+  Serial.begin(9600);
+  trace();
+  Serial.println(&quot;Send any key to trace again.&quot;);
+}
+
+void loop() {
+  if (Serial.available()) {
+    delay(20);
+    while (Serial.available()) Serial.read();
+    trace();
+  }
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> A list of volts and milliamps. The voltage climbs quickly to about half a volt, then barely moves while the current keeps rising.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Finding the current</summary><pre class="snip"><code>float amps = (f - d) / RS;</code></pre><p>Ohm's law on the 1 kΩ resistor. Everything that flows through it goes on through the diode.</p></details><details class="sc-why"><summary>Averaging for finer steps</summary><pre class="snip"><code>for (int i = 0; i &lt; 400; i++) total += analogRead(pin);</code></pre><p>One reading has steps of about 5 mV, which is 5 µA here. The leftover ripple moves the voltage across several steps, so the average of 400 readings lands between them.</p></details><details class="sc-why"><summary>A straight line hiding in a curve</summary><pre class="snip"><code>float x = log(amps);</code></pre><p>If I = I<sub>s</sub> × e^(V ÷ nV<sub>T</sub>), then V = nV<sub>T</sub> × ln(I) + a constant. So V plotted against ln(I) is a straight line, and its slope is n × V<sub>T</sub>.</p></details><details class="sc-why"><summary>Fitting the line</summary><pre class="snip"><code>float slope = (n * sxy - sx * sy) / (n * sxx - sx * sx);</code></pre><p>Least squares: the slope of the line that passes closest to all the points. A spreadsheet's trend line uses the same sum. Points under 0.1 mA are left out, because the Uno's steps are too coarse there.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: you swap in a red LED. Which moves more, the voltage or the slope? (The voltage: from about 0.6 V to about 1.8 V. The slope stays the same kind of size.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="6"><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>🔺 1N4148 diode</summary><p><strong>What it is:</strong> A small glass signal diode. The black band is the cathode (−).</p><p><strong>Why it's here:</strong> The part you're measuring. Get a pack: comparing several is part of the fun.</p></details><details class="sc-why"><summary>〰️ Two 1 kΩ resistors</summary><p><strong>What it is:</strong> One for the filter and one to measure current.</p><p><strong>Why it's here:</strong> Measure the second one and type its value into the code.</p></details><details class="sc-why"><summary>🥫 100 µF electrolytic capacitor</summary><p><strong>What it is:</strong> Smooths the PWM. The stripe marks −.</p><p><strong>Why it's here:</strong> Without it the diode would be switched on and off 490 times a second.</p></details></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>1N4148 diode</td><td>1 pack</td><td>£1</td></tr><tr><td>Two 1 kΩ resistors</td><td>2</td><td>10p</td></tr><tr><td>100 µF electrolytic capacitor</td><td>1</td><td>20p</td></tr></table></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Wire it</strong></label><div class="sc-body"><p>Unplug the USB. Use the same holes as in Tinkercad.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Uno pin 9</td><td>1 kΩ (first), one end</td></tr><tr><td>1 kΩ (first), other end: point F</td><td>capacitor +, Uno A0, and 1 kΩ (second)</td></tr><tr><td>1 kΩ (second), other end: point D</td><td>diode anode (no band) and Uno A1</td></tr><tr><td>Diode cathode (band)</td><td>GND</td></tr><tr><td>Capacitor − (stripe)</td><td>GND</td></tr></table><p class="check"><strong>✅ Done when:</strong> The diode's band and the capacitor's stripe both go to GND.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>9600</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-a1.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Diode curve tracer: pin 9 -&gt; 1 k -&gt; F -&gt; 1 k -&gt; D -&gt; diode -&gt; GND, with 100 uF from F to GND.
+// Board: Arduino Uno
+// A0 reads F and A1 reads D. The current is (F - D) / 1 k.
+
+const int DRIVE = 9;
+const int F_PIN = A0;
+const int D_PIN = A1;
+const float SUPPLY = 5.00;    // measure your Uno&#x27;s 5V pin and type it here
+const float RS = 1000.0;      // measure the resistor between F and D too
+const float VT = 0.0259;      // thermal voltage at about 27 degrees C
+
+float readVolts(int pin) {
+  long total = 0;
+  for (int i = 0; i &lt; 400; i++) total += analogRead(pin);
+  return total / 400.0 * SUPPLY / 1023.0;
+}
+
+void trace() {
+  // Running sums for a straight-line fit of V against ln(I).
+  float n = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
+  Serial.println(&quot;volts,milliamps&quot;);
+  for (int duty = 20; duty &lt;= 250; duty += 10) {
+    analogWrite(DRIVE, duty);
+    delay(700);
+    float f = readVolts(F_PIN), d = readVolts(D_PIN);
+    float amps = (f - d) / RS;
+    Serial.print(d, 3); Serial.print(&quot;,&quot;); Serial.println(amps * 1000, 3);
+    if (amps &gt; 0.0001) {        // below 0.1 mA the Uno&#x27;s steps are too coarse
+      float x = log(amps);
+      n++; sx += x; sy += d; sxx += x * x; sxy += x * d;
+    }
+  }
+  analogWrite(DRIVE, 0);
+  float slope = (n * sxy - sx * sy) / (n * sxx - sx * sx);
+  Serial.print(&quot;Volts for 10 times the current: &quot;);
+  Serial.println(slope * log(10.0), 3);
+  Serial.print(&quot;n = &quot;);
+  Serial.println(slope / VT, 2);
+}
+
+void setup() {
+  pinMode(DRIVE, OUTPUT);
+  Serial.begin(9600);
+  trace();
+  Serial.println(&quot;Send any key to trace again.&quot;);
+}
+
+void loop() {
+  if (Serial.available()) {
+    delay(20);
+    while (Serial.available()) Serial.read();
+    trace();
+  }
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> A trace runs, then it prints “Volts for 10 times the current” and n.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Read your result</strong></label><div class="sc-body"><p>For a 1N4148, the usual SPICE model gives <strong>0.585 V at 1 mA</strong> and n = 1.75, which is about 0.10 V for 10 times the current. Expect n between 1.6 and 2.</p><p>Copy the list into a spreadsheet, make a scatter chart, and set the current axis to a log scale.</p><p class="check"><strong>✅ Done when:</strong> On the log scale the points make a straight line. Type your voltage at 1 mA into the lab step of the unit.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Warm it up</strong></label><div class="sc-body"><p>Hold the diode between two fingers for a minute, then send any key to trace again.</p><p class="check"><strong>✅ Done when:</strong> The voltage at the same current drops by roughly 10 to 20 mV: about 2 mV for each degree. You've made a thermometer.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="12"><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Never connect a diode straight across the 5 V pin. It needs a resistor to limit the current.</li><li>Check the capacitor's stripe goes to GND.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Trace every LED colour you own. The voltage at 1 mA goes up as the light gets bluer.</li><li>Trace a Schottky diode (1N5817) and see why power supplies use them.</li><li>Turn the temperature effect into a proper thermometer with two known temperatures.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Predict the voltage at 100 mA from your own n. Then say why the real one would be higher.</li><li>Extend the tracer to draw a transistor's collector curves.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-a1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-a1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

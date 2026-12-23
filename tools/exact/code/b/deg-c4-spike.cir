@@ -1,0 +1,18 @@
+* Relay coil switched off, with a diode (coil A) and without one (coil B)
+* Coil: 70 ohm and 100 mH. S1 and S2 are the switch (closed for 20 ms, then open).
+V5 vcc 0 5
+VG g 0 PULSE(5 0 20m 1u 1u 50m 100m)
+* A: with a flyback diode
+LA vcc a1 100m
+RA a1 a 70
+S1 a 0 g 0 SW1
+D1 a vcc D1N4007
+* B: no diode. 1 nF stands for the coil's own stray capacitance.
+LB vcc b1 100m
+RB b1 b 70
+CB b 0 1n
+S2 b 0 g 0 SW1
+.model SW1 SW(VT=2.5 VH=0.1 RON=0.1 ROFF=100meg)
+.model D1N4007 D(IS=7.03n RS=0.034 N=1.8 CJO=10p BV=1000)
+.tran 1u 30m 0 1u
+.end

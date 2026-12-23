@@ -11,6 +11,9 @@
   const isDone = (id) => !!(state()[id] && state()[id].done);
   EB.mathsDone = isDone;
   const idx = (id) => D.MODULES.findIndex((m) => m.id === id);
+  // Degree units (degree-data.js) use this same runner, each with its own list of neighbours.
+  const degree = () => (EB.DEGREE ? EB.DEGREE.UNITS : []);
+  const listOf = (m) => m.list || D.MODULES;
   // A module opens when the one before it is done (or the guide has reached it).
   function unlocked(id) {
     const i = idx(id);
@@ -211,7 +214,7 @@
 
   // ---------- Practice: 10 questions, 8 to pass, 2 from earlier modules ----------
   function practice(el, mod, ok) {
-    const earlier = D.MODULES.slice(0, idx(mod.id)).filter((m) => m.gens.length);
+    const earlier = listOf(mod).slice(0, listOf(mod).indexOf(mod)).filter((m) => m && m.gens.length);
     const qs = [];
     for (let i = 0; i < 10; i++) {
       const from = (i === 4 || i === 8) && earlier.length ? M.pick(earlier) : mod;
@@ -253,7 +256,7 @@
       if (isDone(mod.id)) return;
       saveMod(mod.id, { done: today() });
       EB.addXP(mod.demo ? 60 : 40, `${mod.code} ${mod.title}`);
-      EB.bump("mathsDone");
+      EB.bump(mod.track ? "degUnits" : "mathsDone");
       if (opts.onDone) opts.onDone();
     }
     function draw() {
@@ -279,9 +282,9 @@
       if (done && view === N - 1) doneCard();
     }
     function doneCard() {
-      const nx = D.MODULES[idx(mod.id) + 1];
+      const nx = listOf(mod)[listOf(mod).indexOf(mod) + 1];
       $(".m-step", root).insertAdjacentHTML("afterend", `<div class="card done-card"><h3>✅ ${esc(mod.code)} done</h3>${mod.formulas.length ? `<p>Added to your formula sheet: ${mod.formulas.map((f) => `<code>${esc(f.f.split(" · ")[0])}</code>`).join(", ")}.</p>` : ""}
-        <div class="row">${opts.guide ? "" : nx ? `<a class="btn" href="#maths/${nx.id}">Next: ${esc(nx.code)} ${esc(nx.title)} →</a>` : ""}<a class="btn ghost" href="#maths/sheet">📐 My formula sheet</a><a class="btn ghost" href="#maths">Maths track</a></div></div>`);
+        <div class="row">${opts.guide ? "" : nx ? `<a class="btn" href="${mod.home || "#maths/"}${nx.id}">Next: ${esc(nx.code)} ${esc(nx.title)} →</a>` : ""}<a class="btn ghost" href="#maths/sheet">📐 My formula sheet</a><a class="btn ghost" href="${mod.back || "#maths"}">${esc(mod.backName || "Maths track")}</a></div></div>`);
     }
     const scrollTop = () => { const t = root.getBoundingClientRect().top + window.scrollY - 70; if (window.scrollY > t) window.scrollTo(0, t); };
     draw();
@@ -290,7 +293,7 @@
 
   // ---------- Daily drill ----------
   function drill(root) {
-    const open = D.MODULES.filter((m) => m.gens.length && (isDone(m.id) || modState(m.id).i > 0));
+    const open = D.MODULES.concat(degree()).filter((m) => m.gens.length && (isDone(m.id) || modState(m.id).i > 0));
     const pool = open.length ? open : [D.MODULES[0]];
     const weak = EB.get("mweak", {});
     const weighted = pool.flatMap((m) => Array(1 + Math.min(4, weak[m.id] || 0)).fill(m));
@@ -316,9 +319,9 @@
   // ---------- Formula sheet ----------
   function sheetHtml(compact) {
     const mods = D.MODULES.filter((m) => m.formulas.length);
-    const got = mods.filter((m) => isDone(m.id));
+    const got = mods.concat(degree().filter((m) => m.formulas.length)).filter((m) => isDone(m.id));
     const locked = mods.filter((m) => !isDone(m.id));
-    return `${got.length ? got.map((m) => m.formulas.map((f) => `<div class="fs-row"><b>${esc(f.f)}</b><span>${esc(f.says)}</span><small>${esc(m.code)} · e.g. ${esc(f.ex)}</small></div>`).join("")).join("") : `<p class="hint">Your sheet fills in as you finish each maths module. Start with <a href="#maths/m0">M0 Units and prefixes</a>.</p>`}
+    return `${got.length ? got.map((m) => m.formulas.map((f) => `<div class="fs-row"><b>${esc(f.f)}</b><span>${esc(f.says)}</span><small>${esc(m.track ? `${m.module.title}, ${m.code}` : m.code)} · e.g. ${esc(f.ex)}</small></div>`).join("")).join("") : `<p class="hint">Your sheet fills in as you finish each maths module. Start with <a href="#maths/m0">M0 Units and prefixes</a>.</p>`}
       ${locked.length && !compact ? `<p class="hint fs-locked">🔒 Still to unlock: ${locked.map((m) => `${esc(m.code)} ${esc(m.title)}`).join(" · ")}</p>` : ""}`;
   }
 
@@ -328,7 +331,7 @@
     const tags = j.reduce((a, x) => { a[x.tag] = (a[x.tag] || 0) + 1; return a; }, {});
     root.innerHTML = `<a class="btn small ghost" href="#maths">← Maths track</a><h1>📓 Mistake journal</h1><p class="lead">Every miss, with the kind of slip it was. Patterns show you what to drill.</p>
       ${j.length ? `<p>${Object.entries(tags).map(([t, n]) => `<span class="chip">${esc(t)}: ${n}</span>`).join(" ")}</p>${tags["prefix slip"] >= 3 ? `<div class="tip">Several prefix slips. Go back to base units before every sum for a while: <a href="#maths/m0">M0</a>.</div>` : ""}
-      <div class="card"><table class="mini mj">${j.map((x) => `<tr><td><small>${esc(x.at)} · ${esc((D.byId[x.m] || {}).code || "")}</small><br>${esc(x.q)}</td><td>You: <b>${esc(x.given)}</b><br>Answer: <b>${esc(x.want)}</b><br><span class="chip">${esc(x.tag)}</span></td></tr>`).join("")}</table></div>
+      <div class="card"><table class="mini mj">${j.map((x) => `<tr><td><small>${esc(x.at)} · ${esc((D.byId[x.m] || {}).code || (EB.DEGREE && EB.DEGREE.byId[x.m] ? "Degree: " + EB.DEGREE.byId[x.m].title : ""))}</small><br>${esc(x.q)}</td><td>You: <b>${esc(x.given)}</b><br>Answer: <b>${esc(x.want)}</b><br><span class="chip">${esc(x.tag)}</span></td></tr>`).join("")}</table></div>
       <button type="button" class="btn small ghost" id="mj-clear">Clear the journal</button>` : `<p class="hint">Nothing yet. Misses from practice and the daily drill land here.</p>`}`;
     const c = $("#mj-clear"); if (c) c.onclick = () => { EB.set("mjournal", []); journal(root); };
   }
@@ -440,4 +443,5 @@
   });
   EB.mathsSheetHtml = sheetHtml;
   EB.mathsQuestion = question;
+  EB.mathsState = modState;
 })();
