@@ -17,7 +17,7 @@ const ctx = {
 };
 ctx.window = ctx;
 vm.createContext(ctx);
-for (const f of ["core.js", "colours.js", "sim.js", "learn-core.js", "learn-data.js", "missions.js", "qol.js", "numbers.js", "sparkfall-data.js", "sparkfall-novel-data.js", ...fs.readdirSync(new URL("../app/js/", import.meta.url)).filter((f) => /^sfn-[pdef]\d+\.js$/.test(f)).sort((a, b) => "pdef".indexOf(a[4]) - "pdef".indexOf(b[4]) || parseInt(a.slice(5)) - parseInt(b.slice(5)))]) {
+for (const f of ["core.js", "colours.js", "sim.js", "learn-core.js", "learn-data.js", "missions.js", "qol.js", "numbers.js", "sparkfall-data.js", "sparkfall-novel-data.js", ...fs.readdirSync(new URL("../app/js/", import.meta.url)).filter((f) => /^sfn-([pdefg]\d+|18)\.js$/.test(f)).sort((a, b) => "pdefg1".indexOf(a[4]) - "pdefg1".indexOf(b[4]) || parseInt(a.slice(5)) - parseInt(b.slice(5)))]) {
   vm.runInContext(fs.readFileSync(new URL(`../app/js/${f}`, import.meta.url), "utf8"), ctx, { filename: f });
 }
 const { EB } = ctx;
@@ -616,4 +616,14 @@ test("Sparkfall novel: choices, conditions and the jobs board are well formed", 
   }
   const all = Object.values(EB.SFN.JOBS).flat().map((j) => j[0]);
   assert.equal(new Set(all).size, all.length, "each project appears on the jobs board once");
+  // 18+ jobs: adult projects only, each with a full build in app/data/builds-18.js, never on the main boards.
+  const b18 = { console }; b18.window = b18; vm.createContext(b18);
+  vm.runInContext(fs.readFileSync(new URL("../app/data/builds-18.js", import.meta.url), "utf8"), b18);
+  const adultJobs = Object.values(EB.SFN.ADULT_JOBS || {}).flat();
+  assert.equal(adultJobs.length, Object.keys(b18.BUILDS18).length, "every 18+ build is on an 18+ jobs board");
+  for (const [id, who, line] of adultJobs) {
+    assert.ok(c2.PROJECTS.find((x) => x.id === id).track === "alt", `18+ job ${id} is not an adult project`);
+    assert.ok(b18.BUILDS18[id] && who && line, `18+ job ${id} needs a build, a person and a line`);
+    assert.ok(!all.includes(id), `18+ project ${id} is on a main jobs board`);
+  }
 });

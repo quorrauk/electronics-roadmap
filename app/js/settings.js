@@ -10,6 +10,9 @@ EB.screen("settings", function (root) {
         <label class="btn ghost">⬆️ Restore from a file<input type="file" accept="application/json,.json" id="st-import" hidden></label></div></div>
       ${EB.backupCardHtml ? EB.backupCardHtml() : ""}
       ${EB.lookCardHtml ? EB.lookCardHtml() : ""}
+      <div class="card"><h3>🔞 18+ builds</h3>
+        <p class="hint">Off unless you turn it on. Adds the adult builds (nightlife lights, consent check-in bands, a time-lock box and others) to Builds and to the Sparkfall novel's jobs boards, with their full step-by-step pages. For adults only.</p>
+        <label class="check-row"><input type="checkbox" id="st-18"${EB.prefs && EB.prefs().adult18 ? " checked" : ""}> I'm 18 or over: show the 18+ builds</label></div>
       ${EB.updateCardHtml ? EB.updateCardHtml() : ""}
       ${EB.offlineCardHtml ? EB.offlineCardHtml() : ""}
       <div class="card"><h3>⌨️ Keyboard shortcuts</h3><p class="hint">On a PC: <kbd>/</kbd> search, <kbd>n</kbd> next step, <kbd>b</kbd> back, <kbd>w</kbd> whiteboard, <kbd>s</kbd> bookmark, <kbd>r</kbd> read aloud, <kbd>?</kbd> all shortcuts.</p></div>
@@ -25,6 +28,7 @@ EB.screen("settings", function (root) {
         <p class="hint">Includes the Anthropic TypeScript SDK (MIT/Apache-2.0 licence, see vendor/).</p></div>`;
     if (EB.wireBackup) EB.wireBackup(root, render);
     if (EB.wireLook) EB.wireLook(root, render);
+    const a18 = $("#st-18"); if (a18) a18.onchange = () => { EB.setPref("adult18", a18.checked); EB.toast(a18.checked ? "18+ builds shown" : "18+ builds hidden"); };
     if (EB.wireUpdate) EB.wireUpdate(root);
     if (EB.wireOffline) EB.wireOffline(root);
     $("#st-export").onclick = () => {
