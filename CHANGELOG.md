@@ -2,6 +2,15 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
+## Sparkfall read aloud, with a voice for each character (Sparkbench 1.18.0)
+
+- **🎧 Listen to this chapter** reads the novel with a narrator and a different voice for each main character. Smaller parts share four voices.
+- Scenes run on by themselves. The reading stops at every puzzle, lesson and choice, and carries on when you've done it.
+- Tap any paragraph to hear it from there. It remembers where you stopped, and 🔊 or R starts it too.
+- **🎭 Voices** lets you pick and try a voice for each character, and set the speed. It uses the voices on your device, so it's free and works offline.
+- Lines in italics in the novel no longer show their `<i>` tags.
+- The offline cache name is `sparkbench-v39`.
+
 ## Code the chips, level C8: the capstone (Sparkbench 1.15.0)
 
 - **C8 · Capstone: ship a prop**, on the XIAO ESP32-S3, taking your team communicator badge from a blank file to firmware you can trust: the spec as a state table; a Radio interface with a lossy FakeRadio for Wokwi and ESP-NOW for real; events into one queue with a single dispatcher and entry actions; unit tests, fault injection and a 1,000-message soak test checked against the spec's 99%; a watchdog, a version and a release checklist.

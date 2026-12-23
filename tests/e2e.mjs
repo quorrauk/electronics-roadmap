@@ -637,6 +637,40 @@ for (const size of [SIZES[0], SIZES[2]]) {
   expect(!wide, `${tag}: the chapter scrolls sideways`);
   await page.close();
 }
+// The novel, read aloud: a pretend speech engine records who says what. Scenes run on,
+// a choice stops the reading, and making it starts it again.
+for (const size of [SIZES[0], SIZES[2]]) {
+  const tag = "listen " + size.name;
+  const page = await browser.newPage({ viewport: { width: size.width, height: size.height } });
+  page.on("pageerror", (e) => errors.push(`${tag} pageerror: ${e.message}`));
+  page.on("console", (m) => { if (m.type() === "error") errors.push(`${tag} console: ${m.text()}`); });
+  await page.addInitScript(() => {
+    window.said = []; let q = [];
+    const vs = ["Hazel|en-GB", "George|en-GB", "Susan|en-GB", "David|en-US", "Zira|en-US", "Mark|en-US"].map((x) => { const [name, lang] = x.split("|"); return { name, lang, voiceURI: name, localService: true }; });
+    window.SpeechSynthesisUtterance = function (t) { this.text = t; };
+    Object.defineProperty(window, "speechSynthesis", { value: { getVoices: () => vs, cancel() { q = []; }, speak(u) { q.push(u); setTimeout(() => { if (!q.includes(u)) return; window.said.push([u.voice.name, u.text]); u.onend(); }, 2); } } });
+  });
+  const turn = () => page.waitForFunction(() => EB.sfListen.mode === "turn", null, { timeout: 15000 }).catch(() => errors.push(`${tag}: the reading didn't stop at a puzzle`));
+  await page.goto(base + "#sparkfall/ch/1"); await page.waitForTimeout(250);
+  await page.click("#nv-listen"); await turn();
+  let said = await page.evaluate(() => window.said);
+  const voice = (t) => (said.find((x) => x[1].includes(t)) || [])[0];
+  expect(await page.locator("#nv-b2 .nv-opt").count() > 0, `${tag}: scenes didn't run on to the choice`);
+  expect(voice("At nine forty-one") === "Hazel" && !!voice("This is Null") && voice("This is Null") !== "Hazel", `${tag}: Null sounds like the narrator`);
+  expect(said[said.length - 1][1].startsWith("2."), `${tag}: the options weren't read out`);
+  const n0 = said.length;
+  await page.locator("#nv-b2 .nv-opt").nth(1).click(); await page.waitForTimeout(700); await turn();
+  said = (await page.evaluate(() => window.said)).slice(n0);
+  expect(said.length > 0 && said[0][1].includes("She kept her hands in her lap"), `${tag}: what came of the choice wasn't read first: ${JSON.stringify(said[0])}`);
+  await page.click('[data-l="voices"]');
+  await page.selectOption('[data-who="juno"]', "Zira"); await page.waitForTimeout(60);
+  expect((await page.evaluate(() => window.said)).pop()[0] === "Zira" && await page.evaluate(() => EB.get("castVoices", {}).juno === "Zira"), `${tag}: choosing a voice for Juno didn't work`);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 2), `${tag}: the listening bar scrolls sideways`);
+  if (shots) await page.screenshot({ path: `${shots}/${tag.replace(" ", "-")}.png` });
+  await page.goto(base + "#home"); await page.waitForTimeout(150);
+  expect(await page.locator("#nv-bar").count() === 0, `${tag}: the reading carried on after leaving the chapter`);
+  await page.close();
+}
 // Learning check: predictions, reviews, quizzes, and a redo that hides the working until the answer.
 for (const size of [SIZES[0], SIZES[2]]) {
   const tag = "check " + size.name;
