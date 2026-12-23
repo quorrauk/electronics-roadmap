@@ -90,6 +90,7 @@ EB.sfNovel = function (api) {
     const box = $("#nv-blocks");
     for (let i = 0; i <= Math.min(at, c.blocks.length - 1); i++) addBlock(c, i, i < at);
     if (at >= c.blocks.length) endCard(c);
+    if (EB.sfListen) EB.sfListen.mount(c);
   }
 
   function addBlock(c, i, isDone) {
@@ -100,6 +101,7 @@ EB.sfNovel = function (api) {
     const finish = () => {
       if ((chp(c.n).at || 0) > i || chp(c.n).done) return;
       setCh(c.n, { at: i + 1 });
+      if (EB.sfListen) EB.sfListen.opened();
       if (i + 1 < c.blocks.length) { const nx = addBlock(c, i + 1, false); setTimeout(() => nx.scrollIntoView({ behavior: "smooth", block: "start" }), 60); }
       else completeChapter(c);
     };
@@ -152,7 +154,7 @@ EB.sfNovel = function (api) {
   }
 
   // ---------- Block kinds ----------
-  const paras = (t) => tpl(t).trim().split(/\n\s*\n/).map((x) => `<p>${esc(x.trim())}</p>`).join("");
+  const paras = (t) => tpl(t).trim().split(/\n\s*\n/).map((x) => `<p>${esc(x.trim()).replace(/&lt;(\/?i)&gt;/g, "<$1>")}</p>`).join("");
   const readOn = (el, isDone, finish, label) => {
     if (isDone) return;
     el.insertAdjacentHTML("beforeend", `<button class="btn nv-on">${label || "Read on ↓"}</button>`);

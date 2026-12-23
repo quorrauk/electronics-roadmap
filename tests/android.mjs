@@ -15,7 +15,17 @@ globalThis.window = globalThis;
 const S = globalThis.EBSync, sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 const dir = "native/src-tauri/gen/android/app/build/outputs/apk";
-const apk = fs.readdirSync(dir, { recursive: true }).find((f) => f.endsWith("-debug.apk"));
+const find = (re) => fs.readdirSync(dir, { recursive: true }).find((f) => re.test(f));
+// The release build leaves out unused code and can't be inspected, so just check that it starts and stays up.
+const release = find(/release(?!.*unsigned).*\.apk$/);
+if (release) {
+  adb("install", "-r", path.join(dir, release)); adb("logcat", "-c");
+  adb("shell", "am", "start", "-W", "-n", `${PKG}/.MainActivity`); await sleep(15000);
+  let pid = ""; try { pid = adb("shell", "pidof", PKG).trim(); } catch { /* not running */ }
+  expect(!!pid && !/FATAL EXCEPTION/.test(adb("logcat", "-d")), "the release build starts and stays up");
+  adb("uninstall", PKG);
+}
+const apk = find(/-debug\.apk$/);
 adb("install", "-r", path.join(dir, apk));
 adb("shell", "am", "start", "-W", "-n", `${PKG}/.MainActivity`);
 const [device] = await _android.devices();
@@ -46,6 +56,15 @@ try {
   expect(/sparkbench-all-profiles/.test(adb("shell", "ls", "/sdcard/Download")), "a backup lands in the Download folder");
   adb("shell", "input", "keyevent", "4"); await sleep(1000);
   expect(await page.evaluate(() => location.hash) !== "#settings", "the back button goes back inside the app");
+
+  // The phone's own voices, through the same speechSynthesis the PC has.
+  const spoke = await page.evaluate(async () => {
+    if (!window.SparkVoice) return "no voice bridge";
+    for (let i = 0; i < 60 && !speechSynthesis.getVoices().length; i++) await new Promise((ok) => setTimeout(ok, 500));
+    const n = speechSynthesis.getVoices().length; if (!n) return "no voices";
+    return new Promise((ok) => { const u = new SpeechSynthesisUtterance("Hello."); u.onend = () => ok("said it, " + n + " voices"); u.onerror = (e) => ok("error " + e.error); speechSynthesis.speak(u); setTimeout(() => ok("never finished"), 30000); });
+  });
+  expect(/^said it/.test(spoke), "read aloud works: " + spoke);
 
   // Start sync on the phone, then act as the PC on the same network.
   await page.evaluate(() => { location.hash = "#settings"; });

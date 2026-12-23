@@ -38,6 +38,9 @@
   }
   EB.sayToggle = function () {
     if (!canSpeak) return;
+    // In the novel, 🔊 is the cast reading (unless some text is selected).
+    if (!speaking && EB.sfListen && EB.sfListen.here() && !String(getSelection()).trim()) { EB.sfListen.toggle(); return; }
+    if (EB.sfListen && EB.sfListen.mode !== "off") EB.sfListen.stop();
     if (speaking) { speechSynthesis.cancel(); speaking = false; sayBtn(); return; }
     const text = screenText(); if (!text) return;
     const parts = text.match(/[^.!?\n]+[.!?\n]*/g) || [text];

@@ -13,25 +13,6 @@
   const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
   const popout = () => /popout|benchpop/.test(document.documentElement.className);
 
-  // ---------- Saving files ----------
-  // Android's web view ignores downloads of files the app makes, so save them to Download natively.
-  if (PHONE && NATIVE) document.addEventListener("click", (e) => {
-    const a = e.target.closest && e.target.closest("a[download]");
-    if (!a || !/^(blob|data):/.test(a.href)) return;
-    e.preventDefault(); e.stopPropagation();
-    const name = a.download.replace(/[^\w.-]+/g, "-");
-    fetchLocal(a.href).then((u) => call("save_download", { name, data: [...u] }))
-      .then((f) => EB.toast(`Saved to your Download folder as <b>${esc(f)}</b>`), () => EB.toast("Couldn't save the file. A transfer code (Settings) works instead."));
-  }, true);
-  // The security policy blocks fetch() on blob: and data: links, so read them another way.
-  const blobs = new Map();
-  if (PHONE && NATIVE) { const make = URL.createObjectURL; URL.createObjectURL = (b) => { const u = make.call(URL, b); blobs.set(u, b); setTimeout(() => blobs.delete(u), 60000); return u; }; }
-  async function fetchLocal(href) {
-    if (blobs.has(href)) return new Uint8Array(await blobs.get(href).arrayBuffer());
-    const m = href.match(/^data:[^,]*;base64,(.*)$/); if (!m) throw new Error("Can't read that file");
-    return Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0));
-  }
-
   // ---------- This device's sync state (its own database, so backups never include it) ----------
   let dbP = null;
   const db = () => dbP || (dbP = new Promise((ok, bad) => { const r = indexedDB.open("sparkbench-sync", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => ok(r.result); r.onerror = () => bad(r.error); }));
@@ -66,9 +47,10 @@
     return n > 0;
   }
   // Put joined-up progress from the other device into the app.
-  const QUIET = /^p\u001f[^\u001f]+\u001f(resume|lastStep|recentQ)(\u001f|$)/;
+  const QUIET = /^p\u001f[^\u001f]+\u001f(resume|lastStep|recentQ|listen)(\u001f|$)/;
   function calm() {
-    if (document.hidden || !touched) return true;
+    if (EB.sfListen && EB.sfListen.mode === "play") return false;
+    if (!touched) return true;
     const r = document.documentElement.dataset.route, a = document.activeElement;
     return (r === "home" || r === "badges") && !(a && /^(INPUT|TEXTAREA)$/.test(a.tagName));
   }

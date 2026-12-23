@@ -9,13 +9,13 @@
 // Merging gives the same answer in any order and any number of times.
 window.EBSync = (function () {
   const SEP = "\u001f";
-  // Things that belong to one device: how it looks (and the 18+ switch), reminders and update checks.
-  const SKIP = new Set(["prefs", "lastBackup", "updateChecked", "updateInfo", "benchReturn"]);
+  // Things that belong to one device: how it looks (and the 18+ switch), its voices, reminders and update checks.
+  const SKIP = new Set(["prefs", "lastBackup", "updateChecked", "updateInfo", "benchReturn", "castVoices"]);
   const SETS = [/^(built|parts|encyc|days)$/, /^stats\/(cards|tiersDone)$/, /^buildticks\/[^/]+$/];
   const KEYED = [[/^bookmarks$/, (x) => x.hash], [/^wishlist$/, (x) => x.k], [/^mjournal$/, (x) => [x.at, x.q, x.given].join("|")]];
   const NEWEST_FIRST = /^(bookmarks|mjournal)$/;
   // Records whose parts only make sense together.
-  const WHOLE = [/^(resume|codeDrill|recentQ|start|circuit|board)$/, /^(review|codeSR|hunt)\/[^/]+$/];
+  const WHOLE = [/^(resume|listen|codeDrill|recentQ|start|circuit|board)$/, /^(review|codeSR|hunt)\/[^/]+$/];
   const COUNTERS = [/^xp$/, /^(xplog|learn|mweak)\/[^/]+$/, /^sf\/salvage$/, /^stats\/(?!best|learnMastered$|degMastered$|built$)[^/]+$/];
   const BEST = [/^stats\/(best\w*|learnMastered|degMastered|built)$/, /^mdrill\/[^/]+$/];
   const any = (list, s) => list.some((re) => re.test(s));

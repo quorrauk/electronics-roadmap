@@ -5,7 +5,7 @@ name: Android app (APK)
 # Phones only accept an update signed with the same key, so never replace that key.
 on:
   pull_request:
-    paths: ["native/**", "app/js/sync*.js", "app/js/core.js", "app/index.html", "tests/android.mjs", ".github/workflows/android.yml"]
+    paths: ["native/**", "app/js/sync*.js", "app/js/android.js", "app/js/core.js", "app/index.html", "tests/android.mjs", ".github/workflows/android.yml"]
   workflow_run:
     workflows: ["PC app (Windows installer)"]
     types: [completed]
@@ -39,7 +39,12 @@ jobs:
           npm run android:init
       - name: Build the test app
         working-directory: native
-        run: npx tauri android build --debug --apk --target x86_64
+        run: |
+          npx tauri android build --debug --apk --target x86_64
+          # The release build too, signed with a throwaway key.
+          export SPARKBENCH_KEYSTORE="$RUNNER_TEMP/test.p12" SPARKBENCH_KEYSTORE_PASSWORD=sparkbench SPARKBENCH_KEY_ALIAS=test
+          keytool -genkeypair -keystore "$SPARKBENCH_KEYSTORE" -storetype PKCS12 -storepass sparkbench -alias test -keyalg RSA -keysize 2048 -validity 30 -dname CN=Test
+          npx tauri android build --apk --target x86_64
       - run: npm install
       - name: Allow the emulator to use the faster virtual machine
         run: |

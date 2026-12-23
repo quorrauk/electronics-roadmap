@@ -8,9 +8,18 @@ Notable changes to the Electronics Roadmap site and the Sparkbench app, newest f
 - **Sync your PC and phone** (Settings): press Start sync on one device and type its sync code into the other. Progress then stays the same on both by itself, through your own GitHub account (anywhere) and over home Wi-Fi (when both have Sparkbench open).
 - Work done on both devices while apart is joined up: XP adds together, lists and builds combine, the best scores stay, and the newest change wins elsewhere. Theme, text size and the 18+ switch stay separate on each device.
 - Everything is encrypted with the sync code before it leaves the device. GitHub only holds a locked file in a private gist, which you can delete from Settings.
-- Backups and certificates save to the Download folder on Android.
+- On Android, backups and certificates save to the Download folder, and read aloud and the novel's voices use the phone's own voices.
 - GitHub sign-in appears once the app's GitHub registration is filled in (`CLIENT_ID` in `app/js/sync.js`). Wi-Fi sync works without it.
 - The offline cache name is `sparkbench-v42`.
+
+## Sparkfall read aloud, with a voice for each character (Sparkbench 1.18.0)
+
+- **🎧 Listen to this chapter** reads the novel with a narrator and a different voice for each main character. Smaller parts share four voices.
+- Scenes run on by themselves. The reading stops at every puzzle, lesson and choice, and carries on when you've done it.
+- Tap any paragraph to hear it from there. It remembers where you stopped, and 🔊 or R starts it too.
+- **🎭 Voices** lets you pick and try a voice for each character, and set the speed. It uses the voices on your device, so it's free and works offline.
+- Lines in italics in the novel no longer show their `<i>` tags.
+- The offline cache name is `sparkbench-v40`.
 
 ## Logic track L1 to L8: binary up to a tiny CPU (Sparkbench 1.16.0)
 

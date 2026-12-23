@@ -14,13 +14,17 @@ const edit = (file, pairs) => {
   }
   fs.writeFileSync(f, s);
 };
-fs.copyFileSync(path.join(here, "MainActivity.kt"), path.join(gen, "src/main/java/io/github/quorrauk/sparkbench/MainActivity.kt"));
+for (const f of ["MainActivity.kt", "Voice.kt"]) fs.copyFileSync(path.join(here, f), path.join(gen, "src/main/java/io/github/quorrauk/sparkbench", f));
+// Release builds drop code that looks unused; the page calls these by name.
+fs.writeFileSync(path.join(gen, "sparkbench.pro"), "-keepclassmembers class io.github.quorrauk.sparkbench.Voice { @android.webkit.JavascriptInterface <methods>; }\n");
 edit("src/main/AndroidManifest.xml", [["CAMERA", `<uses-permission android:name="android.permission.INTERNET" />`, `<uses-permission android:name="android.permission.INTERNET" />
     <!-- Hearing your PC on home Wi-Fi (device sync) -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <!-- The parts scanner -->
     <uses-permission android:name="android.permission.CAMERA" />
-    <uses-feature android:name="android.hardware.camera" android:required="false" />`]]);
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!-- Finding the phone's voices (read aloud) -->
+    <queries><intent><action android:name="android.intent.action.TTS_SERVICE" /></intent></queries>`]]);
 edit("build.gradle.kts", [
   // Android 17 asks apps that target it for a separate "local network" permission. Stay on 36 until the app asks for it.
   ["targetSdk = 36", "targetSdk = 37", "targetSdk = 36"],

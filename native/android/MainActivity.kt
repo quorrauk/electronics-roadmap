@@ -4,11 +4,13 @@ import android.content.Context
 import android.net.wifi.WifiManager
 import android.os.Bundle
 import android.view.View
+import android.webkit.WebView
 import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 
 class MainActivity : TauriActivity() {
+  private var voice: Voice? = null
   private var wifiLock: WifiManager.MulticastLock? = null
 
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -25,6 +27,18 @@ class MainActivity : TauriActivity() {
     // Phones ignore "is anyone there?" calls on Wi-Fi unless an app asks to hear them (used by device sync).
     val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
     wifiLock = wifi?.createMulticastLock("sparkbench-sync")?.apply { setReferenceCounted(false) }
+  }
+
+  // Read aloud uses the phone's voices (Voice.kt). Only the app's own pages ever load in this view.
+  override fun onWebViewCreate(webView: WebView) {
+    super.onWebViewCreate(webView)
+    voice?.close()
+    voice = Voice(this, webView).also { webView.addJavascriptInterface(it, "SparkVoice") }
+  }
+
+  override fun onDestroy() {
+    voice?.close()
+    super.onDestroy()
   }
 
   override fun onResume() {

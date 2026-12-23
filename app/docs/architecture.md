@@ -111,7 +111,7 @@ repository secret and the public key to `tauri.conf.json`, then turn on `createU
 - `native/src-tauri/src/sync.rs`: the two GitHub sign-in calls (GitHub doesn't answer web pages there) and the sockets.
   The phone listens on port 47821 (TCP and UDP) and the PC calls out, so Windows Firewall isn't involved.
 - Encryption: 16-character sync code, PBKDF2 to an AES-256-GCM key plus a group tag. GitHub and the network see only the tag and ciphertext.
-- Never synced: `prefs` (looks and the 18+ switch), backup reminders, update checks, the AI key, teach-mode tasks.
+- Never synced: `prefs` (looks and the 18+ switch), `castVoices`, backup reminders, update checks, the AI key, teach-mode tasks.
 - `CLIENT_ID` in `js/sync.js` is the public id of the GitHub OAuth app (device flow on). Empty hides GitHub sign-in.
 - `tests/sync-e2e.mjs` runs a pretend PC and phone; `tests/android.mjs` runs the real app on an emulator.
 
@@ -152,7 +152,7 @@ Schema 1 data (`ebench.<key>`) is moved into the first profile on start.
 ## Release: Android
 The **Android app (APK)** workflow runs after each PC release, builds the APK, signs it with the
 `ANDROID_KEYSTORE_BASE64` secret and adds it to the same release. `native/android/` holds our
-MainActivity and `prepare.mjs`, which finishes the project that `tauri android init` generates.
+MainActivity, the speech bridge (`Voice.kt`, used by `app/js/android.js`) and `prepare.mjs`, which finishes the project that `tauri android init` generates.
 
 ## Google Play checklist (later)
 - Build with `tauri android build --aab`. Apps that target Android 17 must also ask for the local network permission (Wi-Fi sync).
