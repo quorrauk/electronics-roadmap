@@ -19,13 +19,25 @@ const apk = fs.readdirSync(dir, { recursive: true }).find((f) => f.endsWith("-de
 adb("install", "-r", path.join(dir, apk));
 adb("shell", "am", "start", "-W", "-n", `${PKG}/.MainActivity`);
 const [device] = await _android.devices();
-const open = async () => { const p = await (await device.webView({ pkg: PKG })).page(); await p.waitForFunction(() => window.EB && document.querySelector("#s-home h1, #s-home .card"), null, { timeout: 60000 }); return p; };
+// After a restart, Playwright can hand back the old, closed page for a moment, so ask again until it's a live one.
+const open = async () => {
+  for (let i = 0; ; i++) {
+    try {
+      const p = await (await device.webView({ pkg: PKG })).page();
+      await p.waitForFunction(() => window.EB && document.querySelector("#s-home h1, #s-home .card"), null, { timeout: 60000 });
+      return p;
+    } catch (e) { if (i > 14 || !/closed|destroyed|navigation/i.test(e.message)) throw e; await sleep(1000); }
+  }
+};
 const shot = async (n) => { await sleep(600); await device.screenshot({ path: `${OUT}/${n}.png` }); };
 try {
   let page = await open();
   page.on("pageerror", (e) => errors.push("page error: " + e.message));
   expect(await page.evaluate(() => EB.PLATFORM) === "android", "the app knows it's on Android");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "home fits the screen width");
+  // The system bars take some of the screen's height; the app must sit between them, not underneath.
+  const high = +adb("shell", "wm", "size").match(/x(\d+)/)[1], app = await page.evaluate(() => innerHeight * devicePixelRatio);
+  expect(app < high - 60 && app > high * 0.8, `the app stays clear of the system bars (${Math.round(app)} of ${high} pixels)`);
   await shot("home");
 
   // Earn something, save a file, use the back button.

@@ -40,7 +40,7 @@ jobs:
       - name: Build the test app
         working-directory: native
         run: npx tauri android build --debug --apk --target x86_64
-      - run: npm ci || npm install
+      - run: npm install
       - name: Allow the emulator to use the faster virtual machine
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
