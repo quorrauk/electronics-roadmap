@@ -283,7 +283,7 @@
     function render() {
       const done = EB.get("briefs", {}), max = EB.guideTierIndex ? EB.guideTierIndex() : 1, order = EB.COURSE.map((t) => t.id);
       const open = BRIEFS.filter((b) => order.indexOf(b.tier) <= max), later = BRIEFS.length - open.length;
-      root.innerHTML = `<h1>📝 Design briefs</h1><p class="lead">A goal, a list of parts and some hints. No step-by-step: you design it. Prototype it online first, then for real.</p>
+      root.innerHTML = `<h1>📝 Design briefs</h1><p class="lead">A goal, a list of parts and some hints. No step-by-step: you design it. Prototype it online first, then for real.</p>${EB.designList ? EB.designList() : ""}
         ${open.map((b) => `<details class="card brief"><summary>${done[b.id] ? "✅" : "📝"} <b>${esc(b.title)}</b></summary>
           ${EB.safetyHtml(b.brief + " " + b.parts.join(" "))}
           <p>${esc(b.brief)}</p><p><b>Parts:</b> ${b.parts.map(esc).join(", ")}</p><p class="hint">Try it in ${b.tool} first.</p>
@@ -295,6 +295,7 @@
         if (n < br.hints.length) box.insertAdjacentHTML("beforeend", `<p class="hint">💡 ${esc(br.hints[n])}</p>`);
         if (n + 1 >= br.hints.length) b.disabled = true;
       });
+      if (EB.bindDesigns) EB.bindDesigns(root);
       $$("[data-done]", root).forEach((b) => b.onclick = () => { mark("briefs", b.dataset.done, 50, "Design brief"); render(); });
     }
     EB.onShow("briefs", render);

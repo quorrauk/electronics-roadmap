@@ -2,6 +2,14 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
+## "Here's my design. What do you think?" (Sparkbench 1.19.0)
+
+- **Design your own Status Band PCB** (`status-band-pcb.html`, and in the app): a 21-step challenge that turns the band into your own board in KiCad. It gives a brief, limits, sums that check your own numbers, and things to look up. It never shows a finished design.
+- **It reviews your KiCad files.** Give it a schematic netlist or a `.kicad_pcb` file. It says what works and asks a question about what doesn't. One tap gives a hint, and a second tap gives the answer. The file is read on your device and isn't uploaded. It uses plain rules, so it needs no AI key.
+- **The same loop for the early stages** (Design briefs, in the app): six circuits to design in the sandbox, from a torch to a fused lamp. The first ones start you off with questions. The later ones are only a brief.
+- The sandbox no longer scrolls sideways on phones.
+- `assets/pcb-check.js` holds the reviewer and is copied to the app by `tools/app/build-data.mjs`. The challenge page comes from `tools/exact/bandpcb.py`.
+
 ## Safety fix: chargers matched to small batteries (Sparkbench 1.15.1)
 
 - **Status Band:** the build paired a standard TP4056 module, which charges at 1 A, with a 100 to 180 mAh cell. That is at least five times too fast and could overheat it. The build now uses a 100 mA USB-C charger board and a 150 mAh cell, with new wiring steps. The pod and pendant are 18 mm deep to fit.

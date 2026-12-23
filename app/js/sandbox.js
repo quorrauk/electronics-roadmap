@@ -118,7 +118,7 @@ EB.screen("sandbox", function (root) {
     if (c.t === "bat") h += `<label>Voltage <select id="ed-v">${[1.5, 3, 3.3, 3.7, 4.5, 5, 9, 12].map((v) => `<option${v === c.v ? " selected" : ""}>${v}</option>`).join("")}</select></label>`;
     if (c.t === "led") {
       h += `<label>Colour <select id="ed-col">${Object.keys(S.LED).map((k) => `<option${k === c.col ? " selected" : ""}>${k}</option>`).join("")}</select></label>`;
-      h += `<p class="tip">A ${c.col} LED needs about ${S.LED[c.col].vf} V before it turns on. Safe current: 5 to 20 mA.${c.blown ? " This one is blown: delete it and add a resistor in series next time." : ""}</p>`;
+      h += `<p class="tip">A ${c.col} LED needs about ${S.LED[c.col].vf} V before it turns on. Safe current: 5 to 20 mA.${c.blown && !(mission && mission.design) ? " This one is blown: delete it and add a resistor in series next time." : ""}</p>`;
     }
     if (c.t === "sw") h += `<button class="btn small" id="ed-tog">${c.on ? "Open (off)" : "Close (on)"}</button>`;
     h += `<div class="row">${["led", "bat", "cap"].includes(c.t) ? `<button class="btn small ghost" id="ed-flip">⇄ Turn round</button>` : ""}<button class="btn small ghost" id="ed-del">🗑 Delete</button><button class="btn small ghost" id="ed-x">Done</button></div>`;
@@ -164,7 +164,7 @@ EB.screen("sandbox", function (root) {
     msgs = broke.concat(msgs.filter((m) => m[0] !== "bad"));
     if (failedAny) EB.toast("💨 Something burnt out! See what happened below.");
     status(msgs);
-    if (mission) checkMission(res); else EB.set("circuit", board.comps);
+    if (mission && mission.design) { mission.onSave(board.comps); $("#ms-out").innerHTML = ""; } else if (mission) checkMission(res); else EB.set("circuit", board.comps);
     if (board.sel != null) edit();
     if (tool === "meter") meter();
   }
@@ -174,6 +174,8 @@ EB.screen("sandbox", function (root) {
     if (msgs.some((m) => m[0] === "ok" && /LED/.test(m[1])) && !litOnce) { litOnce = true; EB.bump("lit"); EB.addXP(20, "LED lit safely"); }
     const order = { bad: 0, warn: 1, "": 2, ok: 3 };
     msgs.sort((x, y) => order[x[0]] - order[y[0]]);
+    // On a design task, say what happened but not how to fix it: that's for the review, if asked.
+    if (mission && mission.design) msgs = dead ? [["bad", "💥 Something burnt out. Which part, and what was going through it?"]] : [["", "Try your switches and the meter, then ask for a review."]];
     $("#sb-status").innerHTML = (msgs.map(([k, t]) => `<p class="${k === "bad" ? "bad" : k}">${t}</p>`).join("") ||
       `<p class="hint">Nothing flowing yet. Current needs a complete loop from the battery's + back to its −.</p>`) +
       (dead ? `<button class="btn small" id="sb-repair">🛠 Replace ${dead} burnt part${dead > 1 ? "s" : ""}</button>` : "");
@@ -210,16 +212,23 @@ EB.screen("sandbox", function (root) {
     board.sel = null; board.probes = []; $("#sb-edit").hidden = true;
     const el = $("#sb-mission");
     el.innerHTML = `<p class="hint">${esc(m.kind || "Mission")}</p><h3>${esc(m.title)}</h3><p>${esc(m.goal)}</p>${m.rules ? `<p class="hint">Rules: ${esc(m.rules)}</p>` : ""}
-      <div class="row"><button class="btn small ghost" id="ms-reset">↺ Start again</button><button class="btn small ghost" id="ms-hint">💡 Hint</button><button class="btn small ghost" id="ms-exit">✕ Leave</button></div><div id="ms-out"></div>`;
-    el.hidden = false;
-    $("#ms-reset").onclick = () => startMission(m);
-    $("#ms-hint").onclick = () => { $("#ms-out").innerHTML = `<p class="hint">💡 ${m.hint}</p>`; };
+      ${m.intro || ""}<div class="row">${m.design ? `<button class="btn small" id="ms-review">🔍 Here's my design. What do you think?</button>` : ""}<button class="btn small ghost" id="ms-reset">↺ Start again</button>${m.design ? "" : `<button class="btn small ghost" id="ms-hint">💡 Hint</button>`}<button class="btn small ghost" id="ms-exit">✕ Leave</button></div><div id="ms-out"></div>`;
+    el.hidden = false; $("#sb-preset").hidden = !!m.design; // ready-made examples would give a design task away
+    $("#ms-reset").onclick = () => startMission(m.design ? Object.assign({}, m, { comps: [] }) : m);
+    const rv = $("#ms-review");
+    if (rv) {
+      PCBCheck.style();
+      const out = $("#ms-out"); out.setAttribute("aria-live", "polite");
+      out.onclick = PCBCheck.onTap;
+      rv.onclick = () => { const items = m.design.review(board.comps); out.innerHTML = PCBCheck.html({ items }); m.onReview(items); };
+    }
+    const hb = $("#ms-hint"); if (hb) hb.onclick = () => { $("#ms-out").innerHTML = `<p class="hint">💡 ${m.hint}</p>`; };
     $("#ms-exit").onclick = () => { endMission(); };
     changed();
   }
   function endMission() {
     const back = mission && mission.back;
-    mission = null; $("#sb-mission").hidden = true;
+    mission = null; $("#sb-mission").hidden = true; $("#sb-preset").hidden = false;
     board.comps = EB.get("circuit", null) || preset("led"); changed();
     if (back) location.hash = back;
   }
