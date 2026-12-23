@@ -815,6 +815,30 @@ for (const size of [SIZES[0], SIZES[2]]) {
   expect(Object.keys(await page.evaluate(() => EB.get("codeSR", {}))).length >= 4, `${tag}: code review not scheduled`);
   await page.close();
 }
+// Design reviews: the early sandbox tasks and the Status Band PCB reviewer hold their answers back.
+for (const size of [SIZES[0], SIZES[1]]) {
+  const page = await browser.newPage({ viewport: { width: size.width, height: size.height } }), tag = size.name + " design";
+  page.on("pageerror", (e) => errors.push(`${tag} pageerror: ${e.message}`));
+  await page.goto(base + "#briefs"); await page.waitForTimeout(200);
+  await page.click("[data-design=torch]"); await page.waitForTimeout(200);
+  expect(!(await page.locator("#sb-preset").isVisible()), `${tag}: ready-made examples shown on a design task`);
+  await page.click("#ms-review");
+  const q = page.locator("#ms-out .dr-ask").first();
+  expect(await q.isVisible(), `${tag}: an empty design raised no question`);
+  expect(!(await q.locator("[data-k=hint]").isVisible()) && !(await q.locator("[data-k=answer]").isVisible()), `${tag}: help shown before it was asked for`);
+  await q.locator(".dr-btn").click();
+  expect(await q.locator("[data-k=hint]").isVisible() && !(await q.locator("[data-k=answer]").isVisible()), `${tag}: first tap should show only the hint`);
+  await q.locator(".dr-btn").click();
+  expect(await q.locator("[data-k=answer]").isVisible(), `${tag}: second tap should show the answer`);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${tag}: sandbox scrolls sideways`);
+  await page.click("#ms-exit");
+  await page.goto(base + "#build/status-band-pcb"); await page.waitForTimeout(300);
+  expect(await page.locator("#s-build .dr").count() === 7, `${tag}: PCB reviewer missing from the build page`);
+  await page.evaluate(() => document.querySelectorAll("#s-build details").forEach((d) => { d.open = true; }));
+  await page.fill("#s-build [data-pcb=charge] [name=mah]", "150"); await page.fill("#s-build [data-pcb=charge] [name=set]", "1000"); await page.click("#s-build [data-pcb=charge] [data-go]");
+  expect((await page.locator("#s-build [data-pcb=charge] .dr-res").innerText()).includes("Too fast"), `${tag}: a 1 A charge into 150 mAh wasn't questioned`);
+  await page.close();
+}
 await browser.close();
 server.close();
 if (errors.length) { console.error(errors.join("\n")); process.exit(1); }

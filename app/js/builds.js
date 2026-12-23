@@ -44,6 +44,7 @@
         ${b.more ? `<div class="card course-body">${b.more}</div>` : ""}
         <div class="card">${done ? `<p class="ok">✅ Built. +100 XP earned.</p>` : `<button class="btn" id="bd-built">✅ I built it</button>`}</div>`;
       $$(".course-body", root).forEach((el) => EB.gloss && EB.gloss(el));
+      if (window.PCBCheck) PCBCheck.mount(root, { get: () => EB.get("pcbCheck", {}), set: (v) => EB.set("pcbCheck", v) });
       $$("input[data-n]", root).forEach((cb) => cb.onchange = () => {
         const s = ticks(id), n = +cb.dataset.n;
         if (cb.checked) { s.add(n); EB.addXP(2, "Build step"); } else s.delete(n);

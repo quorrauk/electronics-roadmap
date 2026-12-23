@@ -11,6 +11,15 @@ Notable changes to the Electronics Roadmap site and the Sparkbench app, newest f
 - On Android, backups and certificates save to the Download folder, and read aloud and the novel's voices use the phone's own voices.
 - The offline cache name is `sparkbench-v43`.
 
+## "Here's my design. What do you think?" (Sparkbench 1.19.0)
+
+- **Design your own Status Band PCB** (`status-band-pcb.html`, and in the app): a 21-step challenge that turns the band into your own board in KiCad. It gives a brief, limits, sums that check your own numbers, and things to look up. It never shows a finished design.
+- **It reviews your KiCad files.** Give it a schematic netlist or a `.kicad_pcb` file. It says what works and asks a question about what doesn't. One tap gives a hint, and a second tap gives the answer. The file is read on your device and isn't uploaded. It uses plain rules, so it needs no AI key.
+- **The same loop for the early stages** (Design briefs, in the app): six circuits to design in the sandbox, from a torch to a fused lamp. The first ones start you off with questions. The later ones are only a brief.
+- The sandbox no longer scrolls sideways on phones.
+- **Safety fix for the app's 18+ builds:** in versions 1.17.0 and 1.18.0, four of them still had the old charger and battery advice, including a 1 A charger with a small battery. They now match the corrected website pages.
+- `assets/pcb-check.js` holds the reviewer and is copied to the app by `tools/app/build-data.mjs`. The challenge page comes from `tools/exact/bandpcb.py`.
+
 ## Sparkfall read aloud, with a voice for each character (Sparkbench 1.18.0)
 
 - **🎧 Listen to this chapter** reads the novel with a narrator and a different voice for each main character. Smaller parts share four voices.

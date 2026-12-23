@@ -38,7 +38,7 @@ def table(head, rows):
     r = ''.join('<tr>' + ''.join(f'<td>{x}</td>' for x in row) + '</tr>' for row in rows)
     return f'<table class="sc-table"><tr>{h}</tr>{r}</table>'
 
-def page(out, title, back_href, back_label, meta, lede, howto, sections, extra, key):
+def page(out, title, back_href, back_label, meta, lede, howto, sections, extra, key, scripts=''):
     body = ''
     start = 1
     for h, note, steps in sections:
@@ -99,7 +99,7 @@ def page(out, title, back_href, back_label, meta, lede, howto, sections, extra, 
     }});
   }})();
   </script>
-  <script src="assets/game.js"></script>
+  <script src="assets/game.js"></script>{scripts}
 </body>
 </html>
 '''
