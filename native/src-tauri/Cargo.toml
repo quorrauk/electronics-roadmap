@@ -15,6 +15,10 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 tauri-plugin-opener = "2"
 serde_json = "1"
+serde = { version = "1", features = ["derive"] }
+# Device sync: GitHub sign-in, and finding your other device on the home network.
+ureq = "3"
+if-addrs = "0.13"
 
 # Click-to-update in Settings (desktop only). Updates are signed; the app
 # refuses any download that wasn't signed with the project's updater key.

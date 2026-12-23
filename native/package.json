@@ -7,9 +7,9 @@
     "data": "node ../tools/app/build-data.mjs",
     "dev": "npm run data && tauri dev",
     "build": "npm run data && tauri build",
-    "android:init": "tauri android init",
+    "android:init": "tauri android init && tauri icon ../app/icons/icon-1024.png && node android/prepare.mjs",
     "android:dev": "npm run data && tauri android dev",
-    "android:build": "npm run data && tauri android build --aab",
+    "android:build": "npm run data && tauri android build --apk --target aarch64 armv7",
     "icons": "tauri icon ../app/icons/icon-1024.png"
   },
   "devDependencies": {
