@@ -353,6 +353,64 @@ EB.BB = (function () {
       sch: () => `${S.w([10, 76], [210, 76])}<path d="M 20 76 ${Array.from({ length: 41 }, (_, i) => `L ${20 + i * 4.5} ${76 - 46 * Math.sin(i * Math.PI / 20)}`).join(" ")}" fill="none" stroke="#e85d1a" stroke-width="2"/>${S.w([20, 30], [70, 30])}${S.txt(46, 26, "peak", "#4ade80")}${S.w([200, 30], [200, 122])}${S.txt(186, 140, "peak to peak", "#4ade80")}<line x1="20" y1="43" x2="200" y2="43" stroke="#4ade80" stroke-dasharray="4 3"/>${S.txt(135, 39, "RMS = 0.707 × peak", "#4ade80")}` }
   });
 
+  // ---------- Stage D: logic gate symbols ----------
+  // Gate body from x to about x + 30, inputs at (x − 10, y ∓ 6) (one input at y for NOT), output at (x + 40, y).
+  Object.assign(S, {
+    gate(kind, x, y, lab) {
+      const st = `fill="none" stroke="currentColor" stroke-width="1.6"`;
+      const and = `<path d="M ${x} ${y - 12} H ${x + 14} A 12 12 0 0 1 ${x + 14} ${y + 12} H ${x} Z" ${st}/>`;
+      const or = `<path d="M ${x} ${y - 12} Q ${x + 18} ${y - 12} ${x + 30} ${y} Q ${x + 18} ${y + 12} ${x} ${y + 12} Q ${x + 7} ${y} ${x} ${y - 12} Z" ${st}/>`;
+      const bub = (bx) => `<circle cx="${bx + 3}" cy="${y}" r="3" ${st}/>`;
+      let body, outFrom, ins = [[y - 6], [y + 6]], inTo = kind === "or" || kind === "nor" || kind === "xor" ? x + 4 : x;
+      if (kind === "not") { body = `<path d="M ${x} ${y - 10} L ${x + 22} ${y} L ${x} ${y + 10} Z" ${st}/>${bub(x + 22)}`; outFrom = x + 28; ins = [[y]]; inTo = x; }
+      else if (kind === "and") { body = and; outFrom = x + 26; }
+      else if (kind === "nand") { body = and + bub(x + 26); outFrom = x + 32; }
+      else if (kind === "or") { body = or; outFrom = x + 30; }
+      else if (kind === "nor") { body = or + bub(x + 30); outFrom = x + 36; }
+      else { body = or + `<path d="M ${x - 5} ${y - 12} Q ${x + 2} ${y} ${x - 5} ${y + 12}" ${st}/>`; outFrom = x + 30; }
+      return `${body}${ins.map(([iy]) => S.w([x - 10, iy], [inTo, iy])).join("")}${S.w([outFrom, y], [x + 40, y])}${lab ? `<text x="${x + 14}" y="${y + 24}" font-size="8" fill="currentColor" text-anchor="middle">${esc(lab)}</text>` : ""}`;
+    }
+  });
+  const HC08 = ["1A", "1B", "1Y", "2A", "2B", "2Y", "GND", "3Y", "3A", "3B", "4Y", "4A", "4B", "VCC"];
+  Object.assign(D, {
+    gates: { title: "The six logic gates", kind: "chip", parts: [], flow: [],
+      say: "Every digital chip, up to a whole processor, is built from these. Inputs on the left, output on the right. A small circle means “then flip it”.",
+      notice: ["AND: 1 only if both inputs are 1. OR: 1 if either is. NOT: flips its one input.", "NAND and NOR are AND and OR followed by NOT: the bubble.", "XOR (exclusive OR): 1 if the inputs are different. It's the heart of an adder (L4)."],
+      sim: "Logisim Evolution (free) or Falstad's “Logic gates” examples: put two switches into each gate and an LED on the output.",
+      sch: () => `${S.gate("and", 22, 28, "AND")}${S.gate("or", 92, 28, "OR")}${S.gate("not", 162, 28, "NOT")}${S.gate("nand", 22, 98, "NAND")}${S.gate("nor", 92, 98, "NOR")}${S.gate("xor", 162, 98, "XOR")}` },
+    hc08: { title: "A real AND gate: the 74HC08 on a breadboard", kind: "chip", flow: [],
+      say: "Four AND gates in one 14-pin chip. Here gate 1's inputs (pins 1 and 2) are both wired high, so its output (pin 3) is high and the LED lights.",
+      notice: ["Pin 14 to +, pin 7 to −. Every 74HC chip in this family puts power there.", "The two yellow wires are the inputs A and B. Move either one to the − rail (a 0) and the LED goes out: that's AND.", "Tap the chip's pins to read their names. Gates 2 to 4 are unused here: on a real board tie their inputs to − so they don't float.", "Swap in a 74HC32 (OR) or 74HC86 (XOR): same pins, different gate."],
+      bat: "5 V", parts: [...RAILS, { t: "ic", c: 4, name: "74HC08", pins: HC08 }, { t: "w", a: "a4", b: "+t4", c: "red" }, { t: "w", a: "j10", b: "-b10", c: "black" },
+        { t: "w", a: "j4", b: "+b3", c: "yellow" }, { t: "w", a: "j5", b: "+b6", c: "yellow" }, { t: "r", a: "i6", b: "i13", v: 330, label: "330 Ω" }, { t: "led", a: "g13", b: "g14", col: "green" }, { t: "w", a: "j14", b: "-b14", c: "black" }],
+      sch: () => `${S.gate("and", 90, 70, "74HC08, gate 1")}${S.w([20, 64], [80, 64])}${S.w([20, 76], [80, 76])}${S.txt(24, 58, "A (pin 1)", "currentColor").replace("middle", "start")}${S.txt(24, 92, "B (pin 2)", "currentColor").replace("middle", "start")}${S.w([130, 70], [150, 70])}${S.res(150, 70, 190, 70, "330 Ω")}${S.w([190, 70], [200, 70], [200, 84])}${S.led(200, 84, 200, 130, "", "green")}${S.gnd(200, 130)}${S.txt(140, 84, "pin 3", "currentColor")}` },
+    nandOr: { title: "Any gate from NAND: OR made of three NANDs", kind: "chip", parts: [], flow: [],
+      say: "A NAND with both inputs joined is a NOT. Flip both inputs, then NAND them, and you get OR. That's De Morgan's law in hardware.",
+      notice: ["NOT A and NOT B come from two NANDs with their inputs tied.", "NAND(NOT A, NOT B) = NOT(NOT A AND NOT B) = A OR B.", "Because NAND can build every gate, a whole CPU can be made from one chip type: the Apollo guidance computer was built that way."],
+      sim: "Logisim Evolution: three NAND gates, two input pins, one LED. Check all four rows of the truth table.",
+      sch: () => `${S.w([14, 40], [40, 40])}${S.w([40, 34], [40, 46])}${S.gate("nand", 50, 40, "")}${S.w([14, 110], [40, 110])}${S.w([40, 104], [40, 116])}${S.gate("nand", 50, 110, "")}${S.w([90, 40], [110, 40], [110, 69], [130, 69])}${S.w([90, 110], [110, 110], [110, 81], [130, 81])}${S.gate("nand", 140, 75, "")}${S.w([40, 34], [40, 34])}${S.txt(18, 34, "A", "currentColor")}${S.txt(18, 104, "B", "currentColor")}${S.txt(100, 32, "NOT A", "#4ade80")}${S.txt(100, 128, "NOT B", "#4ade80")}${S.txt(200, 70, "A OR B", "#4ade80")}` },
+    halfAdder: { title: "Half adder: XOR for the sum, AND for the carry", kind: "chip", parts: [], flow: [],
+      say: "Adding two bits gives a sum bit and a carry bit. 1 + 1 = 10 in binary: sum 0, carry 1. XOR makes the sum, AND makes the carry.",
+      notice: ["Both gates see the same two inputs A and B.", "A full adder adds a carry in as well: two half adders and an OR gate.", "Chain four full adders and you have a 4-bit adder, the 74HC283. That's the ALU of the tiny CPU in L8."],
+      sim: "Logisim Evolution: one XOR, one AND, two input pins, two LEDs (Sum and Carry).",
+      sch: () => `${S.w([14, 44], [60, 44])}${S.w([14, 104], [40, 104])}${S.dot(40, 104)}${S.dot(30, 44)}${S.w([40, 104], [40, 56], [60, 56])}${S.w([30, 44], [30, 92], [60, 92])}${S.w([40, 104], [60, 104])}${S.gate("xor", 70, 50, "XOR")}${S.gate("and", 70, 98, "AND")}${S.w([110, 50], [150, 50])}${S.w([110, 98], [150, 98])}${S.txt(18, 38, "A", "currentColor")}${S.txt(18, 98, "B", "currentColor")}${S.txt(175, 54, "Sum", "#4ade80")}${S.txt(178, 102, "Carry", "#4ade80")}` },
+    srLatch: { title: "SR latch: two NANDs that remember", kind: "chip", parts: [], flow: [],
+      say: "Each gate's output feeds the other's input. Pull S̄ low for a moment and Q goes to 1, and stays there. Pull R̄ low and Q goes to 0. One bit of memory, from two gates.",
+      notice: ["The bars mean “active low”: the inputs do something when they're 0, and normally sit at 1.", "Both inputs high: the latch holds whatever it had. That's the memory.", "Both low at once is forbidden: Q and Q̄ would both be 1.", "Add a clock and a single D input and it becomes a D flip-flop, like the 74HC74."],
+      sim: "Logisim Evolution: two NAND gates cross-coupled, two buttons (pressed = 0) and an LED on Q.",
+      sch: () => `${S.gate("nand", 80, 44, "")}${S.gate("nand", 80, 110, "")}${S.w([20, 38], [70, 38])}${S.w([20, 116], [70, 116])}${S.w([120, 44], [180, 44])}${S.w([120, 110], [180, 110])}${S.dot(140, 44)}${S.dot(140, 110)}${S.w([140, 44], [140, 66], [56, 88], [56, 104], [70, 104])}${S.w([140, 110], [140, 88], [56, 66], [56, 50], [70, 50])}${S.txt(22, 32, "S̄", "currentColor")}${S.txt(22, 132, "R̄", "currentColor")}${S.txt(192, 48, "Q", "#4ade80")}${S.txt(192, 114, "Q̄", "#4ade80")}` },
+    sr595: { title: "74HC595: eight outputs from three pins", kind: "chip", parts: [], flow: [],
+      say: "Send eight bits one at a time on DATA, with a pulse on the shift clock for each. Then pulse the latch clock and all eight appear on Q0 to Q7 at once.",
+      notice: ["Three wires from the microcontroller: DATA (pin 14), SRCLK (pin 11) and RCLK, the latch (pin 12).", "Pin 13 (OE) to − and pin 10 (MR) to + or the outputs stay off or cleared.", "Q7′ (pin 9) passes the bits on: chain a second 595 for 16 outputs, still from three pins.", "Each output can drive an LED through its own resistor, about 6 mA each and 70 mA for the whole chip."],
+      sim: "Wokwi: “74HC595” with an Arduino or ESP32 and shiftOut(). Tinkercad has the 74HC595 too.",
+      sch: () => `${S.box(10, 40, 54, 80, "ESP32", [[62, 58, "DATA", "end"], [62, 78, "CLK", "end"], [62, 98, "LATCH", "end"]], [37, 112])}${S.w([64, 55], [96, 55])}${S.w([64, 75], [96, 75])}${S.w([64, 95], [96, 95])}${S.box(96, 30, 54, 100, "74HC595", [[99, 58, "14 SER", "start"], [99, 78, "11 SRCLK", "start"], [99, 98, "12 RCLK", "start"]], [123, 124])}${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => `${S.w([150, 36 + i * 12], [164, 36 + i * 12])}<circle cx="${172}" cy="${36 + i * 12}" r="4.5" fill="${["#ff4a4a", "#ffd23f", "#3ee07a", "#4a8dff"][i % 4]}" fill-opacity=".7" stroke="currentColor"/>${S.txt(190, 39 + i * 12, "Q" + i, "currentColor")}`).join("")}` },
+    cpu: { title: "A tiny 4-bit CPU", kind: "chip", parts: [], flow: [],
+      say: "Seven blocks on one shared bus. The program counter says where in memory to look; the instruction goes into the instruction register; the control unit decodes it and makes the other blocks act.",
+      notice: ["Memory: 16 bytes (4 address bits). Program and data share it.", "A: the accumulator, an 8-bit register (L5). The ALU is the adder from L4, with subtract by two's complement.", "Each instruction is one byte: the top 4 bits say what to do (the opcode), the bottom 4 say which address.", "The bus is tri-state (L7): only one block drives it at a time."],
+      sim: "Logisim Evolution: build it from a counter (PC), a RAM (4-bit address, 8-bit data), two registers, an adder and a small ROM for the control. The L8 steps walk you through it.",
+      sch: () => `${S.w([110, 12], [110, 142])}${S.txt(110, 8, "BUS", "#e85d1a")}${[["PC", 14, 18], ["RAM 16×8", 14, 62], ["IR", 14, 106], ["A reg", 150, 18], ["ALU (+ −)", 150, 62], ["OUT", 150, 106]].map(([n, x, y]) => `${S.box(x, y, 62, 28, n, [])}${S.w([x < 100 ? x + 62 : x, y + 14], [110, y + 14])}`).join("")}${S.box(66, 146 - 14, 0.1, 0.1, "", [])}${S.txt(110, 148, "Control unit: decodes the opcode", "currentColor")}` }
+  });
+
   // ---------- Mount one diagram ----------
   function mount(host, id, opts) {
     const d = D[id]; host.innerHTML = ""; if (!d) return;
