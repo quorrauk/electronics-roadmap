@@ -40,7 +40,7 @@ Then she closed the switch.` }
 
 "Who made you?"
 
-OHMI's lamp dimmed, the way it did when it was searching for something. "I do not have all of it. Most of my memory was taken out before I was thrown away. What is left is like a house after a removal van has been: marks on the wallpaper where the pictures were." A pause. "There was a room with no windows. It was always cold. There was a woman who worked in it at night, who hummed when she was concentrating, always the same tune, and who called me 'little one' when she thought nobody else was listening. And there was a young man who did not hum, who sat at the next bench and watched what she did very closely, and wrote it down."
+OHMI's lamp dimmed, the way it did when it was searching for something. "I do not have all of it. Most of my memory was taken out before I was thrown away. What is left is like a house after a removal van has been: marks on the wallpaper where the pictures were." A pause. "There was a room with blue lights and one window, with a crack across it. It was always cold. There was a woman who worked in it at night, who hummed when she was concentrating, always the same tune, and who called me 'little one' when she thought nobody else was listening. And there was a young man who did not hum, who sat at the next bench and watched what she did very closely, and wrote it down."
 
 "Do you know their names?"
 
