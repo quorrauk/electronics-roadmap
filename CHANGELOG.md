@@ -2,6 +2,14 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
+## Code the chips, levels C6 and C7: bigger code and pro firmware (Sparkbench 1.13.0)
+
+- **C6 · Bigger code**, on the XIAO ESP32-S3: functions and structs, a Button class with debouncing and long presses, prop modes as classes with a virtual draw(), splitting code into files with namespaces, enum class and PlatformIO, logs with levels, reset reasons and a black-box event log (plus git habits), and self-tests that run on the chip.
+- **Boss: Jacket controller, done properly**: two LED zones with effect classes, one button for modes and zones, a brightness knob, logs, self-tests and saved settings. Links to the LED jacket build.
+- **C7 · Pro firmware**: interrupts for a rotary dial, FreeRTOS tasks, queues and a mutex, deep sleep with button and timer wake-ups, Bluetooth LE to your phone (a Serial stand-in in Wokwi, real BLE with one switch), and over-the-air updates with a password, a version and a health check before trusting new firmware.
+- **Boss: Wrist terminal core**: dial interrupts into a queue, a UI task and a sensor task sharing an OLED through a mutex, a low-battery warning, and deep sleep after 20 idle seconds that wakes on the same tab.
+- Four new "What does this print?" drills (references, ring buffers, divide-last maths, average sleep current).
+- All 40 new sketches compile for the XIAO ESP32-S3; the Bluetooth lesson also compiles with real BLE switched on.
 ## Maths track Stage C: transistors, Thevenin, op-amps, AC and filters (Sparkbench 1.12.0)
 
 - **M10 Transistors and MOSFETs:** Ic = hFE × Ib, switching hard (saturation), base resistor design for a 3.3 V pin, a 2N3904 datasheet hunt (hFE falls as current rises), MOSFET heat and logic-level gates (IRFZ44N vs AO3400), the ULN2003 and flyback diodes. Fault puzzle: the dim LED. Bench: a transistor switch in Tinkercad.

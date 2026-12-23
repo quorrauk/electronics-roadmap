@@ -78,3 +78,11 @@ def xpot(id, pin, label='Knob'):
 
 def xring(id, pin, n=12, label=None):
     return [(id, 'wokwi-led-ring', {'pixels': n}, label or f'{n}-LED NeoPixel ring')], [(f'{id}:DIN', f'xiao:{pin}', 'green'), (f'{id}:VCC', 'xiao:5V', 'red'), (f'{id}:GND', 'xiao:GND', 'black')]
+
+def xencoder(id, clk, dt, sw, label='Rotary encoder (dial)'):
+    return [(id, 'wokwi-ky-040', {}, label)], [(f'{id}:CLK', f'xiao:{clk}', 'green'), (f'{id}:DT', f'xiao:{dt}', 'blue'), (f'{id}:SW', f'xiao:{sw}', 'yellow'),
+                                               (f'{id}:VCC', 'xiao:3V3', 'red'), (f'{id}:GND', 'xiao:GND', 'black')]
+
+def xoled(id='oled'):
+    # I2C on the XIAO is D4 (SDA) and D5 (SCL).
+    return [(id, 'board-ssd1306', {'i2cAddress': '0x3c'}, '0.96" OLED screen (I²C, SSD1306)')], [(f'{id}:SDA', 'xiao:D4', 'blue'), (f'{id}:SCL', 'xiao:D5', 'purple'), (f'{id}:VCC', 'xiao:3V3', 'red'), (f'{id}:GND', 'xiao:GND', 'black')]

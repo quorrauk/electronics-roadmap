@@ -146,6 +146,30 @@ window.CTDrills = (function () {
       return { pre: [`struct Packet {`, ...fields.map((x) => `  ${x[0]}`), `} __attribute__((packed));`], lines: [`Serial.println(sizeof(Packet));`],
         out: [String(size)], work: `Add the field sizes: ${fields.map((x) => `${x[0].split(" ")[0]} is ${x[1]}`).join(", ")}. ${fields.map((x) => x[1]).join(" + ")} = ${size} bytes. <code>packed</code> tells the compiler not to add any gaps, so the bytes on the air are exactly these.` };
     } },
+    { id: "byref", after: "c6-1", make() {
+      const start = R(2, 9), k = R(2, 6), ref = pick([true, false]);
+      const y = ref ? start + k : start;
+      return { pre: [`void addTo(int ${ref ? "&" : ""}n, int k) { n = n + k; }`], lines: [`int score = ${start};`, `addTo(score, ${k});`, `Serial.println(score);`],
+        out: [String(y)], work: ref ? `n is a reference (&), another name for score itself, so score becomes ${start} + ${k} = ${y}.` : `n is a copy. The copy becomes ${start + k} and is thrown away, so score is still ${start}.` };
+    } },
+    { id: "ringwrap", after: "c6-5", make() {
+      const N = pick([4, 5, 8]), k = R(N + 1, 3 * N);
+      const head = k % N, count = Math.min(k, N), oldest = (head - count + N) % N;
+      return { lines: [`const int N = ${N};`, `int head = 0, count = 0;`, `for (int i = 0; i < ${k}; i++) { head = (head + 1) % N; if (count < N) count++; }`, `Serial.print(head); Serial.print(" "); Serial.println((head - count + N) % N);`],
+        out: [`${head} ${oldest}`], work: `After ${k} records head has wrapped round: ${k} % ${N} = ${head}. The buffer is full, so count = ${count}, and the oldest event is at (${head} − ${count} + ${N}) % ${N} = ${oldest}.` };
+    } },
+    { id: "divfirst", after: "c6-6", make() {
+      const b = pick([100, 200, 250]), a = R(10, b - 10), c = pick([20, 25, 40, 50]);
+      const first = tr(a / b) * c, last = tr(a * c / b);
+      return { lines: [`int a = ${a}, b = ${b}, c = ${c};`, `Serial.print(a / b * c); Serial.print(" "); Serial.println(a * c / b);`],
+        out: [`${first} ${last}`], work: `a / b = ${a} / ${b} = 0 in whole numbers, so the first is 0 × ${c} = ${first}. Multiplying first keeps the detail: ${a} × ${c} = ${a * c}, ÷ ${b} = ${last} (the fraction is dropped only at the end).` };
+    } },
+    { id: "sleepavg", after: "c7-4", make() {
+      const period = pick([10000, 30000, 60000]), awake = pick([100, 200, 500, 1000]), ma = pick([40, 50, 80]), ua = pick([10, 20, 50]);
+      const avg = tr((awake * ma * 1000 + (period - awake) * ua) / period);
+      return { lines: [`long periodMs = ${period}, awakeMs = ${awake};`, `long awakeUa = ${ma} * 1000L, sleepUa = ${ua};`, `long avgUa = (awakeMs * awakeUa + (periodMs - awakeMs) * sleepUa) / periodMs;`, `Serial.println(avgUa);`],
+        out: [String(avg)], work: `Awake: ${awake} ms × ${ma * 1000} µA = ${awake * ma * 1000}. Asleep: ${period - awake} ms × ${ua} µA = ${(period - awake) * ua}. Add them and divide by ${period} ms: ${avg} µA on average. The short awake time still dominates.` };
+    } },
     { id: "bcd", after: "c4-4", make() {
       const n = R(10, 59), bcd = ((tr(n / 10)) << 4) | (n % 10), toBcd = Math.random() < 0.5;
       if (toBcd) return { lines: [`byte d = ${n};`, `Serial.println(((d / 10) << 4) | (d % 10));`], out: [String(bcd)],
