@@ -90,6 +90,24 @@ test("deleted profiles go everywhere and don't come back", () => {
   for (const d of [pc, ph]) { assert.equal(d.profiles.length, 1); assert.equal(d.data["u1.xp"], undefined); }
 });
 
+test("reset all clears every device, even one that was busy offline, and can be undone", async () => {
+  const [pc, ph] = pair({ xp: 500, stats: { scans: 9 }, learn: { a: 3 }, built: ["led"], notes: { "#x": { text: "keep me" } }, days: ["2026-12-20"] }, {});
+  const before = { ...pc.data };
+  ph.set("xp", 540); ph.set("learn", { a: 3, b: 1 }); ph.record(); // not sent yet
+  pc.record(); S.reset(pc.doc, "main", new Set(["notes"]), "pc", clock++); pc.apply();
+  assert.equal(pc.get("xp"), undefined); assert.deepEqual(pc.get("notes"), { "#x": { text: "keep me" } });
+  ph.set("xp", 550); ph.record(); // still offline, now after the reset
+  assert.deepEqual(S.newResets(ph.doc, pc.doc), ["main"]);
+  swap(pc, ph); swap(ph, pc);
+  for (const d of [pc, ph]) { for (const k of ["xp", "stats", "learn", "built", "days"]) assert.equal(d.get(k), undefined, k); assert.equal(d.get("notes")["#x"].text, "keep me"); }
+  assert.deepEqual(S.newResets(ph.doc, pc.doc), []);
+  await agree(pc, ph);
+  ph.set("xp", 10); pc.set("xp", 5); swap(pc, ph);
+  assert.equal(pc.get("xp"), 15); assert.equal(ph.get("xp"), 15);
+  pc.data = before; swap(pc, ph); // undo
+  for (const d of [pc, ph]) { assert.equal(d.get("xp"), 500); assert.deepEqual(d.get("learn"), { a: 3 }); assert.deepEqual(d.get("built"), ["led"]); }
+});
+
 test("three devices end up the same whatever order they meet in", async () => {
   let seed = 7; const rnd = (n) => (seed = (seed * 48271) % 2147483647) % n;
   for (let round = 0; round < 40; round++) {

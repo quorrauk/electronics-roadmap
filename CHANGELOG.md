@@ -12,6 +12,12 @@ Notable changes to the Electronics Roadmap site and the Sparkbench app, newest f
 - Python labs run in a browser, so they work on a phone.
 - The offline cache name is `sparkbench-v45`.
 
+## Reset all and start fresh (Sparkbench 1.22.0)
+
+- **Settings → Reset all and start fresh** takes your profile back to the very start: XP, levels, badges, streak, lessons, builds, degree, coding, maths and Sparkfall. You can keep your notebook, parts box and wishlist.
+- With sync on, your other devices reset too, and their old progress can't bring itself back.
+- A safety copy is made first, so Settings can undo the reset. Theme, text size, the 18+ switch and sync stay as they are.
+
 ## Head tracker for a drone simulator
 
 - **New build** (`build-head-tracker.html`, and in the app): two thumbsticks and a motion sensor become one USB game controller for a drone simulator. Hold a button and your head turns the drone. It is the first stage of the scout drone.

@@ -122,7 +122,27 @@ window.EBSync = (function () {
     return doc;
   }
 
+  // "Reset all" for one profile. A marker (a counter that only ever holds a deletion, so older versions
+  // pass it along untouched) says when. Everything in the profile except the keys in `keep` is marked deleted.
+  const MARK = "reset" + SEP;
+  const resetOf = (doc, id) => { const c = doc.C[MARK + id]; return c && c.d; };
+  function reset(doc, id, keep, dev, clock) {
+    const now = Math.max(clock, lastTime(doc) + 1), mine = (path) => { const s = path.split(SEP); return s[0] === "p" && s[1] === id && !keep.has(s[2]); };
+    for (const path of Object.keys(doc.L)) if (mine(path)) doc.L[path] = [now, dev];
+    for (const path of Object.keys(doc.C)) if (mine(path)) doc.C[path] = { c: {}, d: [now, dev] };
+    doc.C[MARK + id] = { c: {}, d: [now, dev] };
+  }
+  // Profiles that `b` has reset since `a` last heard: a's progress in them is out of date.
+  const newResets = (a, b) => Object.keys(b.C).filter((k) => k.startsWith(MARK) && b.C[k].d).map((k) => k.slice(MARK.length))
+    .filter((id) => { const x = resetOf(a, id), y = resetOf(b, id); return !x || later(y, x) && !(x[0] === y[0] && x[1] === y[1]); });
+  const without = (doc, ids) => {
+    if (!ids.length) return doc;
+    const ok = ([path]) => { const s = path.split(SEP); return s[0] !== "p" || !ids.includes(s[1]); };
+    return { v: 1, L: Object.fromEntries(Object.entries(doc.L).filter(ok)), C: Object.fromEntries(Object.entries(doc.C).filter(ok)) };
+  };
+
   function merge(a, b) {
+    [a, b] = [without(a, newResets(a, b)), without(b, newResets(b, a))];
     const out = newDoc();
     for (const path of new Set([...Object.keys(a.L), ...Object.keys(b.L)])) {
       const x = a.L[path], y = b.L[path];
@@ -224,5 +244,5 @@ window.EBSync = (function () {
   const sorted = (v) => Array.isArray(v) ? v.map(sorted) : plain(v) ? Object.keys(v).sort().map((k) => [k, sorted(v[k])]) : v;
   const digest = async (doc) => hex(await crypto.subtle.digest("SHA-256", utf8(js(sorted(doc)))));
 
-  return { SEP, SKIP, flatten, newDoc, record, join, merge, values, build, same, valid, newCode, cleanCode, showCode, keysFor, seal, open, digest };
+  return { SEP, SKIP, flatten, newDoc, record, join, merge, reset, newResets, values, build, same, valid, newCode, cleanCode, showCode, keysFor, seal, open, digest };
 })();
