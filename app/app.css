@@ -960,6 +960,12 @@ html[data-theme="light"] .ladder .rung.base { background: #dcefff; }
 #sb-preset { max-width: 100%; min-width: 0; }
 
 
+/* Device sync */
+#sync-pill { position: fixed; left: 50%; transform: translateX(-50%); top: calc(62px + env(safe-area-inset-top)); z-index: 9; box-shadow: 0 4px 16px #0006; white-space: nowrap; }
+.sy-big { font-size: 1.4rem; letter-spacing: .08em; user-select: all; }
+#sy-code { font-family: var(--sb-mono, monospace); text-transform: uppercase; }
+#sync-card .check-row { display: flex; gap: .6rem; align-items: flex-start; }
+
 /* The novel, read aloud */
 #nv-listen { margin-top: .6rem; }
 .nv-saying { background: color-mix(in srgb, var(--accent) 13%, transparent); box-shadow: 0 0 0 .45rem color-mix(in srgb, var(--accent) 13%, transparent); border-radius: 4px; }

@@ -373,6 +373,7 @@
   // ---------- Update check ----------
   const RELEASES = "https://api.github.com/repos/quorrauk/electronics-roadmap/releases/latest";
   const newer = (a, b) => { const x = a.split(".").map(Number), y = b.split(".").map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+  const APK = (j) => ((j.assets || []).map((a) => String(a.browser_download_url)).find((u) => /^https:\/\/github\.com\/quorrauk\/electronics-roadmap\/releases\/download\/[^?#]+\.apk$/.test(u))) || "";
   EB.checkUpdate = async function (manual) {
     if (EB.PLATFORM === "web") return { web: true };
     if (!manual && EB.get("updateChecked", "") === today()) return EB.get("updateInfo", null);
@@ -381,7 +382,9 @@
     if (r.status === 404) return { none: true };
     if (!r.ok) throw new Error("Couldn't check for updates (" + r.status + ")");
     const j = await r.json(), v = String(j.tag_name || "").replace(/^[^\d]*/, "");
-    const info = { version: v, url: /^https:\/\/github\.com\/quorrauk\/electronics-roadmap\/releases\//.test(j.html_url) ? j.html_url : "https://github.com/quorrauk/electronics-roadmap/releases", newer: !!v && newer(v, EB.CONFIG.VERSION) };
+    const info = { version: v, apk: APK(j), url: /^https:\/\/github\.com\/quorrauk\/electronics-roadmap\/releases\//.test(j.html_url) ? j.html_url : "https://github.com/quorrauk/electronics-roadmap/releases", newer: !!v && newer(v, EB.CONFIG.VERSION) };
+    // The Android app is added to a release a little after the PC one, so wait until it is there.
+    if (EB.PLATFORM === "android") { if (info.apk) info.url = info.apk; else info.newer = false; }
     EB.set("updateInfo", info);
     if (info.newer && !manual) EB.toast(`⬆️ Sparkbench ${esc(v)} is out. Press Update in Settings.`, "badge");
     return info;
@@ -395,7 +398,7 @@
     const show = (info) => {
       if (!info) return;
       if (info.newer && updater()) { out(`Version ${esc(info.version)} is ready. Press <b>Update</b> and the app downloads it, installs it and restarts. Your progress stays as it is.`); return; }
-      out(info.newer ? `Version ${esc(info.version)} is ready. <a href="${esc(info.url)}" data-ext><b>Download the update</b></a>, run it, and your progress stays as it is.` : info.none ? "No releases published yet." : `You're up to date (${esc(EB.CONFIG.VERSION)}).`);
+      out(info.newer ? `Version ${esc(info.version)} is ready. <a href="${esc(info.url)}" data-ext><b>Download the update</b></a>, ${EB.PLATFORM === "android" ? "open it when it has downloaded" : "run it"}, and your progress stays as it is.` : info.none ? "No releases published yet." : `You're up to date (${esc(EB.CONFIG.VERSION)}).`);
     };
     show(EB.get("updateInfo", null));
     async function autoUpdate() {
