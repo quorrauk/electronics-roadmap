@@ -2,7 +2,7 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
-## Scene jewels with "are you OK?" (Sparkbench 1.22.0)
+## Scene jewels with "are you OK?" (Sparkbench 1.23.0)
 
 - **A new exact build:** a round bracelet and a droplet necklace, each one gem you press or hold. Each glows in its wearer's own scene colour, such as "come and talk" or "not now".
 - **Check-in:** press the bracelet to ask "are you OK?". The necklace pulses blue and buzzes; press it for OK, or hold it at any time for "not OK". No answer, or no radio link, blinks white.
@@ -13,7 +13,7 @@ Notable changes to the Electronics Roadmap site and the Sparkbench app, newest f
 - The page says plainly to keep both out of the water: 2.4 GHz radio is lost within about 18 cm of pool water, and a printed case isn't waterproof.
 - `tests/checkin.test.mjs` compiles the real sketch and plays both jewels through silence, lost links, scene colours and accidental presses.
 - The build pages can now use the ESP32-C6 in Wokwi, and list a real circuit that differs from the simulated one.
-- The offline cache name is `sparkbench-v45`.
+- The offline cache name is `sparkbench-v46`.
 
 ## Tidier Home screen (Sparkbench 1.21.1)
 
