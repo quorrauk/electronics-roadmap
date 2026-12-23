@@ -15,6 +15,7 @@ for n in $names; do
   board=espressif:esp32:XIAO_ESP32S3
   head -5 "$f" | grep -q "Board: Arduino Uno" && board=arduino:avr:uno
   head -5 "$f" | grep -q "Board: ESP32-C6" && board=espressif:esp32:esp32c6
+  head -5 "$f" | grep -q "USB: OTG" && board="$board:USBMode=default"   # USB game controllers need TinyUSB
   for m in 1 0; do
     d=/tmp/cc/$n-$m; rm -rf "$d"; mkdir -p "$d"
     : > "$d/$n-$m.ino"

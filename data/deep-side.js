@@ -109,6 +109,11 @@
     quiz: [Q("Why only read the thermal sensor when its mode is showing?", ["It's required", "To save power and time for the modes you can see", "It gets hot"], 1, "Do work only when it matters.")],
     challenge: "Add a 'night' mode that turns the whole HUD red and dim, to keep your night vision."
   });
+  enrich("head-tracker", {
+    steps: { 2: { why: "A gyro only knows how fast it is turning. Adding speeds up over time to get an angle is called integration, and small errors add up too.", lookup: ["gyroscope drift explained", "gyro integration angle Arduino"] }, 5: { why: "The same sensor can feel twitchy, sluggish or natural. The difference is a design choice, not a better part.", lookup: ["joystick response curve"] } },
+    quiz: [Q("Why must you hold a button for head steering to work?", ["It saves power", "So letting go always gives control back to your hands", "The gyro needs it"], 1, "A control you hold down switches itself off when you let go.")],
+    challenge: "Fly the same course five times by hand and five times by head, and compare your times."
+  });
   enrich("scout-drone", {
     steps: { 1: { why: "PID control is everywhere: drones, 3D printer heaters, cruise control and robot arms.", lookup: ["PID controller explained simply", "quadcopter PID tuning"], quiz: Q("Which PID term stops wobble by reacting to how fast the error changes?", ["P", "I", "D"], 2, "D (derivative) damps quick changes.") }, 5: { why: "A fail-safe is designed for the moment things go wrong. Real products are judged on what happens when they fail.", lookup: ["Betaflight failsafe setup"] } },
     quiz: [Q("Why use a proven flight controller instead of your own code?", ["It's cheaper", "Keeping a drone stable is hard and safety-critical; build your own ideas on top", "It's the only legal way"], 1, "Stand on proven work for the hard, risky part.")],
