@@ -52,10 +52,12 @@ EB.sfNovel = function (api) {
     if (cond(body.slice(0, q).trim())) return yes.trim();
     return isCond(no) ? pickText(no) : no.trim();
   }
-  const tpl = (t) => String(t).replace(/\{\{([^{}]+)\}\}/g, (all, body) => {
+  // Inner {{codename}} inside a conditional is filled first, then the conditional.
+  const tpl1 = (t) => t.replace(/\{\{([^{}]+)\}\}/g, (all, body) => {
     if (!isCond(body)) { const k = body.trim(); return k === "codename" ? (flags().codename || "Wirelight") : String(flags()[k] == null ? "" : flags()[k]); }
     return pickText(body);
   });
+  const tpl = (t) => { let s = String(t), prev; for (let i = 0; i < 3 && s !== prev; i++) { prev = s; s = tpl1(s); } return s; };
 
   const partOf = (n) => (N.PARTS.find((p) => p.chapters.includes(n)) || N.PARTS[0]);
   const roman = (n) => ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"][n] || n;

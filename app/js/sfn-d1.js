@@ -38,7 +38,7 @@ The trams didn't run, which was new, but everything else did: the bakery on Cald
 
 "Salvage," said Juno. "Doesn't work."
 
-Mrs Okonjo looked at it a moment longer. She was a retired nurse, sixty-eight, with a grandson in District Eight and a husband in the ground, and she missed nothing. "Things that don't work," she said, "don't usually need a blanket." She took the hair dryer, paid in eggs, and went down the stairs without another word.
+Mrs Okonjo looked at it a moment longer. She was a retired nurse, seventy-nine, with a grandson in District Eight and a husband in the ground, and she missed nothing. "Things that don't work," she said, "don't usually need a blanket." She took the hair dryer, paid in eggs, and went down the stairs without another word.
 
 {{told_mags ? Mags came up an hour later with the post and stood by the shelf, leaning on her stick, which she was using again this morning. She didn't say anything about the night before, and neither did Juno, but she looked at OHMI's dome for a long time, and before she went she put a hand on the blanket, gently, the way you'd touch a sleeping dog. "Keep it off the mains," she said. "And off the radio. Whatever it says." | Mags came up an hour later with the post. Juno had OHMI under a box under the bench by then, and Mags didn't look at the bench. She looked at Juno instead, for a fraction too long, and said the trams were all dead on the east side and nobody knew why, and that if Juno heard anyone asking about the Quiet Night she was to say she'd slept through it. Then she went down the stairs without her stick, and Juno heard her pick it up again at the bottom.}}
 

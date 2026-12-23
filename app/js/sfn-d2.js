@@ -48,8 +48,6 @@ There were still nineteen people on the near bank. The sky over the docks was go
 It would also be the loudest thing she had ever done.` },
     "The Lantern Works": { post: `She met them one at a time that day, in passing, the way you meet people in a house where everyone is busy.
 
-A big woman in a welder's apron, with forearms like ship's hawsers and hair tied up in a red scarf, carrying a steel girder on one shoulder down the ramp as if it were a plank. "Anvil," said Kestrel, and Anvil nodded at Juno without stopping and said, "Don't touch my bench," and was gone.
-
 A voice on every radio in the pit, young and fast and dry, calling out the drones' positions as they changed shift over the docks: "Three going home, two coming out, one's got a dodgy rotor, you can hear it from here, poor thing." Relay, said Kestrel. Fifteen. Hears radio in her head. Never comes out of the radio hut if she can help it.
 
 A shape in the corner of her eye, by the second gasholder's frame, that wasn't there when she looked. "Vesper," said Kestrel. "Don't take it personally. She doesn't come out for anyone."
