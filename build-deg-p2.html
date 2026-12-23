@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Buck converter · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-p2">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 1 · Devices, unit 7</span></div>
+    <h1>Buck converter</h1>
+    <p class="lede-left">Turn 12 V into 5 V and keep 94% of the power. Watch a coil fill and empty in LTspice, then measure what a £2 module really manages.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Shows the switch, the coil and the diode sharing the work.</li><li>Finds the ripple and the efficiency.</li><li>Compares a real module with the simulation and with a linear regulator.</li></ul><p class="muted">Lab for <a href="degree.html#dpc7">Devices, Power and Communications, unit 7</a>. Time: an hour and a half online, an hour with a module. Cost: £2–5.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict it</strong></label><div class="sc-body"><p>12 V in, 5 V out at 1 A, 100 kHz and 47 µH. Work out the duty, how much the coil's current swings, and its highest and lowest values.</p><details class="sc-why"><summary>Check your answers</summary><p>D = 5 ÷ 12 = <strong>0.42</strong>. Swing = 7 × 0.42 ÷ (47 µ × 100 k) = <strong>0.62 A</strong>. So from about <strong>0.69</strong> to <strong>1.31 A</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> Four numbers.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Install LTspice</strong></label><div class="sc-body"><p>Download <a href="https://www.analog.com/en/resources/design-tools-and-calculators/ltspice-simulator.html" target="_blank" rel="noopener">LTspice</a> (free, for Windows and Mac) and install it. On a phone or a Chromebook, read along and do this lab later on a computer.</p><p class="check"><strong>✅ Done when:</strong> LTspice opens with an empty grey window.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Run it</strong></label><div class="sc-body"><p>Open Notepad (Windows) or TextEdit in plain text mode (Mac). Paste this and save it as <code>buck.cir</code>. Choose <strong>All files</strong> as the type, so it isn't saved as .txt.</p><details class="g-code" open><summary>📄 buck.cir</summary><button type="button" class="copy">Copy</button><pre><code>* Buck converter: 12 V down to 5 V
+Vin  in 0 12
+Vg   g 0 PULSE(0 5 0 20n 20n {D*10u} 10u)
+.param D=0.44
+S1   in sw g 0 mosfet
+.model mosfet SW(Ron=50m Roff=1Meg Vt=2.5 Vh=0.5)
+D1   0 sw schottky
+.model schottky D(Is=1u N=1.05 Rs=30m)
+L1   sw x 47u
+RL   x out 50m
+C1   out e 100u
+Resr e 0 30m
+Rload out 0 5
+* power in and out, in watts, as voltages you can plot
+Bin  pin 0 V=-V(in)*I(Vin)
+Bout pout 0 V=V(out)*V(out)/5
+.tran 50n 4m 3m 50n
+.meas tran volts avg V(out)
+.meas tran top max V(out)
+.meas tran bottom min V(out)
+.meas tran wattsin avg V(pin)
+.meas tran wattsout avg V(pout)
+.meas tran ilmax max I(L1)
+.meas tran ilmin min I(L1)
+.end</code></pre></details><p>In LTspice choose <strong>File → Open</strong>, set the file type to <strong>Netlists</strong>, open <code>buck.cir</code> and click <strong>Run</strong>.</p><p>An empty graph appears. Right-click it, choose <strong>Add Traces</strong> and pick what to plot.</p><p>Pick <strong>V(sw)</strong>. In a new pane (<strong>Plot Settings → Add Plot Pane</strong>), add <strong>I(L1)</strong>. Zoom in until you see three or four cycles.</p><p class="check"><strong>✅ Done when:</strong> While V(sw) is at 12 V, the current climbs in a straight line. While it's just below 0, the current falls. The line goes from about 0.68 to 1.33 A.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Read the numbers</strong></label><div class="sc-body"><p>The <code>.meas</code> results are in the log. Open it with <strong>Ctrl+L</strong> (on a Mac, right-click the netlist and choose <strong>Open Log File</strong>, or look in the View menu).</p><p class="check"><strong>✅ Done when:</strong> volts is about <strong>5.01</strong>, top and bottom are about <strong>21 mV</strong> apart, wattsin is about 5.31 and wattsout about 5.01.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Work out the efficiency</strong></label><div class="sc-body"><p>Divide power out by power in. Where did the rest go?</p><details class="sc-why"><summary>Check your answer</summary><p>5.01 ÷ 5.31 = <strong>94%</strong>. The missing 0.30 W: the diode takes most of it (about 0.35 V × 1 A for 56% of the time is 0.2 W). The switch and the coil share the rest.</p></details><p class="check"><strong>✅ Done when:</strong> A figure of about 94%, and you can name the worst part.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Why is the duty 0.44?</strong></label><div class="sc-body"><p>The netlist says <code>D=0.44</code> and not 0.42. Change it to 0.417 and read the volts.</p><details class="sc-why"><summary>Check your answer</summary><p>It falls to about 4.7 V. The formula leaves out the diode's drop and the resistances. A real converter measures its output and adjusts D by itself, thousands of times a second.</p></details><p class="check"><strong>✅ Done when:</strong> You can say what feedback is for.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Make it cheaper, and worse</strong></label><div class="sc-body"><p>Change the coil to <code>10u</code>. Look at I(L1).</p><details class="sc-why"><summary>Check your answer</summary><p>The swing would be nearly 3 A, on an average of 1 A. The current falls to zero and stops there for part of each cycle, since the diode won't let it go backwards. The rule Vout = D × Vin no longer holds, and the output climbs above 5 V.</p></details><p class="check"><strong>✅ Done when:</strong> The current's triangle has a flat part at zero.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>An ideal switch</summary><pre class="snip"><code>.model mosfet SW(Ron=50m Roff=1Meg Vt=2.5 Vh=0.5)</code></pre><p>It stands for a MOSFET: 50 mΩ when on, almost nothing when off. It opens in an instant, so the switching loss of a real one is missing.</p></details><details class="sc-why"><summary>Skip the start</summary><pre class="snip"><code>.tran 50n 4m 3m 50n</code></pre><p>Simulate 4 ms but only keep the last one. By then the output has settled, and the averages mean something.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: what efficiency will the simulation show? (About 94%.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>📏 Multimeter</summary><p><strong>What it is:</strong> Measures voltage, current and resistance.</p><p><strong>Why it's here:</strong> Checks your prediction.</p></details><details class="sc-why"><summary>🔁 Adjustable buck module (MP1584 or LM2596)</summary><p><strong>What it is:</strong> A small board with IN+, IN−, OUT+, OUT− and a tiny screw.</p><p><strong>Why it's here:</strong> A finished converter to test.</p></details><details class="sc-why"><summary>🔌 12 V DC adapter, 1 A or more, with a screw-terminal plug</summary><p><strong>What it is:</strong> A sealed one with a CE or UKCA mark.</p><p><strong>Why it's here:</strong> Power in.</p></details><details class="sc-why"><summary>〰️ Two 10 Ω resistors, 5 W</summary><p><strong>What it is:</strong> White ceramic blocks.</p><p><strong>Why it's here:</strong> The load. In series they draw 0.25 A at 5 V, and side by side 1 A.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Multimeter</td><td>1</td><td>£10–15</td></tr><tr><td>Adjustable buck module (MP1584 or LM2596)</td><td>1</td><td>£2–3</td></tr><tr><td>12 V DC adapter, 1 A or more, with a screw-terminal plug</td><td>1</td><td>£6–8</td></tr><tr><td>Two 10 Ω resistors, 5 W</td><td>2</td><td>£1</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Set the output first</strong></label><div class="sc-body"><p>Connect 12 V to IN+ and IN− with <strong>nothing</strong> on the output. Meter on OUT+ and OUT−. Turn the tiny screw slowly until it reads 5.0 V. It may need many turns before anything changes.</p><p class="check"><strong>✅ Done when:</strong> It reads 5.0 V and stays there. Switch off.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Measure at light load</strong></label><div class="sc-body"><p>Put both resistors in series (20 Ω) across the output. Measure the voltage in and out. For the current in, put the meter in the + input wire on its 10 A range.</p><p class="check"><strong>✅ Done when:</strong> About 0.25 A out. Efficiency = (Vout² ÷ 20) ÷ (Vin × Iin).</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Measure at full load</strong></label><div class="sc-body"><p>Switch off. Put the resistors side by side (5 Ω) and do it again. Be quick: they get hot.</p><p class="check"><strong>✅ Done when:</strong> Usually between 80 and 92%. Type it into the lab step of the unit. The module is warm and the resistors are hot: that's where the power is supposed to go.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="14"><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>The load resistors can reach over 100 °C at 1 A. Stand them on something that won't burn, and don't touch them.</li><li>Check + and − twice. Most of these modules die at once if the input is reversed.</li><li>Set the voltage before you connect anything you care about.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Measure the efficiency at five loads and plot it. Where's the peak?</li><li>Compare it with a 7805: hold a finger near its tab at 0.25 A.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Choose a converter for a prop that needs 5 V at 3 A from a 7.4 V battery, and defend your choice.</li><li>Turn the simulation into a boost converter, from 3.7 V to 5 V, by moving three parts.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-p2">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-p2";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

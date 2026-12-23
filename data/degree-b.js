@@ -53,6 +53,69 @@
 
   /* ================= POWER & RF ================= */
   addDegreeTrack("⚡ Power and RF", "Motor drivers, efficient power supplies, antennas and long-range radio.", [
+    { id: "deg-v1", after: 12, title: "Colour and energy", summary: "Measure five LEDs and get a rough value for Planck's constant from one straight line.",
+      skills: ["Energy bands", "Photon energy", "Straight-line fits"], parts: ["Python (online or on your computer)", "Optional: five LEDs, 4.7 kΩ resistor, multimeter"],
+      online: { mode: "online", parts: [], note: "Python first, then five real LEDs." },
+      steps: [
+        S("One photon", "<p>Work out the energy of a red photon at 630 nm.</p>", "About 1.97 eV.", "1240 ÷ nm."),
+        S("Prototype: five colours", "<p>Plot each LED's voltage against the energy of its photons.</p>", "The points lie close to one rising line.", "Use the same small current for each.", { why: "It's why white and blue LEDs need more than two AA cells." })
+      ],
+      quiz: [Q("Which LED needs the most voltage?", ["Infrared", "Red", "Blue"], 2, "Its photons carry the most energy.")],
+      challenge: "Find an unknown LED's wavelength from its voltage." },
+    { id: "deg-v2", after: 12, title: "Heat and diodes", summary: "Read a temperature from a 2p diode.",
+      skills: ["pn junctions", "Temperature effects", "Calibration"], parts: ["LTspice", "Optional: Uno, 1N4148, 10 kΩ resistor"],
+      online: { mode: "online", parts: [], note: "LTspice, then an Uno." },
+      steps: [
+        S("The slope", "<p>A diode loses 2.1 mV per °C. How much does it lose from 20 to 40 °C?</p>", "42 mV.", "Multiply."),
+        S("Prototype: finger thermometer", "<p>Read a diode with the Uno's 1.1 V reference and turn it into degrees.</p>", "It climbs when you hold it.", "Average 2,000 readings.", { why: "Processors measure their own temperature in this way." })
+      ],
+      quiz: [Q("The same current flows and the diode gets warmer. Its voltage…", ["Rises", "Falls", "Stays the same"], 1, "About 2 mV for each degree.")],
+      challenge: "Find your own diode's slope." },
+    { id: "deg-v3", after: 12, title: "The best point on a curve", summary: "Find the load that gets the most power out of a solar panel.",
+      skills: ["Solar cells", "Maximum power point", "Simple search"], parts: ["Python (online or on your computer)", "Optional: small solar panel, resistors, multimeter"],
+      online: { mode: "online", parts: [], note: "Python first, then a panel in daylight." },
+      steps: [
+        S("Two ends", "<p>What power does a panel give when it's shorted, and with nothing connected?</p>", "None, both times.", "Power is volts × amps, and one of them is 0."),
+        S("Prototype: hunt for the top", "<p>Write a tracker that nudges the voltage and keeps going while the power rises.</p>", "It settles near 80% of the open-circuit voltage.", "Turn round when the power falls.", { why: "Every solar charger does this." })
+      ],
+      quiz: [Q("A panel reads 7 V open and 0.2 A shorted. What power can it give?", ["1.4 W", "About 1.1 W", "2.8 W"], 1, "You never get both at once. About 75 to 80% of the product is good.")],
+      challenge: "Make the tracker's steps shrink near the top." },
+    { id: "deg-v4", after: 12, title: "Why β can't be trusted", summary: "Build a gain meter and test a handful of transistors.",
+      skills: ["Bipolar transistors", "Active region and saturation", "Part-to-part spread"], parts: ["Tinkercad", "Optional: Uno, ten NPN transistors, 470 kΩ and 1 kΩ resistors"],
+      online: { mode: "online", parts: [], note: `Do it in ${F.tinkercad}.` },
+      steps: [
+        S("Two currents", "<p>The collector's 1 kΩ drops 1.67 V and the base current is 9.3 µA. What's the gain?</p>", "About 180.", "1.67 mA ÷ 9.3 µA."),
+        S("Prototype: gain meter", "<p>Measure two voltages, use Ohm's law twice and divide.</p>", "A gain between about 100 and 500.", "Make sure that the collector stays above 0.3 V.", { why: "Good designs work with any transistor from the bag." })
+      ],
+      quiz: [Q("Two transistors from one bag have gains of 210 and 310. Is one faulty?", ["Yes", "No"], 1, "That spread is normal.")],
+      challenge: "Test PNP transistors as well." },
+    { id: "deg-v5", after: 12, title: "On, and fully on", summary: "Find a MOSFET's threshold, then see why a half-open one burns.",
+      skills: ["MOSFET regions", "Threshold voltage", "On-resistance"], parts: ["Tinkercad", "LTspice", "Optional: Uno, 2N7000, resistors, multimeter"],
+      online: { mode: "online", parts: [], note: `Do it in ${F.tinkercad} and LTspice.` },
+      steps: [
+        S("Read a datasheet", "<p>Find the threshold and the on-resistance of a 2N7000, and the gate voltage each was measured at.</p>", "Two figures with their conditions.", "The threshold is measured at a tiny current."),
+        S("Prototype: catch the moment", "<p>Raise the gate slowly and record the drain current.</p>", "A curve that starts near 2 V.", "Plot the root of the current to get a straight line.", { why: "A motor driver that's half on gets hot enough to fail." })
+      ],
+      quiz: [Q("Is a MOSFET fully on at its threshold voltage?", ["Yes", "No, it's only just starting"], 1, "Look for the gate voltage beside R<sub>DS(on)</sub>.")],
+      challenge: "Predict the on-resistance from your own K." },
+    { id: "deg-v6", after: 12, title: "Joining the grid, on paper", summary: "Simulate a solar inverter that feeds the mains. Simulation only.",
+      skills: ["AC power", "PWM inverters", "Power angle"], parts: ["LTspice"],
+      online: { mode: "online", parts: [], note: "LTspice only. Never build this one." },
+      steps: [
+        S("Why high voltage?", "<p>Compare the loss of 10 MW at 11 kV and at 132 kV in a 5 Ω line.</p>", "4.1 MW against 29 kW.", "I = P ÷ V, then I²R."),
+        S("Prototype: a few degrees ahead", "<p>Set the inverter 3.4° ahead of the grid and read the power.</p>", "About 0.9 kW.", "Power flows from the wave that's ahead.", { why: "It's how every solar roof and wind farm feeds the grid." })
+      ],
+      quiz: [Q("The inverter's wave is behind the grid's. Which way does power flow?", ["Into the grid", "Out of the grid, into the inverter"], 1, "Power flows from the wave that's ahead.")],
+      challenge: "Find the smallest current that gives 1 kW." },
+    { id: "deg-v8", after: 12, title: "Sidebands", summary: "Send a tone across your desk on a beam of light and find its two sidebands.",
+      skills: ["Modulation", "Spectra", "Envelope detection"], parts: ["Python (online or on your computer)", "Optional: Uno, LED, phototransistor"],
+      online: { mode: "online", parts: [], note: "Python first, then a light beam." },
+      steps: [
+        S("Three frequencies", "<p>A 500 Hz carrier has a 50 Hz tone on it. Which frequencies are in it?</p>", "450, 500 and 550 Hz.", "Add and subtract."),
+        S("Prototype: light radio", "<p>Drive an LED with an AM wave and measure all three at the other end.</p>", "The depth stays the same as you move it away.", "Use a phototransistor, not a light-dependent resistor.", { why: "Radio, remote controls and fibre broadband all start here." })
+      ],
+      quiz: [Q("How big is each sideband at a depth of 0.5?", ["0.5 of the carrier", "0.25 of the carrier", "The same as the carrier"], 1, "Half of the depth.")],
+      challenge: "Send two tones on two carriers." },
     { id: "deg-p1", after: 8, title: "Motor drivers and H-bridges", summary: "Drive motors forwards and backwards and control their speed, first with a simulator, then with a real driver.",
       skills: ["H-bridges", "PWM speed control", "MOSFETs as switches", "Back-EMF"], parts: ["Tinkercad", "Optional: DRV8833 or L293D, small DC motor"],
       online: { mode: "mixed", parts: [4], note: `${F.tinkercad} has an L293D and DC motors. Step 4 uses a real driver board.` },

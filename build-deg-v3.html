@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A solar panel's best point · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-v3">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 1 · Devices, unit 3</span></div>
+    <h1>A solar panel's best point</h1>
+    <p class="lede-left">Plot a panel's curve, find the one load that gets the most out of it, and watch a tracker hunt for that point when a cloud goes over.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Draws the power curve of a small panel as text.</li><li>Finds the best voltage in full sun, half sun and shade.</li><li>Runs the perturb-and-observe method step by step.</li></ul><p class="muted">Lab for <a href="degree.html#dpc3">Devices, Power and Communications, unit 3</a>. Time: an hour in Python, an hour with a panel in daylight. Cost: £4–8 for a small panel.</p></section>
+    <h2>🐍 Part A: Do it in Python</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict it</strong></label><div class="sc-body"><p>A panel has Voc = 7.0 V and Isc = 0.20 A. Guess the best power, the voltage it happens at, and the load resistor that puts it there. (A good panel's fill factor is about 0.75 to 0.8.)</p><details class="sc-why"><summary>Check your guess</summary><p>About 7 × 0.2 × 0.78 = <strong>1.09 W</strong>, near 5.8 V. That's about 31 Ω.</p></details><p class="check"><strong>✅ Done when:</strong> Three guesses.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-v3-panel.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># A small solar panel: its curve, its best point, and a tracker that finds it.
+from math import exp, log
+
+CELLS = 12          # cells in series
+VOC, ISC = 7.0, 0.20   # open-circuit volts and short-circuit amps in full sun
+NVT = 1.4 * 0.0259 * CELLS   # ideality x thermal voltage x cells
+I0 = ISC / (exp(VOC / NVT) - 1)
+
+def current(v, sun=1.0):
+    &quot;&quot;&quot;Light pushes a steady current one way. The cells&#x27; own diodes leak some of it back.&quot;&quot;&quot;
+    return ISC * sun - I0 * (exp(v / NVT) - 1)
+
+print(&quot;volts   mA    mW&quot;)
+for step in range(0, 15):
+    v = step / 2
+    i = max(current(v), 0)
+    print(f&quot;{v:4.1f}  {i * 1000:5.0f} {v * i * 1000:5.0f}  &quot; + &quot;#&quot; * round(v * i * 40))
+
+def best(sun):
+    return max((v / 1000 * current(v / 1000, sun), v / 1000) for v in range(1, 7000))
+
+for sun in (1.0, 0.5, 0.1):
+    p, v = best(sun)
+    print(f&quot;sun {sun:4.0%}: best {p * 1000:4.0f} mW at {v:.2f} V, {current(v, sun) * 1000:.0f} mA, load {v / current(v, sun):.0f} ohms&quot;)
+p, v = best(1.0)
+print(f&quot;fill factor {p / (VOC * ISC):.2f}&quot;)
+
+# Perturb and observe: nudge the voltage, keep going if the power rose, turn round if it fell.
+v, step, last = 3.0, 0.1, 0.0
+print(&quot;\nstep  sun   volts   mW&quot;)
+for k in range(60):
+    sun = 1.0 if k &lt; 40 else 0.5
+    p = v * max(current(v, sun), 0)
+    if k % 5 == 0:
+        print(f&quot;{k:3d}  {sun:4.0%}   {v:4.1f}  {p * 1000:5.0f}&quot;)
+    if p &lt; last:
+        step = -step
+    last = p
+    v += step</code></pre></details><p class="check"><strong>✅ Done when:</strong> A bar chart that grows steadily and then collapses, and “best 1087 mW at 5.84 V … load 31 ohms”.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Read the three suns</strong></label><div class="sc-body"><p>Look at the lines for 100%, 50% and 10% sun. What changes a lot, and what hardly changes?</p><details class="sc-why"><summary>Check your answer</summary><p>The best <strong>voltage</strong> only falls from 5.84 to 5.56 and 4.91 V. The best <strong>load</strong> goes from 31 to 60 and 267 Ω. So a cheap charger that holds the panel at a steady voltage is already quite good. A fixed resistor isn't.</p></details><p class="check"><strong>✅ Done when:</strong> You can say what a simple charger should hold steady.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Watch the tracker</strong></label><div class="sc-body"><p>Follow the last table. The sun halves at step 40.</p><p class="check"><strong>✅ Done when:</strong> It climbs to about 5.8 V by step 30, wobbles there, and settles near 5.5 V after the cloud arrives.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Tune it</strong></label><div class="sc-body"><p>Change <code>step</code> from 0.1 to 0.5, then to 0.02. Print every step near the top to see the wobble.</p><p class="check"><strong>✅ Done when:</strong> 0.5 gets there fast and overshoots. 0.02 hardly reaches the top in 40 steps. You've met this trade before, in gradient descent.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>The panel in one line</summary><pre class="snip"><code>ISC * sun - I0 * (exp(v / NVT) - 1)</code></pre><p>Light pushes a steady current one way. The panel's own diodes take some of it back, and more and more as the voltage rises.</p></details><details class="sc-why"><summary>Turn round</summary><pre class="snip"><code>if p &lt; last: step = -step</code></pre><p>That's the whole tracker. It needs to know nothing about the panel or the weather.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: at what voltage does the program's panel give the most power in full sun? (5.84 V.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="7"><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>📏 Multimeter</summary><p><strong>What it is:</strong> Measures voltage, current and resistance.</p><p><strong>Why it's here:</strong> Checks your prediction.</p></details><details class="sc-why"><summary>☀️ Small solar panel, 5–6 V, 0.5–1 W</summary><p><strong>What it is:</strong> With two wires.</p><p><strong>Why it's here:</strong> The panel you're testing.</p></details><details class="sc-why"><summary>〰️ Resistors: 10, 22, 33, 47, 100, 220, 470 Ω</summary><p><strong>What it is:</strong> 10 to 47 Ω should be rated for 1 W or more. For the others, ¼ W is enough.</p><p><strong>Why it's here:</strong> Each one is a different load.</p></details><details class="sc-why"><summary>🐊 Crocodile clip leads</summary><p><strong>What it is:</strong> Crocodile clip leads. Check the rating, size or model in the name before you buy or wire it.</p><p><strong>Why it's here:</strong> Swap resistors quickly in the sun.</p></details></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Multimeter</td><td>1</td><td>£10–15</td></tr><tr><td>Small solar panel, 5–6 V, 0.5–1 W</td><td>1</td><td>£4–8</td></tr><tr><td>Resistors: 10, 22, 33, 47, 100, 220, 470 Ω</td><td>7</td><td>£2</td></tr><tr><td>Crocodile clip leads</td><td>4</td><td>£2</td></tr></table></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Measure the two ends</strong></label><div class="sc-body"><p>In steady sunshine, measure the voltage with nothing connected (Voc). Then set the meter to its 10 A range, move the red lead to the 10 A socket, and connect it straight across the panel (Isc).</p><p class="check"><strong>✅ Done when:</strong> Two numbers. Multiply them and by 0.75 to guess the best power. Then put the red lead back in the volts socket.</p><p class="why">🤔 <strong>Isn't a short circuit dangerous?</strong> Not for a small panel. It can't give more than its Isc. Never do it with a battery or a mains supply.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Measure each load</strong></label><div class="sc-body"><p>Clip each resistor across the panel and write down the voltage. Power is V² ÷ R. Work quickly, and check the first one again at the end, in case the sun has changed.</p><p class="check"><strong>✅ Done when:</strong> A table of seven voltages and powers. One resistor in the middle beats the rest.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Plot it</strong></label><div class="sc-body"><p>Draw power against voltage. Join the points with a smooth curve.</p><p class="check"><strong>✅ Done when:</strong> A hill with its top near 80% of Voc. Type the voltage of the top into the lab step of the unit.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="12"><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Never look at the sun, or at its reflection in the panel.</li><li>The low-value resistors get hot. Hold them by the clips.</li><li>Use one small panel only. Panels in series on a roof can reach hundreds of volts, and they can't be switched off while the sun shines.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Repeat it with the panel tilted at 45° to the sun, then with one corner in the shade.</li><li>Charge a supercapacitor from the panel and time it.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Make the tracker use big steps far from the top and small ones near it.</li><li>Put two of the program's panels in series, one in half sun, and find why the power curve now has two hills.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-v3">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-v3";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

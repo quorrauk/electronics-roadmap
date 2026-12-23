@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A tone on a beam of light · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-v8">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 1 · Devices, unit 8</span></div>
+    <h1>A tone on a beam of light</h1>
+    <p class="lede-left">Put a slow tone on a fast carrier, send it across your desk with an LED, and find the two sidebands at the other end.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Makes an AM wave and shows its three frequencies.</li><li>Gets the tone back with a model of a crystal radio.</li><li>Sends and measures AM over light with one Arduino.</li></ul><p class="muted">Lab for <a href="degree.html#dpc8">Devices, Power and Communications, unit 8</a>. Time: an hour in Python, 45 minutes with parts. Cost: about £1 if you have an Uno.</p></section>
+    <h2>🐍 Part A: See it in Python</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict it</strong></label><div class="sc-body"><p>A 500 Hz carrier of size 1 carries a 50 Hz tone with a depth of 0.5. Which frequencies does the wave contain, and how big is each?</p><details class="sc-why"><summary>Check your answer</summary><p>450 Hz at 0.25, 500 Hz at 1, 550 Hz at 0.25. Nothing at 50 Hz.</p></details><p class="check"><strong>✅ Done when:</strong> Three frequencies and three sizes.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-v8-am.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Amplitude modulation: put a tone on a carrier, look at its spectrum, and get the tone back.
+from math import sin, cos, pi, sqrt
+
+RATE = 4000                 # samples a second
+CARRIER, TONE = 500, 50     # hertz
+DEPTH = 0.5                 # how strongly the tone changes the carrier
+N = 400                     # 0.1 s
+
+wave = [(1 + DEPTH * sin(2 * pi * TONE * k / RATE)) * sin(2 * pi * CARRIER * k / RATE) for k in range(N)]
+
+def size(signal, f):
+    &quot;&quot;&quot;How much of the frequency f is in the signal.&quot;&quot;&quot;
+    c = sum(s * cos(2 * pi * f * k / RATE) for k, s in enumerate(signal))
+    d = sum(s * sin(2 * pi * f * k / RATE) for k, s in enumerate(signal))
+    return 2 * sqrt(c * c + d * d) / len(signal)
+
+print(&quot;Hz    size&quot;)
+for f in range(400, 601, 25):
+    print(f&quot;{f}  {size(wave, f):.2f}  &quot; + &quot;#&quot; * round(40 * size(wave, f)))
+print(f&quot;at the tone itself, {TONE} Hz: {size(wave, TONE):.2f}&quot;)
+
+# Envelope detector: a diode (keep the positive half) and a smoothing capacitor
+smooth, out = 0.0, []
+for s in wave:
+    s = max(s, 0)
+    smooth += (s - smooth) * (0.6 if s &gt; smooth else 0.06)
+    out.append(smooth)
+print(f&quot;after the detector, {TONE} Hz: {size(out, TONE):.2f}&quot;)
+
+print(&quot;\nthe detector&#x27;s output, one mark every 1.25 ms&quot;)
+for k in range(80, 240, 5):
+    print(&quot;|&quot; + &quot; &quot; * round(35 * out[k]) + &quot;*&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> Tall bars at 450, 500 and 550 Hz with sizes 0.25, 1.00 and 0.25. At 50 Hz: 0.00. After the detector, 50 Hz has a size of 0.35.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>What are the small bars?</strong></label><div class="sc-body"><p>There's 0.14 at 475 Hz, and yet nothing is being sent there. Why does it show up?</p><details class="sc-why"><summary>Check your answer</summary><p>The recording is 0.1 s long, so only multiples of 10 Hz fit it exactly. 475 isn't one, so the test wave overlaps a little with its neighbours. It's called <strong>leakage</strong>, and you met its cause in Maths 1B. Change <code>N</code> to 1600 and look again.</p></details><p class="check"><strong>✅ Done when:</strong> With a longer recording the false bars shrink to 0.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Turn it up too far</strong></label><div class="sc-body"><p>Change <code>DEPTH</code> to 1.0 and then to 1.5. Look at the detector's drawing.</p><p class="check"><strong>✅ Done when:</strong> At 1.0 the outline just touches zero. At 1.5 the bottom folds up again and makes a second bump, so what you'd hear isn't the tone you sent.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Pick another carrier</strong></label><div class="sc-body"><p>Change <code>CARRIER</code> to 1000. Predict where the three bars go, and change the range in the first loop so you can see them.</p><p class="check"><strong>✅ Done when:</strong> 950, 1000 and 1050 Hz. The tone and the depth are the same. You've just retuned a station.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Multiplying makes new frequencies</summary><pre class="snip"><code>(1 + DEPTH * sin(tone)) * sin(carrier)</code></pre><p>The 1 gives you the carrier. The product of two sines gives the two sidebands.</p></details><details class="sc-why"><summary>A diode in one line</summary><pre class="snip"><code>s = max(s, 0)</code></pre><p>Throw away the lower half. Without this, the average would be zero and there'd be no tone to find.</p></details><details class="sc-why"><summary>Quick up, slow down</summary><pre class="snip"><code>0.6 if s &gt; smooth else 0.06</code></pre><p>The capacitor fills quickly through the diode and leaks away slowly through a resistor.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: how big is the sideband at 450 Hz? (0.25, half of the depth.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="7"><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>💡 Red LED</summary><p><strong>What it is:</strong> A bright one.</p><p><strong>Why it's here:</strong> The transmitter.</p></details><details class="sc-why"><summary>👁️ Phototransistor (such as BPW85, TEPT4400 or L14G)</summary><p><strong>What it is:</strong> Looks like a clear LED. Check which leg is the collector.</p><p><strong>Why it's here:</strong> The receiver. A light-dependent resistor is far too slow for this.</p></details><details class="sc-why"><summary>〰️ 220 Ω and 10 kΩ resistors</summary><p><strong>What it is:</strong> Red-red-brown, and brown-black-orange.</p><p><strong>Why it's here:</strong> For the LED, and to turn the received light into a voltage.</p></details></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Red LED</td><td>1</td><td>10p</td></tr><tr><td>Phototransistor (such as BPW85, TEPT4400 or L14G)</td><td>1</td><td>50p</td></tr><tr><td>220 Ω and 10 kΩ resistors</td><td>2</td><td>10p</td></tr></table></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Wire both ends</strong></label><div class="sc-body"><p>Unplug the USB. Point the LED at the phototransistor, about 2 cm apart.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Uno pin 9</td><td>220 Ω, then the LED's long leg</td></tr><tr><td>LED short leg</td><td>GND</td></tr><tr><td>Uno 5V</td><td>phototransistor, collector</td></tr><tr><td>Phototransistor, emitter</td><td>Uno A0, and 10 kΩ to GND</td></tr></table><p class="check"><strong>✅ Done when:</strong> The two parts face each other.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-v8.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// AM over light: sends a 50 Hz tone on a 500 Hz carrier through an LED, and receives it.
+// Board: Arduino Uno
+// Pin 9 -&gt; 220 ohm -&gt; LED -&gt; GND.  Phototransistor: collector to 5V, emitter to A0, 10 k from A0 to GND.
+
+const int N = 400;                     // samples in one go
+const unsigned long STEP_US = 250;     // 4,000 samples a second
+const int CARRIER = 500, TONE = 50;    // hertz
+const float DEPTH = 0.5;
+int samples[N];
+byte light[80];                        // one full pattern: 80 samples = 20 ms
+
+float sizeAt(int hertz) {
+  float c = 0, s = 0;
+  for (int k = 0; k &lt; N; k++) {
+    float angle = 2 * PI * ((long)hertz * k % 4000) / 4000.0;
+    c += samples[k] * cos(angle);
+    s += samples[k] * sin(angle);
+  }
+  return 2 * sqrt(c * c + s * s) / N;
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(9, OUTPUT);
+  TCCR1A = _BV(COM1A1) | _BV(WGM10);   // fast 8-bit PWM on pin 9...
+  TCCR1B = _BV(WGM12) | _BV(CS10);     // ...at 62.5 kHz, far too fast for the receiver to see
+  for (int k = 0; k &lt; 80; k++) {
+    float tone = 1 + DEPTH * sin(2 * PI * TONE * k / 4000.0);
+    light[k] = 128 + 80 * tone * sin(2 * PI * CARRIER * k / 4000.0);
+  }
+}
+
+void loop() {
+  unsigned long next = micros();
+  for (int k = -80; k &lt; N; k++) {      // 80 samples to settle, then record
+    while ((long)(micros() - next) &lt; 0) { }
+    next += STEP_US;
+    OCR1A = light[(k + 80) % 80];
+    int reading = analogRead(A0);
+    if (k &gt;= 0) samples[k] = reading;
+  }
+  float carrier = sizeAt(CARRIER), low = sizeAt(CARRIER - TONE), high = sizeAt(CARRIER + TONE);
+  Serial.print(&quot;450 Hz: &quot;);         Serial.print(low, 1);
+  Serial.print(&quot;   500 Hz: &quot;);      Serial.print(carrier, 1);
+  Serial.print(&quot;   550 Hz: &quot;);      Serial.print(high, 1);
+  Serial.print(&quot;   depth: &quot;);       Serial.println(carrier &gt; 2 ? (low + high) / carrier : 0, 2);
+  delay(1000);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> A line about every second and a half. 500 Hz is the biggest, 450 and 550 Hz are about a quarter of it, and the depth is close to 0.50.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Move it away</strong></label><div class="sc-body"><p>Move the LED back to 5 cm, then to 10 cm. Then block the beam with your hand.</p><p class="check"><strong>✅ Done when:</strong> All three sizes fall together and the depth stays near 0.5, until the noise takes over. Blocked, they're all close to 0.</p><p class="why">🤔 <strong>What if the depth is wrong?</strong> If the receiver gets too much light it saturates at 5 V, and the tops are cut off. Move it back, or use a smaller resistor in place of 10 kΩ.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Prove what the carrier is for</strong></label><div class="sc-body"><p>Shine a lamp on the receiver while it's running.</p><p class="check"><strong>✅ Done when:</strong> Mains lamps flicker at 100 Hz, but the readings at 450 to 550 Hz hardly move. You're listening where the room is quiet.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="13"><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Don't look straight into a bright LED from close up.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Send Morse code by turning the tone on and off.</li><li>Use an infrared LED and see how far you get.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Send two tones at once on two carriers, and separate them at the other end. That's how radio stations share the air.</li><li>Send your voice: microphone module in, small speaker out. What limits the quality?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-v8">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-v8";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

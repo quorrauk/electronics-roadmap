@@ -1,0 +1,25 @@
+* Buck converter: 12 V down to 5 V
+Vin  in 0 12
+Vg   g 0 PULSE(0 5 0 20n 20n {D*10u} 10u)
+.param D=0.44
+S1   in sw g 0 mosfet
+.model mosfet SW(Ron=50m Roff=1Meg Vt=2.5 Vh=0.5)
+D1   0 sw schottky
+.model schottky D(Is=1u N=1.05 Rs=30m)
+L1   sw x 47u
+RL   x out 50m
+C1   out e 100u
+Resr e 0 30m
+Rload out 0 5
+* power in and out, in watts, as voltages you can plot
+Bin  pin 0 V=-V(in)*I(Vin)
+Bout pout 0 V=V(out)*V(out)/5
+.tran 50n 4m 3m 50n
+.meas tran volts avg V(out)
+.meas tran top max V(out)
+.meas tran bottom min V(out)
+.meas tran wattsin avg V(pin)
+.meas tran wattsout avg V(pout)
+.meas tran ilmax max I(L1)
+.meas tran ilmin min I(L1)
+.end
