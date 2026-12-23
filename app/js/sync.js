@@ -19,11 +19,20 @@
   const tx = async (mode, fn) => { const d = await db(); return new Promise((ok, bad) => { const t = d.transaction("kv", mode), r = fn(t.objectStore("kv")); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => bad(t.error); }); };
   const load = (k) => tx("readonly", (s) => s.get(k));
   const save = (o) => tx("readwrite", (s) => { for (const [k, v] of Object.entries(o)) s.put(v, k); });
-  const wipe = () => tx("readwrite", (s) => s.clear());
+  const wipe = () => tx("readwrite", (s) => { for (const k of ["cfg", "doc", "shadow"]) s.delete(k); });
+  // Safety copies, so a sync that goes wrong can be undone: one from before sync was first turned on,
+  // and one a day from before the first change another device makes. The last three days are kept.
+  async function snapshot(first) {
+    const list = await load("copies") || [], day = new Date().toISOString().slice(0, 10);
+    if (!first && list.some((c) => !c.first && c.day === day)) return;
+    const days = list.filter((c) => !c.first).slice(0, first ? 3 : 2), firsts = list.filter((c) => c.first).slice(0, first ? 1 : 2);
+    const copy = { id: Date.now(), day, first: !!first, data: EB.exportAll() };
+    await save({ copies: first ? [copy, ...firsts, ...days] : [...firsts, copy, ...days] });
+  }
 
   // cfg: { code, dev, joining, wifi, token, login, gist, lanAt, lanAddr, ghAt }
   let cfg = null, keys = null, doc = null, shadow = null, raw = null;
-  let pending = false, pushed = "", etag = "", lastGh = 0, lastLan = 0, epoch = 0;
+  let fresh = false, pending = false, pushed = "", etag = "", lastGh = 0, lastLan = 0, epoch = 0;
   let note = { gh: "", lan: "" }, redraw = null, touched = false;
   const saveCfg = () => save({ cfg });
   const tell = (k, m) => { note[k] = m; if (redraw) redraw(); };
@@ -54,15 +63,17 @@
     const r = document.documentElement.dataset.route, a = document.activeElement;
     return (r === "home" || r === "badges") && !(a && /^(INPUT|TEXTAREA)$/.test(a.tagName));
   }
+  // Straight after joining, load it without asking: that's what you pressed Join for.
   async function apply(force) {
     if (!cfg || cfg.joining) return;
     await record();
     const vals = S.values(doc);
     if (S.same(vals, shadow)) { pending = false; pill(); return; }
     const quiet = [...new Set([...vals.keys(), ...shadow.keys()])].every((k) => QUIET.test(k) || JSON.stringify(vals.get(k)) === JSON.stringify(shadow.get(k)));
-    if (!quiet && !force && !calm()) { pending = true; pill(); return; }
+    if (!quiet && !force && !fresh && !calm()) { pending = true; pill(); return; }
     const here = readLocal(), b = S.build(vals, here.data);
     if (!b.profiles.length) return;
+    if (!quiet) try { await snapshot(false); } catch (e) { tell("gh", "Couldn't make a safety copy on this device, so new progress is waiting. Free some space, then try again."); return; }
     b.profiles.sort((x, y) => { const i = (p) => { const n = here.profiles.findIndex((q) => q.id === p.id); return n < 0 ? 1e6 : n; }; return i(x) - i(y); });
     const old = {};
     try {
@@ -76,6 +87,7 @@
     const now = readLocal(); shadow = S.flatten(now.profiles, now.data); raw = JSON.stringify(now);
     await save({ doc, shadow });
     pending = false;
+    fresh = false;
     if (!quiet) { sessionStorage.setItem("ebench.synced", "1"); location.reload(); }
   }
   function pill() {
@@ -91,10 +103,9 @@
     if (!S.valid(other)) throw new Error("The other device sent something unreadable.");
     if (cfg.joining) {
       const now = readLocal();
-      await save({ before: EB.exportAll() });
       doc = S.join(other, S.flatten(now.profiles, now.data), cfg.dev, Date.now());
       shadow = S.flatten(now.profiles, now.data); raw = JSON.stringify(now);
-      cfg.joining = false; pending = true;
+      cfg.joining = false; pending = true; fresh = true;
       await save({ doc, shadow, cfg });
       return true;
     }
@@ -270,19 +281,22 @@
     keys = await S.keysFor(code); doc = S.newDoc(); shadow = new Map(); raw = null; pushed = etag = ""; epoch++;
     return c;
   }
-  const start = () => run(async () => { cfg = await turnOn(S.newCode()); await record(); await save({ cfg, doc, shadow }); listen(); });
-  const joinWith = (code) => run(async () => { const c = await turnOn(code); c.joining = true; cfg = c; await save({ cfg, doc, shadow }); listen(); });
+  const start = () => run(async () => { await snapshot(true); cfg = await turnOn(S.newCode()); await record(); await save({ cfg, doc, shadow }); listen(); });
+  const joinWith = (code) => run(async () => { await snapshot(true); const c = await turnOn(code); c.joining = true; cfg = c; await save({ cfg, doc, shadow }); listen(); });
   const stop = () => { cfg = null; signing = null; pending = false; pill(); epoch++; note = { gh: "", lan: "" }; listen(); return run(wipe); };
-  const restoreBefore = () => run(async () => {
-    const b = await load("before"); if (!b) return;
-    await wipe(); cfg = null; epoch++;
+  // Going back turns sync off here first, so the older progress isn't merged straight back or sent anywhere.
+  const goBack = (id) => run(async () => {
+    const c = (await load("copies") || []).find((x) => x.id === id); if (!c) return;
+    cfg = null; epoch++; pending = false; listen(); await wipe();
     const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(P + "p.")) ks.push(k); }
-    ks.forEach((k) => localStorage.removeItem(k));
-    localStorage.setItem(P + "profiles", JSON.stringify(b.profiles)); EB.importAny(b); location.hash = "#home"; location.reload();
+    const old = new Map([...ks, P + "profiles"].map((k) => [k, localStorage.getItem(k)]));
+    try { ks.forEach((k) => localStorage.removeItem(k)); localStorage.setItem(P + "profiles", JSON.stringify(c.data.profiles)); EB.importAny(c.data); }
+    catch (e) { for (const [k, v] of old) localStorage.setItem(k, v); throw e; }
+    location.hash = "#home"; location.reload();
   });
   // Deleting data here must not delete it on your other devices, so sync lets go first.
   const deleteAll = EB.deleteAll;
-  EB.deleteAll = () => { if (cfg) stop(); deleteAll(); };
+  EB.deleteAll = () => { if (cfg) stop(); run(() => tx("readwrite", (s) => s.delete("copies"))); deleteAll(); };
   EB.syncOn = () => !!cfg;
 
   // ---------- Settings card ----------
@@ -294,6 +308,12 @@
     const on = (id, fn) => { const b = $("#" + id, box); if (b) b.onclick = async () => { err = ""; try { await fn(b); } catch (e) { err = (e && e.message) || String(e); } draw(); }; };
     const twice = (id, fn) => on(id, async () => { if (sure !== id) { sure = id; setTimeout(() => { if (sure === id) { sure = ""; draw(); } }, 4000); return; } sure = ""; await fn(); });
     const lab = (id, t) => sure === id ? "Tap again to confirm" : t;
+    let copies = [];
+    const getCopies = () => load("copies").then((l) => { copies = (l || []).map((c) => ({ id: c.id, day: c.day, first: c.first })); draw(true); }, () => {});
+    const backHtml = () => !copies.length ? "" : `<details id="sy-back-box"><summary>Go back to earlier progress</summary><p class="hint">Safety copies kept on this device. Going back changes this device only, and turns sync off here.</p>
+      ${copies.map((c) => `<div class="row"><button class="btn small ghost" id="sy-c${c.id}">${lab("sy-c" + c.id, `${new Date(c.day).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}: ${c.first ? "before sync was turned on" : "before that day's first sync"}`)}</button></div>`).join("")}</details>`;
+    const wireBack = () => { copies.forEach((c) => twice("sy-c" + c.id, () => goBack(c.id))); const d = $("#sy-back-box", box); if (d) { d.open = backOpen; d.ontoggle = () => { backOpen = d.open; }; } };
+    let backOpen = false;
     // quiet: a background update. Leave the buttons alone if nothing changed, or a tap in progress would be lost.
     let shown = "";
     const paint = (html, quiet) => { if (quiet && html === shown) return false; shown = html; box.innerHTML = html; return true; };
@@ -307,10 +327,11 @@
           ${ask ? `<label>Sync code from your other device <input id="sy-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH-JKMN-PQRS"></label>
             <div class="row"><button class="btn" id="sy-join">Join</button><button class="btn ghost" id="sy-back">Cancel</button></div>`
           : `<div class="row"><button class="btn" id="sy-start">Start sync</button><button class="btn ghost" id="sy-have">I have a sync code</button></div>
-            <p class="hint">Press <b>Start sync</b> on the device with your progress. Then use its code on the other one.</p>`}${err ? `<p class="warn">${esc(err)}</p>` : ""}`, quiet)) return;
-        on("sy-start", async () => { await start(); showCode = true; tock(true); });
+            <p class="hint">Press <b>Start sync</b> on the device with your progress. Then use its code on the other one.</p>`}${backHtml()}${err ? `<p class="warn">${esc(err)}</p>` : ""}`, quiet)) return;
+        on("sy-start", async () => { await start(); showCode = true; getCopies(); tock(true); });
+        wireBack();
         on("sy-have", () => { ask = true; }); on("sy-back", () => { ask = false; });
-        on("sy-join", async () => { const c = S.cleanCode($("#sy-code", box).value); if (!c) throw new Error("A sync code has 16 letters and numbers. Check it and try again."); await joinWith(c); ask = false; tock(true); });
+        on("sy-join", async () => { const c = S.cleanCode($("#sy-code", box).value); if (!c) throw new Error("A sync code has 16 letters and numbers. Check it and try again."); await joinWith(c); ask = false; getCopies(); tock(true); });
         return;
       }
       const code = S.showCode(cfg.code);
@@ -323,7 +344,7 @@
         <h4>Home Wi-Fi</h4><label class="check-row"><input type="checkbox" id="sy-wifi"${cfg.wifi ? " checked" : ""}> Sync when both devices are on the same Wi-Fi with Sparkbench open</label>
         <p class="hint">Last synced: ${ago(cfg.lanAt)}.${cfg.wifi && note.lan ? " " + esc(note.lan) : ""}</p>
         ${err ? `<p class="warn">${esc(err)}</p>` : ""}
-        <div class="row"><button class="btn" id="sy-now">🔄 Sync now</button><button class="btn ghost" id="sy-off">${lab("sy-off", "Turn sync off here")}</button><button class="btn small ghost" id="sy-undo" hidden>${lab("sy-undo", "Put back this device's progress from before sync")}</button></div>`, quiet)) return;
+        <div class="row"><button class="btn" id="sy-now">🔄 Sync now</button><button class="btn ghost" id="sy-off">${lab("sy-off", "Turn sync off here")}</button></div>${backHtml()}`, quiet)) return;
       on("sy-eye", () => { showCode = !showCode; });
       on("sy-now", async (b) => { b.disabled = true; b.textContent = "Syncing…"; await tock(true); if (cfg && !cfg.joining) await run(() => apply(true)); });
       twice("sy-off", stop);
@@ -332,11 +353,10 @@
       on("sy-in", async () => { signIn((c, url) => { device = { code: c, url }; draw(); }).then((ok) => { device = null; draw(); if (ok) { EB.toast("Signed in to GitHub"); tock(true).then(draw); } }, (e) => { device = null; err = (e && e.message) || String(e); draw(); }); });
       on("sy-copy", () => navigator.clipboard.writeText(device.code).then(() => EB.toast("Copied"), () => EB.toast("Couldn't copy: type it in instead")));
       const w = $("#sy-wifi", box); w.onchange = async () => { cfg.wifi = w.checked; await saveCfg(); await listen(); if (w.checked) tock(true); };
-      twice("sy-undo", restoreBefore);
-      load("before").then((b) => { const u = $("#sy-undo", box); if (u && b && !cfg.joining) u.hidden = false; });
+      wireBack();
     }
     const later = () => draw(true);
-    redraw = later; draw();
+    redraw = later; draw(); getCopies();
   };
 
   begin();

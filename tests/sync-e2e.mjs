@@ -121,6 +121,16 @@ await phone.waitForSelector("#sync-pill", { timeout: 6000 }).catch(() => errors.
 if (process.env.SHOTS) await phone.screenshot({ path: process.env.SHOTS + "/sync-phone-pill.png" });
 await phone.click("#sync-pill").catch(() => {}); await until(phone, `EB.get("xp",0) === ${x0 + 57}`, "loading from the button");
 
+// A sync that went wrong can be undone: the phone goes back to before sync, and the PC isn't touched.
+await settings(phone); await phone.click("#sy-back-box summary"); await phone.waitForTimeout(100);
+expect(await phone.locator('[id^="sy-c1"]').count() === 2, "expected two safety copies: before sync, and today's");
+if (process.env.SHOTS) await phone.screenshot({ path: process.env.SHOTS + "/sync-phone-copies.png" });
+const first = phone.locator('[id^="sy-c1"]', { hasText: "before sync was turned on" }); await first.click(); await phone.locator('[id^="sy-c1"]', { hasText: "Tap again" }).click();
+await until(phone, `EB.get("xp",0) < 50 && !EB.syncOn() && !EB.get("learn",{})["b-ohm"]`, "going back to before sync"); await now(pc);
+expect(await xp(pc) === x0 + 57, "going back on the phone changed the PC");
+await settings(phone); await phone.click("#sy-have"); await phone.fill("#sy-code", code); await phone.click("#sy-join"); await phone.waitForSelector("#sy-now"); await now(pc);
+await until(phone, `EB.get("xp",0) === ${x0 + 57}`, "joining again after going back");
+
 // Deleting everything on the phone leaves the PC alone.
 await settings(phone); await phone.click("#st-del"); await phone.click("#st-del"); await phone.waitForTimeout(400);
 expect(await xp(phone) === 0, "phone data not deleted"); await now(pc); await now(pc);

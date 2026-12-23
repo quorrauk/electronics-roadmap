@@ -8,6 +8,7 @@ Notable changes to the Electronics Roadmap site and the Sparkbench app, newest f
 - **Sync your PC and phone** (Settings): press Start sync on one device and type its sync code into the other. Progress then stays the same on both by itself, through your own GitHub account (anywhere) and over home Wi-Fi (when both have Sparkbench open).
 - Work done on both devices while apart is joined up: XP adds together, lists and builds combine, the best scores stay, and the newest change wins elsewhere. Theme, text size and the 18+ switch stay separate on each device.
 - Everything is encrypted with the sync code before it leaves the device. GitHub only holds a locked file in a private gist, which you can delete from Settings.
+- A sync that goes wrong can be undone: each device keeps a safety copy from before sync was turned on and one for each of the last three days (Settings → Sync → Go back to earlier progress).
 - On Android, backups and certificates save to the Download folder, and read aloud and the novel's voices use the phone's own voices.
 - The offline cache name is `sparkbench-v43`.
 

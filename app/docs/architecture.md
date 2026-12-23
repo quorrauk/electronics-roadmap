@@ -110,6 +110,8 @@ repository secret and the public key to `tauri.conf.json`, then turn on `createU
   Incoming progress reloads the app only when that interrupts nothing; otherwise a button appears.
 - `native/src-tauri/src/sync.rs`: the two GitHub sign-in calls (GitHub doesn't answer web pages there) and the sockets.
   The phone listens on port 47821 (TCP and UDP) and the PC calls out, so Windows Firewall isn't involved.
+- Safety copies (`copies` in the same IndexedDB): one from before sync was turned on, one before each day's first incoming
+  change, three days kept. Going back restores this device only and turns sync off on it.
 - Encryption: 16-character sync code, PBKDF2 to an AES-256-GCM key plus a group tag. GitHub and the network see only the tag and ciphertext.
 - Never synced: `prefs` (looks and the 18+ switch), `castVoices`, backup reminders, update checks, the AI key, teach-mode tasks.
 - `CLIENT_ID` in `js/sync.js` is the public id of the GitHub OAuth app (device flow on). Empty hides GitHub sign-in.
