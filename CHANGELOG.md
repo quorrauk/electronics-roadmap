@@ -2,6 +2,21 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
+## Logic track L1 to L8: binary up to a tiny CPU (Sparkbench 1.17.0)
+
+- **L1 Binary and hex:** place values, converting both ways, hex nibbles, how many values n bits hold, and what an ADC reading means in volts.
+- **L2 Logic gates:** fill in the truth tables yourself (AND, OR, XOR, NAND, three inputs), a 74HC08 datasheet hunt (what voltage counts as a 1, and why a 3.3 V pin can't reliably drive 5 V 74HC), a 74HC08 on a breadboard, floating inputs, and a Tinkercad bench.
+- **L3 Boolean algebra:** notation, De Morgan checked row by row, OR from three NANDs, simplifying, sum of products, a majority voter and a prop alarm.
+- **L4 Adders and binary arithmetic:** half and full adders as truth tables, overflow, two's complement (set the bits for −20) and subtraction by adding.
+- **L5 Flip-flops and shift registers:** the SR latch, the D flip-flop's clock edge, a 74HC74 datasheet hunt, and the 74HC595 (what lights up after shifting 0xB1, chaining, the latch fault).
+- **L6 Counters and state machines:** divide by 2ⁿ (why watch crystals are 32,768 Hz), mod-N reset, a traffic-light state machine, and designing a 2-bit counter's next-state logic.
+- **L7 Memory and buses:** address lines, memory sizes, a 7-segment ROM you program bit by bit, tri-state buses and memory maps.
+- **L8 A tiny 4-bit CPU:** the instruction set, encoding and decoding bytes, three programs you step through instruction by instruction (add, multiply by repeated adding, count down), 8-bit wrap and carry, and a step-by-step plan to build it in Logisim Evolution.
+- New step types: truth tables to fill in, a bit flipper, and the CPU stepper. They also work on the website's maths page.
+- New diagrams: the six gates, a 74HC08 on a breadboard (tap a pin for its name), OR from NANDs, a half adder, an SR latch, a 74HC595 and the CPU's blocks.
+- The maths track is now complete: M0 to M13, the Pocket torch and L1 to L8.
+- Sparkbench is version 1.17.0. The offline cache name is `sparkbench-v38`.
+
 ## Code the chips, levels C6 and C7: bigger code and pro firmware (Sparkbench 1.13.0)
 
 - **C6 · Bigger code**, on the XIAO ESP32-S3: functions and structs, a Button class with debouncing and long presses, prop modes as classes with a virtual draw(), splitting code into files with namespaces, enum class and PlatformIO, logs with levels, reset reasons and a black-box event log (plus git habits), and self-tests that run on the chip.

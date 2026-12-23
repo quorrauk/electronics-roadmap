@@ -5,7 +5,7 @@
   const { $, $$, esc } = EB;
   const D = EB.MATHS;
   const root = $("#mp");
-  const STEP = { card: "Idea", worked: "Worked example", build: "Build the equation", rearrange: "Rearrange", diagram: "Diagram" };
+  const STEP = { card: "Idea", worked: "Worked example", build: "Build the equation", rearrange: "Rearrange", diagram: "Diagram", truth: "Truth table", bits: "Bits", cpu: "Tiny CPU" };
   let html = `<h1>🧮 Maths and logic track</h1>
     <p class="lead">The maths behind every circuit. Each module goes: one idea at a time (and how you'd know the numbers), a worked example, then you build the equation yourself by dragging tiles or typing. The unit strip under the equation tells you straight away if the units come out wrong.</p>
     <div class="card"><h2>The method, every time</h2><ol><li><b>Find the figures:</b> datasheet 📄, on the part 🏷️, measured 📏, or your choice 🎯.</li><li><b>Back to base units:</b> 15 mA → 0.015 A, 4.7 kΩ → 4,700 Ω.</li><li><b>Estimate,</b> in your head, to one figure.</li><li><b>Build the equation and calculate.</b></li><li><b>Pick a real part</b> (the next standard value up), and check its power.</li><li><b>Build it, measure it, explain the gap.</b></li></ol></div>
@@ -15,7 +15,7 @@
     ${m.gens.length ? `<div class="card"><h3>🎲 Try a question</h3><p class="hint">New numbers every time. Estimate first, then answer: prefixes are fine (14.7 mA, 4k7).</p><div class="mp-q" data-m="${m.id}"></div><button type="button" class="btn small" data-new="${m.id}">Another question</button></div>` : ""}
     </details>`).join("");
   html += `<h2 id="diagrams">🔌 Circuit diagrams</h2><p class="lead">Series, parallel and the common mistakes, as a schematic and on a breadboard. Tap a hole to see what it's joined to.</p><div id="mp-dg"></div>
-    <div class="card"><h2>Coming next</h2><ul>${D.COMING.map(([c, t, s]) => `<li><b>${esc(c)} ${esc(t)}:</b> ${esc(s)}</li>`).join("")}</ul></div>`;
+    ${D.COMING.length ? `<div class="card"><h2>Coming next</h2><ul>${D.COMING.map(([c, t, s]) => `<li><b>${esc(c)} ${esc(t)}:</b> ${esc(s)}</li>`).join("")}</ul></div>` : ""}`;
   root.insertAdjacentHTML("beforeend", html);
   // Fill each module the first time it's opened.
   function fill(det) {
@@ -31,6 +31,7 @@
       else if (st.t === "build") { el.innerHTML = `<div class="card"><h3>${esc(st.title)}</h3><div class="m-eq"></div></div>`; EB.EQ.mount($(".m-eq", el), st.spec); }
       else if (st.t === "rearrange") { el.innerHTML = `<div class="card"><h3>${esc(st.title)}</h3><div class="m-eq"></div></div>`; EB.EQ.rearrange($(".m-eq", el), st.spec); }
       else if (st.t === "diagram") { el.innerHTML = `<div class="card"><div class="m-diag"></div></div>`; EB.BB.mount($(".m-diag", el), st.id); }
+      else if (EB.mathsLogicStep[st.t]) EB.mathsLogicStep[st.t](el, st, (t) => (t ? `<h3>${esc(t)}</h3>` : ""), () => {});
     });
     const q = $(".mp-q", det); if (q) ask(q, m);
   }
