@@ -41,6 +41,12 @@ float seriesSin(float x, int terms) {
   return sum;
 }
 
+// The same 3 terms, worked from the inside out with the divisions done beforehand.
+float quickSin(float x) {
+  float x2 = x * x;
+  return x * (1 + x2 * (-0.1666667 + x2 * 0.008333333));
+}
+
 // Bring any angle back to between -90 and 90 degrees, where the series is accurate.
 float fold(float x) {
   x = fmod(x, 2 * PI);
@@ -71,9 +77,12 @@ void timeThem() {
   unsigned long t2 = micros();
   for (int i = 0; i &lt; 500; i++) y = sin(x);
   unsigned long t3 = micros();
+  for (int i = 0; i &lt; 500; i++) y = quickSin(x);
+  unsigned long t4 = micros();
   Serial.print(&quot;Series, 3 terms: &quot;); Serial.print((t1 - t0) / 500.0, 1); Serial.println(&quot; us&quot;);
   Serial.print(&quot;Series, 5 terms: &quot;); Serial.print((t2 - t1) / 500.0, 1); Serial.println(&quot; us&quot;);
   Serial.print(&quot;Built-in sin():  &quot;); Serial.print((t3 - t2) / 500.0, 1); Serial.println(&quot; us&quot;);
+  Serial.print(&quot;quickSin():      &quot;); Serial.print((t4 - t3) / 500.0, 1); Serial.println(&quot; us&quot;);
 }
 
 void setup() {
@@ -84,7 +93,7 @@ void setup() {
   timeThem();
 }
 
-void loop() { }</code></pre></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Run it and read the table</strong></label><div class="sc-body"><p>Press ▶.</p><p class="check"><strong>✅ Done when:</strong> Six rows appear, then three times. The row for 90 shows 1.5708, 0.9248, <strong>1.0045</strong>, 0.9998 and 1.0000, and the built-in sine says 1.0000.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>See it go wrong</strong></label><div class="sc-body"><p>Look at the rows for 180 and 360. Their sines should both be 0.</p><p class="check"><strong>✅ Done when:</strong> At 360° even 5 terms give about <strong>11.9</strong>. The last column folds the angle back to between −90° and 90° first, and gets 0.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Compare the times</strong></label><div class="sc-body"><p>Read the last three lines. How much faster is 3 terms than the built-in sine?</p><p class="check"><strong>✅ Done when:</strong> You've written down three times and can say when a quick, rough sine would be the better choice. A real Uno may give slightly different times from the simulator.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Each term from the last</summary><pre class="snip"><code>term *= -x * x / ((2 * n) * (2 * n + 1));</code></pre><p>Working out x⁷ and 7! from scratch each time is wasteful. To get from one term to the next, multiply by −x² and divide by the next two whole numbers.</p></details><details class="sc-why"><summary>Folding the angle</summary><pre class="snip"><code>if (x &gt; PI / 2) x = PI - x;</code></pre><p>A sine is a mirror image about 90°: sin(100°) = sin(80°). So every angle has a twin between −90° and 90°, where a few terms are enough.</p></details><details class="sc-why"><summary>Stopping the compiler from cheating</summary><pre class="snip"><code>volatile float x = 1.0, y;</code></pre><p>If nothing uses the answer, the compiler skips the work and the time comes out as 0. volatile says “really do it”.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: with a limit of 0.001 on the error, how many terms do you need at 90°? (Four. The fifth term, x⁹ ÷ 362,880, is about 0.00016.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-m8.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// A sine made from adding and multiplying, compared with the built-in one.
+void loop() { }</code></pre></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Run it and read the table</strong></label><div class="sc-body"><p>Press ▶.</p><p class="check"><strong>✅ Done when:</strong> Six rows appear, then four times. The row for 90 shows 1.5708, 0.9248, <strong>1.0045</strong>, 0.9998 and 1.0000, and the built-in sine says 1.0000.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>See it go wrong</strong></label><div class="sc-body"><p>Look at the rows for 180 and 360. Their sines should both be 0.</p><p class="check"><strong>✅ Done when:</strong> At 360° even 5 terms give about <strong>11.9</strong>. The last column folds the angle back to between −90° and 90° first, and gets 0.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Compare the times</strong></label><div class="sc-body"><p>Read the last four lines. Before you look: is your 3-term series faster than the built-in sine?</p><p class="check"><strong>✅ Done when:</strong> About 137 µs for 3 terms, 111 µs for the built-in sine and 53 µs for quickSin().</p><p class="why">🤔 <strong>Why does the built-in one win?</strong> Each term of seriesSin() has a division, and dividing is the slowest thing this chip does. The library works its divisions out beforehand. quickSin() does the same with your 3 terms, and beats it.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Each term from the last</summary><pre class="snip"><code>term *= -x * x / ((2 * n) * (2 * n + 1));</code></pre><p>Working out x⁷ and 7! from scratch each time is wasteful. To get from one term to the next, multiply by −x² and divide by the next two whole numbers.</p></details><details class="sc-why"><summary>Folding the angle</summary><pre class="snip"><code>if (x &gt; PI / 2) x = PI - x;</code></pre><p>A sine is a mirror image about 90°: sin(100°) = sin(80°). So every angle has a twin between −90° and 90°, where a few terms are enough.</p></details><details class="sc-why"><summary>From the inside out</summary><pre class="snip"><code>x * (1 + x2 * (-0.1666667 + x2 * 0.008333333))</code></pre><p>The same three terms, rearranged so that each x² is used again. That's Horner's method: 4 multiplications, 2 additions and no divisions.</p></details><details class="sc-why"><summary>Stopping the compiler from cheating</summary><pre class="snip"><code>volatile float x = 1.0, y;</code></pre><p>If nothing uses the answer, the compiler skips the work and the time comes out as 0. volatile says “really do it”.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: with a limit of 0.001 on the error, how many terms do you need at 90°? (Four. The fifth term, x⁹ ÷ 362,880, is about 0.00016.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-m8.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// A sine made from adding and multiplying, compared with the built-in one.
 // Board: Arduino Uno
 
 float seriesSin(float x, int terms) {
@@ -96,6 +105,12 @@ float seriesSin(float x, int terms) {
   return sum;
 }
 
+// The same 3 terms, worked from the inside out with the divisions done beforehand.
+float quickSin(float x) {
+  float x2 = x * x;
+  return x * (1 + x2 * (-0.1666667 + x2 * 0.008333333));
+}
+
 // Bring any angle back to between -90 and 90 degrees, where the series is accurate.
 float fold(float x) {
   x = fmod(x, 2 * PI);
@@ -126,9 +141,12 @@ void timeThem() {
   unsigned long t2 = micros();
   for (int i = 0; i &lt; 500; i++) y = sin(x);
   unsigned long t3 = micros();
+  for (int i = 0; i &lt; 500; i++) y = quickSin(x);
+  unsigned long t4 = micros();
   Serial.print(&quot;Series, 3 terms: &quot;); Serial.print((t1 - t0) / 500.0, 1); Serial.println(&quot; us&quot;);
   Serial.print(&quot;Series, 5 terms: &quot;); Serial.print((t2 - t1) / 500.0, 1); Serial.println(&quot; us&quot;);
   Serial.print(&quot;Built-in sin():  &quot;); Serial.print((t3 - t2) / 500.0, 1); Serial.println(&quot; us&quot;);
+  Serial.print(&quot;quickSin():      &quot;); Serial.print((t4 - t3) / 500.0, 1); Serial.println(&quot; us&quot;);
 }
 
 void setup() {
@@ -140,7 +158,7 @@ void setup() {
 }
 
 void loop() { }</code></pre></details><p class="check"><strong>✅ Done when:</strong> The table matches Wokwi's. The times may differ a little.</p></div></li></ol>
-    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Do the same for cos x, starting from 1 − x² ÷ 2.</li><li>Read how calculators often do it with CORDIC, which uses only shifting and adding.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Write e^x as a series that's accurate to 0.1% from −5 to 5.</li><li>Beat your own 3-term time without making the error worse. (Try working from the inside out, which is called Horner's method.)</li></ul></section>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Do the same for cos x, starting from 1 − x² ÷ 2.</li><li>Read how calculators often do it with CORDIC, which uses only shifting and adding.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Write e^x as a series that's accurate to 0.1% from −5 to 5.</li><li>Add a fourth term to quickSin(). How much time does it cost, and how much error does it remove?</li></ul></section>
     <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-m8">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
   </main>
   <script>

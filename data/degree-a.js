@@ -325,6 +325,51 @@
       ],
       quiz: [Q("How many flip-flops do 5 states need?", ["2", "3", "5"], 1, "2 bits give 4 states, 3 give 8.")],
       challenge: "Add a night mode where it just flashes amber." },
+    { id: "deg-d5", after: 12, title: "Signed numbers", summary: "Type a number and see its two's complement bits on eight LEDs, and what happens when it doesn't fit.",
+      skills: ["Two's complement", "Overflow", "Number ranges"], parts: ["Wokwi (Uno)", "Optional: Uno, 8 LEDs, 8 resistors"],
+      online: { mode: "online", parts: [], note: `Do it in ${F.wokwi}.` },
+      steps: [
+        S("By hand first", "<p>Write 20 in 8 bits. Flip every bit and add 1.</p>", "1110 1100, which is −20.", "Check it: add 20 and the 8 bits should all be 0."),
+        S("Prototype: eight LEDs", "<p>Show a signed byte on LEDs and print how it reads as signed and as unsigned.</p>", "−5 and 251 light the same LEDs.", "Bit 0 is the lowest pin.", { why: "Sensors send negative numbers this way." })
+      ],
+      quiz: [Q("What's 1000 0000 as a signed byte?", ["−128", "−0", "128"], 0, "Only the −128 place is set.")],
+      challenge: "Write down the bits for −77, then check." },
+    { id: "deg-d6", after: 12, title: "Inside a real gate", summary: "Sweep a gate's input from 0 to 5 V and find where a 0 becomes a 1.",
+      skills: ["Logic levels", "Noise margins", "CMOS"], parts: ["Tinkercad", "Optional: Uno, 74HC04, resistor, capacitor"],
+      online: { mode: "online", parts: [], note: `Do it in ${F.tinkercad}.` },
+      steps: [
+        S("Read the datasheet", "<p>Find V<sub>IH</sub> and V<sub>IL</sub> for a 74HC04 on a 5 V supply.</p>", "About 3.5 V and 1.5 V.", "They're 0.7 and 0.3 times the supply."),
+        S("Prototype: draw the cliff", "<p>Raise the input slowly and record the output at every step.</p>", "A flat top, a steep drop and a flat bottom.", "Smooth a PWM pin with a resistor and a capacitor.", { why: "It shows why digital circuits shrug off noise." })
+      ],
+      quiz: [Q("An input sits at 2.5 V on a 5 V 74HC chip. What's the output?", ["High", "Low", "Nobody promises"], 2, "It's between the two levels that the datasheet guarantees.")],
+      challenge: "Compare a 74HC04 with a 74HC14." },
+    { id: "deg-d7", after: 12, title: "Counters at work", summary: "Build a reaction timer from a divider, a counter and a capture register.",
+      skills: ["Prescalers", "Hardware timers", "Input capture"], parts: ["CircuitVerse", "Wokwi (Uno)", "Optional: Uno, button"],
+      online: { mode: "online", parts: [], note: `Do it in ${F.wokwi}.` },
+      steps: [
+        S("Choose the divider", "<p>A 16-bit counter must last a second on a 16 MHz clock. What do you divide by?</p>", "256.", "It must give fewer than 65,536 ticks a second."),
+        S("Prototype: how fast are you?", "<p>Turn on a light after a random wait and time the button press in hardware.</p>", "Five times in milliseconds, and an average.", "Reset the counter as the light comes on.", { why: "The same hardware times motors, radar echoes and engines." })
+      ],
+      quiz: [Q("What does a capture register do?", ["Stores the count at the instant a pin changes", "Counts faster", "Stops the program"], 0, "The program can read it later without losing accuracy.")],
+      challenge: "Make it a two-player game." },
+    { id: "deg-d8", after: 12, title: "A processor of your own", summary: "Build an 8-bit processor in Logisim Evolution and make it multiply 3 by 4.",
+      skills: ["Datapath and control", "Machine code", "Tracing"], parts: ["Logisim Evolution (free, on a computer)", "Python (online or on your computer)"],
+      online: { mode: "online", parts: [], note: "Do it in Logisim Evolution, free." },
+      steps: [
+        S("Write some machine code", "<p>Write the three-digit hex words that load 7 and show it.</p>", "507, e00, f00.", "5 is LDI, E is OUT and F is HLT."),
+        S("Prototype: build it block by block", "<p>Build the program counter, then the memories, the sums, and last the jumps. Test each part.</p>", "The display shows 0C.", "Compare it with the Python model and find the first tick that differs.", { why: "Every phone, car and washing machine runs on this idea." })
+      ],
+      quiz: [Q("STA stores A in memory. Is A's load signal on?", ["Yes", "No"], 1, "A doesn't change, so its enable stays at 0.")],
+      challenge: "Add a “jump if carry” instruction." },
+    { id: "deg-d9", after: 12, title: "Talking to the chip directly", summary: "Wait for a button in three machine instructions, and count the cycles you save.",
+      skills: ["Assembly", "Registers and masks", "Counting cycles"], parts: ["Wokwi (Uno)", "Optional: Uno, button"],
+      online: { mode: "online", parts: [], note: `Do it in ${F.wokwi}.` },
+      steps: [
+        S("One bit at a time", "<p>Turn on pin 13 with PORTB and a mask, without digitalWrite().</p>", "The LED is on and the other pins haven't changed.", "Pin 13 is bit 5 of port B."),
+        S("Prototype: three instructions", "<p>Write the waiting loop in assembly, and time a pin read with Timer 1.</p>", "5 cycles against about 40.", "Measure an empty piece of code first and subtract it.", { why: "It shows what the chip does under all the layers of code." })
+      ],
+      quiz: [Q("How long is one cycle at 16 MHz?", ["62.5 ns", "16 ns", "1 µs"], 0, "1 ÷ 16 MHz.")],
+      challenge: "Write a delay of exactly 1 µs." },
     { id: "deg-d4", after: 17, title: "FPGAs and Verilog", summary: "Describe hardware in code (Verilog), simulate it online, then run it on a real FPGA board for about £15.",
       skills: ["Verilog basics", "Testbenches", "FPGA toolchains"], parts: ["EDA Playground (online)", "Optional: Tang Nano 9K FPGA board (~£15)"],
       cost: "£0 online, ~£15 real",

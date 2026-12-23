@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Signed numbers on LEDs · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-d5">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 1 · Digital, unit 1</span></div>
+    <h1>Signed numbers on LEDs</h1>
+    <p class="lede-left">Type any number and see its eight bits light up. Then type one that's too big, and watch it come out negative.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Shows a number in two's complement on eight LEDs.</li><li>Prints the same bits read as signed and as unsigned.</li><li>Warns you when a number doesn't fit.</li></ul><p class="muted">Lab for <a href="degree.html#dig1">Digital Electronics, unit 1</a>. Time: an hour. Cost: about £2 if you have an Uno.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict it</strong></label><div class="sc-body"><p>On paper, work out the 8 bits for <strong>5</strong>, <strong>−5</strong>, <strong>127</strong>, <strong>−128</strong> and <strong>−1</strong>. Then say what <strong>200</strong> turns into when it's squeezed into a signed byte.</p><details class="sc-why"><summary>Check your answers</summary><table class="sc-table"><tr><th>Number</th><th>Bits</th><th>Read as unsigned</th></tr><tr><td>5</td><td>0000 0101</td><td>5</td></tr><tr><td>−5</td><td>1111 1011</td><td>251</td></tr><tr><td>127</td><td>0111 1111</td><td>127</td></tr><tr><td>−128</td><td>1000 0000</td><td>128</td></tr><tr><td>−1</td><td>1111 1111</td><td>255</td></tr><tr><td>200</td><td>1100 1000</td><td>200, but −56 as signed</td></tr></table></details><p class="check"><strong>✅ Done when:</strong> You have six predictions.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Open a new Arduino Uno project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/arduino-uno" target="_blank" rel="noopener">wokwi.com/projects/new/arduino-uno</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you. Then open the file again and find one wire: which part, which pin. If that is new, <a href="wokwi.html">Wokwi Level 2</a> reads a diagram.json line by line.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;wokwi-arduino-uno&quot;, &quot;id&quot;: &quot;uno&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r7&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;d7&quot;, &quot;top&quot;: -120, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;color&quot;: &quot;red&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r6&quot;, &quot;top&quot;: -120, &quot;left&quot;: 600, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;d6&quot;, &quot;top&quot;: 50, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;color&quot;: &quot;green&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r5&quot;, &quot;top&quot;: 50, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;d5&quot;, &quot;top&quot;: 50, &quot;left&quot;: 600, &quot;attrs&quot;: { &quot;color&quot;: &quot;green&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r4&quot;, &quot;top&quot;: 220, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;d4&quot;, &quot;top&quot;: 220, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;color&quot;: &quot;green&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r3&quot;, &quot;top&quot;: 220, &quot;left&quot;: 600, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;d3&quot;, &quot;top&quot;: 390, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;color&quot;: &quot;green&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r2&quot;, &quot;top&quot;: 390, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;d2&quot;, &quot;top&quot;: 390, &quot;left&quot;: 600, &quot;attrs&quot;: { &quot;color&quot;: &quot;green&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r1&quot;, &quot;top&quot;: 560, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;d1&quot;, &quot;top&quot;: 560, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;color&quot;: &quot;green&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r0&quot;, &quot;top&quot;: 560, &quot;left&quot;: 600, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;d0&quot;, &quot;top&quot;: 730, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;color&quot;: &quot;green&quot; } }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;uno:9&quot;, &quot;r7:1&quot;, &quot;red&quot;, [] ],
+    [ &quot;r7:2&quot;, &quot;d7:A&quot;, &quot;red&quot;, [] ],
+    [ &quot;d7:C&quot;, &quot;uno:GND.1&quot;, &quot;black&quot;, [] ],
+    [ &quot;uno:8&quot;, &quot;r6:1&quot;, &quot;green&quot;, [] ],
+    [ &quot;r6:2&quot;, &quot;d6:A&quot;, &quot;green&quot;, [] ],
+    [ &quot;d6:C&quot;, &quot;uno:GND.1&quot;, &quot;black&quot;, [] ],
+    [ &quot;uno:7&quot;, &quot;r5:1&quot;, &quot;green&quot;, [] ],
+    [ &quot;r5:2&quot;, &quot;d5:A&quot;, &quot;green&quot;, [] ],
+    [ &quot;d5:C&quot;, &quot;uno:GND.1&quot;, &quot;black&quot;, [] ],
+    [ &quot;uno:6&quot;, &quot;r4:1&quot;, &quot;green&quot;, [] ],
+    [ &quot;r4:2&quot;, &quot;d4:A&quot;, &quot;green&quot;, [] ],
+    [ &quot;d4:C&quot;, &quot;uno:GND.1&quot;, &quot;black&quot;, [] ],
+    [ &quot;uno:5&quot;, &quot;r3:1&quot;, &quot;green&quot;, [] ],
+    [ &quot;r3:2&quot;, &quot;d3:A&quot;, &quot;green&quot;, [] ],
+    [ &quot;d3:C&quot;, &quot;uno:GND.1&quot;, &quot;black&quot;, [] ],
+    [ &quot;uno:4&quot;, &quot;r2:1&quot;, &quot;green&quot;, [] ],
+    [ &quot;r2:2&quot;, &quot;d2:A&quot;, &quot;green&quot;, [] ],
+    [ &quot;d2:C&quot;, &quot;uno:GND.1&quot;, &quot;black&quot;, [] ],
+    [ &quot;uno:3&quot;, &quot;r1:1&quot;, &quot;green&quot;, [] ],
+    [ &quot;r1:2&quot;, &quot;d1:A&quot;, &quot;green&quot;, [] ],
+    [ &quot;d1:C&quot;, &quot;uno:GND.1&quot;, &quot;black&quot;, [] ],
+    [ &quot;uno:2&quot;, &quot;r0:1&quot;, &quot;green&quot;, [] ],
+    [ &quot;r0:2&quot;, &quot;d0:A&quot;, &quot;green&quot;, [] ],
+    [ &quot;d0:C&quot;, &quot;uno:GND.1&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> You can see an Uno, one red LED (the sign bit) and seven green ones, each with a resistor.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Type a number from -128 to 127 and see its eight bits on LEDs.
+// Board: Arduino Uno
+// LEDs on pins 9 (the sign bit, worth -128) down to 2 (worth 1), each with a 220 ohm resistor.
+
+const int LOWEST = 2;                 // bit 0 is on pin 2, bit 7 on pin 9
+const int BITS = 8;
+
+void show(byte pattern) {
+  for (int b = 0; b &lt; BITS; b++) digitalWrite(LOWEST + b, bitRead(pattern, b));
+}
+
+void explain(int typed) {
+  int8_t value = typed;               // squeeze it into 8 bits, signed
+  byte pattern = value;               // the very same bits, read as unsigned
+  show(pattern);
+  Serial.print(typed);  Serial.print(&quot; -&gt; &quot;);
+  for (int b = BITS - 1; b &gt;= 0; b--) Serial.print(bitRead(pattern, b));
+  Serial.print(&quot;  signed &quot;);    Serial.print(value);
+  Serial.print(&quot;  unsigned &quot;);  Serial.print(pattern);
+  if (value != typed) Serial.print(&quot;  &lt;- it didn&#x27;t fit!&quot;);
+  Serial.println();
+}
+
+void setup() {
+  for (int b = 0; b &lt; BITS; b++) pinMode(LOWEST + b, OUTPUT);
+  Serial.begin(115200);
+  Serial.println(&quot;Type a number and press Enter. Try 5, then -5.&quot;);
+  const int demo[] = {5, -5, 127, -128, -1, 128, 200};
+  for (int i = 0; i &lt; 7; i++) explain(demo[i]);
+}
+
+void loop() {
+  if (Serial.available()) {
+    int typed = Serial.parseInt();
+    delay(10);
+    while (Serial.available()) Serial.read();   // throw away the Enter
+    explain(typed);
+  }
+}</code></pre></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Read the seven examples</strong></label><div class="sc-body"><p>Press ▶ and read the Serial Monitor.</p><p class="check"><strong>✅ Done when:</strong> The bits match your predictions. The lines for 128 and 200 say “it didn't fit!”, and they came out as −128 and −56.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Type your own</strong></label><div class="sc-body"><p>Click the box under the Serial Monitor, type <strong>-20</strong> and press Enter. Say which LEDs will light before you do.</p><p class="check"><strong>✅ Done when:</strong> 1110 1100. The red LED is on, because the number is negative.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Go round the circle</strong></label><div class="sc-body"><p>Type <strong>127</strong> and then <strong>128</strong>. Then type <strong>-128</strong> and <strong>-129</strong>.</p><p class="check"><strong>✅ Done when:</strong> One step past the top lands at the bottom, and one step below the bottom lands at the top. −129 comes out as 127.</p><p class="why">🤔 <strong>Why doesn't the chip warn you?</strong> It only adds and stores bits. Checking whether the answer makes sense is your job.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Squeezing it in</summary><pre class="snip"><code>int8_t value = typed;</code></pre><p>typed has 16 bits. Only the lowest 8 fit, and the rest are thrown away.</p></details><details class="sc-why"><summary>Same bits, another reading</summary><pre class="snip"><code>byte pattern = value;</code></pre><p>A byte is unsigned. Not one bit changes here. Only the meaning does.</p></details><details class="sc-why"><summary>Did it fit?</summary><pre class="snip"><code>if (value != typed)</code></pre><p>If the squeezed copy still equals the original, nothing was lost. This is a handy check in real programs.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: type −5, and what unsigned number do the same bits make? (251, because 256 − 5 = 251.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>💡 Eight LEDs, one a different colour</summary><p><strong>What it is:</strong> Long leg +, short leg −.</p><p><strong>Why it's here:</strong> The odd one out is the sign bit.</p></details><details class="sc-why"><summary>〰️ Eight 220 Ω resistors</summary><p><strong>What it is:</strong> Red, red, brown.</p><p><strong>Why it's here:</strong> One for each LED.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Eight LEDs, one a different colour</td><td>8</td><td>80p</td></tr><tr><td>Eight 220 Ω resistors</td><td>8</td><td>40p</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Upload the code from your computer</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the same code you ran in Wokwi into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><p class="check"><strong>✅ Done when:</strong> The Serial Monitor shows the same messages as in Wokwi.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Wire it on a breadboard</strong></label><div class="sc-body"><p>Unplug USB first. Make these connections; they match the Wokwi circuit exactly.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Arduino Uno <strong>pin 9</strong></td><td>220 Ω for bit 7 <strong>1</strong></td></tr><tr><td>220 Ω for bit 7 <strong>2</strong></td><td>Bit 7 LED (−128, the sign bit) <strong>A</strong></td></tr><tr><td>Arduino Uno <strong>GND</strong></td><td>Bit 7 LED (−128, the sign bit) <strong>C</strong></td></tr><tr><td>Arduino Uno <strong>pin 8</strong></td><td>220 Ω for bit 6 <strong>1</strong></td></tr><tr><td>220 Ω for bit 6 <strong>2</strong></td><td>Bit 6 LED (64) <strong>A</strong></td></tr><tr><td>Arduino Uno <strong>GND</strong></td><td>Bit 6 LED (64) <strong>C</strong></td></tr><tr><td>Arduino Uno <strong>pin 7</strong></td><td>220 Ω for bit 5 <strong>1</strong></td></tr><tr><td>220 Ω for bit 5 <strong>2</strong></td><td>Bit 5 LED (32) <strong>A</strong></td></tr><tr><td>Arduino Uno <strong>GND</strong></td><td>Bit 5 LED (32) <strong>C</strong></td></tr><tr><td>Arduino Uno <strong>pin 6</strong></td><td>220 Ω for bit 4 <strong>1</strong></td></tr><tr><td>220 Ω for bit 4 <strong>2</strong></td><td>Bit 4 LED (16) <strong>A</strong></td></tr><tr><td>Arduino Uno <strong>GND</strong></td><td>Bit 4 LED (16) <strong>C</strong></td></tr><tr><td>Arduino Uno <strong>pin 5</strong></td><td>220 Ω for bit 3 <strong>1</strong></td></tr><tr><td>220 Ω for bit 3 <strong>2</strong></td><td>Bit 3 LED (8) <strong>A</strong></td></tr><tr><td>Arduino Uno <strong>GND</strong></td><td>Bit 3 LED (8) <strong>C</strong></td></tr><tr><td>Arduino Uno <strong>pin 4</strong></td><td>220 Ω for bit 2 <strong>1</strong></td></tr><tr><td>220 Ω for bit 2 <strong>2</strong></td><td>Bit 2 LED (4) <strong>A</strong></td></tr><tr><td>Arduino Uno <strong>GND</strong></td><td>Bit 2 LED (4) <strong>C</strong></td></tr><tr><td>Arduino Uno <strong>pin 3</strong></td><td>220 Ω for bit 1 <strong>1</strong></td></tr><tr><td>220 Ω for bit 1 <strong>2</strong></td><td>Bit 1 LED (2) <strong>A</strong></td></tr><tr><td>Arduino Uno <strong>GND</strong></td><td>Bit 1 LED (2) <strong>C</strong></td></tr><tr><td>Arduino Uno <strong>pin 2</strong></td><td>220 Ω for bit 0 <strong>1</strong></td></tr><tr><td>220 Ω for bit 0 <strong>2</strong></td><td>Bit 0 LED (1) <strong>A</strong></td></tr><tr><td>Arduino Uno <strong>GND</strong></td><td>Bit 0 LED (1) <strong>C</strong></td></tr></table><p class="check"><strong>✅ Done when:</strong> Plugged back in by USB, it behaves exactly like the simulation.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Check the order</strong></label><div class="sc-body"><p>Send <strong>1</strong> in the Serial Monitor, then <strong>-128</strong>.</p><p class="check"><strong>✅ Done when:</strong> Only the LED on pin 2 lights, then only the one on pin 9. If two LEDs are swapped, this finds them. Now type −5 and put the unsigned number into the lab step of the unit.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="14"><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Each LED needs its own resistor. Eight LEDs at about 10 mA each is 80 mA in total, well inside the chip's 200 mA limit.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Show a 4-bit fixed-point number on the same LEDs, with the point in the middle.</li><li>Connect a knob to A0 and show the reading. analogRead ÷ 4 fits in 8 bits.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Without typing it, write down the bits for −77. Then check.</li><li>Add two buttons: “+1” and “flip every bit”. Use only those to turn 20 into −20.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-d5">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-d5";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

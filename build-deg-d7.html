@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reaction timer · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-d7">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 1 · Digital, unit 6</span></div>
+    <h1>Reaction timer</h1>
+    <p class="lede-left">How fast are you, to the nearest 16 millionths of a second? Build a timer from counters and registers, then find the same blocks inside an Arduino.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Waits a random time, then turns on a light.</li><li>Times your press with a hardware counter that stops itself.</li><li>Catches anyone who presses early.</li></ul><p class="muted">Lab for <a href="degree.html#dig6">Digital Electronics, unit 6</a>. Time: two hours. Cost: 20p if you have an Uno.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Draw the blocks</strong></label><div class="sc-body"><p>Before you build, draw it: a clock, a divider, a counter with <strong>reset</strong> and <strong>enable</strong>, a register to hold the result, and a controller with the states <strong>wait</strong>, <strong>count</strong> and <strong>show</strong>. Label every wire between them.</p><p class="check"><strong>✅ Done when:</strong> Your controller has two inputs (start and button) and at least three outputs (reset, enable and lamp).</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Build it in CircuitVerse</strong></label><div class="sc-body"><p>In <a href="https://circuitverse.org/simulator" target="_blank" rel="noopener">CircuitVerse</a>, build a decimal counter with two digits. Use a <strong>Clock</strong>, two <strong>Counters</strong> and two <strong>Hex Displays</strong>. The first counter must go back to 0 after 9 and move the second one on. Add a flip-flop that <strong>start</strong> sets and <strong>stop</strong> clears, and let it decide whether the counters run.</p><details class="sc-why"><summary>Stuck? A hint</summary><p>The Counter block has a maximum value input: give it 9. Its “zero” output is 1 when it's at 0, so the moment that rises is the tick for the second digit. For run and stop, AND the clock with the flip-flop's output. (A gated clock is fine in this small simulation. In a real chip you'd use an enable, as the unit explains.)</p></details><p class="check"><strong>✅ Done when:</strong> Start makes it count 00, 01 … 09, 10. Stop freezes the number.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Open a new Arduino Uno project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/arduino-uno" target="_blank" rel="noopener">wokwi.com/projects/new/arduino-uno</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you. Then open the file again and find one wire: which part, which pin. If that is new, <a href="wokwi.html">Wokwi Level 2</a> reads a diagram.json line by line.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;wokwi-arduino-uno&quot;, &quot;id&quot;: &quot;uno&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;btn&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;color&quot;: &quot;red&quot;, &quot;label&quot;: &quot;STOP&quot; } }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;btn:1.l&quot;, &quot;uno:8&quot;, &quot;green&quot;, [] ],
+    [ &quot;btn:2.l&quot;, &quot;uno:GND.1&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> You can see an Uno and a red button. The light is the small LED marked L, on the board itself.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Reaction timer. The counting and stopping are done by hardware blocks inside the chip.
+// Board: Arduino Uno
+// Button from pin 8 to GND. LED on pin 13 (built in).
+
+const int BUTTON = 8;                 // pin 8 is Timer 1&#x27;s &quot;input capture&quot; pin
+const int LAMP = 13;
+const float TICK_US = 16.0;           // 16 MHz / 256 = 62,500 ticks a second
+int best = 9999;
+
+void setup() {
+  pinMode(BUTTON, INPUT_PULLUP);
+  pinMode(LAMP, OUTPUT);
+  Serial.begin(115200);
+  TCCR1A = 0;                         // a plain counter, no PWM
+  TCCR1B = _BV(ICNC1) | _BV(CS12);    // noise filter on, falling edge, clock / 256
+  randomSeed(analogRead(A0));
+  Serial.println(&quot;Press the button as soon as the light comes on.&quot;);
+}
+
+void loop() {
+  unsigned long start = millis(), wait = random(2000, 5000);
+  while (millis() - start &lt; wait) {
+    if (digitalRead(BUTTON) == LOW) {
+      Serial.println(&quot;Too early! Let go and start again.&quot;);
+      while (digitalRead(BUTTON) == LOW) { }
+      delay(50);
+      start = millis();
+    }
+  }
+  noInterrupts();
+  digitalWrite(LAMP, HIGH);
+  TCNT1 = 0;                          // reset the counter...
+  TIFR1 = _BV(ICF1) | _BV(TOV1);      // ...and clear both flags (writing a 1 clears them)
+  interrupts();
+  while (!(TIFR1 &amp; (_BV(ICF1) | _BV(TOV1)))) { }   // wait for a press or for the counter to run out
+  bool pressed = TIFR1 &amp; _BV(ICF1);
+  unsigned int ticks = ICR1;          // the count, frozen by hardware at the press
+  digitalWrite(LAMP, LOW);
+  if (pressed) {
+    float ms = ticks * TICK_US / 1000;
+    if (ms &lt; best) best = ms;
+    Serial.print(ms, 2);  Serial.print(&quot; ms   best &quot;);  Serial.println(best);
+  } else {
+    Serial.println(&quot;Too slow: more than a second.&quot;);
+  }
+  while (digitalRead(BUTTON) == LOW) { }
+  delay(500);
+}</code></pre></details></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Play five rounds</strong></label><div class="sc-body"><p>Press ▶. Watch the LED marked <strong>L</strong> on the Uno. Click the button the moment it comes on. Do it five times.</p><p class="check"><strong>✅ Done when:</strong> Five times in milliseconds with two decimals, and your best. Work out the average.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Cheat</strong></label><div class="sc-body"><p>Click before the light comes on. Then try holding the button down all the time.</p><p class="check"><strong>✅ Done when:</strong> It says “Too early!” and starts a new wait.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Be slow</strong></label><div class="sc-body"><p>Wait for more than a second after the light comes on.</p><p class="check"><strong>✅ Done when:</strong> “Too slow: more than a second.” The 16-bit counter ran out after 65,536 ticks, which is 1.05 s.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Set up the blocks</summary><pre class="snip"><code>TCCR1B = _BV(ICNC1) | _BV(CS12);</code></pre><p>These bits connect the divider to the counter (÷ 256) and turn on a small noise filter at the button's pin. You're wiring blocks together, but with bits.</p></details><details class="sc-why"><summary>Reset, then clear the flags</summary><pre class="snip"><code>TIFR1 = _BV(ICF1) | _BV(TOV1);</code></pre><p>A press from before the light might have left a flag behind. In this register, writing a 1 to a flag <strong>clears</strong> it.</p></details><details class="sc-why"><summary>The time, frozen by hardware</summary><pre class="snip"><code>unsigned int ticks = ICR1;</code></pre><p>The chip copied the counter into ICR1 in the same tick that the pin changed. The program can come and read it whenever it likes.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: what's your average going to be? (Most people are between 200 and 300 ms. A simulator adds the delay of your screen and mouse.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="10"><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>🔘 Push button</summary><p><strong>What it is:</strong> Joins its two sides while you press it.</p><p><strong>Why it's here:</strong> It must go to pin 8, because only that pin can freeze this counter.</p></details></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Push button</td><td>1</td><td>20p</td></tr></table></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Upload the code from your computer</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the same code you ran in Wokwi into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><p class="check"><strong>✅ Done when:</strong> The Serial Monitor shows the same messages as in Wokwi.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Wire it on a breadboard</strong></label><div class="sc-body"><p>Unplug USB first. Make these connections; they match the Wokwi circuit exactly.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Arduino Uno <strong>pin 8</strong></td><td>Reaction button <strong>1</strong></td></tr><tr><td>Arduino Uno <strong>GND</strong></td><td>Reaction button <strong>2</strong></td></tr></table><p class="check"><strong>✅ Done when:</strong> Plugged back in by USB, it behaves exactly like the simulation.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Play it for real</strong></label><div class="sc-body"><p>Do five rounds with your best hand and five with the other. Then ask someone else to try.</p><p class="check"><strong>✅ Done when:</strong> Two averages. Type the first into the lab step of the unit.</p><p class="why">🤔 <strong>Were you faster than in the simulator?</strong> Your screen adds a delay of its own before you even see the light. Here the LED is on within a millionth of a second or so.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="15"><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Nothing here is above 5 V.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Show the result on a 4-digit display (TM1637).</li><li>Use a buzzer in place of the light. Most people react a little faster to sound.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Make it two-player: who pressed first? Pin 8 is the only capture pin, so what will you do about the second player?</li><li>Change the divider to ÷ 64 and handle the counter running over, so you get 4 µs steps and still a full second.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-d7">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-d7";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

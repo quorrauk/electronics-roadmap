@@ -238,7 +238,7 @@
         q: choice("You halve an amplifier's input. The wanted part halves. What does the v² distortion do?", ["It halves too", "It drops to a quarter", "It stays the same"], 1, "(½)² = ¼. So distortion falls faster than the signal.") },
       { t: "card", title: "Fault finding: the sine that explodes", html: `<p>Your chip works out sin x with three terms. It's perfect up to 1, slightly off at 2, and gives 1.87 at x = 4, where a sine is −0.76.</p>`,
         q: choice("What's the best fix?", ["Use 30 terms", "Fold the angle back into −90° to 90° first, because a sine repeats", "Use degrees"], 1, "The series is most accurate near 0. Real maths libraries fold the angle first and then need only a few terms.") },
-      lab("deg-m8", "make a chip work out a sine", `<p>Write your own sine from a power series, compare it with the chip's own, and time both.</p>`),
+      lab("deg-m8", "make a chip work out a sine", `<p>Write your own sine from a power series, compare it with the chip's own, and race them. The winner may surprise you.</p>`),
       { t: "measure", id: "s", ask: "With 3 terms, what did your series give for the sine of 90°?", unit: "", min: 0.9, max: 1.1 },
       { t: "compare", label: "sine of 90° with 3 terms", pred: () => PI / 2 - Math.pow(PI / 2, 3) / 6 + Math.pow(PI / 2, 5) / 120, meas: (v) => v.s, unit: "", explain: "1.0045: half a percent too high. The next term, −x⁷ ÷ 5040, takes off 0.0047 and brings it to 0.9998." },
       practice],

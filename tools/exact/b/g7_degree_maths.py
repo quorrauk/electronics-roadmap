@@ -164,18 +164,19 @@ howto_note=lesson(6) + ' Time: 45 minutes. Cost: nothing, or an Uno.',
 sim=dict(board='uno', libs=[], code='deg-m8.ino', baud=115200,
  pre=[('Predict it', '<p>Work out x − x³ ÷ 6 + x⁵ ÷ 120 for 90°. Use radians: x = 1.5708. Then say what the biggest possible error is, from the first term you left out (x⁷ ÷ 5040).</p><details class="sc-why"><summary>Check your answers</summary><p>1.5708 − 0.6460 + 0.0797 = <strong>1.0045</strong>. The next term is 0.0047, so the error can\'t be more than that. The true sine is 1, so the error is 0.0045.</p></details>' + done('An answer and a limit on its error.'))],
  parts=[], wires=[], see='You can see an Uno by itself. This one needs no other parts.',
- tests=[('Run it and read the table', '<p>Press ▶.</p>' + done('Six rows appear, then three times. The row for 90 shows 1.5708, 0.9248, <strong>1.0045</strong>, 0.9998 and 1.0000, and the built-in sine says 1.0000.')),
+ tests=[('Run it and read the table', '<p>Press ▶.</p>' + done('Six rows appear, then four times. The row for 90 shows 1.5708, 0.9248, <strong>1.0045</strong>, 0.9998 and 1.0000, and the built-in sine says 1.0000.')),
   ('See it go wrong', '<p>Look at the rows for 180 and 360. Their sines should both be 0.</p>' + done('At 360° even 5 terms give about <strong>11.9</strong>. The last column folds the angle back to between −90° and 90° first, and gets 0.')),
-  ('Compare the times', '<p>Read the last three lines. How much faster is 3 terms than the built-in sine?</p>' + done('You\'ve written down three times and can say when a quick, rough sine would be the better choice. A real Uno may give slightly different times from the simulator.'))]),
+  ('Compare the times', '<p>Read the last four lines. Before you look: is your 3-term series faster than the built-in sine?</p>' + done('About 137 µs for 3 terms, 111 µs for the built-in sine and 53 µs for quickSin().') + why('Why does the built-in one win?', 'Each term of seriesSin() has a division, and dividing is the slowest thing this chip does. The library works its divisions out beforehand. quickSin() does the same with your 3 terms, and beats it.'))]),
 why=[('Each term from the last', 'term *= -x * x / ((2 * n) * (2 * n + 1));', 'Working out x⁷ and 7! from scratch each time is wasteful. To get from one term to the next, multiply by −x² and divide by the next two whole numbers.'),
  ('Folding the angle', 'if (x > PI / 2) x = PI - x;', 'A sine is a mirror image about 90°: sin(100°) = sin(80°). So every angle has a twin between −90° and 90°, where a few terms are enough.'),
+ ('From the inside out', 'x * (1 + x2 * (-0.1666667 + x2 * 0.008333333))', 'The same three terms, rearranged so that each x² is used again. That\'s Horner\'s method: 4 multiplications, 2 additions and no divisions.'),
  ('Stopping the compiler from cheating', 'volatile float x = 1.0, y;', 'If nothing uses the answer, the compiler skips the work and the time comes out as 0. volatile says “really do it”.')],
 predict='with a limit of 0.001 on the error, how many terms do you need at 90°? (Four. The fifth term, x⁹ ÷ 362,880, is about 0.00016.)',
 no_upload=True,
 parts=[UNO],
 real=[upload_first('deg-m8.ino', 115200, 'The table matches Wokwi\'s. The times may differ a little.')],
 more=['Do the same for cos x, starting from 1 − x² ÷ 2.', 'Read how calculators often do it with CORDIC, which uses only shifting and adding.'],
-challenges=['Write e^x as a series that\'s accurate to 0.1% from −5 to 5.', 'Beat your own 3-term time without making the error worse. (Try working from the inside out, which is called Horner\'s method.)']))
+challenges=['Write e^x as a series that\'s accurate to 0.1% from −5 to 5.', 'Add a fourth term to quickSin(). How much time does it cost, and how much error does it remove?']))
 
 # ---------------------------------------------------------------- unit 7
 BUILDS.append(dict(
