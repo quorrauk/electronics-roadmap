@@ -2,6 +2,14 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
+## Code the chips, level C8: the capstone (Sparkbench 1.15.0)
+
+- **C8 · Capstone: ship a prop**, on the XIAO ESP32-S3, taking your team communicator badge from a blank file to firmware you can trust: the spec as a state table; a Radio interface with a lossy FakeRadio for Wokwi and ESP-NOW for real; events into one queue with a single dispatcher and entry actions; unit tests, fault injection and a 1,000-message soak test checked against the spec's 99%; a watchdog, a version and a release checklist.
+- **Final challenge: Team badge firmware 1.0**, written from an almost empty file with a simulated teammate: status, push-to-talk, SOS until SEEN, resends with confirmation, battery warning, saved status, sleep, self-tests and a watchdog. Links to the tap badge build.
+- A new "What does this print?" drill on losses in both directions.
+- All 17 new sketches compile for the XIAO ESP32-S3, and the radio lesson and the final solution also compile with real ESP-NOW switched on.
+- Sparkbench is version 1.15.0. The offline cache name is `sparkbench-v36`.
+
 ## Code the chips, levels C6 and C7: bigger code and pro firmware (Sparkbench 1.13.0)
 
 - **C6 · Bigger code**, on the XIAO ESP32-S3: functions and structs, a Button class with debouncing and long presses, prop modes as classes with a virtual draw(), splitting code into files with namespaces, enum class and PlatformIO, logs with levels, reset reasons and a black-box event log (plus git habits), and self-tests that run on the chip.

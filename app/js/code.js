@@ -105,9 +105,7 @@ EB.screen("code", function (root) {
     extraBoss: (lv) => EB.codeNovelLine("boss:" + lv.id),
     afterBoss: (lv) => { const i = C.all().indexOf(lv), nx = C.all()[i + 1]; return nx ? `Level ${esc(nx.title)} is open.` : "More levels are on the way."; }
   };
-  const COMING = [
-    ["🎓", "Capstone · Your own prop", "Plan, write, test and ship the firmware for one of your builds from a blank file: requirements, design, Wokwi prototype, tests, real board, over-the-air updates."]
-  ];
+  const COMING = [];
 
   function home() {
     const p = host.getProgress(), nx = C.next(p), c = C.counts(p);
