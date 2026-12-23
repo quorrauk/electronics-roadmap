@@ -4,8 +4,15 @@ name: PC app (Windows installer)
 # Needs the repo secret TAURI_SIGNING_PRIVATE_KEY (the updater private key).
 # Without it the build still works, but the app can't self-update to it.
 # Run it by hand from the Actions tab, or push a tag like v1.0.0.
+# The release stays a draft until Microsoft Defender has scanned the files. Untick
+# "publish" to build and scan only: the installers are attached to the run instead.
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish as the latest release
+        type: boolean
+        default: true
   push:
     tags: ["v*"]
 permissions:
@@ -14,6 +21,7 @@ jobs:
   windows:
     runs-on: windows-latest
     env:
+      PUBLISH: ${{ github.event_name == 'push' || inputs.publish }}
       HAS_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
     steps:
       - uses: actions/checkout@v5
@@ -31,14 +39,37 @@ jobs:
         working-directory: native/src-tauri
         run: node -e "const f='tauri.conf.json',c=require('./'+f);c.bundle.createUpdaterArtifacts=false;require('fs').writeFileSync(f,JSON.stringify(c,null,2))"
       - uses: tauri-apps/tauri-action@v0
+        id: tauri
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
         with:
           projectPath: native
-          tagName: ${{ github.ref_type == 'tag' && github.ref_name || 'sparkbench-v__VERSION__' }}
+          # No tag name means build only, without touching releases.
+          tagName: ${{ env.PUBLISH == 'true' && (github.ref_type == 'tag' && github.ref_name || 'sparkbench-v__VERSION__') || '' }}
           releaseName: "Sparkbench v__VERSION__"
           releaseBody: "Windows installer for the Sparkbench learning app. New install: download the .exe below. Already installed? Open Settings in the app and press Update."
-          releaseDraft: false
+          releaseDraft: true
           prerelease: false
+      - name: Scan the app and installers with Microsoft Defender
+        shell: pwsh
+        run: |
+          $rel = "native/src-tauri/target/release"
+          ./tools/release/defender-scan.ps1 "$rel/sparkbench.exe" "$rel/bundle/nsis" "$rel/bundle/msi"
+      - name: Keep the installers from a test build
+        if: env.PUBLISH != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sparkbench-windows-test
+          path: |
+            native/src-tauri/target/release/bundle/nsis/*.exe
+            native/src-tauri/target/release/bundle/msi/*.msi
+          retention-days: 7
+      - name: Publish the release
+        if: env.PUBLISH == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || format('sparkbench-v{0}', steps.tauri.outputs.appVersion) }}
+        run: gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest

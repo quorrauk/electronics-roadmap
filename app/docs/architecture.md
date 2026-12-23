@@ -123,8 +123,15 @@ Schema 1 data (`ebench.<key>`) is moved into the first profile on start.
 
 ## Release: PC first
 1. Actions → **PC app (Windows installer)** → Run workflow (or push a tag `v1.0.0`).
-2. A draft release appears with the `.exe` and `.msi`. Test it, then publish.
-3. Windows SmartScreen warns about unsigned apps; a code-signing certificate removes that.
+2. The workflow builds a draft release, scans the `.exe` and `.msi` with Microsoft
+   Defender, and publishes only if the scan is clean. Untick **publish** to build and
+   scan without releasing.
+3. The installers aren't code-signed, so SmartScreen shows "Windows protected your PC"
+   for a copy downloaded in a browser. Every unsigned version starts with no reputation,
+   so tidying the build can't remove it. Apps from the Microsoft Store are signed by
+   Microsoft and don't show it.
+4. If Defender itself names a threat, report the file as a false positive at
+   https://www.microsoft.com/wdsi/filesubmission.
 
 ## Google Play checklist (later)
 - `npm run android:init` once, then `npm run android:build` for the `.aab`.
