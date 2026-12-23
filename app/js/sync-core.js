@@ -12,7 +12,7 @@ window.EBSync = (function () {
   // Things that belong to one device: how it looks (and the 18+ switch), its voices, reminders and update checks.
   const SKIP = new Set(["prefs", "lastBackup", "updateChecked", "updateInfo", "benchReturn", "castVoices"]);
   const SETS = [/^(built|parts|encyc|days)$/, /^stats\/(cards|tiersDone)$/, /^buildticks\/[^/]+$/];
-  const KEYED = [[/^bookmarks$/, (x) => x.hash], [/^wishlist$/, (x) => x.k], [/^mjournal$/, (x) => [x.at, x.q, x.given].join("|")]];
+  const KEYED = [[/^bookmarks$/, (x) => x.hash], [/^wishlist$/, (x) => x.k], [/^myparts$/, (x) => x.id], [/^mjournal$/, (x) => [x.at, x.q, x.given].join("|")]];
   const NEWEST_FIRST = /^(bookmarks|mjournal)$/;
   // Records whose parts only make sense together.
   const WHOLE = [/^(resume|listen|codeDrill|recentQ|start|circuit|board)$/, /^(review|codeSR|hunt)\/[^/]+$/];

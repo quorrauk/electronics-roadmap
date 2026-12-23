@@ -61,6 +61,19 @@ test("lists join up, and removing something removes it everywhere", () => {
   }
 });
 
+test("my parts from both devices join up, pictures included", () => {
+  const pic = "data:image/jpeg;base64," + "A".repeat(9000);
+  const [pc, ph] = pair({ myparts: [{ id: "imu", name: "MPU6050", q: 1, pics: [pic] }] }, {});
+  assert.equal(ph.get("myparts")[0].pics[0], pic);
+  pc.set("myparts", [...pc.get("myparts"), { id: "oled", name: "OLED", q: 1, pics: [] }]);
+  ph.set("myparts", [{ ...ph.get("myparts")[0], q: 3 }, { id: "servo", name: "SG90", q: 2, pics: [] }]);
+  swap(pc, ph);
+  for (const d of [pc, ph]) {
+    assert.deepEqual(d.get("myparts").map((p) => p.id).sort(), ["imu", "oled", "servo"]);
+    assert.equal(d.get("myparts").find((p) => p.id === "imu").q, 3);
+  }
+});
+
 test("the latest change wins for settings-like values, and nested progress joins up", () => {
   const [pc, ph] = pair({ sf: { m: { beacon: { done: true } }, salvage: 20, rig: ["a"] }, notes: { "#home": { text: "hi", pics: [] } } }, {});
   const a = pc.get("sf"); a.m.visor = { done: true }; a.salvage = 35; pc.set("sf", a);

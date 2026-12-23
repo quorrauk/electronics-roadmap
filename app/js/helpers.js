@@ -187,7 +187,7 @@
     const pc = EB.partsCheck(parts);
     if (!pc.total) return "";
     return `<div class="card partsbox"><h3>🧰 Parts <small>${pc.have}/${pc.total} in your parts box</small></h3>
-      <ul>${pc.rows.map((r) => `<li class="${r.have ? "have" : ""}"><span>${r.have ? "✅" : "▫️"}</span> ${esc(r.line)}
+      <ul>${pc.rows.map((r) => `<li class="${r.have ? "have" : ""}"><span>${r.have ? "✅" : "▫️"}</span> ${esc(r.line)}${(EB.myPartsFor ? EB.myPartsFor(r.line) : []).map((m) => ` <a class="mp-link" href="#myparts/${encodeURIComponent(m.id)}">📦 ${esc(m.name)}</a>`).join("")}
         ${r.cats.length ? `<span class="pcats">${r.cats.map((c) => `<label class="pchip"><input type="checkbox" data-cat="${c.id}"${EB.partsBox().has(c.id) ? " checked" : ""}> I have: ${c.icon} ${esc(c.name)}</label>`).join("")}</span>` : ""}</li>`).join("")}</ul>
       <p class="hint">${pc.have === pc.total ? "🎉 You have everything for this build." : "Tick what you own. It's saved in your parts box and used for every build."} <a href="#paths">See your whole parts box</a></p>
       ${p && pc.have < pc.total ? `<div class="row"><button class="btn small ghost" data-wish-proj="${p.id}">🛒 Add the missing parts to my wishlist</button><a class="btn small ghost" href="#wishlist">Open wishlist</a></div>` : ""}</div>`;
@@ -195,7 +195,7 @@
   EB.partsBoxHtml = function () {
     const box = EB.partsBox();
     return `<details class="card partsbox"><summary>🧰 My parts box <small>${box.size}/${CATS.length}</small></summary>
-      <p class="hint">Tick the kinds of parts you own. Each build then shows what you already have. Need to buy some? <a href="#wishlist">🛒 Open your wishlist</a></p>
+      <p class="hint">Tick the kinds of parts you own. Each build then shows what you already have. See each part with its picture in <a href="#myparts">📦 My parts</a>. Need to buy some? <a href="#wishlist">🛒 Open your wishlist</a></p>
       <div class="pcats">${CATS.map((c) => `<label class="pchip"><input type="checkbox" data-cat="${c.id}"${box.has(c.id) ? " checked" : ""}> ${c.icon} ${esc(c.name)}${c.hint ? ` <small>${esc(c.hint)}</small>` : ""}</label>`).join("")}</div></details>`;
   };
   // Builds you can make with what's in your parts box (and haven't built yet).

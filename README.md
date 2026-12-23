@@ -94,6 +94,7 @@ A step-by-step learning app built from this site. **PC first** (a Windows instal
 - **Everyday comforts**: continue where you left off, search everything, keyboard shortcuts, bookmarks, a notebook per step (with whiteboard snapshots), a pop-out whiteboard for a second screen, light/dark theme, text size, easy-read text, read aloud, full backups and transfer codes to move to another device, an update check in the PC app, and an offline notice.
 - **More practice**: a Wokwi wiring checker (paste diagram.json, get hints), "find it at home" tasks, a weekly recap, and teach mode where a parent or friend sets challenges from their own profile.
 - **How do I…?**: recipes for everyday jobs (read resistor bands, pick an LED resistor, choose a battery), with the formula, an example and links. Only shows what fits your level.
+- **My parts** (`#myparts`): a picture card for each part you own, with what it has, what it can do and which builds use it. Load many at once from a parts file (format in `app/docs/architecture.md`).
 - **Parts scanner** that teaches what each colour band means; **circuit sandbox** where LEDs burn out, resistors overheat, capacitors burst and fuses blow; **fault clinic**; **scope** and **colour trainers**; **whiteboard** with a calculator and level-appropriate formulas.
 - **Profiles** for several learners on one device; XP, levels and badges.
 - No adult lifestyle content (it stays on the website).
