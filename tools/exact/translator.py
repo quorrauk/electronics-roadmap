@@ -21,7 +21,7 @@ WHY = [
 PARTS = [
 ("🐾 Seeed XIAO ESP32-C6 (the tag)", "A tiny ESP32 with a battery charger.", "Reads the motion sensor, guesses the activity, and radios it to the base."),
 ("📐 MPU6050 (the smallest breakout you can find) or an LSM6DS3", "An accelerometer and gyroscope.", "Feels every move your pet makes. A XIAO nRF52840 Sense has one built in, but needs different code."),
-("🔋 100–150 mAh LiPo", "A tiny cell.", "Keep the whole tag under about 3% of your pet's weight, and under 15 g for a cat."),
+("🔋 150 mAh LiPo", "A tiny cell.", "Keep the whole tag under about 3% of your pet's weight, and under 15 g for a cat."),
 ("🔊 The base: any ESP32 + DFPlayer Mini + microSD + speaker", "Sits near you, on a shelf.", "The voice lives here, not on the collar, so your pet isn't startled by a voice right by its ear."),
 ("🎙️ Your recorded lines", "MP3s you record on your phone, in silly voices.", "Name them by activity: <code>/mp3/0011.mp3</code> to <code>0013.mp3</code> for resting, <code>0021</code>–<code>0023</code> walking, <code>0031</code>–<code>0033</code> zoomies, <code>0041</code>–<code>0043</code> shake, <code>0051</code>–<code>0053</code> scratch."),
 ]
@@ -40,7 +40,7 @@ st("Know your parts", parts(PARTS, '<p>What each part is and why it\'s here.</p>
 st("Get the parts", table(["Part", "About"], [
   ["Seeed XIAO ESP32-C6", "£5–7"],
   ["Small MPU6050 or LSM6DS3 breakout", "£3–6"],
-  ["100–150 mAh LiPo", "£4"],
+  ["150 mAh LiPo", "£4"],
   ["DFPlayer Mini, microSD, small speaker (base)", "£6–8"],
   ["Any ESP32 for the base (your C6 Super Mini)", "you have one"],
   ["Tag case, break-away collar", "£5"]]) + '<p class="muted">About £20–35.</p>'),

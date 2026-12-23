@@ -236,7 +236,7 @@ GUIDES["555-timer"] = {
 GUIDES["bench-psu"] = {
   need: [
     "Single-cell (1S) LiPo with a built-in protection circuit, 500–1000 mAh",
-    "TP4056 charger board, the version with protection (6 pads: IN+, IN−, B+, B−, OUT+, OUT−)",
+    "TP4056 charger board, the version with protection (6 pads: IN+, IN−, B+, B−, OUT+, OUT−). Most charge at 1 A, so you set the current to suit your battery before charging (there's a step for that)",
     "AMS1117-3.3 regulator module and an MP1584 (or similar) buck converter module",
     "USB power meter (inline tester)",
     "Your multimeter, breadboard and LEDs with resistors for test loads",

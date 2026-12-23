@@ -506,8 +506,8 @@ test("maths practice questions are always answerable", () => {
     if (q.kind === "choice") { assert.ok(q.answer >= 0 && q.answer < q.options.length, m.id); continue; }
     assert.ok(isFinite(q.a) && q.a > 0, `${m.id}: ${q.q}`);
     // The answer, typed back the way a learner would, must be accepted.
-    const typed = q.kind === "plain" ? String(EB.M.round(q.a, 4)) : EB.M.eng(q.a, q.unit).replace(/\s/g, "");
-    assert.ok(EB.M.close(EB.M.answer(typed, q.kind === "plain"), q.a, q.tol || 0.02), `${m.id}: ${typed} for ${q.q}`);
+    const typed = q.kind === "plain" ? String(q.exact ? q.a : EB.M.round(q.a, 4)) : EB.M.eng(q.a, q.unit).replace(/\s/g, "");
+    assert.ok(q.exact ? EB.M.answer(typed, true) === q.a : EB.M.close(EB.M.answer(typed, q.kind === "plain"), q.a, q.tol || 0.02), `${m.id}: ${typed} for ${q.q}`);
   }
 });
 
@@ -616,4 +616,16 @@ test("Sparkfall novel: choices, conditions and the jobs board are well formed", 
   }
   const all = Object.values(EB.SFN.JOBS).flat().map((j) => j[0]);
   assert.equal(new Set(all).size, all.length, "each project appears on the jobs board once");
+});
+
+test("the tiny CPU runs the L8 programs, and every truth-table step has a full table", () => {
+  const C = EB.tinyCPU;
+  const prog = (o) => Array.from({ length: 16 }, (_, i) => o[i]);
+  assert.equal(C.run(prog({ 0: ["LDA", 14], 1: ["ADD", 15], 2: ["OUT"], 3: ["HLT"], 14: 28, 15: 14 })).out.join(), "42");
+  assert.equal(C.run(prog({ 0: ["LDA", 14], 1: ["ADD", 15], 2: ["OUT"], 3: ["HLT"], 14: 200, 15: 100 })).out.join(), "44");
+  for (const m of EB.MATHS.MODULES) for (const st of m.steps) {
+    if (st.t === "cpu") { const c = C.run(st.prog); assert.ok(c.halt && c.steps < 500 && c.out.length, `${m.id}: ${st.title}`); }
+    if (st.t === "truth") for (let r = 0; r < 1 << st.ins.length; r++) assert.ok([0, 1, true, false].includes(st.f(...st.ins.map((_, i) => (r >> (st.ins.length - 1 - i)) & 1))), `${m.id}: ${st.title}`);
+    if (st.t === "bits") assert.ok(st.target > 0 && st.target < 2 ** (st.n || 8), `${m.id}: ${st.title}`);
+  }
 });

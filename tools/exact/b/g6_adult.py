@@ -11,7 +11,7 @@ ENC_WHY = ('Reading a rotary knob', 'if (clk != lastClk && clk == LOW) turn = di
 MOTOR_NOTE = '<p class="hint">💡 Each real band has one button, one motor and one LED. Motor: D2 → 1 kΩ → AO3400 MOSFET gate (100 kΩ to GND); motor + to 3V3, motor − to the drain, a 1N4148 diode across the motor (stripe to +). The status LED is a single WS2812 on <strong>D6</strong>. Leave out the partner\'s button and LED (D1, D3).</p>'
 BAND_PARTS = [('🧠 2 × XIAO ESP32-C6', 'One per band.', 'Small, with ESP-NOW and Bluetooth.', '2', '£10'),
  ('📳 2 × coin vibration motors + AO3400 MOSFETs + 1N4148 diodes', 'The buzz you feel.', 'A pin can\'t power a motor directly.', '2', '£4'),
- ('🌈 2 × single WS2812 LEDs', '', '', '2', '£1'), ('🔋 2 × 150–300 mAh LiPo + charger boards', '', '', '2', '£8'),
+ ('🌈 2 × single WS2812 LEDs', '', '', '2', '£1'), ('🔋 2 × 150–300 mAh LiPo', 'Solder each to its XIAO\'s BAT pads.', 'The XIAO ESP32-C6 has a gentle charger built in, so no separate board. A standard 1 A TP4056 module is far too fast for these cells.', '2', '£8'),
  ('⌚ 2 printed or silicone bands (your own design)', '', '', '2', 'filament')]
 
 # ---------------------------------------------------------------- club-harness

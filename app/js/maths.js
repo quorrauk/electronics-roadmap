@@ -76,7 +76,7 @@
       const raw = inp.value.trim(); if (!raw) return;
       const got = M.answer(raw, q.kind === "plain");
       if (!isFinite(got)) { out.innerHTML = `<p class="hint">I couldn't read that. Try a number like 66.7, 14.7 mA or 4k7.</p>`; return; }
-      const ok = M.close(got, q.a, q.tol || 0.02);
+      const ok = q.exact ? got === q.a : M.close(got, q.a, q.tol || 0.02);
       const e1 = needEst ? `<p>${estNote(est, q.a)}</p>` : "";
       if (ok) { out.innerHTML = `<p class="ok">✅ ${esc(raw)} is right.</p>${e1}${mode === "test" ? working() : ""}`; finish(true, raw); return; }
       tries++;
@@ -84,7 +84,7 @@
       const s = slip(got, q.a);
       if (s && q.kind !== "plain" && !/[a-zA-Zµ]/.test(raw.replace(/e[-+]?\d/i, ""))) why = `Did you mean ${esc(raw)} with a prefix? Type it like <code>${esc(raw)}m</code> or <code>${esc(raw)} m${esc(q.unit || "")}</code>, or convert it back to base units.`;
       else if (s) why = "Out by a factor of 1,000 or more: that's a prefix slip. Go back to base units and redo it.";
-      if (mode === "test") { out.innerHTML = `<p class="bad">Not quite: the answer is ${esc(q.kind === "plain" ? M.round(q.a, 3) + " " + q.unit : M.eng(q.a, q.unit))}.</p>${why ? `<p class="hint">${why}</p>` : ""}${e1}${working()}`; finish(false, raw); return; }
+      if (mode === "test") { out.innerHTML = `<p class="bad">Not quite: the answer is ${esc(q.kind === "plain" ? (q.exact ? q.a : M.round(q.a, 3)) + " " + q.unit : M.eng(q.a, q.unit))}.</p>${why ? `<p class="hint">${why}</p>` : ""}${e1}${working()}`; finish(false, raw); return; }
       out.innerHTML = `<p class="bad">Not yet.</p>${why ? `<p class="hint">${why}</p>` : ""}${tries >= 2 ? `<button type="button" class="btn small ghost" data-q="work">Show the working</button>` : `<p class="hint">Check your units, then try again.</p>`}`;
       if (tries === 2) miss(q, raw);
     }
@@ -94,7 +94,7 @@
     const j = EB.get("mjournal", []);
     const got = M.answer(given || "", q.kind === "plain");
     const tag = q.kind === "choice" ? "idea" : slip(got, q.a) ? "prefix slip" : "method";
-    j.unshift({ at: today(), m: q.mod || "", q: String(q.q).replace(/<[^>]+>/g, "").slice(0, 160), given: String(given || "").slice(0, 40), want: q.kind === "choice" ? q.options[q.answer] : q.kind === "plain" ? `${M.round(q.a, 3)} ${q.unit}` : M.eng(q.a, q.unit), tag });
+    j.unshift({ at: today(), m: q.mod || "", q: String(q.q).replace(/<[^>]+>/g, "").slice(0, 160), given: String(given || "").slice(0, 40), want: q.kind === "choice" ? q.options[q.answer] : q.kind === "plain" ? `${q.exact ? q.a : M.round(q.a, 3)} ${q.unit}` : M.eng(q.a, q.unit), tag });
     EB.set("mjournal", j.slice(0, 80));
     const w = EB.get("mweak", {}); if (q.mod) { w[q.mod] = (w[q.mod] || 0) + 1; EB.set("mweak", w); }
   }
@@ -143,8 +143,74 @@
       el.innerHTML = `<div class="card"><h2>⚖️ Prediction against reading</h2><table class="mini"><tr><td>Predicted ${esc(st.label)}</td><td class="sb-mono">${M.round(p, 3)} ${esc(st.unit)}</td></tr><tr><td>Measured</td><td class="sb-mono">${M.round(m, 3)} ${esc(st.unit)}</td></tr>${st.recalc ? `<tr><td>Predicted again with your measured figures</td><td class="sb-mono">${M.round(st.recalc(s.v), 3)} ${esc(st.unit)}</td></tr>` : ""}<tr><td>Difference</td><td class="sb-mono">${M.round(diff, 2)}%</td></tr></table>
         <p class="${diff <= 5 ? "ok" : diff <= 15 ? "warn" : "bad"}">${diff <= 5 ? "✅ Spot on: your maths predicts the real circuit." : diff <= 15 ? "Close. Small differences come from real parts." : "That's a big gap. Check the wiring, the meter mode, and the values you used."}</p><div class="tip">${esc(st.explain)}</div></div>`;
       ok();
-    } else if (st.t === "practice") practice(el, mod, ok);
+    } else if (st.t === "truth") truthStep(el, st, head, ok);
+    else if (st.t === "bits") bitsStep(el, st, head, ok);
+    else if (st.t === "cpu") cpuStep(el, st, head, ok);
+    else if (st.t === "practice") practice(el, mod, ok);
   }
+
+  // ---------- Logic steps: truth tables, bit flipping, the tiny CPU ----------
+  // A truth table: tap each output cell to set 0 or 1, then check.
+  // st: { ins: ["A", "B"], f: (a, b) => 0 | 1, label: "A AND B", html, why }
+  function truthStep(el, st, head, ok) {
+    const n = st.ins.length, rows = 1 << n;
+    const bitsOf = (r) => st.ins.map((_, i) => (r >> (n - 1 - i)) & 1);
+    const want = Array.from({ length: rows }, (_, r) => (st.f(...bitsOf(r)) ? 1 : 0));
+    const got = Array(rows).fill(null);
+    el.innerHTML = `<div class="card tt">${head(st.title)}${st.html || ""}<p class="hint">Tap each cell in the last column to set it to 0 or 1, then check. Work each row out from its inputs.</p>
+      <table class="mini tt-t"><tr>${st.ins.map((x) => `<th>${esc(x)}</th>`).join("")}<th>${esc(st.label)}</th></tr>${want.map((_, r) => `<tr>${bitsOf(r).map((b) => `<td class="sb-mono">${b}</td>`).join("")}<td><button type="button" class="btn small ghost tt-o" data-r="${r}" aria-label="Output for row ${r + 1}">?</button></td></tr>`).join("")}</table>
+      <div class="row"><button type="button" class="btn" data-tt="check">Check the table</button></div><div class="tt-out"></div></div>`;
+    const box = el.firstElementChild; box.tt = want;
+    box.addEventListener("click", (e) => {
+      const b = e.target.closest(".tt-o");
+      if (b) { const r = +b.dataset.r; got[r] = got[r] === 0 ? 1 : 0; b.textContent = got[r]; b.classList.remove("bad"); return; }
+      if (!e.target.closest("[data-tt=check]")) return;
+      if (got.some((g) => g == null)) { $(".tt-out", box).innerHTML = `<p class="warn">Fill in every row first.</p>`; return; }
+      const wrong = want.map((w, r) => (w !== got[r] ? r : -1)).filter((r) => r >= 0);
+      $$(".tt-o", box).forEach((x) => x.classList.toggle("bad", wrong.includes(+x.dataset.r)));
+      if (wrong.length) { $(".tt-out", box).innerHTML = `<p class="bad">${wrong.length} row${wrong.length > 1 ? "s" : ""} not right yet (marked). Read that row's inputs again and apply the rule.</p>`; return; }
+      $(".tt-out", box).innerHTML = `<p class="ok">✅ All ${rows} rows right.</p>${st.why ? `<div class="tip">${st.why}</div>` : ""}`;
+      ok();
+    });
+  }
+  // A row of bits to switch on and off until the number is right.
+  // st: { n: 8, target, ask, why }
+  function bitsStep(el, st, head, ok) {
+    const n = st.n || 8; let v = 0, passed = false;
+    el.innerHTML = `<div class="card bt">${head(st.title)}${st.html || ""}<p>${st.ask}</p><div class="bt-row">${Array.from({ length: n }, (_, i) => n - 1 - i).map((b) => `<button type="button" class="bit" data-b="${b}"><small>${1 << b}</small><b>0</b></button>`).join("")}</div>
+      <p class="sb-mono bt-live"></p><div class="bt-out"></div></div>`;
+    const box = el.firstElementChild; box.bitsTarget = st.target;
+    const live = () => {
+      $(".bt-live", box).textContent = `binary ${v.toString(2).padStart(n, "0").replace(/(.{4})(?=.)/g, "$1 ")} = ${v} = 0x${v.toString(16).toUpperCase().padStart(Math.ceil(n / 4), "0")}`;
+      if (v === st.target && !passed) { passed = true; $(".bt-out", box).innerHTML = `<p class="ok">✅ That's it.</p>${st.why ? `<div class="tip">${st.why}</div>` : ""}`; ok(); }
+    };
+    box.addEventListener("click", (e) => { const b = e.target.closest(".bit"); if (!b) return; v ^= 1 << +b.dataset.b; b.classList.toggle("on"); $("b", b).textContent = (v >> +b.dataset.b) & 1; live(); });
+    live();
+  }
+  // The tiny CPU: 16 bytes of memory, an 8-bit accumulator, a zero and a carry flag.
+  // A byte is the opcode (top 4 bits) and an address or value (bottom 4 bits).
+  const { make: cpuNew, step: cpuStep1, NOARG } = EB.tinyCPU;
+  function cpuStep(el, st, head, ok) {
+    let c = cpuNew(st.prog), passed = false;
+    el.innerHTML = `<div class="card cpu">${head(st.title)}${st.html || ""}<div class="cpu-grid"><table class="mini cpu-mem"></table><div><p class="sb-mono cpu-reg"></p><div class="row"><button type="button" class="btn" data-cpu="step">Step ▶</button><button type="button" class="btn ghost" data-cpu="run">Run to the end ⏩</button><button type="button" class="btn small ghost" data-cpu="reset">↺ Reset</button></div><ol class="cpu-log"></ol></div></div><div class="cpu-out"></div></div>`;
+    const box = el.firstElementChild;
+    const draw = () => {
+      $(".cpu-mem", box).innerHTML = `<tr><th>Addr</th><th>Byte</th><th>Means</th></tr>${c.mem.map((b, i) => { const p = st.prog[i]; return `<tr class="${i === c.pc && !c.halt ? "pc" : ""}"><td class="sb-mono">${i}</td><td class="sb-mono">${b.toString(2).padStart(8, "0").replace(/(.{4})/, "$1 ")}</td><td>${Array.isArray(p) ? esc(p[0] + (NOARG.includes(p[0]) ? "" : " " + p[1])) : p == null ? "" : `data ${b}`}</td></tr>`; }).join("")}`;
+      $(".cpu-reg", box).textContent = `PC ${c.pc} · A ${c.a} (${c.a.toString(2).padStart(8, "0")}) · Z ${c.z ? 1 : 0} C ${c.c ? 1 : 0} · OUT ${c.out.length ? c.out.join(", ") : "–"}${c.halt ? " · HALTED" : ""}`;
+      $(".cpu-log", box).innerHTML = c.log.slice(0, 6).map((x) => `<li>${esc(x)}</li>`).join("");
+      if (c.halt && !passed) { passed = true; $(".cpu-out", box).innerHTML = `<p class="ok">✅ Halted after ${c.steps} instructions. Output: <b>${c.out.join(", ") || "nothing"}</b>.</p>${st.why ? `<div class="tip">${st.why}</div>` : ""}`; ok(); }
+    };
+    box.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-cpu]"); if (!b) return;
+      if (b.dataset.cpu === "step") cpuStep1(c);
+      if (b.dataset.cpu === "run") while (!c.halt) cpuStep1(c);
+      if (b.dataset.cpu === "reset") c = cpuNew(st.prog);
+      draw();
+    });
+    draw();
+  }
+
+  EB.mathsLogicStep = { truth: truthStep, bits: bitsStep, cpu: cpuStep };
 
   // ---------- Practice: 10 questions, 8 to pass, 2 from earlier modules ----------
   function practice(el, mod, ok) {
@@ -277,12 +343,12 @@
       <p class="lead">The maths behind every circuit, one module at a time. Each one runs the same loop: one idea, a worked example, build the equation, practice with fresh numbers, then predict, build and measure.</p>
       <a class="card nextstep" href="#maths/drill"><small>${dd != null ? `Done today: ${dd}/5 · streak ${drillStreak()}` : "5 minutes, every day"}</small><b>⏱️ Daily drill</b><span class="hint">Mixed questions, weighted to what you've missed.</span></a>
       <div class="row"><a class="btn small ghost" href="#maths/sheet">📐 My formula sheet</a><a class="btn small ghost" href="#maths/diagrams">🔌 Circuit diagrams</a><a class="btn small ghost" href="#maths/journal">📓 Mistake journal</a><button type="button" class="btn small ghost" id="mt-bench">🔧 Bench</button></div>
-      <h2>Stage A: the foundations</h2>
-      ${D.MODULES.map((m) => {
+      ${D.MODULES.map((m, i) => {
+        const h = i === 0 ? "<h2>Maths</h2>" : m.logic && !D.MODULES[i - 1].logic ? "<h2>Logic, up to a tiny CPU</h2>" : "";
         const s = modState(m.id), done = isDone(m.id), open = unlocked(m.id);
-        return `<${open ? `a href="#maths/${m.id}"` : "div"} class="card mrow${done ? " done" : ""}${open ? "" : " locked"}"><span class="m-code">${esc(m.code)}</span><div><b>${m.icon} ${esc(m.title)}</b><br><span class="hint">${esc(m.summary)}</span></div><span class="m-st">${done ? "✅" : !open ? "🔒" : s.i ? `${s.i}/${m.steps.length}` : "Start"}</span></${open ? "a" : "div"}>`;
+        return `${h}<${open ? `a href="#maths/${m.id}"` : "div"} class="card mrow${done ? " done" : ""}${open ? "" : " locked"}"><span class="m-code">${esc(m.code)}</span><div><b>${m.icon} ${esc(m.title)}</b><br><span class="hint">${esc(m.summary)}</span></div><span class="m-st">${done ? "✅" : !open ? "🔒" : s.i ? `${s.i}/${m.steps.length}` : "Start"}</span></${open ? "a" : "div"}>`;
       }).join("")}
-      <h2>Coming next</h2>
+      ${D.COMING.length ? "<h2>Coming next</h2>" : ""}
       ${D.COMING.map(([c, t, s]) => `<div class="card mrow locked"><span class="m-code">${esc(c)}</span><div><b>${esc(t)}</b><br><span class="hint">${esc(s)}</span></div><span class="m-st">Soon</span></div>`).join("")}`;
     $("#mt-bench").onclick = () => EB.quickBench();
   }
