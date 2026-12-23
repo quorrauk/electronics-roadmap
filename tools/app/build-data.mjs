@@ -143,6 +143,9 @@ data.courses = [
   console.log(`app/data/code-track.js copied (${(ct.length / 1024).toFixed(0)} KB)`);
 }
 
+// The PCB design reviewer is shared with the website: assets/pcb-check.js is the one to edit.
+fs.copyFileSync(path.join(root, "assets/pcb-check.js"), path.join(root, "app/js/pcb-check.js"));
+
 // Safety net: fail the build if anything adult slipped through.
 const text = JSON.stringify(data);
 const banned = /\b(bdsm|swinger|safeword|kink|fetish|adult lifestyle)\b/i;

@@ -160,7 +160,7 @@ MORE = '''<h2>💡 What else you can do with it</h2>
 <li><strong>Ask "are you OK?"</strong> from your bracelet and get an answer from a friend's necklace: the <a href="build-status-checkin.html">Status Band check-in</a> build.</li>
 <li><strong>Phone control:</strong> change the colour from your phone over Bluetooth, with a PIN.</li>
 <li><strong>Low-battery warning:</strong> read the battery through a 100 kΩ + 100 kΩ divider and flash briefly when it's low.</li>
-<li><strong>Custom PCB:</strong> put the C6 module, charger, LEDs and buttons on one round 35 mm board in KiCad.</li>
+<li><strong>Design its circuit board:</strong> take on the <a href="status-band-pcb.html">Status Band PCB challenge</a>. You get a brief and a reviewer, and the design is yours.</li>
 </ul>'''
 
 page("scene-colour.html", "Scene Changer Status Band", "guide.html?p=status-band", "Status band guide",
