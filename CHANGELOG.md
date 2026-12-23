@@ -15,7 +15,7 @@ Notable changes to the Electronics Roadmap site and the Sparkbench app, newest f
 - New step types: truth tables to fill in, a bit flipper, and the CPU stepper. They also work on the website's maths page.
 - New diagrams: the six gates, a 74HC08 on a breadboard (tap a pin for its name), OR from NANDs, a half adder, an SR latch, a 74HC595 and the CPU's blocks.
 - The maths track is now complete: M0 to M13, the Pocket torch and L1 to L8.
-- Sparkbench is version 1.16.0. The offline cache name is `sparkbench-v37`.
+- Sparkbench is version 1.16.0. The offline cache name is `sparkbench-v38`.
 
 ## Code the chips, level C8: the capstone (Sparkbench 1.15.0)
 
