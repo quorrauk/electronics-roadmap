@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Watch a simulation settle · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-m5">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 1 · Maths 1A, unit 3</span></div>
+    <h1>Watch a simulation settle</h1>
+    <p class="lede-left">Write a circuit simulator in a dozen lines, make its time step smaller and smaller, and see the answer close in on the truth.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Simulates a charging capacitor with 11 different step sizes.</li><li>Prints the answer and the error for each.</li><li>Shows how to tell when a simulation is good enough.</li></ul><p class="muted">Lab for <a href="degree.html#ma13">Mathematics 1A, unit 3</a>. Time: 45 minutes. Cost: nothing.</p></section>
+    <h2>🐍 Part A: Do it in Python</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Do two steps by hand</strong></label><div class="sc-body"><p>5 V charges 100 µF through 10 kΩ, so RC = 1 s. Each step adds (5 − v) × dt ÷ RC to v. Start at 0 and take <strong>two</strong> steps of 0.5 s. Then take <strong>four</strong> steps of 0.25 s.</p><details class="sc-why"><summary>Check your answers</summary><p>Two steps: 2.5 V, then <strong>3.75 V</strong>. Four steps: 1.25, 2.19, 2.89, then <strong>3.42 V</strong>. The true answer is 3.161 V.</p></details><p class="check"><strong>✅ Done when:</strong> Two answers, and you can say why both are too high.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-m5-settle.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Simulate a capacitor charging, with smaller and smaller time steps.
+import math
+
+V, R, C = 5.0, 10_000, 100e-6      # 5 V, 10 k, 100 uF, so RC = 1 second
+END = 1.0                          # stop after 1 second
+
+def simulate(steps):
+    dt = END / steps
+    v = 0.0
+    for _ in range(steps):
+        i = (V - v) / R            # Ohm&#x27;s law: the current right now
+        v = v + i * dt / C         # that current adds a little voltage
+    return v
+
+true = V * (1 - math.exp(-END / (R * C)))
+print(&quot;steps      dt        answer    error&quot;)
+steps = 2
+while steps &lt;= 2048:
+    v = simulate(steps)
+    print(f&quot;{steps:5d}  {END / steps:8.5f} s  {v:.5f} V  {(v - true) * 1000:8.3f} mV&quot;)
+    steps *= 2
+print(f&quot; true               {true:.5f} V&quot;)
+print(f&quot;dt = 0.01 s gives {simulate(100):.5f} V&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> 11 lines of results. The first two match your sums: 3.75000 V and 3.41797 V.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Find the pattern</strong></label><div class="sc-body"><p>Read down the error column. What does each error divide into the one above?</p><p class="check"><strong>✅ Done when:</strong> It starts a little over 2 and settles at 2. Halve the step and you halve the error, so this is called a <strong>first-order</strong> method.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Predict one you haven't run</strong></label><div class="sc-body"><p>From the pattern, what error would 4,096 steps give? Change <code>2048</code> to <code>4096</code> in the <code>while</code> line and check.</p><details class="sc-why"><summary>Check your answer</summary><p>Half of 0.449 mV: about <strong>0.225 mV</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> Your prediction was right.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Break it</strong></label><div class="sc-body"><p>At the bottom of the program add these two lines:</p><details class="g-code" open><summary>🐍 Add this</summary><button type="button" class="copy">Copy</button><pre><code>END = 50.0
+print(simulate(20), simulate(1000))</code></pre></details><p>That's 50 seconds, first in steps of 2.5 s, then in steps of 0.05 s.</p><p class="check"><strong>✅ Done when:</strong> The first answer is about <strong>−16,621 V</strong>, which is nonsense. The second is 5.0 V. A step of more than two time constants makes this method blow up.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>One small step</summary><pre class="snip"><code>v = v + i * dt / C</code></pre><p>A current i flowing for dt seconds carries i × dt of charge, and that raises the voltage by the charge ÷ C.</p></details><details class="sc-why"><summary>Pretending nothing changes</summary><pre class="snip"><code>i = (V - v) / R</code></pre><p>During one step the program treats the current as fixed. It isn't, and that's the whole error. Make the step short enough and it nearly is.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: LTspice uses a cleverer method where halving the step cuts the error by 4. How many halvings make its error 1,000 times smaller? (Five: 4 × 4 × 4 × 4 × 4 = 1,024. This program needs ten.)</p></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Add a second capacitor and resistor. Now you can simulate something that's hard to do on paper.</li><li>Print v at every step and draw the curve in a spreadsheet.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Improve the method: take a trial step, average the slope at both ends, and use that. Show that the error now falls by 4 each time.</li><li>Make the program choose its own step size.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-m5">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-m5";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

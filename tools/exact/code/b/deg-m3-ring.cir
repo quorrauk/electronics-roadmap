@@ -1,0 +1,7 @@
+* Maths unit 7: a series RLC circuit, given a 5 V step
+V1 in 0 PULSE(0 5 0 10n 10n 5m 10m)
+R1 in a 100
+L1 a out 10m
+C1 out 0 100n
+.tran 1u 1.5m 0 1u
+.end

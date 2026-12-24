@@ -7,6 +7,12 @@ import net from "node:net";
 import path from "node:path";
 import { _android } from "playwright";
 const adb = (...a) => execFileSync("adb", a, { encoding: "utf8", maxBuffer: 64e6 });
+// Reading the log fails half way ("Unexpected EOF") if a busy emulator writes over the part being read,
+// so give it a big buffer and read again when that happens.
+adb("logcat", "-G", "16M");
+const readLog = (...a) => {
+  for (let i = 1; ; i++) try { return adb("logcat", "-d", ...a); } catch (e) { if (i === 5) throw e; console.log("reading the log again"); }
+};
 // Slow CI emulators show "Pixel Launcher isn't responding" over the app, and that box takes the key presses.
 // Hiding the boxes hides ours too, so the end of the run looks in the log for our app freezing or crashing.
 adb("shell", "settings", "put", "global", "hide_error_dialogs", "1");
@@ -25,21 +31,31 @@ if (release) {
   adb("install", "-r", path.join(dir, release)); adb("logcat", "-c");
   adb("shell", "am", "start", "-W", "-n", `${PKG}/.MainActivity`); await sleep(15000);
   let pid = ""; try { pid = adb("shell", "pidof", PKG).trim(); } catch { /* not running */ }
-  expect(!!pid && !/FATAL EXCEPTION/.test(adb("logcat", "-d")), "the release build starts and stays up");
+  expect(!!pid && !/FATAL EXCEPTION/.test(readLog()), "the release build starts and stays up");
   adb("uninstall", PKG);
 }
 const apk = find(/-debug\.apk$/);
 adb("install", "-r", path.join(dir, apk));
 adb("shell", "am", "start", "-W", "-n", `${PKG}/.MainActivity`);
-const [device] = await _android.devices();
+// Connecting to the app's page can hang for good, with no error, so give each try a time limit.
+const within = (ms, job) => { let t; return Promise.race([job, new Promise((_, no) => { t = setTimeout(() => no(new Error("no answer: connection closed")), ms); })]).finally(() => clearTimeout(t)); };
+console.log("test build started, connecting to it");
+let [device] = await within(60000, _android.devices());
 // After a restart, Playwright can hand back the old, closed page for a moment, so ask again until it's a live one.
 const open = async () => {
   for (let i = 0; ; i++) {
     try {
-      const p = await (await device.webView({ pkg: PKG })).page();
+      const p = await within(45000, device.webView({ pkg: PKG }).then((v) => v.page()));
       await p.waitForFunction(() => window.EB && document.querySelector("#s-home h1, #s-home .card"), null, { timeout: 60000 });
       return p;
-    } catch (e) { if (i > 14 || !/closed|destroyed|navigation/i.test(e.message)) throw e; await sleep(1000); }
+    } catch (e) { if (i > 14 || !/closed|destroyed|navigation/i.test(e.message)) throw e;
+      console.log("connecting to the app again:", e.message.split("\n")[0]);
+      if (/no answer/.test(e.message)) {   // start afresh: Playwright remembers the connection that hung
+        within(5000, device.close()).catch(() => {});
+        [device] = await within(45000, _android.devices());
+      }
+      await sleep(1000);
+    }
   }
 };
 const shot = async (n) => { await sleep(600); await device.screenshot({ path: `${OUT}/${n}.png` }); };
@@ -111,12 +127,12 @@ try {
 } catch (e) {
   errors.push(String(e && e.stack || e));
   await device.screenshot({ path: `${OUT}/failure.png` }).catch(() => {});
-  fs.writeFileSync(`${OUT}/logcat.txt`, adb("logcat", "-d", "-t", "1500"));
+  fs.writeFileSync(`${OUT}/logcat.txt`, readLog("-t", "1500"));
 }
-const log = adb("logcat", "-d"), name = PKG.replaceAll(".", "\\.");
+const log = readLog(), name = PKG.replaceAll(".", "\\.");
 expect(!new RegExp(`ANR in ${name}|FATAL EXCEPTION.*\\n.*Process: ${name}`).test(log), "the app never froze or crashed");
 adb("shell", "settings", "delete", "global", "hide_error_dialogs");
-await device.close();
+await within(10000, device.close()).catch(() => {});
 if (errors.length) { console.error("\n" + errors.join("\n")); process.exit(1); }
 console.log("android: all checks passed");
 process.exit(0);

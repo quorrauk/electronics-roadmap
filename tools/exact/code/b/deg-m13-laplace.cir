@@ -1,0 +1,7 @@
+* Maths 1B unit 4: a 10 V step onto a series RLC with two real poles
+V1 in 0 PULSE(0 10 0 10n 10n 20m 40m)
+R1 in a 300
+L1 a out 100m
+C1 out 0 5u
+.tran 5u 8m 0 5u
+.end

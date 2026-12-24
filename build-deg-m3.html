@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>One that settles, one that rings · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-m3">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 1 · Maths 1A, unit 7</span></div>
+    <h1>One that settles, one that rings</h1>
+    <p class="lede-left">Solve two differential equations on paper. Measure the first on a real capacitor and check the second in a simulator.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Records an RC charging curve and compares it with your formula.</li><li>Finds the time constant of your real parts.</li><li>Predicts how far and how fast an RLC circuit rings.</li></ul><p class="muted">Lab for <a href="degree.html#ma17">Mathematics 1A, unit 7</a>. Time: an evening. Cost: under £1 if you have an Uno.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict the RC curve</strong></label><div class="sc-body"><p>5 V, 10 kΩ, 100 µF. What's the voltage after 0.5, 1, 2 and 3 seconds?</p><details class="sc-why"><summary>Check your answers</summary><p>5 × (1 − e^(−t)) gives <strong>1.97, 3.16, 4.32 and 4.75 V</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> Four voltages.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Build it in Tinkercad</strong></label><div class="sc-body"><p>Open <a href="https://www.tinkercad.com/circuits" target="_blank" rel="noopener">Tinkercad Circuits</a>, sign in (free) and click <strong>Create → Circuit</strong> for a new circuit. On the right is the <strong>Components</strong> panel: change its drop-down from <em>Basic</em> to <em>All</em> if you can't find a part, or type its name in the search box. Drag a part onto the workplane, then click it to set its value in the small box that appears.</p><p>Place these parts on the breadboard. Holes are named by column letter and row number, like <strong>e12</strong>.</p><table class="sc-table"><tr><th>Part</th><th>Set it to</th><th>Where</th></tr><tr><td>Arduino Uno R3</td><td></td><td>on the workplane</td></tr><tr><td>Breadboard Small</td><td></td><td>beside it</td></tr><tr><td>Resistor</td><td>10 kΩ</td><td><strong>b5</strong> and <strong>b10</strong></td></tr><tr><td>Polarized Capacitor</td><td>100 µF</td><td>+ in <strong>c10</strong>, − in <strong>c12</strong></td></tr></table><p>Now the wires. Click a hole to start a wire and click the end hole to finish it. Click a wire to change its colour: use red for +, black for −.</p><table class="sc-table"><tr><th>From</th><th>To</th><th>Colour</th></tr><tr><td>Uno pin <strong>8</strong></td><td><strong>a5</strong></td><td>Yellow</td></tr><tr><td>Uno <strong>A0</strong></td><td><strong>a10</strong></td><td>Green</td></tr><tr><td>Uno <strong>GND</strong></td><td>Top blue rail</td><td>Black</td></tr><tr><td><strong>a12</strong></td><td>Top blue rail</td><td>Black</td></tr></table><p class="check"><strong>✅ Done when:</strong> The capacitor's − leg is on the blue rail with GND.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Run the code</strong></label><div class="sc-body"><p>Click <strong>Code</strong>, choose <strong>Text</strong>, delete what's there and paste this. Start the simulation and open the Serial Monitor at the bottom.</p><details class="g-code" open><summary>⌨️ deg-m3.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Record a capacitor charging, and compare every reading with the predicted curve.
+// Board: Arduino Uno
+// Pin 8 -&gt; 10 k -&gt; A0, with 100 uF from A0 to GND.
+
+const int DRIVE = 8;
+const float SUPPLY = 5.00;           // measure your Uno&#x27;s 5V pin
+const float TAU = 10000.0 * 0.0001;  // R x C, in seconds
+
+float readVolts() { return analogRead(A0) * SUPPLY / 1023.0; }
+
+void setup() {
+  pinMode(DRIVE, OUTPUT);
+  digitalWrite(DRIVE, LOW);
+  Serial.begin(9600);
+  Serial.println(&quot;Emptying the capacitor...&quot;);
+  while (readVolts() &gt; 0.02) { }
+  delay(2000);
+
+  float crossed = 0, lastV = 0, lastT = 0;
+  Serial.println(&quot;seconds, measured, predicted&quot;);
+  digitalWrite(DRIVE, HIGH);
+  unsigned long start = millis();
+  for (int i = 0; i &lt;= 50; i++) {
+    while (millis() - start &lt; i * 100UL) { }
+    float v = readVolts(), t = i / 10.0;
+    float target = 0.632 * SUPPLY;
+    if (crossed == 0 &amp;&amp; v &gt;= target)
+      crossed = lastT + (target - lastV) / (v - lastV) * (t - lastT);
+    lastV = v; lastT = t;
+    if (i % 5 == 0) {
+      Serial.print(t, 1);  Serial.print(&quot;, &quot;);
+      Serial.print(v, 3);  Serial.print(&quot;, &quot;);
+      Serial.println(SUPPLY * (1 - exp(-t / TAU)), 3);
+    }
+  }
+  Serial.print(&quot;Your time constant: &quot;);
+  Serial.print(crossed, 3);
+  Serial.println(&quot; s&quot;);
+  digitalWrite(DRIVE, LOW);
+}
+
+void loop() { }</code></pre></details><p class="check"><strong>✅ Done when:</strong> The measured and predicted columns agree within about 0.02 V, and the time constant is close to 1 s.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Predict the ring</strong></label><div class="sc-body"><p>Now 5 V is switched onto a 100 Ω resistor, a 10 mH coil and a 100 nF capacitor in series. Find α, ω₀, the time of the first peak (π ÷ ω<sub>d</sub>) and its height.</p><details class="sc-why"><summary>Check your answers</summary><p>α = 100 ÷ 0.02 = <strong>5,000</strong>. ω₀ = <strong>31,623</strong>. ω<sub>d</sub> = 31,225, so the peak comes at <strong>101 µs</strong>. Overshoot e^(−π × 5,000 ÷ 31,225) = 0.605, so the peak is 5 × 1.605 = <strong>8.02 V</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> A time and a height.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Install LTspice</strong></label><div class="sc-body"><p>Download <a href="https://www.analog.com/en/resources/design-tools-and-calculators/ltspice-simulator.html" target="_blank" rel="noopener">LTspice</a> (free, for Windows and Mac) and install it. On a phone or a Chromebook, read along and do this lab later on a computer.</p><p class="check"><strong>✅ Done when:</strong> LTspice opens with an empty grey window.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Simulate the ring</strong></label><div class="sc-body"><p>Open Notepad (Windows) or TextEdit in plain text mode (Mac). Paste this and save it as <code>ring.cir</code>. Choose <strong>All files</strong> as the type, so it isn't saved as .txt.</p><details class="g-code" open><summary>📄 ring.cir</summary><button type="button" class="copy">Copy</button><pre><code>* Maths unit 7: a series RLC circuit, given a 5 V step
+V1 in 0 PULSE(0 5 0 10n 10n 5m 10m)
+R1 in a 100
+L1 a out 10m
+C1 out 0 100n
+.tran 1u 1.5m 0 1u
+.end</code></pre></details><p>In LTspice choose <strong>File → Open</strong>, set the file type to <strong>Netlists</strong>, open <code>ring.cir</code> and click <strong>Run</strong>.</p><p>An empty graph appears. Right-click it, choose <strong>Add Traces</strong> and pick what to plot.</p><p>Choose <strong>V(out)</strong>.</p><p>To read a value, click the trace's name at the top of the graph. A cursor appears that you can drag.</p><p class="check"><strong>✅ Done when:</strong> The first peak is <strong>8.02 V</strong> at about <strong>101 µs</strong>. Later peaks are 201 µs apart, and the ringing dies away towards 5 V.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Stop it ringing</strong></label><div class="sc-body"><p>Work out the resistor for critical damping, 2 × √(L ÷ C). Put it in the R1 line and run it again.</p><details class="sc-why"><summary>Check your answer</summary><p>2 × √(0.01 ÷ 0.0000001) = <strong>632 Ω</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> The voltage climbs to 5 V and never goes over. Try 2,000 Ω as well: no overshoot, but much slower.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Finding the time constant</summary><pre class="snip"><code>crossed = lastT + (target - lastV) / (v - lastV) * (t - lastT);</code></pre><p>The curve passes 63.2% somewhere between two readings. This draws a straight line between them and finds where it crosses.</p></details><details class="sc-why"><summary>Predicting each point</summary><pre class="snip"><code>SUPPLY * (1 - exp(-t / TAU))</code></pre><p>The solution you worked out in the lesson, evaluated on a chip.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: you double R in the RC circuit. What's the new reading after 1 second? (5 × (1 − e^−0.5) = 1.97 V: the same as half a second before.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>📏 Multimeter</summary><p><strong>What it is:</strong> Measures voltage, current and resistance.</p><p><strong>Why it's here:</strong> Checks your prediction.</p></details><details class="sc-why"><summary>〰️ 10 kΩ resistor</summary><p><strong>What it is:</strong> Brown, black, orange. Sets how fast the capacitor fills.</p><p><strong>Why it's here:</strong> Measure it and put the real value in the code.</p></details><details class="sc-why"><summary>🥫 100 µF electrolytic capacitor, 10 V or more</summary><p><strong>What it is:</strong> Stores charge. The stripe marks −.</p><p><strong>Why it's here:</strong> With 10 kΩ it gives a time constant of 1 second, slow enough to watch.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Multimeter</td><td>1</td><td>£10–15</td></tr><tr><td>10 kΩ resistor</td><td>1</td><td>5p</td></tr><tr><td>100 µF electrolytic capacitor, 10 V or more</td><td>1</td><td>20p</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Wire it</strong></label><div class="sc-body"><p>Unplug the USB. Use the same holes as in Tinkercad.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Uno pin 8</td><td>10 kΩ, one end</td></tr><tr><td>10 kΩ, other end</td><td>capacitor + and Uno A0</td></tr><tr><td>Capacitor − (stripe)</td><td>GND</td></tr></table><p class="check"><strong>✅ Done when:</strong> The capacitor's stripe goes to GND.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>9600</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-m3.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Record a capacitor charging, and compare every reading with the predicted curve.
+// Board: Arduino Uno
+// Pin 8 -&gt; 10 k -&gt; A0, with 100 uF from A0 to GND.
+
+const int DRIVE = 8;
+const float SUPPLY = 5.00;           // measure your Uno&#x27;s 5V pin
+const float TAU = 10000.0 * 0.0001;  // R x C, in seconds
+
+float readVolts() { return analogRead(A0) * SUPPLY / 1023.0; }
+
+void setup() {
+  pinMode(DRIVE, OUTPUT);
+  digitalWrite(DRIVE, LOW);
+  Serial.begin(9600);
+  Serial.println(&quot;Emptying the capacitor...&quot;);
+  while (readVolts() &gt; 0.02) { }
+  delay(2000);
+
+  float crossed = 0, lastV = 0, lastT = 0;
+  Serial.println(&quot;seconds, measured, predicted&quot;);
+  digitalWrite(DRIVE, HIGH);
+  unsigned long start = millis();
+  for (int i = 0; i &lt;= 50; i++) {
+    while (millis() - start &lt; i * 100UL) { }
+    float v = readVolts(), t = i / 10.0;
+    float target = 0.632 * SUPPLY;
+    if (crossed == 0 &amp;&amp; v &gt;= target)
+      crossed = lastT + (target - lastV) / (v - lastV) * (t - lastT);
+    lastV = v; lastT = t;
+    if (i % 5 == 0) {
+      Serial.print(t, 1);  Serial.print(&quot;, &quot;);
+      Serial.print(v, 3);  Serial.print(&quot;, &quot;);
+      Serial.println(SUPPLY * (1 - exp(-t / TAU)), 3);
+    }
+  }
+  Serial.print(&quot;Your time constant: &quot;);
+  Serial.print(crossed, 3);
+  Serial.println(&quot; s&quot;);
+  digitalWrite(DRIVE, LOW);
+}
+
+void loop() { }</code></pre></details><p class="check"><strong>✅ Done when:</strong> It waits while the capacitor empties, then prints a line every half second for 5 seconds.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Use your real time constant</strong></label><div class="sc-body"><p>The last line gives the time constant of your own parts. Type it in as <code>TAU</code> and run it again.</p><p class="check"><strong>✅ Done when:</strong> The measured column now follows the predicted one within about 0.05 V. Type your <strong>first</strong> run's voltage at 1 second into the lab step of the unit.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="14"><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Check the capacitor's stripe goes to GND. An electrolytic capacitor connected backwards can burst.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Log a cup of tea cooling with a temperature sensor. It's the same equation, with a time constant of half an hour or so.</li><li>If you own an oscilloscope, build the RLC circuit and trigger on the rising edge.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Find the R that gives exactly 5% overshoot, on paper, then prove it in LTspice.</li><li>Write the RLC circuit as two lines of Python, using the method from unit 3, and match LTspice's peak within 1%.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-m3">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-m3";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

@@ -409,7 +409,9 @@ EB.screen("scanner", function (root) {
     try {
       const question = $("#ai-q").value.trim().slice(0, 300) || "What is this part? Teach me how to recognise it.";
       const text = await EB.AI.ask(photo, question, "identify");
-      out.innerHTML = `<div class="ai">${EB.AI.md(text)}</div>`;
+      out.innerHTML = `<div class="ai">${EB.AI.md(text)}</div><button class="btn small" id="ai-keep">📦 Save to my parts</button>`;
+      const pic = $("#ai-prev").src;
+      $("#ai-keep").onclick = () => EB.draftPart({ pic, note: text });
       EB.bump("ai"); EB.addXP(10, "AI second opinion");
     } catch (e) {
       out.innerHTML = `<p class="warn">${EB.AI.errorText(e)}</p>`;

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Adder, subtractor and overflow light · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-d2">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 1 · Digital, unit 4</span></div>
+    <h1>Adder, subtractor and overflow light</h1>
+    <p class="lede-left">Design a circuit that adds and subtracts 4-bit signed numbers and lights a lamp when the answer doesn't fit. Then let an Arduino check all 512 sums.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Adds or subtracts two 4-bit numbers.</li><li>Turns on a light when the signed answer won't fit in 4 bits.</li><li>Gets checked with every possible sum, in under two seconds.</li></ul><p class="muted">Lab for <a href="degree.html#dig4">Digital Electronics, unit 4</a>. Time: two hours online, two hours with parts. Cost: about £3 for the chips.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict it</strong></label><div class="sc-body"><p>In 4-bit signed numbers (−8 to 7), work out the four sum bits and say whether each one overflows: <strong>5 + 2</strong>, <strong>5 + 4</strong>, <strong>3 − 5</strong> and <strong>−6 − 4</strong>.</p><details class="sc-why"><summary>Check your answers</summary><table class="sc-table"><tr><th>Sum</th><th>Bits</th><th>Overflow?</th></tr><tr><td>5 + 2 = 7</td><td>0111</td><td>No</td></tr><tr><td>5 + 4 = 9</td><td>1001 (reads −7)</td><td>Yes</td></tr><tr><td>3 − 5 = −2</td><td>1110</td><td>No</td></tr><tr><td>−6 − 4 = −10</td><td>0110 (reads 6)</td><td>Yes</td></tr></table></details><p class="check"><strong>✅ Done when:</strong> Four answers and two overflows.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Build one column</strong></label><div class="sc-body"><p>Open <a href="https://circuitverse.org/simulator" target="_blank" rel="noopener">CircuitVerse</a>. Build a <strong>full adder</strong> from two XOR, two AND and one OR gate, with inputs A, B and Cin. Choose <strong>Circuit → New Circuit</strong> first and call it <code>FullAdder</code>, so that you can use it again.</p><p class="check"><strong>✅ Done when:</strong> Try all 8 input patterns. 1 + 1 + 1 gives sum 1 and carry 1.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Chain four and add the trick</strong></label><div class="sc-body"><p>In a new circuit, choose <strong>Circuit → Insert SubCircuit</strong> and put in four of your FullAdders. Join each carry out to the next carry in. Now add <strong>one</strong> input called SUB that turns it into a subtractor.</p><details class="sc-why"><summary>Stuck? A hint</summary><p>Put an XOR gate on every B input, with SUB on its other leg. Connect SUB to the first carry in as well.</p></details><p class="check"><strong>✅ Done when:</strong> 5 + 2 gives 0111. With SUB = 1, 5 − 2 gives 0011 and 3 − 5 gives 1110.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Design the overflow light</strong></label><div class="sc-body"><p>In words: “A and the B that goes into the adder have the same sign, and the answer's sign is different.” Make it from two XORs and an AND.</p><details class="sc-why"><summary>Stuck? One way to do it</summary><p>V = (A₃ ⊕ S₃) · (b₃ ⊕ S₃), where b₃ comes <strong>after</strong> the XOR gate on B.</p></details><p class="check"><strong>✅ Done when:</strong> Your four sums from the first step light it twice.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Test the logic in code</strong></label><div class="sc-body"><p>Open a new Arduino Uno project in <a href="https://wokwi.com/projects/new/arduino-uno" target="_blank" rel="noopener">Wokwi</a>, paste this and press ▶. With <code>SIMULATE 1</code> it needs no parts: the function <code>gates()</code> is your circuit, one gate at a time.</p><details class="g-code" open><summary>⌨️ deg-d2.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Tests a 4-bit adder and subtractor with all 512 possible sums.
+// Board: Arduino Uno
+// SIMULATE 1: tests the gates written in code below. SIMULATE 0: tests your real chips.
+#define SIMULATE 1
+
+const int A_PINS[] = {2, 3, 4, 5};       // A, lowest bit first
+const int B_PINS[] = {6, 7, 8, 9};       // B, lowest bit first
+const int SUB_PIN = 10;                  // 1 = subtract
+const int S_PINS[] = {A0, A1, A2, A3};   // the answer, lowest bit first
+const int V_PIN = A4;                    // overflow
+
+struct Result { byte sum; bool overflow; };
+
+// The circuit, gate by gate. Each line is one row of chips.
+Result gates(byte a, byte b, bool sub) {
+  bool carry = sub;                                  // carry in = 1 when subtracting
+  Result r = {0, false};
+  for (int i = 0; i &lt; 4; i++) {
+    bool x = bitRead(a, i), y = bitRead(b, i) ^ sub; // XOR gates flip B when subtracting
+    bitWrite(r.sum, i, x ^ y ^ carry);
+    carry = (x &amp; y) | (carry &amp; (x ^ y));
+  }
+  bool a3 = bitRead(a, 3), y3 = bitRead(b, 3) ^ sub, s3 = bitRead(r.sum, 3);
+  r.overflow = (a3 ^ s3) &amp; (y3 ^ s3);                // same signs in, different sign out
+  return r;
+}
+
+Result chips(byte a, byte b, bool sub) {
+  for (int i = 0; i &lt; 4; i++) {
+    digitalWrite(A_PINS[i], bitRead(a, i));
+    digitalWrite(B_PINS[i], bitRead(b, i));
+  }
+  digitalWrite(SUB_PIN, sub);
+  delay(2);
+  Result r = {0, (bool)digitalRead(V_PIN)};
+  for (int i = 0; i &lt; 4; i++) bitWrite(r.sum, i, digitalRead(S_PINS[i]));
+  return r;
+}
+
+int toSigned(byte n) { return n &amp; 8 ? n - 16 : n; }   // the top bit is worth -8
+
+void setup() {
+  Serial.begin(115200);
+#if !SIMULATE
+  for (int i = 0; i &lt; 4; i++) { pinMode(A_PINS[i], OUTPUT); pinMode(B_PINS[i], OUTPUT); }
+  pinMode(SUB_PIN, OUTPUT);
+#endif
+  int wrong = 0, overflows = 0;
+  for (int sub = 0; sub &lt; 2; sub++)
+    for (byte a = 0; a &lt; 16; a++)
+      for (byte b = 0; b &lt; 16; b++) {
+        Result r = SIMULATE ? gates(a, b, sub) : chips(a, b, sub);
+        int truth = sub ? toSigned(a) - toSigned(b) : toSigned(a) + toSigned(b);
+        bool tooBig = truth &gt; 7 || truth &lt; -8;
+        if (tooBig) overflows++;
+        bool ok = r.overflow == tooBig &amp;&amp; (r.sum == (truth &amp; 15));
+        if (!ok &amp;&amp; wrong++ &lt; 10) {
+          Serial.print(&quot;WRONG: &quot;);  Serial.print(toSigned(a));
+          Serial.print(sub ? &quot; - &quot; : &quot; + &quot;);  Serial.print(toSigned(b));
+          Serial.print(&quot; gave &quot;);  Serial.print(toSigned(r.sum));
+          Serial.println(r.overflow ? &quot; with overflow&quot; : &quot;&quot;);
+        }
+      }
+  Serial.print(&quot;512 sums tested, &quot;);  Serial.print(overflows);
+  Serial.print(&quot; should overflow, &quot;);  Serial.print(wrong);
+  Serial.println(&quot; wrong&quot;);
+}
+
+void loop() { }</code></pre></details><p class="check"><strong>✅ Done when:</strong> It says “512 sums tested, 128 should overflow, 0 wrong”.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Find a bug with it</strong></label><div class="sc-body"><p>In <code>gates()</code>, a common mistake is to use B from <strong>before</strong> the XOR gate. In the line that sets <code>a3</code>, <code>y3</code> and <code>s3</code>, delete <code>^ sub</code> and run it. Say first: will additions or subtractions fail?</p><details class="sc-why"><summary>Check your answer</summary><p>Only subtractions. With SUB = 0 the XOR gate changes nothing, so additions can't tell the difference.</p></details><p class="check"><strong>✅ Done when:</strong> Every line it prints is a subtraction. Put it back.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Signed value of four bits</summary><pre class="snip"><code>return n &amp; 8 ? n - 16 : n;</code></pre><p>The top bit is worth −8 and not +8, so take off 16 whenever it's set.</p></details><details class="sc-why"><summary>The independent check</summary><pre class="snip"><code>int truth = sub ? toSigned(a) - toSigned(b) : toSigned(a) + toSigned(b);</code></pre><p>The Uno works the sum out with 16-bit numbers, which have plenty of room. The circuit gets compared with that.</p></details><details class="sc-why"><summary>Flip when subtracting</summary><pre class="snip"><code>bitRead(b, i) ^ sub</code></pre><p>^ is XOR. With sub at 1 it flips the bit, and with sub at 0 it leaves it alone.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: how many of the 512 sums overflow? (128: exactly a quarter.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>🔳 74HC283 4-bit adder</summary><p><strong>What it is:</strong> 16 legs.</p><p><strong>Why it's here:</strong> The four full adders.</p></details><details class="sc-why"><summary>🔳 74HC86 quad XOR</summary><p><strong>What it is:</strong> 14 legs.</p><p><strong>Why it's here:</strong> One flips B. The other compares signs.</p></details><details class="sc-why"><summary>🔳 74HC08 quad AND</summary><p><strong>What it is:</strong> 14 legs.</p><p><strong>Why it's here:</strong> One gate of it makes the overflow signal.</p></details><details class="sc-why"><summary>🔹 100 nF ceramic capacitor</summary><p><strong>What it is:</strong> Marked 104.</p><p><strong>Why it's here:</strong> Goes across each chip's supply legs. It gives the chip the short gulp of current it needs each time it switches.</p></details><details class="sc-why"><summary>💡 LED</summary><p><strong>What it is:</strong> Long leg +, short leg −.</p><p><strong>Why it's here:</strong> The overflow light.</p></details><details class="sc-why"><summary>〰️ 220 Ω resistor</summary><p><strong>What it is:</strong> Red, red, brown.</p><p><strong>Why it's here:</strong> Limits the LED's current.</p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>74HC283 4-bit adder</td><td>1</td><td>60p–£1</td></tr><tr><td>74HC86 quad XOR</td><td>2</td><td>£1</td></tr><tr><td>74HC08 quad AND</td><td>1</td><td>40p</td></tr><tr><td>100 nF ceramic capacitor</td><td>1 a chip</td><td>10p</td></tr><tr><td>LED</td><td>1</td><td>10p</td></tr><tr><td>220 Ω resistor</td><td>1</td><td>5p</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Wire it from your own drawing</strong></label><div class="sc-body"><p>Unplug the USB. The Uno's pins are: A on 2 to 5, B on 6 to 9 (lowest bit first), SUB on 10, the sum on A0 to A3 and overflow on A4.</p><table class="sc-table"><tr><th>Chip</th><th>Legs</th></tr><tr><td>74HC283</td><td>A: 5, 3, 14, 12. B: 6, 2, 15, 11. Sum: 4, 1, 13, 10. Carry in 7, carry out 9. GND 8, 5V 16.</td></tr><tr><td>74HC86 and 74HC08</td><td>Gates 1, 2 → 3; 4, 5 → 6; 9, 10 → 8; 12, 13 → 11. GND 7, 5V 14.</td></tr></table><details class="sc-why"><summary>Show me the wiring</summary><table class="sc-table"><tr><th>Signal</th><th>From</th><th>To</th></tr><tr><td>Supply</td><td>5V</td><td>74HC283 leg 16, both 74HC86 leg 14, 74HC08 leg 14</td></tr><tr><td>Ground</td><td>GND</td><td>74HC283 leg 8, both 74HC86 leg 7, 74HC08 leg 7</td></tr><tr><td>A0 to A3</td><td>Uno 2, 3, 4, 5</td><td>74HC283 legs 5, 3, 14, 12</td></tr><tr><td>B0 to B3</td><td>Uno 6, 7, 8, 9</td><td>first 74HC86 legs 1, 4, 9, 12</td></tr><tr><td>SUB</td><td>Uno 10</td><td>first 74HC86 legs 2, 5, 10, 13, and 74HC283 leg 7</td></tr><tr><td>B, flipped or not</td><td>first 74HC86 legs 3, 6, 8, 11</td><td>74HC283 legs 6, 2, 15, 11</td></tr><tr><td>Sum S0 to S3</td><td>74HC283 legs 4, 1, 13, 10</td><td>Uno A0, A1, A2, A3</td></tr><tr><td>A3 ⊕ S3</td><td>74HC283 legs 12 and 10</td><td>second 74HC86 legs 1 and 2, out on leg 3</td></tr><tr><td>b3 ⊕ S3</td><td>74HC283 legs 11 and 10</td><td>second 74HC86 legs 4 and 5, out on leg 6</td></tr><tr><td>Overflow</td><td>second 74HC86 legs 3 and 6</td><td>74HC08 legs 1 and 2, out on leg 3 to Uno A4, and through 220 Ω to an LED</td></tr><tr><td>Unused inputs</td><td>second 74HC86 legs 9, 10, 12, 13; 74HC08 legs 4, 5, 9, 10, 12, 13</td><td>GND</td></tr></table></details><p class="check"><strong>✅ Done when:</strong> Every chip has 5V, GND and its own 100 nF capacitor, and no input is left empty.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Test your chips</strong></label><div class="sc-body"><p>In the program, change the line near the top to <code>#define SIMULATE 0</code> and upload it.</p><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the same code you ran in Wokwi into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><p class="check"><strong>✅ Done when:</strong> “512 sums tested, 128 should overflow, 0 wrong”. If some are wrong, look for what they share: always when bit 2 is set, for example, or only when subtracting.</p><p class="why">🤔 <strong>What if everything is wrong?</strong> Check 5V and GND on each chip with a meter first. Then check that B0 and B3 aren't swapped.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="12"><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Switch off before you move a wire. An output joined to another output can overheat both chips.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Chain a second 74HC283 to make it 8 bits.</li><li>Show the answer on a 7-segment display with a minus sign.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Add a “zero” output that's 1 when all four sum bits are 0. Unit 7 needs it.</li><li>Add an input that picks between add, subtract, AND and OR. You've made an ALU.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-d2">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-d2";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

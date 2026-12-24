@@ -82,6 +82,7 @@ Each profile's data is under `ebench.p.<id>.<key>`:
 | `guide` | Tinkercad/Wokwi steps done |
 | `explained` | your "explain it back" answers |
 | `parts` | parts box: the part categories you own |
+| `myparts` | My parts: a picture card for each part you own (see Parts file) |
 | `built` | projects built (the first profile on the web also shares `electronics-roadmap-done` with the site) |
 | `circuit`, `clinic`, `board` | sandbox circuit, fault clinic scores, whiteboard |
 | `predicted`, `review` | predict-first answers; spaced review queue (lesson id → due date and gap) |
@@ -90,6 +91,16 @@ Each profile's data is under `ebench.p.<id>.<key>`:
 | `prefs` | theme, text size, easy-read, read-aloud speed |
 | `resume`, `lastStep`, `bookmarks`, `fstars`, `notes` | last page, bookmarked pages and formulas, notebook (text plus up to 5 whiteboard snapshots per step) |
 | `xplog`, `recapSeen`, `hunt`, `lastBackup`, `updateChecked`, `updateInfo` | XP per day for the recap, home tasks, backup reminder, daily update check |
+
+### Parts file
+`js/myparts.js` loads a JSON file: `{ "app": "sparkbench-parts", "v": 1, "parts": [...] }`. Each part is
+`{ id, name, q, cats, match, has, can, note, warn, unsure, link, pics }`, and only `name` is required.
+`cats` are parts-box ids (`PART_CATS` in `assets/hq-data.js`). `match` holds words to look for in each
+build's parts list (without it, any build that needs that kind of part is listed). `has` and `can` are short
+lines. `warn` is for safety and `unsure` says what still needs checking. `pics` are up to 3 JPEG, PNG or WebP
+data URLs of at most 150,000 characters each (about 480 px on the longest side). Loading a part whose `id` is
+already there updates it and keeps the quantity. The whole list is capped at 1.8 MB so that it fits in a backup.
+A parts file is personal: don't commit one.
 
 Device-level `ebench.teach` holds teach-mode challenges (from one profile to another).
 
@@ -112,6 +123,8 @@ repository secret and the public key to `tauri.conf.json`, then turn on `createU
   The phone listens on port 47821 (TCP and UDP) and the PC calls out, so Windows Firewall isn't involved.
 - Safety copies (`copies` in the same IndexedDB): one from before sync was turned on, one before each day's first incoming
   change, three days kept. Going back restores this device only and turns sync off on it.
+- Reset all (`EB.resetAll`, Settings): clears one profile on every synced device. A `reset` marker in the document makes merging drop
+  whatever a device had in that profile from before it, even work not sent yet. Each device keeps a copy first; undo puts it back everywhere.
 - Encryption: 16-character sync code, PBKDF2 to an AES-256-GCM key plus a group tag. GitHub and the network see only the tag and ciphertext.
 - Never synced: `prefs` (looks and the 18+ switch), `castVoices`, backup reminders, update checks, the AI key, teach-mode tasks.
 - `CLIENT_ID` in `js/sync.js` is the public id of the GitHub OAuth app (device flow on). Empty hides GitHub sign-in.

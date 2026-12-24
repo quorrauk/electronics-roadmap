@@ -61,6 +61,19 @@ test("lists join up, and removing something removes it everywhere", () => {
   }
 });
 
+test("my parts from both devices join up, pictures included", () => {
+  const pic = "data:image/jpeg;base64," + "A".repeat(9000);
+  const [pc, ph] = pair({ myparts: [{ id: "imu", name: "MPU6050", q: 1, pics: [pic] }] }, {});
+  assert.equal(ph.get("myparts")[0].pics[0], pic);
+  pc.set("myparts", [...pc.get("myparts"), { id: "oled", name: "OLED", q: 1, pics: [] }]);
+  ph.set("myparts", [{ ...ph.get("myparts")[0], q: 3 }, { id: "servo", name: "SG90", q: 2, pics: [] }]);
+  swap(pc, ph);
+  for (const d of [pc, ph]) {
+    assert.deepEqual(d.get("myparts").map((p) => p.id).sort(), ["imu", "oled", "servo"]);
+    assert.equal(d.get("myparts").find((p) => p.id === "imu").q, 3);
+  }
+});
+
 test("the latest change wins for settings-like values, and nested progress joins up", () => {
   const [pc, ph] = pair({ sf: { m: { beacon: { done: true } }, salvage: 20, rig: ["a"] }, notes: { "#home": { text: "hi", pics: [] } } }, {});
   const a = pc.get("sf"); a.m.visor = { done: true }; a.salvage = 35; pc.set("sf", a);
@@ -88,6 +101,24 @@ test("deleted profiles go everywhere and don't come back", () => {
   ph.data["u1.xp"] = "45";
   swap(pc, ph); swap(ph, pc);
   for (const d of [pc, ph]) { assert.equal(d.profiles.length, 1); assert.equal(d.data["u1.xp"], undefined); }
+});
+
+test("reset all clears every device, even one that was busy offline, and can be undone", async () => {
+  const [pc, ph] = pair({ xp: 500, stats: { scans: 9 }, learn: { a: 3 }, built: ["led"], notes: { "#x": { text: "keep me" } }, days: ["2026-12-20"] }, {});
+  const before = { ...pc.data };
+  ph.set("xp", 540); ph.set("learn", { a: 3, b: 1 }); ph.record(); // not sent yet
+  pc.record(); S.reset(pc.doc, "main", new Set(["notes"]), "pc", clock++); pc.apply();
+  assert.equal(pc.get("xp"), undefined); assert.deepEqual(pc.get("notes"), { "#x": { text: "keep me" } });
+  ph.set("xp", 550); ph.record(); // still offline, now after the reset
+  assert.deepEqual(S.newResets(ph.doc, pc.doc), ["main"]);
+  swap(pc, ph); swap(ph, pc);
+  for (const d of [pc, ph]) { for (const k of ["xp", "stats", "learn", "built", "days"]) assert.equal(d.get(k), undefined, k); assert.equal(d.get("notes")["#x"].text, "keep me"); }
+  assert.deepEqual(S.newResets(ph.doc, pc.doc), []);
+  await agree(pc, ph);
+  ph.set("xp", 10); pc.set("xp", 5); swap(pc, ph);
+  assert.equal(pc.get("xp"), 15); assert.equal(ph.get("xp"), 15);
+  pc.data = before; swap(pc, ph); // undo
+  for (const d of [pc, ph]) { assert.equal(d.get("xp"), 500); assert.deepEqual(d.get("learn"), { a: 3 }); assert.deepEqual(d.get("built"), ["led"]); }
 });
 
 test("three devices end up the same whatever order they meet in", async () => {

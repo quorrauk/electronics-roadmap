@@ -20,6 +20,14 @@ EB.screen("settings", function (root) {
       <div class="card"><h3>AI identify</h3>
         <p>${EB.CONFIG.AI_PROXY_URL ? "Uses the Sparkbench AI service. Photos are sent only when you tap Identify." : hasKey ? "An API key is saved on this device." : "No API key saved."}</p>
         ${hasKey ? `<button class="btn small ghost" id="st-key">Remove API key</button>` : ""}</div>
+      <div class="card" id="rs-card"><h3>🌱 Reset all and start fresh</h3>
+        <p class="hint">Takes ${EB.profiles().length > 1 ? esc(EB.profile().name) + "'s profile" : "you"} back to the very start: XP, levels, badges, streak, lessons, quizzes, builds, degree, coding, maths and Sparkfall.${EB.syncOn && EB.syncOn() ? " Your synced devices reset too." : ""} You can undo it here afterwards.</p>
+        <button class="btn ghost danger" id="rs-open">Reset all…</button>
+        <div id="rs-sure" hidden>
+          <label class="check-row"><input type="checkbox" id="rs-keep"> Keep my notebook, parts box and wishlist</label>
+          <p class="hint">Your theme, text size, 18+ switch and sync${EB.profiles().length > 1 ? ", and everyone else's profiles," : ""} stay as they are.${EB.syncOn && EB.syncOn() ? " Update Sparkbench on your other devices first, so they all reset cleanly." : ""}</p>
+          <div class="row"><button class="btn ghost danger" id="rs-go">Yes, reset all</button><button class="btn ghost" id="rs-no">Cancel</button></div></div>
+        <div id="rs-undo"></div><p class="warn" id="rs-err" hidden></p></div>
       <div class="card"><h3>Delete my data</h3>
         <p class="hint">Removes this profile's XP, badges, lessons, whiteboard and saved circuits from this device, and turns sync off here first so your other devices keep theirs. This can't be undone, so back up first if you want to keep anything.</p>
         <button class="btn ghost danger" id="st-del">🗑 Delete everything</button></div>
@@ -50,6 +58,16 @@ EB.screen("settings", function (root) {
       e.target.value = "";
     };
     const k = $("#st-key"); if (k) k.onclick = () => { localStorage.removeItem("ebench.key"); EB.toast("API key removed"); render(); };
+    const rs = (open) => { $("#rs-sure").hidden = !open; $("#rs-open").hidden = open; };
+    const rsRun = (fn) => async (e) => { const b = e.currentTarget; b.disabled = true; $("#rs-err").hidden = true; try { await fn(); } catch (err) { b.disabled = false; $("#rs-err").textContent = err.message || "That didn't work. Try again."; $("#rs-err").hidden = false; } };
+    $("#rs-open").onclick = () => { rs(true); $("#rs-no").focus(); };
+    $("#rs-no").onclick = () => rs(false);
+    $("#rs-go").onclick = rsRun(() => EB.resetAll($("#rs-keep").checked ? ["notes", "parts", "myparts", "wishlist"] : []));
+    const undo = $("#rs-undo");
+    EB.resetCopies().then((l) => {
+      undo.innerHTML = l.map((c, i) => `<div class="row"><button class="btn small ghost" data-undo="${i}">↩️ Undo the reset from ${new Date(c.id).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</button></div>`).join("") + (l.length ? `<p class="hint">Undoing swaps your progress since the reset for what you had before it.</p>` : "");
+      undo.querySelectorAll("[data-undo]").forEach((b) => { let sure = false; const text = b.textContent; b.onclick = (e) => { if (!sure) { sure = true; b.textContent = "Tap again to confirm"; setTimeout(() => { sure = false; b.textContent = text; }, 4000); return; } rsRun(() => EB.undoReset(l[+b.dataset.undo].id))(e); }; });
+    }, () => {});
     let armed = false;
     $("#st-del").onclick = (e) => {
       if (!armed) { armed = true; e.target.textContent = "Tap again to confirm"; setTimeout(() => { armed = false; e.target.textContent = "🗑 Delete everything"; }, 4000); return; }

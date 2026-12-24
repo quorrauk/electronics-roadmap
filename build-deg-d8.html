@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your own processor · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-d8">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 1 · Digital, unit 7</span></div>
+    <h1>Your own processor</h1>
+    <p class="lede-left">Build a working 8-bit processor in Logisim Evolution from about a dozen blocks, write its control table yourself, and watch it multiply 3 by 4.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Runs a program from memory, one instruction per clock tick.</li><li>Loads, stores, adds, subtracts, jumps and decides.</li><li>Matches a Python model tick by tick, so you can find any mistake.</li></ul><p class="muted">Lab for <a href="degree.html#dig7">Digital Electronics, unit 7</a>. Time: an evening or two. Cost: nothing. You need a computer for Logisim. The Python part works on a phone.</p></section>
+    <h2>🐍 Part A: Know what it should do</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Fill in the control table</strong></label><div class="sc-body"><p>There are nine control signals, from bit 0 up: <strong>ALOAD, SRCALU, SRCIMM, SUB, WRITE, OUTLOAD, JMP, JZ, HLT</strong>. For each instruction, write a 1 under every signal it needs. Then turn each row into three hex digits.</p><details class="sc-why"><summary>Check your table</summary><table class="sc-table"><tr><th>Opcode</th><th>Name</th><th>Signals</th><th>Hex</th></tr><tr><td>1</td><td>LDA</td><td>ALOAD</td><td>001</td></tr><tr><td>2</td><td>ADD</td><td>ALOAD, SRCALU</td><td>003</td></tr><tr><td>3</td><td>SUB</td><td>ALOAD, SRCALU, SUB</td><td>00b</td></tr><tr><td>4</td><td>STA</td><td>WRITE</td><td>010</td></tr><tr><td>5</td><td>LDI</td><td>ALOAD, SRCIMM</td><td>005</td></tr><tr><td>6</td><td>JMP</td><td>JMP</td><td>040</td></tr><tr><td>8</td><td>JZ</td><td>JZ</td><td>080</td></tr><tr><td>E</td><td>OUT</td><td>OUTLOAD</td><td>020</td></tr><tr><td>F</td><td>HLT</td><td>HLT</td><td>100</td></tr></table><p>All the others are 000.</p></details><p class="check"><strong>✅ Done when:</strong> Nine rows with something in them.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Read the program</strong></label><div class="sc-body"><p>This machine can't multiply, so 3 × 4 is “start from 0 and add 3, four times”. Find the <code>PROGRAM</code> part of the code below and follow it with a pencil.</p><details class="sc-why"><summary>How many ticks will it take?</summary><p>8 instructions set it up. Each full time round the loop is 8 more. The last time round leaves at JZ, after 7. Then LDA, OUT and HLT. That's 8 + 24 + 7 + 3 = <strong>42</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> You know what's in memory places 12, 13, 14 and 15.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-d8-cpu.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># A single-cycle CPU, wired exactly like the Logisim build. Program words are 3 hex digits:
+# the first is the opcode, the other two are the operand.
+OPS = {&quot;NOP&quot;: 0, &quot;LDA&quot;: 1, &quot;ADD&quot;: 2, &quot;SUB&quot;: 3, &quot;STA&quot;: 4, &quot;LDI&quot;: 5, &quot;JMP&quot;: 6, &quot;JZ&quot;: 8, &quot;OUT&quot;: 14, &quot;HLT&quot;: 15}
+
+# The control ROM: one word of nine signals for each opcode.
+ALOAD, SRC_ALU, SRC_IMM, SUB, RAMWE, OUTLOAD, JMP, JZ, HLT = (1 &lt;&lt; i for i in range(9))
+CONTROL = [0] * 16
+CONTROL[OPS[&quot;LDA&quot;]] = ALOAD
+CONTROL[OPS[&quot;ADD&quot;]] = ALOAD | SRC_ALU
+CONTROL[OPS[&quot;SUB&quot;]] = ALOAD | SRC_ALU | SUB
+CONTROL[OPS[&quot;STA&quot;]] = RAMWE
+CONTROL[OPS[&quot;LDI&quot;]] = ALOAD | SRC_IMM
+CONTROL[OPS[&quot;JMP&quot;]] = JMP
+CONTROL[OPS[&quot;JZ&quot;]] = JZ
+CONTROL[OPS[&quot;OUT&quot;]] = OUTLOAD
+CONTROL[OPS[&quot;HLT&quot;]] = HLT
+
+PROGRAM = &quot;&quot;&quot;
+        LDI 3        ; the number
+        STA 14
+        LDI 4        ; how many times
+        STA 15
+        LDI 1
+        STA 13
+        LDI 0        ; the total
+        STA 12
+loop:   LDA 12
+        ADD 14
+        STA 12
+        LDA 15
+        SUB 13
+        STA 15
+        JZ done
+        JMP loop
+done:   LDA 12
+        OUT
+        HLT
+&quot;&quot;&quot;
+
+def assemble(text):
+    lines, labels = [], {}
+    for line in text.splitlines():
+        line = line.split(&quot;;&quot;)[0].strip()
+        if &quot;:&quot; in line:
+            name, line = line.split(&quot;:&quot;)
+            labels[name.strip()] = len(lines)
+            line = line.strip()
+        if line:
+            lines.append(line.split())
+    words = []
+    for parts in lines:
+        operand = parts[1] if len(parts) &gt; 1 else &quot;0&quot;
+        value = labels[operand] if operand in labels else int(operand)
+        words.append(OPS[parts[0]] &lt;&lt; 8 | value &amp; 255)
+    return words
+
+def run(rom, limit=2000, show=12):
+    pc = a = 0
+    ram, out = [0] * 256, []
+    for tick in range(limit):
+        word = rom[pc] if pc &lt; len(rom) else 0
+        opcode, operand = word &gt;&gt; 8, word &amp; 255
+        c = CONTROL[opcode]
+        b = ram[operand] ^ (255 if c &amp; SUB else 0)        # XOR gates flip it for SUB
+        alu = (a + b + bool(c &amp; SUB)) &amp; 255               # and carry in adds the 1
+        if tick &lt; show:
+            print(f&quot;tick {tick:2d}  pc {pc:02x}  word {word:03x}  control {c:03x}  a {a:3d}&quot;)
+        jump = c &amp; JMP or (c &amp; JZ and a == 0)
+        # everything below happens together, on the clock edge
+        next_pc = pc if c &amp; HLT else operand if jump else (pc + 1) &amp; 255
+        if c &amp; RAMWE: ram[operand] = a
+        if c &amp; OUTLOAD: out.append(a)
+        if c &amp; ALOAD: a = operand if c &amp; SRC_IMM else alu if c &amp; SRC_ALU else ram[operand]
+        pc = next_pc
+        if c &amp; HLT:
+            break
+    return out, tick + 1
+
+rom = assemble(PROGRAM)
+print(&quot;Program ROM:&quot;, &quot; &quot;.join(f&quot;{w:03x}&quot; for w in rom))
+print(&quot;Control ROM:&quot;, &quot; &quot;.join(f&quot;{w:03x}&quot; for w in CONTROL))
+print()
+out, ticks = run(rom)
+print(&quot;...&quot;)
+print(f&quot;Output: {out}  after {ticks} clock ticks&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> It prints the program and the control table in hex, the first 12 ticks, and then “Output: [12] after 42 clock ticks”. Its control table matches yours. Keep this open: you'll compare your circuit with it.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Assembler</summary><pre class="snip"><code>words.append(OPS[parts[0]] &lt;&lt; 8 | value &amp; 255)</code></pre><p>The opcode goes in the top 4 bits and the operand in the lower 8. That one line is most of an assembler. The rest works out where the labels are.</p></details><details class="sc-why"><summary>Everything at once</summary><pre class="snip"><code>next_pc = pc if c &amp; HLT else operand if jump else (pc + 1) &amp; 255</code></pre><p>Hardware works out every new value first and stores them all on the clock edge. The code copies that: it finds the new values, then changes things at the end.</p></details><details class="sc-why"><summary>Subtracting</summary><pre class="snip"><code>b = ram[operand] ^ (255 if c &amp; SUB else 0)</code></pre><p>The XOR gates and carry in from Unit 4, now 8 bits wide.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: how many clock ticks does 3 × 4 take, up to and including HLT? (42.)</p></div></li></ol><h2>🖥️ Part B: Build it in Logisim Evolution</h2><ol class="sc-steps" start="5"><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A computer with Logisim Evolution</summary><p><strong>What it is:</strong> Free, for Windows, Mac and Linux.</p><p><strong>Why it's here:</strong> This is where the processor lives.</p></details></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A computer with Logisim Evolution</td><td>1</td><td>£0</td></tr></table></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Install Logisim Evolution</strong></label><div class="sc-body"><p>Download the installer for your computer from <a href="https://github.com/logisim-evolution/logisim-evolution/releases" target="_blank" rel="noopener">Logisim Evolution</a> (version 4.0 or later) and open it.</p><p class="check"><strong>✅ Done when:</strong> You see an empty grid with a list of parts on the left.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Learn one trick: tunnels</strong></label><div class="sc-body"><p>In the <strong>Wiring</strong> folder there's a part called <strong>Tunnel</strong>. Two tunnels with the same label are joined, as if by a wire. Use them for signals that go everywhere, such as CLK, A and OPERAND. Set each tunnel's <strong>Data Bits</strong> to match its signal.</p><p class="check"><strong>✅ Done when:</strong> A clock and an output pin, joined only by two tunnels called CLK, follow each other when you press <strong>Ctrl+T</strong> (one half tick).</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Program counter</strong></label><div class="sc-body"><p>Place a <strong>Register</strong> (Memory folder, 8 bits), an <strong>Adder</strong> (Arithmetic, 8 bits) with a <strong>Constant</strong> of 1, and a <strong>Multiplexer</strong> (Plexers, 8 bits). The multiplexer picks PC + 1 or OPERAND, and a signal called TAKE decides. Its output goes to the register's D input. The register's enable is NOT HLT.</p><p>For now, connect constants: TAKE = 0 and HLT = 0.</p><p class="check"><strong>✅ Done when:</strong> Each full tick adds 1 to the PC.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Program memory</strong></label><div class="sc-body"><p>Place a <strong>ROM</strong>: address 8 bits, data 12 bits. The PC goes to its address. Click it, choose <strong>Contents</strong>, and type these words from address 0:</p><p><code>503 40e 504 40f 501 40d 500 40c 10c 20e 40c 10f 30d 40f 810 608 10c e00 f00</code></p><p>Then use a <strong>Splitter</strong> (Wiring) to cut the 12 bits into OPERAND (bits 0 to 7) and OPCODE (bits 8 to 11).</p><p class="check"><strong>✅ Done when:</strong> Tick through it. The words come out in order, and 503 splits into opcode 5 and operand 03.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Control table</strong></label><div class="sc-body"><p>Place a second <strong>ROM</strong>: address 4 bits, data 9 bits. OPCODE goes to its address. Type in <strong>your</strong> table, from opcode 0 to F. Split the 9 bits into nine tunnels with the signal names. Take out the constant on HLT.</p><p class="check"><strong>✅ Done when:</strong> At address 0 (LDI), ALOAD and SRCIMM are 1 and the rest are 0.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Data memory</strong></label><div class="sc-body"><p>Place a <strong>RAM</strong>: address 8 bits, data 8 bits. Set <strong>Asynchronous read</strong> to <strong>Yes</strong>. Without it the value arrives one tick late. OPERAND goes to the address, and A goes to the data input. The write-enable input gets WRITE. The output-enable input gets a constant 1. The clock gets CLK.</p><p class="check"><strong>✅ Done when:</strong> Hover over each leg on the left to see its name. None of them is left empty.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>The part that does sums</strong></label><div class="sc-body"><p>Place an <strong>Adder</strong> (8 bits) with A on one side. On the other side goes MEMORY, through an <strong>XOR gate</strong> that's 8 bits wide. The gate's other input is SUB, copied 8 times by a <strong>Bit Extender</strong> (1 bit in, 8 bits out, type <strong>Sign</strong>). SUB also goes to the adder's carry in.</p><p class="check"><strong>✅ Done when:</strong> With SUB at 1, 5 and 3 give 2.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Register A and its choices</strong></label><div class="sc-body"><p>Use two multiplexers in a row. The first picks MEMORY or the sum, by SRCALU. The second picks that or OPERAND, by SRCIMM. The result goes to a register called <strong>A</strong>, enabled by ALOAD. Add a last register called <strong>OUT</strong>, fed by A and enabled by OUTLOAD, with two <strong>Hex Digit Displays</strong>.</p><p class="check"><strong>✅ Done when:</strong> Tick once from the start and A becomes 03.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Deciding</strong></label><div class="sc-body"><p>Make TAKE, and remove its constant: TAKE = JMP + JZ·(A is 0). For “A is 0”, use a <strong>Comparator</strong> (8 bits) with a constant 0.</p><p class="check"><strong>✅ Done when:</strong> The circuit has no constants left except the 1, the two 0s and the 1 on the RAM's output enable. No wire is red or orange: those colours mean an error or two different widths.</p><p class="why">🤔 <strong>Two 0s?</strong> One is for the comparator. If you used a carry-in constant on the PC's adder, that's the other. An empty carry in works too.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Run it</strong></label><div class="sc-body"><p>Press <strong>Ctrl+R</strong> to reset, then tick slowly and compare the PC, the word and A with the Python list. When the first 12 ticks match, let it run: <strong>Simulate → Auto-Tick Enabled</strong>.</p><p class="check"><strong>✅ Done when:</strong> The display shows <strong>0C</strong>, which is 12, and the PC stops at 12 hex, the HLT. Count the ticks and type them into the lab step of the unit.</p><details class="sc-why"><summary>It doesn't match</summary><p>Find the <strong>first</strong> tick that differs. Everything after it is a result of that one. Then check only the signals that instruction uses.</p></details><details class="sc-why"><summary>Show me a finished one</summary><p>Try it yourself first: finding the mistake teaches you more than the finished circuit does. If you want to compare, <a href="https://quorrauk.github.io/electronics-roadmap/data/deg-d8-cpu.circ" download>download a finished processor</a> and open it in Logisim Evolution 4.0. It joins everything with tunnels.</p></details></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="17"><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Save your file often, under a new name after each step that works.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Write a program that counts down from 10 and shows every number.</li><li>Write one that makes the Fibonacci numbers until they no longer fit in 8 bits.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Opcode 7 is free. Make it JC, “jump if the last sum carried”. What extra flip-flop do you need?</li><li>Add an instruction that shifts A one place to the left. How much faster can you multiply now?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-d8">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-d8";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

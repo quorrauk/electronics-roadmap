@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Door lock on one chip · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-d1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 1 · Digital, unit 2</span></div>
+    <h1>Door lock on one chip</h1>
+    <p class="lede-left">Turn a rule about a door into four NAND gates, all on one 30p chip. An Arduino then tries every case and marks your work.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Opens for the inside button at any time.</li><li>Opens for any card by day, and only for a staff card at night.</li><li>Gets tested in all 16 cases, with each wrong row pointed out.</li></ul><p class="muted">Lab for <a href="degree.html#dig2">Digital Electronics, unit 2</a>. Time: an hour and a half online, 45 minutes with parts. Cost: about £1 if you have an Uno.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Write the truth table</strong></label><div class="sc-body"><p>Inputs: <strong>B</strong> inside button, <strong>C</strong> card, <strong>N</strong> night, <strong>S</strong> staff card. Output <strong>L</strong>: open. Write all 16 rows.</p><details class="sc-why"><summary>Check your answer</summary><p>L is 1 in <strong>11</strong> rows: all 8 with B = 1, and the rows C N S = 100, 101 and 111 with B = 0.</p></details><p class="check"><strong>✅ Done when:</strong> 16 rows, and you know how many of them open the door.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Make it small</strong></label><div class="sc-body"><p>Write L as an expression. Shrink it with algebra or a Karnaugh map.</p><details class="sc-why"><summary>Check your answer</summary><p>L = B + C·(N′ + S)</p></details><p class="check"><strong>✅ Done when:</strong> An expression with each letter in it just once.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Turn it into NAND gates</strong></label><div class="sc-body"><p>You have four 2-input NANDs. The button gives you <strong>B′</strong> (0 when pressed), because it connects to ground. Draw the circuit.</p><details class="sc-why"><summary>Stuck? One way to do it</summary><p>S′ = NAND(S, S)</p><p>x = NAND(N, S′), which is N′ + S</p><p>y = NAND(C, x)</p><p>L = NAND(B′, y), which is B + C·x</p></details><p class="check"><strong>✅ Done when:</strong> Four gates, and every output goes somewhere.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Try it in CircuitVerse</strong></label><div class="sc-body"><p>Open <a href="https://circuitverse.org/simulator" target="_blank" rel="noopener">CircuitVerse</a>. From the panel on the left, drag in four <strong>NAND</strong> gates, four <strong>Inputs</strong> and one <strong>Output</strong>. Drag between dots to join them. Click an input to switch it.</p><p class="check"><strong>✅ Done when:</strong> Ordinary card at night: 0. Staff card at night: 1. Set B′ to 0: 1, whatever the others are.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Place the parts in Tinkercad</strong></label><div class="sc-body"><p>Open <a href="https://www.tinkercad.com/circuits" target="_blank" rel="noopener">Tinkercad Circuits</a>, sign in (free) and click <strong>Create → Circuit</strong> for a new circuit. On the right is the <strong>Components</strong> panel: change its drop-down from <em>Basic</em> to <em>All</em> if you can't find a part, or type its name in the search box. Drag a part onto the workplane, then click it to set its value in the small box that appears.</p><p>Search for <strong>74HC00</strong> in the parts list. (It's the quad NAND gate. Choose <strong>All</strong> instead of Basic if you can't see it.)</p><p>Place these parts on the breadboard. Holes are named by column letter and row number, like <strong>e12</strong>.</p><table class="sc-table"><tr><th>Part</th><th>Set it to</th><th>Where</th></tr><tr><td>Arduino Uno R3</td><td></td><td>on the workplane</td></tr><tr><td>Breadboard Small</td><td></td><td>beside it</td></tr><tr><td>74HC00</td><td></td><td>across the gap in the middle, near the left end</td></tr><tr><td>Resistor</td><td>220 Ω</td><td><strong>b20</strong> and <strong>b24</strong></td></tr><tr><td>LED</td><td>green</td><td>+ in <strong>c24</strong>, − in <strong>c25</strong></td></tr></table><p class="check"><strong>✅ Done when:</strong> The chip sits across the gap, so no two of its legs share a row.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Wire your design</strong></label><div class="sc-body"><p>Find the notch at one end of the chip. With the notch on the left, leg 1 is bottom left. Count along the bottom, then back along the top. In Tinkercad, hover over a leg to see its name.</p><p>Power first: leg <strong>14</strong> to the Uno's 5V, and leg <strong>7</strong> to GND. Then wire <strong>your own</strong> drawing with these connections to the Uno:</p><table class="sc-table"><tr><th>Signal</th><th>Uno pin</th></tr><tr><td>C, card</td><td>2</td></tr><tr><td>N, night</td><td>3</td></tr><tr><td>S, staff</td><td>4</td></tr><tr><td>B′, button (0 = pressed)</td><td>5</td></tr><tr><td>L, your answer</td><td>7, and also to b20</td></tr><tr><td>LED −, a25</td><td>GND</td></tr></table><p>The gates are 1, 2 → 3, then 4, 5 → 6, then 9, 10 → 8, then 12, 13 → 11.</p><details class="sc-why"><summary>Show me the wiring</summary><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Uno pin 4 (S)</td><td>chip legs 1 and 2</td></tr><tr><td>Chip leg 3</td><td>chip leg 5</td></tr><tr><td>Uno pin 3 (N)</td><td>chip leg 4</td></tr><tr><td>Chip leg 6</td><td>chip leg 9</td></tr><tr><td>Uno pin 2 (C)</td><td>chip leg 10</td></tr><tr><td>Chip leg 8</td><td>chip leg 12</td></tr><tr><td>Uno pin 5 (B′)</td><td>chip leg 13</td></tr><tr><td>Chip leg 11</td><td>Uno pin 7, and a20</td></tr><tr><td>a25 (LED −)</td><td>GND</td></tr><tr><td>Uno 5V</td><td>chip leg 14</td></tr><tr><td>Uno GND</td><td>chip leg 7</td></tr></table></details><p class="check"><strong>✅ Done when:</strong> Legs 7 and 14 are connected, and none of the inputs is left empty.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Run the code</strong></label><div class="sc-body"><p>Click <strong>Code</strong>, choose <strong>Text</strong>, delete what's there and paste this. Start the simulation and open the Serial Monitor at the bottom.</p><details class="g-code" open><summary>⌨️ deg-d1.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Truth-table tester for the door lock: tries all 16 input patterns on your chip.
+// Board: Arduino Uno
+// Pin 2 = C (card), 3 = N (night), 4 = S (staff card), 5 = B&#x27; (inside button, 0 when pressed).
+// Pin 7 reads L, the lock output.
+
+const int C_PIN = 2, N_PIN = 3, S_PIN = 4, NOT_B_PIN = 5, L_PIN = 7;
+
+// The rule in words: the inside button always opens it. A card opens it by day.
+// At night only a staff card does.
+bool rule(bool c, bool n, bool s, bool b) {
+  if (b) return true;
+  if (c &amp;&amp; !n) return true;
+  if (c &amp;&amp; n &amp;&amp; s) return true;
+  return false;
+}
+
+void setup() {
+  pinMode(C_PIN, OUTPUT);  pinMode(N_PIN, OUTPUT);
+  pinMode(S_PIN, OUTPUT);  pinMode(NOT_B_PIN, OUTPUT);
+  pinMode(L_PIN, INPUT_PULLUP);
+  Serial.begin(9600);
+}
+
+void loop() {
+  int wrong = 0;
+  Serial.println(&quot;B C N S | want got&quot;);
+  for (int row = 0; row &lt; 16; row++) {
+    bool b = bitRead(row, 3), c = bitRead(row, 2), n = bitRead(row, 1), s = bitRead(row, 0);
+    digitalWrite(C_PIN, c);  digitalWrite(N_PIN, n);
+    digitalWrite(S_PIN, s);  digitalWrite(NOT_B_PIN, !b);
+    delay(200);                          // slow enough to watch the LED
+    bool want = rule(c, n, s, b), got = digitalRead(L_PIN);
+    Serial.print(b); Serial.print(&quot; &quot;); Serial.print(c); Serial.print(&quot; &quot;);
+    Serial.print(n); Serial.print(&quot; &quot;); Serial.print(s); Serial.print(&quot; |  &quot;);
+    Serial.print(want); Serial.print(&quot;    &quot;); Serial.print(got);
+    if (want != got) { Serial.print(&quot;   WRONG&quot;); wrong++; }
+    Serial.println();
+  }
+  Serial.print(wrong ? &quot;Rows wrong: &quot; : &quot;All 16 rows are right. Wrong rows: &quot;);
+  Serial.println(wrong);
+  Serial.println();
+  delay(4000);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> 16 lines, then “All 16 rows are right.” If a row says WRONG, the row itself is the clue: which gate matters only there?</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Break it on purpose</strong></label><div class="sc-body"><p>Take out the wire from leg 3 to leg 5, and connect leg 5 to GND. Before you run it, say which rows will go wrong.</p><details class="sc-why"><summary>Check your answer</summary><p>x is now always 1, so any card opens the door at any time. Only one row should notice: C = 1, N = 1, S = 0, B = 0.</p></details><p class="check"><strong>✅ Done when:</strong> Exactly one row is wrong. A quick try by hand would easily have missed it, and it's the row a burglar would find.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>The rule in plain words</summary><pre class="snip"><code>if (c &amp;&amp; !n) return true;</code></pre><p>The tester doesn't use your expression. It uses the sentence you started from. If both came from the same algebra, they'd share the same mistakes.</p></details><details class="sc-why"><summary>All 16 cases</summary><pre class="snip"><code>for (int row = 0; row &lt; 16; row++)</code></pre><p>Count from 0 to 15 in binary and you go through every pattern of four bits exactly once.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: how many of the 16 rows open the door? (11.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="10"><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>🔳 74HC00 quad NAND chip</summary><p><strong>What it is:</strong> 14 legs, with a notch or a dot at the leg 1 end.</p><p><strong>Why it's here:</strong> Your whole design.</p></details><details class="sc-why"><summary>🔹 100 nF ceramic capacitor</summary><p><strong>What it is:</strong> Marked 104.</p><p><strong>Why it's here:</strong> Goes across each chip's supply legs. It gives the chip the short gulp of current it needs each time it switches.</p></details><details class="sc-why"><summary>💡 LED</summary><p><strong>What it is:</strong> Long leg +, short leg −.</p><p><strong>Why it's here:</strong> Shows when the lock would open.</p></details><details class="sc-why"><summary>〰️ 220 Ω resistor</summary><p><strong>What it is:</strong> Red, red, brown.</p><p><strong>Why it's here:</strong> Limits the LED's current.</p></details></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>74HC00 quad NAND chip</td><td>1</td><td>30–60p</td></tr><tr><td>100 nF ceramic capacitor</td><td>1 a chip</td><td>10p</td></tr><tr><td>LED</td><td>1</td><td>10p</td></tr><tr><td>220 Ω resistor</td><td>1</td><td>5p</td></tr></table></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Wire it</strong></label><div class="sc-body"><p>Unplug the USB. Press the chip in across the gap, notch to the left. Copy the wiring that passed the test in Tinkercad, and put the 100 nF capacitor between legs 14 and 7.</p><p class="check"><strong>✅ Done when:</strong> 5V is on leg 14 and GND is on leg 7. Check those two twice.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>9600</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-d1.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Truth-table tester for the door lock: tries all 16 input patterns on your chip.
+// Board: Arduino Uno
+// Pin 2 = C (card), 3 = N (night), 4 = S (staff card), 5 = B&#x27; (inside button, 0 when pressed).
+// Pin 7 reads L, the lock output.
+
+const int C_PIN = 2, N_PIN = 3, S_PIN = 4, NOT_B_PIN = 5, L_PIN = 7;
+
+// The rule in words: the inside button always opens it. A card opens it by day.
+// At night only a staff card does.
+bool rule(bool c, bool n, bool s, bool b) {
+  if (b) return true;
+  if (c &amp;&amp; !n) return true;
+  if (c &amp;&amp; n &amp;&amp; s) return true;
+  return false;
+}
+
+void setup() {
+  pinMode(C_PIN, OUTPUT);  pinMode(N_PIN, OUTPUT);
+  pinMode(S_PIN, OUTPUT);  pinMode(NOT_B_PIN, OUTPUT);
+  pinMode(L_PIN, INPUT_PULLUP);
+  Serial.begin(9600);
+}
+
+void loop() {
+  int wrong = 0;
+  Serial.println(&quot;B C N S | want got&quot;);
+  for (int row = 0; row &lt; 16; row++) {
+    bool b = bitRead(row, 3), c = bitRead(row, 2), n = bitRead(row, 1), s = bitRead(row, 0);
+    digitalWrite(C_PIN, c);  digitalWrite(N_PIN, n);
+    digitalWrite(S_PIN, s);  digitalWrite(NOT_B_PIN, !b);
+    delay(200);                          // slow enough to watch the LED
+    bool want = rule(c, n, s, b), got = digitalRead(L_PIN);
+    Serial.print(b); Serial.print(&quot; &quot;); Serial.print(c); Serial.print(&quot; &quot;);
+    Serial.print(n); Serial.print(&quot; &quot;); Serial.print(s); Serial.print(&quot; |  &quot;);
+    Serial.print(want); Serial.print(&quot;    &quot;); Serial.print(got);
+    if (want != got) { Serial.print(&quot;   WRONG&quot;); wrong++; }
+    Serial.println();
+  }
+  Serial.print(wrong ? &quot;Rows wrong: &quot; : &quot;All 16 rows are right. Wrong rows: &quot;);
+  Serial.println(wrong);
+  Serial.println();
+  delay(4000);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> “All 16 rows are right.” Type the number of rows that open into the lab step of the unit.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Use it for real</strong></label><div class="sc-body"><p>Take out the wires from Uno pins 2 to 5. Connect a switch and a 10 kΩ resistor to 5V for each input, as you did for pull-ups, and work the lock with your own hands.</p><p class="check"><strong>✅ Done when:</strong> You can open it in three different ways, and an ordinary card at night doesn't.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="15"><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Chips get hot if 5V and GND are swapped. If one is warm to the touch, unplug it at once.</li><li>This is a lesson and not a lock. A real door must always open from the inside, even with no power.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Drive a 5 V relay module or a small servo from L.</li><li>Add an alarm output: “staff only” card tried at night.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Add a fifth input, “lockdown”, that blocks every card but not the button. How many more gates do you need?</li><li>Build it from a single 8-to-1 multiplexer in CircuitVerse.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-d1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-d1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

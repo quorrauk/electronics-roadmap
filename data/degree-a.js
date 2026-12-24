@@ -80,7 +80,115 @@
         S("Prototype: plot an RC circuit in Python", "<p>Write a Python script that steps time in small increments and updates the capacitor voltage, then plots it. Compare with Falstad.</p>", "Your plot matches Falstad's curve.", "Each tiny step: current = (Vs − Vc) ÷ R; Vc increases by current × dt ÷ C. This is calculus done by computer.", { code: "import matplotlib.pyplot as plt\n\nVs, R, C = 5.0, 10e3, 100e-6\ndt = 0.001\nvc, t = 0.0, 0.0\nts, vs = [], []\n\nwhile t < 5:\n    i = 0     # TODO: current through the resistor\n    vc += 0   # TODO: how much does vc change in dt?\n    t += dt\n    ts.append(t); vs.append(vc)\n\nplt.plot(ts, vs); plt.xlabel('time (s)'); plt.ylabel('Vc (V)'); plt.show()" })
       ],
       quiz: [Q("A capacitor's impedance as frequency rises…", ["Rises", "Falls", "Stays the same"], 1, "Z = 1 ÷ (2πfC): higher f, lower Z. That's why capacitors pass high frequencies.")],
-      challenge: "Extend your Python model to an RL circuit and compare with Falstad." }
+      challenge: "Extend your Python model to an RL circuit and compare with Falstad." },
+    { id: "deg-m5", after: 12, title: "Limits", summary: "Write a circuit simulator in a dozen lines, shrink its time step, and watch the answer settle.",
+      skills: ["Limits", "Step size and error", "A first simulator"], parts: ["Python (online or on your computer)"],
+      online: { mode: "online", parts: [], note: "All in Python, in your browser if you like." },
+      steps: [
+        S("Creep up on it", "<p>Work out sin(x) ÷ x for x = 1, 0.1 and 0.01, in radians. What is it heading for?</p>", "You can name the number it gets close to.", "You can't put in x = 0, but you can get as near as you like.", { lookup: ["limits introduction"] }),
+        S("Prototype: shrink the step", "<p>Simulate a charging capacitor with steps of 0.5 s, 0.25 s and so on. Write down the answer each time.</p>", "Halving the step roughly halves the error.", "Compare with V × (1 − e^(−t ÷ RC)).", { why: "Every circuit simulator, game and weather forecast works in small steps like this." })
+      ],
+      quiz: [Q("You halve a simulation's step and the answer doesn't change. What does that tell you?", ["The step was already small enough", "The simulation is broken", "Nothing"], 0, "It has settled close to its limit.")],
+      challenge: "Find the largest step that still gives an answer within 1%." },
+    { id: "deg-m6", after: 12, title: "Differentiation", summary: "Work out a capacitor's current from nothing but the slope of its voltage, and check it against Ohm's law.",
+      skills: ["Slope and rate of change", "i = C × dv/dt", "Noise in measurements"], parts: ["Tinkercad", "Optional: Uno, 100 µF capacitor, 10 kΩ resistor"],
+      online: { mode: "online", parts: [], note: `Build it in ${F.tinkercad}. It works on a real Uno too.` },
+      steps: [
+        S("Read a slope", "<p>From two voltage readings and the time between them, work out volts per second.</p>", "An answer with the right units.", "Change ÷ time.", { why: "Speed, current and heating are all slopes of something else." }),
+        S("Prototype: current from a slope", "<p>Log a charging capacitor's voltage and turn its slope into a current. Compare with the resistor's current.</p>", "The two agree within about 20%.", "The same current flows through both parts.")
+      ],
+      quiz: [Q("A capacitor's voltage is steady at 5 V. Its current is…", ["Zero", "Large", "5 A"], 0, "No slope, no current.")],
+      challenge: "Try 10 ms between readings instead of 200 ms, and explain why it gets worse." },
+    { id: "deg-m7", after: 12, title: "Integration", summary: "Build a coulomb counter: add up tiny slices of current to find how much charge has flowed.",
+      skills: ["Area under a curve", "Trapezium rule", "Battery capacity"], parts: ["Tinkercad", "Optional: Uno, 470 µF capacitor, 10 kΩ and 22 Ω resistors, AAA battery"],
+      online: { mode: "mixed", parts: [], note: `Check your counter in ${F.tinkercad}, then use it on a real battery.` },
+      steps: [
+        S("Slices", "<p>Sketch a current that falls from 5 mA to 0 over 10 seconds in a straight line. Find the charge from the area.</p>", "25 mC.", "It's a triangle."),
+        S("Prototype: count the charge", "<p>Let a capacitor discharge through a resistor and add up the charge. You already know how much it should be.</p>", "Within 20% of C × V.", "Average each pair of readings, then multiply by the time between them.", { why: "The battery gauge in a phone counts charge in this way." })
+      ],
+      quiz: [Q("The area under a power against time graph is…", ["Energy", "Voltage", "Charge"], 0, "Watts × seconds = joules.")],
+      challenge: "Measure the real capacity of a tired AAA battery." },
+    { id: "deg-m8", after: 12, title: "Series", summary: "Make a chip work out a sine using only adding and multiplying, and race it against the built-in one.",
+      skills: ["Power series", "Error bounds", "Timing code"], parts: ["Wokwi (Uno)"],
+      online: { mode: "online", parts: [], note: `All in ${F.wokwi}.` },
+      steps: [
+        S("By hand first", "<p>Work out x − x³ ÷ 6 for x = 0.5 and compare it with sin(0.5).</p>", "They agree to about three figures.", "Radians, not degrees."),
+        S("Prototype: your own sine", "<p>Write a function that adds up the series with any number of terms, and print it beside the real sine.</p>", "Each extra term makes the error much smaller.", "Get each term from the one before: multiply by −x² ÷ ((2n)(2n + 1)).", { why: "Chips can only add, subtract, multiply and divide. Everything else is built from those." })
+      ],
+      quiz: [Q("Where is a series around 0 most accurate?", ["Near 0", "Far from 0", "Everywhere the same"], 0, "The left-out terms have high powers of x, which are tiny when x is small.")],
+      challenge: "Make it accurate for any angle by folding the angle first." },
+    { id: "deg-m9", after: 12, title: "Several variables at once", summary: "Find which part's tolerance spoils your circuit most, by building 10,000 of them in Python.",
+      skills: ["Partial derivatives", "Sensitivity", "Monte Carlo simulation"], parts: ["Python (online or on your computer)", "Optional: ten resistors and a multimeter"],
+      online: { mode: "online", parts: [], note: "All in Python, in your browser if you like." },
+      steps: [
+        S("One at a time", "<p>In a divider, raise R2 by 1% and find the new output. Then do the same for R1 and for the supply.</p>", "Three percentages.", "Change one thing and keep the others still."),
+        S("Prototype: 10,000 dividers", "<p>Give each part a random error inside its tolerance, work out the output, and repeat 10,000 times.</p>", "You can say which part causes most of the spread.", "Set the other tolerances to zero and see how much spread is left.", { why: "Factories do this before they build thousands of anything." })
+      ],
+      quiz: [Q("You want a more accurate circuit. Which part do you improve first?", ["The one that causes the biggest error", "The cheapest one", "All of them equally"], 0, "Improving a small contributor changes almost nothing.")],
+      challenge: "Do the same for a 555 timer and find what limits its accuracy." },
+    { id: "deg-m10", after: 12, title: "Double integration", summary: "Work out how much light really lands on a panel by adding up a grid of readings.",
+      skills: ["Double integrals", "Grids and averages", "Light in lux and lumens"], parts: ["Python (online or on your computer)", "A phone with a light meter app"],
+      online: { mode: "mixed", parts: [], note: "Python first, then your own desk and a phone." },
+      steps: [
+        S("Guess first", "<p>Work out the light if the whole panel were as bright as its middle.</p>", "A number you know is too high.", "The corners are dimmer than the middle."),
+        S("Prototype: add up a grid", "<p>Take the brightness in the middle of each small square, multiply by its area and add.</p>", "The answer settles as the grid gets finer.", "Two loops, one inside the other.", { why: "Light, charge on a chip and current in a wire are all worked out this way." })
+      ],
+      quiz: [Q("Where in each square is the best place to take one reading?", ["The middle", "A corner", "The edge"], 0, "The middle is the most typical point.")],
+      challenge: "Measure your own desk and find the best place for your lamp." },
+    { id: "deg-m11", after: 12, title: "Fourier series", summary: "Make a square wave, then find and measure the sine waves hidden inside it.",
+      skills: ["Fourier series", "Harmonics", "Pulse waves"], parts: ["Tinkercad", "Optional: Uno, one jumper wire"],
+      online: { mode: "online", parts: [], note: `Build it in ${F.tinkercad}. It works on a real Uno too.` },
+      steps: [
+        S("Stack some sines", "<p>In Desmos, add sin(x), sin(3x) ÷ 3 and sin(5x) ÷ 5.</p>", "It starts to look like a square wave.", "Keep going with sin(7x) ÷ 7."),
+        S("Prototype: measure each harmonic", "<p>Multiply a recorded wave by one sine at a time and average it.</p>", "The third harmonic is about a third of the first.", "Everything that isn't the harmonic you want cancels out.", { why: "Harmonics decide how instruments sound and why fast circuits cause radio interference." })
+      ],
+      quiz: [Q("Which harmonics does an even square wave (half on, half off) have?", ["All of them", "Only odd ones", "Only even ones"], 1, "The even ones cancel by symmetry.")],
+      challenge: "Find the duty that removes the 5th harmonic." },
+    { id: "deg-m12", after: 12, title: "Fourier transforms", summary: "Pull three notes out of a noisy recording with ten lines of Python.",
+      skills: ["Fourier transform", "Resolution", "Aliasing"], parts: ["Python (online or on your computer)", "A phone with a spectrum analyser app"],
+      online: { mode: "mixed", parts: [], note: "Python first, then real sounds on your phone." },
+      steps: [
+        S("How long to listen", "<p>Work out the finest detail you can see in half a second of sound.</p>", "2 Hz.", "1 ÷ the recording time."),
+        S("Prototype: name that chord", "<p>Compare the sound with every frequency from 200 to 450 Hz and print the peaks.</p>", "Three notes you can name.", "Add up sound × cosine and sound × sine.", { why: "Music apps, radios and vibration sensors all do this." })
+      ],
+      quiz: [Q("You want finer detail between frequencies. What do you need?", ["A longer recording", "A louder sound", "A faster computer"], 0, "Detail = 1 ÷ recording time.")],
+      challenge: "Write a guitar tuner." },
+    { id: "deg-m13", after: 12, title: "Laplace transforms", summary: "Solve a circuit's start-up with fractions and a table, then check it in LTspice.",
+      skills: ["Laplace transform", "Partial fractions", "Poles"], parts: ["Pen and paper", "LTspice"],
+      online: { mode: "online", parts: [], note: "Paper and a free simulator." },
+      steps: [
+        S("Split a fraction", "<p>Write 6 ÷ (s(s + 2)) as A ÷ s + B ÷ (s + 2).</p>", "A = 3 and B = −3.", "Cover up one part of the bottom and put in the value that makes it zero."),
+        S("Prototype: paper against computer", "<p>Find a formula for the capacitor's voltage in a series RLC circuit and compare it with LTspice.</p>", "They agree at every point you check.", "Treat the coil as sL and the capacitor as 1 ÷ (sC).", { why: "The same method designs filters, motor controllers and power supplies." })
+      ],
+      quiz: [Q("All of a circuit's poles are negative. What does it do?", ["Settles", "Grows for ever", "Nothing"], 0, "Each negative pole is a piece that dies away.")],
+      challenge: "Solve it again with the capacitor already charged to 4 V." },
+    { id: "deg-m14", after: 12, title: "Fitting a model to data", summary: "Calibrate an Arduino against a multimeter with the method that trains neural networks.",
+      skills: ["Gradient descent", "Least squares", "Calibration"], parts: ["Python (online or on your computer)", "Tinkercad", "Optional: Uno, 10 kΩ potentiometer, multimeter"],
+      online: { mode: "online", parts: [], note: `Python for the fit and ${F.tinkercad} for the readings.` },
+      steps: [
+        S("One step downhill", "<p>Take one point and a bad guess for the line. Work out which way to change it.</p>", "A new guess with a smaller error.", "The slope of the error tells you which way is up. Go the other way."),
+        S("Prototype: teach the Arduino what a volt is", "<p>Collect nine readings, fit a line, and test it on a tenth.</p>", "The tenth point is right within about 0.02 V.", "Scale the reading to 0 to 1 first.", { why: "Every accurate instrument has been calibrated." })
+      ],
+      quiz: [Q("The error gets bigger at every step. What's wrong?", ["The step is too big", "The step is too small", "Too much data"], 0, "It jumps over the valley and lands higher up the other side.")],
+      challenge: "Fit a curve to a sensor that isn't straight." },
+    { id: "deg-m15", after: 12, title: "Vectors", summary: "Measure gravity as an arrow and turn it into a tilt angle with a dot product.",
+      skills: ["Vectors", "Dot and cross products", "Accelerometers"], parts: ["Wokwi (Uno and MPU6050)", "Optional: Uno, MPU6050 module"],
+      online: { mode: "online", parts: [], note: `Build it in ${F.wokwi}. It works on a real Uno too.` },
+      steps: [
+        S("Size of an arrow", "<p>Work out the size of (0.5, 0, 0.87).</p>", "Very close to 1.", "Square, add, take the root."),
+        S("Prototype: tilt meter", "<p>Compare the reading with the one at switch-on, using a dot product.</p>", "The right angle, whichever way the sensor is mounted.", "Divide the dot product by both sizes, then take cos⁻¹.", { why: "Phones, drones and wearables all need to know which way is up." })
+      ],
+      quiz: [Q("Two arrows are at right angles. What's their dot product?", ["0", "1", "−1"], 0, "cos 90° = 0.")],
+      challenge: "Ignore readings taken while it's being shaken." },
+    { id: "deg-m16", after: 12, title: "Linear algebra", summary: "Write a five-node circuit as one matrix, solve it yourself and check it three ways.",
+      skills: ["Matrices", "Gaussian elimination", "Nodal analysis"], parts: ["Python (online or on your computer)", "LTspice", "Optional: ten 1 kΩ resistors, 9 V battery, multimeter"],
+      online: { mode: "online", parts: [], note: "Python and a free simulator. The real ladder is optional." },
+      steps: [
+        S("Two unknowns by elimination", "<p>Solve 3x + y = 11 and x + 2y = 7 by removing x from the second line.</p>", "x = 3 and y = 2.", "Subtract a third of the first line from the second."),
+        S("Prototype: five unknowns at once", "<p>Fill in the 5 × 5 matrix for a ladder of ten resistors and let Python solve it.</p>", "Five voltages that match LTspice.", "The diagonal is everything touching that node.", { why: "This is how SPICE solves circuits with thousands of nodes." })
+      ],
+      quiz: [Q("A matrix has a determinant of 0. What does that mean for the circuit?", ["No single answer: something is probably unconnected", "All voltages are 0", "It's a perfect circuit"], 0, "A floating node could sit at any voltage.")],
+      challenge: "Add a second battery to the ladder." }
   ]);
 
   /* ================= CIRCUIT THEORY ================= */
@@ -217,6 +325,51 @@
       ],
       quiz: [Q("How many flip-flops do 5 states need?", ["2", "3", "5"], 1, "2 bits give 4 states, 3 give 8.")],
       challenge: "Add a night mode where it just flashes amber." },
+    { id: "deg-d5", after: 12, title: "Signed numbers", summary: "Type a number and see its two's complement bits on eight LEDs, and what happens when it doesn't fit.",
+      skills: ["Two's complement", "Overflow", "Number ranges"], parts: ["Wokwi (Uno)", "Optional: Uno, 8 LEDs, 8 resistors"],
+      online: { mode: "online", parts: [], note: `Do it in ${F.wokwi}.` },
+      steps: [
+        S("By hand first", "<p>Write 20 in 8 bits. Flip every bit and add 1.</p>", "1110 1100, which is −20.", "Check it: add 20 and the 8 bits should all be 0."),
+        S("Prototype: eight LEDs", "<p>Show a signed byte on LEDs and print how it reads as signed and as unsigned.</p>", "−5 and 251 light the same LEDs.", "Bit 0 is the lowest pin.", { why: "Sensors send negative numbers this way." })
+      ],
+      quiz: [Q("What's 1000 0000 as a signed byte?", ["−128", "−0", "128"], 0, "Only the −128 place is set.")],
+      challenge: "Write down the bits for −77, then check." },
+    { id: "deg-d6", after: 12, title: "Inside a real gate", summary: "Sweep a gate's input from 0 to 5 V and find where a 0 becomes a 1.",
+      skills: ["Logic levels", "Noise margins", "CMOS"], parts: ["Tinkercad", "Optional: Uno, 74HC04, resistor, capacitor"],
+      online: { mode: "online", parts: [], note: `Do it in ${F.tinkercad}.` },
+      steps: [
+        S("Read the datasheet", "<p>Find V<sub>IH</sub> and V<sub>IL</sub> for a 74HC04 on a 5 V supply.</p>", "About 3.5 V and 1.5 V.", "They're 0.7 and 0.3 times the supply."),
+        S("Prototype: draw the cliff", "<p>Raise the input slowly and record the output at every step.</p>", "A flat top, a steep drop and a flat bottom.", "Smooth a PWM pin with a resistor and a capacitor.", { why: "It shows why digital circuits shrug off noise." })
+      ],
+      quiz: [Q("An input sits at 2.5 V on a 5 V 74HC chip. What's the output?", ["High", "Low", "Nobody promises"], 2, "It's between the two levels that the datasheet guarantees.")],
+      challenge: "Compare a 74HC04 with a 74HC14." },
+    { id: "deg-d7", after: 12, title: "Counters at work", summary: "Build a reaction timer from a divider, a counter and a capture register.",
+      skills: ["Prescalers", "Hardware timers", "Input capture"], parts: ["CircuitVerse", "Wokwi (Uno)", "Optional: Uno, button"],
+      online: { mode: "online", parts: [], note: `Do it in ${F.wokwi}.` },
+      steps: [
+        S("Choose the divider", "<p>A 16-bit counter must last a second on a 16 MHz clock. What do you divide by?</p>", "256.", "It must give fewer than 65,536 ticks a second."),
+        S("Prototype: how fast are you?", "<p>Turn on a light after a random wait and time the button press in hardware.</p>", "Five times in milliseconds, and an average.", "Reset the counter as the light comes on.", { why: "The same hardware times motors, radar echoes and engines." })
+      ],
+      quiz: [Q("What does a capture register do?", ["Stores the count at the instant a pin changes", "Counts faster", "Stops the program"], 0, "The program can read it later without losing accuracy.")],
+      challenge: "Make it a two-player game." },
+    { id: "deg-d8", after: 12, title: "A processor of your own", summary: "Build an 8-bit processor in Logisim Evolution and make it multiply 3 by 4.",
+      skills: ["Datapath and control", "Machine code", "Tracing"], parts: ["Logisim Evolution (free, on a computer)", "Python (online or on your computer)"],
+      online: { mode: "online", parts: [], note: "Do it in Logisim Evolution, free." },
+      steps: [
+        S("Write some machine code", "<p>Write the three-digit hex words that load 7 and show it.</p>", "507, e00, f00.", "5 is LDI, E is OUT and F is HLT."),
+        S("Prototype: build it block by block", "<p>Build the program counter, then the memories, the sums, and last the jumps. Test each part.</p>", "The display shows 0C.", "Compare it with the Python model and find the first tick that differs.", { why: "Every phone, car and washing machine runs on this idea." })
+      ],
+      quiz: [Q("STA stores A in memory. Is A's load signal on?", ["Yes", "No"], 1, "A doesn't change, so its enable stays at 0.")],
+      challenge: "Add a “jump if carry” instruction." },
+    { id: "deg-d9", after: 12, title: "Talking to the chip directly", summary: "Wait for a button in three machine instructions, and count the cycles you save.",
+      skills: ["Assembly", "Registers and masks", "Counting cycles"], parts: ["Wokwi (Uno)", "Optional: Uno, button"],
+      online: { mode: "online", parts: [], note: `Do it in ${F.wokwi}.` },
+      steps: [
+        S("One bit at a time", "<p>Turn on pin 13 with PORTB and a mask, without digitalWrite().</p>", "The LED is on and the other pins haven't changed.", "Pin 13 is bit 5 of port B."),
+        S("Prototype: three instructions", "<p>Write the waiting loop in assembly, and time a pin read with Timer 1.</p>", "5 cycles against about 40.", "Measure an empty piece of code first and subtract it.", { why: "It shows what the chip does under all the layers of code." })
+      ],
+      quiz: [Q("How long is one cycle at 16 MHz?", ["62.5 ns", "16 ns", "1 µs"], 0, "1 ÷ 16 MHz.")],
+      challenge: "Write a delay of exactly 1 µs." },
     { id: "deg-d4", after: 17, title: "FPGAs and Verilog", summary: "Describe hardware in code (Verilog), simulate it online, then run it on a real FPGA board for about £15.",
       skills: ["Verilog basics", "Testbenches", "FPGA toolchains"], parts: ["EDA Playground (online)", "Optional: Tang Nano 9K FPGA board (~£15)"],
       cost: "£0 online, ~£15 real",
