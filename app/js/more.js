@@ -82,7 +82,7 @@
           <a href="#tutorials" class="tile wide"><span>🧰</span><b>Tutorials</b><small>Tinkercad, the multimeter, Wokwi, Falstad, KiCad and Fusion. Every step says what to click.</small></a>
           <a href="#learn" class="tile wide"><span>🧭</span><b>The whole guide</b><small>Every stage and step, and how far you've got.</small></a>
           <a href="#check" class="tile wide"><span>✅</span><b>Learning check</b><small>Predictions, reviews, stage quizzes, and a redo with the worked example hidden.</small></a>
-          <a href="#sparkfall" class="tile wide"><span>⚡</span><b>Sparkfall: story mode</b><small>Be the inventor who saves a city. Design gadgets, test them, rebuild them in real software.</small></a>
+          <a href="#sparkfall" class="tile wide"><span>⚡</span><b>Sparkfall: the novel</b><small>A story where your circuits, sums and code save a city. Your choices change what happens.</small></a>
           <a href="#search" class="tile"><span>🔎</span><b>Search</b><small>Steps, parts, formulas and words</small></a>
           <a href="#bookmarks" class="tile"><span>⭐</span><b>Bookmarks</b><small>Steps and formulas you starred</small></a>
           <a href="#notebook" class="tile"><span>📓</span><b>Notebook</b><small>Your notes and whiteboard working</small></a>

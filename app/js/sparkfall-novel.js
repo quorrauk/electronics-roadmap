@@ -113,9 +113,9 @@ EB.sfNovel = function (api) {
   function completeChapter(c) {
     const s = state(); s.novel = s.novel || {}; s.novel.ch = s.novel.ch || {};
     const p = s.novel.ch[c.n] = Object.assign(s.novel.ch[c.n] || {}, { done: new Date().toISOString().slice(0, 10), at: c.blocks.length });
-    s.salvage = (s.salvage || 0) + 15; save(s);
+    save(s);
     EB.addXP(120, `Chapter ${c.n} finished`);
-    EB.toast(`📖 <b>Chapter ${c.n}: ${esc(c.title)}</b> finished · +15 🔩`, "badge");
+    EB.toast(`📖 <b>Chapter ${c.n}: ${esc(c.title)}</b> finished`, "badge");
     endCard(c); setTimeout(() => $("#nv-end").scrollIntoView({ behavior: "smooth", block: "start" }), 60);
     return p;
   }
@@ -256,7 +256,7 @@ EB.sfNovel = function (api) {
       const l = EB.lessonById(b.lesson), key = "idea:" + b.lesson;
       let got = (chp(c.n).idea || {})[b.lesson] || 0;
       el.innerHTML = `<div class="card"><p class="hint">💡 New idea · the guide's lesson "${esc(l.title)}"</p><div class="intro">${l.intro}</div></div>
-        ${isDone ? `<p class="ok">✔ Idea learnt.</p>` : `<div class="mastery"><span class="nv-dots"></span> <small class="nv-n"></small></div><div class="card qcard"></div>`}`;
+        ${isDone ? (got ? `<p class="ok">✔ Idea learnt.</p>` : `<p class="hint">Practise it in <a href="#learn/${b.lesson}">the guide</a>.</p>`) : `<div class="mastery"><span class="nv-dots"></span> <small class="nv-n"></small></div><div class="card qcard"></div>`}`;
       if (EB.gloss) EB.gloss($(".intro", el));
       if (isDone) return;
       const dots = () => { $(".nv-dots", el).innerHTML = Array.from({ length: b.n }, (_, k) => `<i class="${k < got ? "on" : ""}"></i>`).join(""); $(".nv-n", el).textContent = got >= b.n ? "Got it ✔" : `${got}/${b.n} right to carry on`; };
@@ -267,7 +267,7 @@ EB.sfNovel = function (api) {
         if (!ok) return;
         got++; const id = Object.assign({}, chp(c.n).idea || {}); id[b.lesson] = got; setCh(c.n, { idea: id });
         const pr = EB.get("learn", {}); pr[b.lesson] = (pr[b.lesson] || 0) + 1; EB.set("learn", pr);
-        const s = state(); s.salvage++; save(s); EB.addXP(5, null, true); EB.renderBar();
+        EB.addXP(5, null, true); EB.renderBar();
         dots(); if (got === b.n) finish();
       });
       if (got >= b.n) finish();
@@ -324,11 +324,18 @@ EB.sfNovel = function (api) {
 
     bench(c, b, i, el, isDone, finish) {
       const B = N.BENCH[b.id];
-      const m = { id: b.id, act: 0, n: 0, title: c.title, bench: B, freeHints: true, novel: true, onAssist: () => assist(c.n, "bench") };
+      const m = { id: b.id, act: 0, n: 0, title: c.title, bench: B, onAssist: () => assist(c.n, "bench") };
       const p = prog(b.id);
-      if (isDone && p.design) {
+      const openBench = () => { el.innerHTML = ""; benchStep(m, null, el, () => KINDS.bench(c, b, i, el, true, finish), true, () => {}); };
+      // Added to the chapter after this reader finished it.
+      if (isDone && !p.design) {
+        el.innerHTML = `<div class="card"><p class="hint">🔧 The Bench · extra</p><p>${esc(B.goal)}</p><p class="hint">You've already finished this chapter, so this one is optional.</p><button class="btn small ghost nv-reopen">Open the Bench</button></div>`;
+        $(".nv-reopen", el).onclick = openBench;
+        return;
+      }
+      if (isDone) {
         el.innerHTML = `<div class="card"><p class="hint">🔧 The Bench</p><p class="ok">✔ Design locked in${p.passedTests ? ` after ${p.passedTests} power-on test${p.passedTests === 1 ? "" : "s"}` : ""}.</p><p class="hint">${esc(B.goal)}</p><button class="btn small ghost nv-reopen">Open the Bench again</button></div>`;
-        $(".nv-reopen", el).onclick = () => { el.innerHTML = ""; benchStep(m, null, el, () => {}, true, () => {}); };
+        $(".nv-reopen", el).onclick = openBench;
         return;
       }
       benchStep(m, null, el, () => finish(), false, () => {});
@@ -338,7 +345,7 @@ EB.sfNovel = function (api) {
       const saved = (chp(c.n).real || {})[i] || {};
       el.innerHTML = `<div class="card"><p class="hint">🖥️ Real software · ${esc(b.tool)}</p><p>${esc(tpl(b.lead))}</p><a class="btn" href="${b.url}" data-ext>Open ${esc(b.tool)} ↗</a>${b.how}</div>
         <div class="card"><h3>Your readings</h3>${b.inputs.map(([k, label, u]) => `<label class="sf-in">${esc(label)}<div class="row ans"><input data-k="${k}" inputmode="text" autocomplete="off" value="${esc(saved[k] || "")}"${isDone ? " disabled" : ""}><span class="unit">${esc(u)}</span></div></label>`).join("")}
-        ${isDone ? `<p class="ok">${(chp(c.n).assisted || {})["real" + i] ? "Skipped for now: the notebook marks it to do." : "✔ Checked."}</p>` : `<div class="row"><button class="btn nv-check">Check my readings</button><button class="btn small ghost nv-skip">Can't open it now: skip</button></div><div class="nv-out"></div>`}</div>`;
+        ${isDone ? `<p class="ok">${(chp(c.n).assisted || {})["real" + i] ? "Skipped for now: the notebook marks it to do." : Object.keys(saved).length ? "✔ Checked." : "You finished this chapter before this check was added, so it's optional."}</p>` : `<div class="row"><button class="btn nv-check">Check my readings</button><button class="btn small ghost nv-skip">Can't open it now: skip</button></div><div class="nv-out"></div>`}</div>`;
       if (isDone) return;
       $(".nv-check", el).onclick = () => {
         const x = {}, raw = {};

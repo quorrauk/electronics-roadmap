@@ -2,6 +2,16 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
+## One Sparkfall story (Sparkbench 1.26.0)
+
+- **The stand-alone Bench missions are gone.** They told the same story twice, so the novel is now the only one. The Rig, the team page and salvage went with them.
+- **Nothing they taught is lost.** Seven of the ten gadgets were already in the novel. The other three are new scenes: reading resistor bands to light a gate latch (chapter 2), two resistors sharing the heat, and a fused belt you short on purpose (chapter 3).
+- Finished those chapters already? You stay finished, and the new Benches appear there as optional extras.
+- Your XP, badges and place in the novel don't change. Old mission links open the matching chapter, and designs you saved in six of the missions start you off on the matching Bench.
+- The Learning check now lists your predictions from the novel's Benches.
+- The two boss fights from the missions are still in the guide.
+- The offline cache name is `sparkbench-v49`.
+
 ## Sparkfall: Thistle and the fur meet (Sparkbench 1.25.0)
 
 - **A new hero, Thistle:** Jory Pell, a furry who mends sofas, sewed Bramble's fox suit and can smell a Hound's collar from two hundred metres. He joins the story in Chapter 19 and returns in Chapters 22, 27 to 29, 32 and 33.

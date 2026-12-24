@@ -1,12 +1,5 @@
 // Code the chips: the microcontroller coding track. Lessons are drawn by js/code-core.js (shared with the website's code.html).
 // Routes: #code (levels), #code/lesson/<id>, #code/boss/<level id>. Strict order: each lesson opens when the one before is done.
-// Sparkfall missions that a coding lesson turns into a smarter gadget. Shown on the mission's debrief, and on the lesson.
-const SF_LINKS = {
-  wake: { lesson: "c0-1", story: "OHMI's core wakes with a blink: that's setup() and loop().", ask: "OHMI's core is awake. Next, give it a heartbeat in code: setup() once, loop() forever." },
-  torch: { lesson: "c1-1", story: "Juno's wrist torch, switched by a pin instead of a wire.", ask: "Your torch has a switch. Put a microcontroller pin in charge of it instead." },
-  beacon: { lesson: "c0-4", story: "Kestrel's beacon flashes a pattern so it can't be mistaken for a street light.", ask: "Kestrel says a steady light looks like a street lamp. Make the beacon flash a pattern with a for loop." },
-  wings: { lesson: "c2-2", story: "Kestrel's wing lights: steady red and green, white strobe, all at once.", ask: "Real planes strobe the tail light while the wing lights stay on. That needs several timers at once." }
-};
 // Where each lesson happens in the Sparkfall novel (chapter numbers from the novel plan). Chapters that are written link
 // straight to the chapter; the rest say which part they're coming in.
 const NOVEL = {
@@ -48,13 +41,6 @@ EB.codeLinks = (projectId) => {
     return `<li>${done ? "✅" : "○"} <a href="${href}">${EB.esc(name)}</a> <small class="hint">(${EB.esc(h.lv.title.split(" · ")[0])}: ${EB.esc(h.why)})</small></li>`;
   }).join("")}</ul><p class="hint">Do these in Code the chips and you'll understand every line of this project's code.</p></div>`;
 };
-EB.codeForMission = (missionId) => {
-  const m = SF_LINKS[missionId], f = m && window.CTCore && CTCore.find(m.lesson);
-  if (!f) return "";
-  const done = CTCore.lessonDone(EB.get("codeTrack", {}), m.lesson);
-  return `<a class="card" href="#code/lesson/${m.lesson}"><small>💻 Code side quest</small><b>${EB.esc(f.l.title)}</b><span class="hint">${EB.esc(m.ask)}</span><span class="btn small${done ? " ghost" : ""}">${done ? "✅ Done. Open again" : "Open the lesson →"}</span></a>`;
-};
-
 // OHMI code review panel (Claude): what works, one question, one hint. Never the fix. Text is kept per task while the app is open.
 const CT_REVIEW = {};
 EB.codeReviewPanel = (key, task) => {
@@ -97,10 +83,7 @@ EB.screen("code", function (root) {
     setProgress: (p) => EB.set("codeTrack", p),
     buildHref: (id) => (window.BUILDS && BUILDS[id]) ? "#build/" + encodeURIComponent(id) : EB.CONFIG.SITE_URL + "build-" + id + ".html",
     xp: (n, why) => EB.addXP(n, why),
-    extraWrap: (id) => {
-      const m = Object.entries(SF_LINKS).find(([, v]) => v.lesson === id);
-      return EB.codeNovelLine(id) + (m ? `<p>⚡ <strong>Story mission:</strong> ${esc(m[1].story)} <a href="#sparkfall/m/${m[0]}">Open the mission</a></p>` : "");
-    },
+    extraWrap: (id) => EB.codeNovelLine(id),
     review: (key, task) => EB.codeReviewPanel(key, task),
     extraBoss: (lv) => EB.codeNovelLine("boss:" + lv.id),
     afterBoss: (lv) => { const i = C.all().indexOf(lv), nx = C.all()[i + 1]; return nx ? `Level ${esc(nx.title)} is open.` : "More levels are on the way."; }

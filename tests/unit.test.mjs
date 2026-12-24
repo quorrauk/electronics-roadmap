@@ -17,7 +17,7 @@ const ctx = {
 };
 ctx.window = ctx;
 vm.createContext(ctx);
-for (const f of ["core.js", "colours.js", "sim.js", "learn-core.js", "learn-data.js", "missions.js", "qol.js", "numbers.js", "sparkfall-data.js", "sparkfall-novel-data.js", ...fs.readdirSync(new URL("../app/js/", import.meta.url)).filter((f) => /^sfn-([pdefg]\d+|18)\.js$/.test(f)).sort((a, b) => "pdefg1".indexOf(a[4]) - "pdefg1".indexOf(b[4]) || parseInt(a.slice(5)) - parseInt(b.slice(5)))]) {
+for (const f of ["core.js", "colours.js", "sim.js", "learn-core.js", "learn-data.js", "missions.js", "qol.js", "numbers.js", "sparkfall-data.js", "sparkfall-novel-data.js", ...fs.readdirSync(new URL("../app/js/", import.meta.url)).filter((f) => /^sfn-([pdefgh]\d+|18)\.js$/.test(f)).sort((a, b) => "pdefgh1".indexOf(a[4]) - "pdefgh1".indexOf(b[4]) || parseInt(a.slice(5)) - parseInt(b.slice(5)))]) {
   vm.runInContext(fs.readFileSync(new URL(`../app/js/${f}`, import.meta.url), "utf8"), ctx, { filename: f });
 }
 const { EB } = ctx;
@@ -363,80 +363,6 @@ test("answers can be sums", () => {
   assert.ok(isNaN(EB.M.answer("abc")) && isNaN(EB.M.answer("1/0")));
 });
 
-test("Sparkfall: a good design passes each Bench spec and a careless one fails", () => {
-  const W = (a, b) => ({ t: "wire", a, b }), S = EB.Sim, SF = EB.SF;
-  const run = (comps) => { let res = S.solve(comps); for (let r = 0; r < 6; r++) { if (!S.damage(comps, res).failed.length) break; res = S.solve(comps); } return { comps, res }; };
-  const V = (comps) => (fn) => { const c = JSON.parse(JSON.stringify(comps)); c.forEach(fn); return run(c); };
-  const passes = (id, comps) => SF.byId[id].bench.check(run(JSON.parse(JSON.stringify(comps))), V(comps)).every((r) => r.ok);
-  const ring = (mid) => [{ t: "bat", a: [1, 2], b: [1, 3], v: mid.v }, W([1, 2], [1, 1]), ...mid.top, W([3, 1], [4, 1]), W([4, 1], [4, 2]), mid.part, W([4, 3], [4, 4]), W([4, 4], [1, 4]), W([1, 4], [1, 3])];
-  const beacon = (R) => ring({ v: 9, top: [{ t: "res", a: [1, 1], b: [2, 1], v: R, w: 0.25 }, W([2, 1], [3, 1])], part: { t: "led", a: [4, 2], b: [4, 3], col: "red" } });
-  assert.ok(passes("beacon", beacon(470)));
-  assert.ok(!passes("beacon", beacon(330)), "330 Ω drains the battery too fast");
-  assert.ok(!passes("beacon", beacon(680)), "680 Ω is too dim to be seen at 280 m");
-  const wake = (v) => ring({ v, top: [W([1, 1], [2, 1]), W([2, 1], [3, 1])], part: { t: "lamp", a: [4, 2], b: [4, 3], v: 3, p: 0.5 } });
-  assert.ok(passes("wake", wake(3)));
-  assert.ok(!passes("wake", wake(9)), "9 V snaps the 3 V filament");
-  // Torch: switch in series passes; a switch across the lamp is a short.
-  const torch = ring({ v: 3, top: [{ t: "sw", a: [1, 1], b: [2, 1], on: false }, W([2, 1], [3, 1])], part: { t: "lamp", a: [4, 2], b: [4, 3], v: 3, p: 0.5 } });
-  assert.ok(passes("torch", torch));
-  const shorted = ring({ v: 3, top: [W([1, 1], [2, 1]), W([2, 1], [3, 1])], part: { t: "lamp", a: [4, 2], b: [4, 3], v: 3, p: 0.5 } }).concat([W([4, 2], [5, 2]), { t: "sw", a: [5, 2], b: [5, 3], on: false }, W([5, 3], [4, 3])]);
-  assert.ok(!passes("torch", shorted));
-  // Visor: 12k over 6k8 is inside the window; 10k over 10k isn't.
-  const visor = (r1, r2) => [{ t: "bat", a: [1, 2], b: [1, 3], v: 9 }, W([1, 2], [1, 1]), W([1, 1], [2, 1]), W([2, 1], [3, 1]), { t: "res", a: [3, 1], b: [3, 2], v: r1, w: 0.25 }, { t: "res", a: [3, 2], b: [3, 3], v: r2, w: 0.25 }, W([3, 3], [3, 4]), W([3, 4], [2, 4]), W([2, 4], [1, 4]), W([1, 4], [1, 3])];
-  assert.ok(passes("visor", visor(12000, 6800)));
-  assert.ok(!passes("visor", visor(10000, 10000)));
-  // Wings: 56 Ω on the white branch passes the 3.0 V model and fails if that LED is 3.2 V.
-  const wings = (rw) => {
-    const y = (n) => n;
-    return [
-      { t: "bat", a: [0, 1], b: [0, 2], v: 3.7 },
-      W([0, 1], [1, 1]), W([1, 1], [2, 1]), W([2, 1], [3, 1]),
-      { t: "res", a: [1, 1], b: [1, 2], v: 150, w: 0.25 }, { t: "led", a: [1, 2], b: [1, 3], col: "red" }, W([1, 3], [0, 3]),
-      { t: "res", a: [2, 1], b: [2, 2], v: 150, w: 0.25 }, { t: "led", a: [2, 2], b: [2, 3], col: "green" }, W([2, 3], [0, 3]),
-      { t: "res", a: [3, 1], b: [3, 2], v: rw, w: 0.25 }, { t: "led", a: [3, 2], b: [3, 3], col: "white" }, W([3, 3], [0, 3]),
-      W([0, 3], [0, 2])
-    ];
-  };
-  assert.ok(!passes("wings", wings(56)), "56 Ω white is too dim if Vf is 3.2 V");
-  assert.ok(passes("wings", wings(47)), "47 Ω white should hold 8 mA at 3.2 V");
-  // Heat: two 180 Ω resistors share the current. One 330 Ω resistor draws a legal current and cooks.
-  const heat = (vals) => {
-    const comps = [{ t: "bat", a: [1, 2], b: [1, 3], v: 9 }, W([1, 2], [1, 1])];
-    let x = 1;
-    vals.forEach((v) => { comps.push({ t: "res", a: [x, 1], b: [x + 1, 1], v, w: 0.25 }); x++; });
-    comps.push(W([x, 1], [x, 2]), W([x, 2], [x, 3]), W([x, 3], [1, 3]));
-    return comps;
-  };
-  assert.ok(passes("heat", heat([180, 180])));
-  assert.ok(!passes("heat", heat([330])), "one 330 Ω resistor is over 125 mW");
-  // Bands: the marker wants the 4.7 kΩ resistor read from yellow, violet, red, gold.
-  const bands = (R) => ring({ v: 9, top: [{ t: "res", a: [1, 1], b: [2, 1], v: R, w: 0.25 }, W([2, 1], [3, 1])], part: { t: "led", a: [4, 2], b: [4, 3], col: "red" } });
-  assert.ok(passes("bands", bands(4700)));
-  assert.ok(!passes("bands", bands(1000)), "1 kΩ is brighter than the hatch marker");
-  // Junction: 470 Ω and 680 Ω branches in parallel. The battery current is the sum.
-  const junction = [
-    { t: "bat", a: [0, 1], b: [0, 2], v: 9 },
-    W([0, 1], [1, 1]), W([1, 1], [2, 1]),
-    { t: "res", a: [1, 1], b: [1, 2], v: 470, w: 0.25 }, { t: "led", a: [1, 2], b: [1, 3], col: "red" }, W([1, 3], [0, 3]),
-    { t: "res", a: [2, 1], b: [2, 2], v: 680, w: 0.25 }, { t: "led", a: [2, 2], b: [2, 3], col: "red" }, W([2, 3], [0, 3]),
-    W([0, 3], [0, 2])
-  ];
-  assert.ok(passes("junction", junction));
-  const seriesLeds = ring({ v: 9, top: [{ t: "res", a: [1, 1], b: [2, 1], v: 470, w: 0.25 }, W([2, 1], [3, 1])], part: { t: "led", a: [4, 2], b: [4, 3], col: "red" } });
-  assert.ok(!passes("junction", seriesLeds), "one branch is not two hatch markers");
-});
-
-test("Sparkfall Act 1 continues through heat, bands, junction and the Glitch boss", () => {
-  const act = EB.SF.ACTS.find((a) => a.n === 1);
-  assert.equal(act.missions.join(), "beacon,visor,wings,heat,bands,junction");
-  assert.equal(act.boss, "basics");
-  assert.ok(EB.SF.BOSS_STORY.basics && EB.SF.BOSS_STORY.basics.length >= 2);
-  assert.equal(EB.Colour.decode(["yellow", "violet", "red", "gold"]).ohms, 4700);
-  assert.equal(EB.SF.byId.heat.worked.q[1], 112.5);
-  assert.equal(EB.SF.byId.bands.sheet.qs[0][1], 4700);
-  assert.equal(EB.SF.byId.junction.worked.q[1], 14);
-});
-
 test("segmented meter lights cyan then orange and clamps the value", () => {
   const html = EB.meter(5, 10, { segments: 10, splitAt: 4 });
   assert.match(html, /role="meter"/);
@@ -453,17 +379,6 @@ test("learning check script is loaded by the app shell", () => {
   const html = fs.readFileSync(new URL("../app/index.html", import.meta.url), "utf8");
   assert.match(html, /js\/check\.js/);
   assert.match(html, /id="s-check"/);
-});
-
-test("Sparkfall: every mission has a worked example between the sheet and the Bench", () => {
-  for (const m of EB.SF.MISSIONS) {
-    assert.ok(m.sheet && m.worked, `${m.id}: missing sheet or worked example`);
-    assert.ok(m.worked.title && m.worked.lead && m.worked.lines.length >= 4 && m.worked.q, `${m.id}: thin worked example`);
-    const html = m.worked.lines.map((l) => l.join(" ")).join(" ");
-    assert.ok(!/NaN|undefined|Infinity/.test(html), `${m.id}: ${html}`);
-    if (m.bench) assert.ok(m.worked, `${m.id}: bench without a worked example`);
-  }
-  assert.equal(EB.SF.byId.wake.worked.q[1], 25);
 });
 
 // ---------- Maths track ----------
@@ -551,9 +466,28 @@ test("Sparkfall novel: Patch's designs pass every chapter Bench, and careless on
   // Chapter 3: 100 Ω on red drains the pack in under 12 hours.
   const band = N.BENCH["n3-band"].patch(); band.filter((c) => c.t === "res")[2].v = 100;
   assert.ok(!check("n3-band", band).every((r) => r.ok));
+  // Chapter 2: resistor B is brighter than the latch wants, and C burns the LED.
+  for (const R of [1000, 220]) { const b = N.BENCH["n2-bands"].patch(); b.find((c) => c.t === "res").v = R; assert.ok(!check("n2-bands", b).every((r) => r.ok), R + " Ω"); }
+  // Chapter 3: one resistor with the right current still cooks.
+  const lone = N.BENCH["n3-heat"].patch().map((c, k, all) => c.t !== "res" ? c : c === all.find((x) => x.t === "res") ? { ...c, v: 330 } : W(c.a, c.b));
+  assert.ok(!check("n3-heat", lone).every((r) => r.ok), "one 330 Ω resistor is over 125 mW");
+  // Chapter 3: a 250 mA fuse is too big, and a fuse beside the lamp doesn't protect the battery.
+  const big = N.BENCH["n3-fuse"].patch(); big.find((c) => c.t === "fuse").v = 0.25;
+  assert.ok(!check("n3-fuse", big).every((r) => r.ok), "250 mA is over twice the normal current");
+  const noFuse = N.BENCH["n3-fuse"].patch().map((c) => c.t === "fuse" ? W(c.a, c.b) : c);
+  assert.ok(!check("n3-fuse", noFuse).every((r) => r.ok), "no fuse");
   // Chapter 3: one shared switch lights all three at once, which fails "one switch, one colour".
   const shared = N.BENCH["n3-band"].patch().map((c) => c.t === "sw" && c.a[0] !== 1 ? W(c.a, c.b) : c);
   assert.ok(!check("n3-band", shared)[0].ok);
+});
+
+test("Sparkfall novel: work added later comes after everything a reader may already have done", () => {
+  // Saved progress is a block position, so these chapters must keep their first blocks in place.
+  const kinds = (n) => EB.SFN.byN[n].blocks.map((b) => b.k);
+  const len2 = kinds(2).length - 5, len3 = kinds(3).length - 7;
+  assert.equal(kinds(2)[len2 - 1], "real"); assert.equal(kinds(3)[len3 - 1], "real");
+  assert.equal(EB.SFN.byN[2].blocks[len2].title, "The latch"); assert.equal(EB.SFN.byN[3].blocks[len3].title, "Two to carry it");
+  assert.equal(EB.Colour.decode(["yellow", "violet", "red", "gold"]).ohms, 4700);
 });
 
 test("Sparkfall novel: the telemetry check is forgiving but strict on the spec", () => {

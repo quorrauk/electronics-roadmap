@@ -24,12 +24,13 @@ EB.screen("check", function (root) {
     EB.set("review", r);
   }
 
-  // Sparkfall stores the prediction and the locked design. Re-solve that design and
+  // The novel's Benches store the prediction and the locked design. Re-solve that design and
   // compare, so the check page can say whether the prediction matched.
   function sparkfallPredictions() {
     const sf = EB.get("sf", {}), out = [];
-    if (!EB.SF) return out;
-    for (const m of EB.SF.MISSIONS) {
+    if (!EB.SFN) return out;
+    const benches = EB.SFN.CH.flatMap((c) => c.blocks.filter((b) => b.k === "bench").map((b) => ({ id: b.id, bench: EB.SFN.BENCH[b.id], title: `Chapter ${c.n}: ${c.title}`, n: c.n })));
+    for (const m of benches) {
       const p = (sf.m || {})[m.id];
       if (!m.bench || !m.bench.predict || !p || !p.design || p.pred == null) continue;
       let actual = null;
@@ -43,7 +44,7 @@ EB.screen("check", function (root) {
       } catch (e) { actual = null; }
       const guess = M.answer(String(p.pred));
       const close = actual != null && !isNaN(guess) && Math.abs(guess - actual) <= Math.max(0.1 * Math.abs(actual), 0.05);
-      out.push({ title: m.title, pred: p.pred, unit: m.bench.predict.u, actual, close, href: "#sparkfall/m/" + m.id });
+      out.push({ title: m.title, pred: p.pred, unit: m.bench.predict.u, actual, close, href: "#sparkfall/ch/" + m.n });
     }
     return out;
   }

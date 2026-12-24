@@ -56,19 +56,19 @@ LiPo batteries, soldering, lasers, high voltage, drones or heat, until it's ackn
 Formulas in the whiteboard and the "How do I…?" recipes only show what fits the
 learner's current tier, so ideas aren't introduced too early.
 
-## Sparkfall (story mode)
+## Sparkfall (the novel)
 
-- **The novel**: `EB.SFN` (`js/sparkfall-novel-data.js`) holds chapters as a list of blocks (scene, idea, concept, estimate, maths, bench, real, predict, wokwi, bug), Bench specs with Patch's working design, maths generators and the telemetry checker (`checkFirstWords`, unit-tested). `EB.sfNovel(api)` (`js/sparkfall-novel.js`) renders `#sparkfall/ch/<n>` and `#sparkfall/notebook`, reusing the mission Bench (`benchStep` with `freeHints`, `novel`, `onAssist`). Progress: `sf.novel.ch[n]` = { at, done, est, mx, idea, pred, wk, real, assisted, stamp }.
-- `js/sparkfall-data.js` holds the cast, acts and missions; `js/sparkfall.js` runs them (screen `#sparkfall`, missions at `#sparkfall/m/<id>/<step>`).
-- Mission steps: story, idea (a guide lesson via `EB.qcard`; right answers also count in `learn`), spec sheet, worked example (the calculation from those figures, then one check question), Bench, field test, real software, debrief.
-- Bench designs are solved with `EB.Sim`; each mission's `bench.check(d, V)` returns spec rows, and `V(fn)` re-solves a copy with switches changed (on/off, fault). A design passes only with a prediction within 10% (`bench.predict`), and a powered design can't change its prediction. The prediction lock is saved with the design, so a reload cannot change it.
+- **The novel**: `EB.SFN` (`js/sparkfall-novel-data.js`) holds chapters as a list of blocks (scene, idea, concept, estimate, maths, bench, real, predict, wokwi, bug), Bench specs with Patch's working design, maths generators and the telemetry checker (`checkFirstWords`, unit-tested). `EB.sfNovel(api)` (`js/sparkfall-novel.js`) renders `#sparkfall/ch/<n>` and `#sparkfall/notebook`, using the Bench in `js/sparkfall.js` (`benchStep`, with `onAssist`). Progress: `sf.novel.ch[n]` = { at, done, est, mx, idea, pred, wk, real, assisted, stamp }.
+- `js/sparkfall.js` runs the `#sparkfall` screen: the chapter list, the Home card, the portraits and the Bench. `js/sparkfall-data.js` holds the first cast members.
+- The stand-alone Bench missions were folded into the novel in 1.26.0. Old `#sparkfall/m/<id>` links open the matching chapter (`MOVED`). A Bench with `was` starts from that old mission's saved design. Old progress (`sf.m`, `salvage`, `bosses`, `rig`) stays saved and synced but is no longer shown.
+- New blocks go at the end of a chapter only, because `sf.novel.ch[n].at` is a block position. Someone who has finished the chapter sees them as optional extras.
+- Bench designs are solved with `EB.Sim`; each Bench's `check(d, V)` returns spec rows, and `V(fn)` re-solves a copy with switches changed (on/off, fault). A design passes only with a prediction within 10% (`predict`), and a powered design can't change its prediction. The prediction lock is saved with the design, so a reload cannot change it.
 - Real-software checks (`real.verify`) compare typed readings with the learner's own design and the physics. No AI decides pass or fail.
-- Act 1 runs beacon, visor, wings, heat, bands and junction, then the basics sandbox boss (`BOSS_STORY.basics`).
 
 ## Learning check
 - `#check` (`js/check.js`) summarises lesson mastery, saved simulator predictions, Sparkfall Bench predictions re-solved from the locked design, reviews due, and stage quizzes.
 - `#check/redo/<lesson>` asks a fresh question with the worked answer hidden until submit. A miss is scheduled for review the next day.
-- Progress lives in `sf` (missions, salvage, bosses, rig). Boss fights reuse `EB.BOSSES` through the sandbox.
+- Bench designs and predictions live in `sf.m[<bench id>]`.
 
 ## Data (localStorage)
 Device keys: `ebench.profiles`, `ebench.profile` (active id), `ebench.schema` (2), `ebench.key` (optional API key).
