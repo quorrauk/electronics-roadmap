@@ -29,7 +29,57 @@ The Belfry had grown-up needs too, of a kind the Works never had, and Mother Lun
   19: {
     "The deck box": { post: `In the same three weeks, the Works' smallest people put in their orders.
 
-Felix wanted shoes that lit up when he stepped, "like Rook's box but for feet," and Juno put a pressure pad in each heel and a ring of LEDs round each sole, and he stamped round the pit leaving little flashes of colour behind him until the batteries gave out. Bramble, the fox-suit nurse, came through the tunnel to ask for lights in her muzzle that moved when she talked, "so the children can see me smile," and Juno built a small microphone and a row of LEDs into the fox's mouth that flickered with her voice. Lark asked for a glove that showed a face when she couldn't talk, and Juno made one with a little round screen on the back of the hand and three buttons in the palm: a smile, a frown, and a face with its eyes shut, which Lark said meant <i>leave me alone but stay</i>. And Piotr asked for a tail that counted his steps. "I want to walk to the moon," he said. Juno worked out how far that was, in Piotr steps, and put a counter in the tail, and a little screen that showed how far he had to go. It said 768,000,000. He was undeterred.` }
+Felix wanted shoes that lit up when he stepped, "like Rook's box but for feet," and Juno put a pressure pad in each heel and a ring of LEDs round each sole, and he stamped round the pit leaving little flashes of colour behind him until the batteries gave out. Bramble, the fox-suit nurse, came through the tunnel to ask for lights in her muzzle that moved when she talked, "so the children can see me smile," and Juno built a small microphone and a row of LEDs into the fox's mouth that flickered with her voice. Lark asked for a glove that showed a face when she couldn't talk, and Juno made one with a little round screen on the back of the hand and three buttons in the palm: a smile, a frown, and a face with its eyes shut, which Lark said meant <i>leave me alone but stay</i>. And Piotr asked for a tail that counted his steps. "I want to walk to the moon," he said. Juno worked out how far that was, in Piotr steps, and put a counter in the tail, and a little screen that showed how far he had to go. It said 768,000,000. He was undeterred.
+
+Bramble hadn't come through the tunnel alone, either. There was a wolf with her.
+
+He ducked in under the pit door, more than six foot of grey fur with green ears and a purple thistle stitched over his heart, carrying a sewing machine under one arm, and the whole kitchen tent went quiet. Lark walked up to him and held out her wrist. Her band was on yellow. Ask me first. The wolf put down the sewing machine, got onto one knee and held out a paw, and there was a band on that too, and he turned it to yellow and waited. Lark thought about it. Then she put her arms round his neck.
+
+"This is Thistle," said Bramble. "He made me. He made the fox, I mean."
+
+The wolf took his head off to shake hands. Underneath was a man of about thirty with flat sandy hair and a red mark across the bridge of his nose. His name was Jory Pell. He mended sofas for a living, over a carpet shop that had closed, and in the evenings he made animals.
+
+"So what do we call that?" said Rook. "Is it a job?"
+
+"Furry," said Jory. "I'm a furry. So are a couple of hundred other people in this city. You make up an animal, and some of us build it and wear it, and once a month we all go to the park and frighten the ducks." He said it the way you'd say which side of the river you were from. "It's not a secret. It's about the only thing about me that isn't."
+
+His eyes were streaming. He had been backing away from the cooking pots the whole time he talked, a few inches at a go. He put the head back on and shut its jaw, and his shoulders came down.
+
+"Sorry," said Thistle, from inside. "It's my nose. You had onions on Tuesday. Somebody in here's been crying and would rather nobody knew. {{ch12=hospital ? And there's a bunk over there that smells of feathers, and three of you keep going and standing next to it. | And one of you has been up on a church roof this morning, in the pigeons.}}"
+
+That was his Spark. He could smell what a wolf can smell, and hear most of what a wolf can hear, every hour of the day, in the middle of a city. He'd spent years being sick on trams. Then he had built a wolf's head to wear to a party, and lined it with thick foam, and a layer of charcoal cloth because the glue stank, and put it on, and for the first time since he was fourteen the world had gone quiet.
+
+"Jaw open, I get all of it," said Thistle. "Jaw shut, I get a rest."
+
+Orrin had come to the bottom of the ramp to see what the silence was about. He stood there with his visor down and his head a little on one side.
+
+"It's a shutter," said Orrin.
+
+"I suppose it is."
+
+"Mine keeps it in," said Orrin. "Yours keeps it out." He held out his hand. Juno had known him two months before he'd done that for her.
+
+Then Atlas came out of the lab, stooping under the lintel, and the wolf looked up at him, and went on looking up, and put both paws to his muzzle.
+
+"Oh, that's beautiful," said Thistle. "Who made you?"
+
+Nobody breathed. Atlas looked down at the backs of his own hands, at the thick grey-brown pelt.
+
+"I'm afraid it's all my own," said Atlas.
+
+Jory got the wolf's head off so fast that he lost a tooth from it. He was scarlet. He said he was sorry four times, and Atlas waited politely until he had finished.
+
+"Please don't be," said Atlas. "It's been eleven years, and nobody has ever once asked me that as a compliment."
+
+What Thistle had come for took Juno two evenings: a fan in the muzzle that pulled air through the charcoal, a small motor on the jaw, and a switch in the paw, so that he could decide how much of the world got in. He tried it out in the tunnel. A Hound's collar, he told her, coming back, smelled of hot resin and pennies, and he could get it from two hundred metres off. The person inside it smelled of wanting to go home.
+
+Until then Relay had been the only one of them who could tell a collar was coming. She asked him what he was doing on Thursday nights.
+
+So the Lanterns got a wolf. Rook offered him a code name, and he turned it down. "I've got one," said Thistle. "I picked it myself when I was fourteen."
+
+He stopped beside Atlas on his way out. "First Sunday of the month," he said. "Hollis Park, by the boating lake. When did you last go to a park?"
+
+Atlas opened his mouth to give him the date, because Atlas always gave you the date. Then he shut it again, and stood there for some time, working it out.` }
   },
 
   21: {

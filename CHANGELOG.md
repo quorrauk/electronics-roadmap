@@ -2,6 +2,15 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
+## Sparkfall: Thistle and the fur meet (Sparkbench 1.25.0)
+
+- **A new hero, Thistle:** Jory Pell, a furry who mends sofas, sewed Bramble's fox suit and can smell a Hound's collar from two hundred metres. He joins the story in Chapter 19 and returns in Chapters 22, 27 to 29, 32 and 33.
+- **The fur meet:** a new scene at the end of Chapter 22. Atlas spends two hours in a public park, hidden from the Static by the motor noise of forty-nine fursuits, until the Wardens arrive.
+- **Zero Hour:** Thistle and forty suits lead the Hounds away from the mast on Kettle Lane.
+- Saved progress is unchanged: the new scene is the last one in Chapter 22, and the rest sits inside existing scenes.
+- Thistle has his own voice in the read-aloud player.
+- The offline cache name is `sparkbench-v48`.
+
 ## Degree syllabus: Year 1 complete (Sparkbench 1.24.0)
 
 - **Devices, Power and Communications** (8 units): energy bands, diodes, solar cells, bipolar and MOSFET transistors, the electricity grid, switching converters, and modulation.

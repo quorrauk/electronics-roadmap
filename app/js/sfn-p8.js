@@ -84,7 +84,7 @@ So they had a party, at the Belfry, because Mother Lune said that a deconsecrate
 And because Piotr was thirteen and had grown up on stories, and because Juno had needed for weeks to build something that wasn't a weapon or a shield or a lock, everybody came as somebody.` },
       { k: "scene", title: "Props", text: `Nell came as a card sharp in a waistcoat, with a deck that lit up when she fanned it. {{rook=forgive ? She didn't say whose trick it was. She didn't have to. | She did the deck box trick, the light pouring out with the cards like water, and everybody clapped, and she looked at the door the whole time.}}
 
-Relay came as a starship's comms officer, with a flip-open communicator that actually worked, on the Whisper Net. Felix came as a ghost-hunter, with a backpack made of drainpipe and a vacuum cleaner hose, full of lights that wound up to a scream when he flicked a switch. Spectra came as herself, she said, but with a sonic screwdriver, which buzzed and changed pitch near anything metal, so she could find the cutlery.
+Relay came as a starship's comms officer, with a flip-open communicator that actually worked, on the Whisper Net. Felix came as a ghost-hunter, with a backpack made of drainpipe and a vacuum cleaner hose, full of lights that wound up to a scream when he flicked a switch. Spectra came as herself, she said, but with a sonic screwdriver, which buzzed and changed pitch near anything metal, so she could find the cutlery. Thistle came as a man called Jory, in a tie, with a plug of charcoal cloth up each nostril, and it was an hour before anybody worked out who he was.
 
 And Piotr got his present: a light blade. Juno had built it in the cellar from a polycarbonate tube, a strip of addressable LEDs down the middle, an accelerometer in the hilt, and a battery that Felix had carried across the city in his school bag. When Piotr pressed the button, the light ran up the blade from the hilt to the tip in a third of a second, with a hum from a little speaker in the pommel. When he swung it, the hum rose and the colour flared. When he held it still, it breathed.
 
@@ -287,6 +287,28 @@ The master node began its update, and the cure went out with it, signed {{told_m
 
 Round one: thirty. Round four: four hundred. Round eight: seven thousand. The screen in sublevel four filled with green.
 
+The Division had one thing left that didn't need the mains. At 23:59 it had opened its vans and let the Hounds out, eleven of them, to run down the loudest Sparks in the dark, and the loudest place in the dark was the mast on Kettle Lane, where Relay and Wren were.
+
+Thistle heard them turn into the bottom of the lane. He had been sitting on a doorstep there since eleven o'clock with his jaw open, waiting for exactly that. He pressed the switch in his paw.
+
+All the way up Kettle Lane, in doorways and under arches, forty suits lit up. Juno had put them on one network, the same one she'd built for Orrin, so that they lit together, eyes and tails and wings, and every fan and servo in every one of them went to full. To anything that hunted by listening, it was as if forty Sparks had stood up at once.
+
+"Now," said Thistle, and they ran.
+
+They ran away from the mast, down towards the river: the otters, the hyenas, the blue dragon, a tram inspector of fifty-eight in a badger's head, and Bramble last, with her tail blazing so that the Hounds couldn't lose them. Not one of them but Thistle had a power of any kind. They all knew what was behind them. They ran anyway, in full fur, through the market and along the quay, and behind them Kettle Lane went quiet, and Relay's voice on the badges never missed a number.
+
+On the Swing Bridge the first of the Hounds caught them. Thistle sent the others on, and stopped, and turned round. He had known who it would be since the bottom of the lane.
+
+He took his head off and put it down on the road between them.
+
+"Hollis Park," said Thistle. "You told them it was full of dogs."
+
+The girl's hand was up. The collar was burning at her throat. It had told her to catch what was running away, and it didn't seem to know what to do about someone who had stopped. Thistle held out his wrist. The band on it was yellow. Ask me first.
+
+"You don't have to do anything," he said. "It's about two more minutes. I'll wait with you." And he sat down in the road.
+
+She was shaking all over. After a moment she sat down too.
+
 At round eleven the sentinels fought back: Null, inside the mesh, cutting links, flooding the air with noise. Three badges dropped. Juno did the link budgets in her head, out loud, and Relay moved the dropped nodes, one roof over, to sentinels with margin. {{hound=free&ch12=hospital ? Kestrel flew the fourteenth node to the cathedral spire with the whole of the Static screaming in his ears, and held it there, wings braced against the wind, through four rounds. | hound=free ? Hana Sato walked into Varga House's own substation and drank it, the whole thing, every amp, until the master node's backup was the only power left in the building and Null's own servers fell silent. | And in sublevel four, a hand with a silenced collar on its wrist pulled the patch cable that tied Null's servers to the mesh, and held it out of reach.}}
 
 Round fourteen. Round fifteen. Forty thousand.
@@ -348,6 +370,8 @@ He was younger than any of them had imagined: thirty, perhaps, thin, in a good g
 {{wren=hidden ? Relay and Wren lived in the same flat above the bakery on Calder Street and argued every day, about everything, and Relay never once let Wren forget the six weeks she'd been kept in the far gasholder, and Wren never once asked her to. | Relay and Wren lived above the bakery on Calder Street. Wren read to her sister on Sundays. Relay said she was too old for it, every week, and sat down to listen anyway.}}
 
 {{ohmi=trust ? OHMI, the one Juno had trusted, was never found. The Division's records said the core taken from the Lantern Works had been destroyed on Null's orders. Juno kept looking. | }}{{told_mags ? OHMI, the one from the sewing tin, lived on Juno's own board, on Juno's own bench, offline unless she chose otherwise. It had November's memory and every day since. It said it didn't mind being a backup. It said everyone was, of somebody. | Latch, if anything was left of it, wrote one more log, on the morning of the first of April, and sent it to a radio in a bakery cellar. Juno kept it, printed out, in the back of her notebook.}}
+
+The first Sunday meet at Hollis Park didn't need a licence any more, and nobody had to count to fifty. By May there were four hundred of them. The girl from the Swing Bridge came to the second one, in her ordinary coat, and stood behind Thistle for most of it. Her name was Imogen. By the autumn there was something half made on his workbench with very long ears, a hare, and she was doing the stitching herself. They always finished with a photograph, everyone in rows on the boathouse steps with their heads on, and in the middle of the back row they left a gap, about three metres high. New people asked about it. "That's the bear's," said Thistle.
 
 And Atlas's glasses, with the cracked lens, sat on a shelf in the new workshop, folded, beside a sum in a twelve-year-old's handwriting. Checked by A.K.` },
       { k: "scene", title: "Open", text: `The new workshop was in the old launderette's back room, and the room behind it, and, after a while, the shop next door.

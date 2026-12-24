@@ -6,7 +6,7 @@ EB.sfListen = (function () {
   const { $, $$, esc } = EB;
   const V = EB.SFV, N = EB.SFN;
   const canSpeak = "speechSynthesis" in window && typeof SpeechSynthesisUtterance === "function";
-  const MAIN = ["narr", "juno", "ohmi", "mags", "lodestar", "rook", "atlas", "kestrel", "spectra", "anvil", "vesper", "relay", "wren", "brandt", "null", "latch", "vik", "woman", "man", "girl", "boy"];
+  const MAIN = ["narr", "juno", "ohmi", "mags", "lodestar", "rook", "atlas", "kestrel", "spectra", "anvil", "vesper", "relay", "wren", "brandt", "null", "latch", "vik", "thistle", "woman", "man", "girl", "boy"];
   const FROM_STORY = { dez: "man", patch: "wren", radio: "woman" };
 
   // ---------- Voices ----------

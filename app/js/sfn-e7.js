@@ -66,7 +66,7 @@ They went up onto the rim of the first gasholder, slowly, because he went slowly
 
 She didn't say anything.
 
-"I'm not afraid of it," said Atlas. "I want you to know that. I was afraid for nine days, once, in a hospital bed, a long time ago, and I decided afterwards that I had done all my being afraid, and I would spend the rest of it doing proofs and reading poems and being a depot for small boys' trams." He smiled. "It's been a very good rest of it. Better than the first part. Far better than I deserved."
+"I'm not afraid of it," said Atlas. "I want you to know that. I was afraid for nine days, once, in a hospital bed, a long time ago, and I decided afterwards that I had done all my being afraid, and I would spend the rest of it doing proofs and reading poems and being a depot for small boys' trams." He smiled. "It's been a very good rest of it. Better than the first part. I have been taken for a bear in a public park. Far better than I deserved."
 
 "Don't."
 
