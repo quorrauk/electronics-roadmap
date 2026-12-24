@@ -2,12 +2,26 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
-## Degree syllabus: Year 1 complete (next Sparkbench release)
+## Degree syllabus: Year 1 complete (Sparkbench 1.24.0)
 
 - **Devices, Power and Communications** (8 units): energy bands, diodes, solar cells, bipolar and MOSFET transistors, the electricity grid, switching converters, and modulation.
 - **Programming for Engineers** (6 units): C++ from variables to classes, testing, bytes and pointers, and a circuit solver you write yourself.
 - **Electronics Design Project 1** (5 stages): a client asks for a rover that finds hidden infrared beacons. You write the brief, the specification, the design and the test plan. Example answers and a reference rover stay closed until you ask.
 - **14 new levels and 16 new step-by-step labs**, on the site and in the app. The buck converter and shift register levels now have exact pages too.
+- The offline cache name is `sparkbench-v47`.
+
+## Scene jewels with "are you OK?" (Sparkbench 1.23.0)
+
+- **A new exact build:** a round bracelet and a droplet necklace, each one gem you press or hold. Each glows in its wearer's own scene colour, such as "come and talk" or "not now".
+- **Check-in:** press the bracelet to ask "are you OK?". The necklace pulses blue and buzzes; press it for OK, or hold it at any time for "not OK". No answer, or no radio link, blinks white.
+- **Still light is a scene, moving light is a check-in**, so a green or red scene colour can't be mistaken for an answer. "Not OK" also switches the necklace's own colour to "not now".
+- **Settings from a phone:** each jewel serves its own page over its own Wi-Fi, with no internet or account. It needs a password, and the gem held while switching on.
+- Accidental presses can't send "OK" or change a colour, and an old "OK" can't answer a new question.
+- Drawings to scale show how the parts fit: about 43 mm across for the bracelet and 40 × 60 mm for the necklace, both about 20 mm thick.
+- The page says plainly to keep both out of the water: 2.4 GHz radio is lost within about 18 cm of pool water, and a printed case isn't waterproof.
+- `tests/checkin.test.mjs` compiles the real sketch and plays both jewels through silence, lost links, scene colours and accidental presses.
+- The build pages can now use the ESP32-C6 in Wokwi, and list a real circuit that differs from the simulated one.
+- The offline cache name is `sparkbench-v46`.
 
 ## Degree syllabus: Year 1 maths and digital (Sparkbench 1.22.0)
 

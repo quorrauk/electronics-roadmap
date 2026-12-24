@@ -77,7 +77,7 @@ window.LEARN_PATH = [
     tool: { href: "scene-colour.html", label: "Scene colour exact build" },
     appTool: { href: "wokwi.html", label: "Wokwi" },
     required: ["ble-remote"],
-    practice: ["pet-translator", "checkin-buzzers", "safeword-band", "brainwave-helmet", "comm-hub", "flip-communicator", "emote-glove", "morse-ring", "tap-badge", "team-badge", "zigbee", "utility-belt", "robot-skull", "sonic-tool"]
+    practice: ["pet-translator", "checkin-buzzers", "safeword-band", "brainwave-helmet", "comm-hub", "flip-communicator", "emote-glove", "morse-ring", "tap-badge", "team-badge", "status-checkin", "zigbee", "utility-belt", "robot-skull", "sonic-tool"]
   },
   {
     id: "boards",

@@ -3191,7 +3191,7 @@ dependencies = [
 
 [[package]]
 name = "sparkbench"
-version = "1.22.0"
+version = "1.24.0"
 dependencies = [
  "if-addrs",
  "serde",
