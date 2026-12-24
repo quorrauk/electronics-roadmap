@@ -131,10 +131,29 @@ expect(await xp(pc) === x0 + 57, "going back on the phone changed the PC");
 await settings(phone); await phone.click("#sy-have"); await phone.fill("#sy-code", code); await phone.click("#sy-join"); await phone.waitForSelector("#sy-now"); await now(pc);
 await until(phone, `EB.get("xp",0) === ${x0 + 57}`, "joining again after going back");
 
+// (A fresh start earns the 10 XP daily visit again, like a new learner, on each device.)
+// Reset all on the PC starts the phone afresh too, even with unsent work there; undo brings it back on both.
+await steady(() => phone.evaluate(() => { EB.addXP(4, null, true); location.hash = "#home"; })); await now(pc); await now(phone); await now(pc);
+const full = await xp(pc);
+await steady(() => phone.evaluate(() => EB.addXP(9, null, true)));
+await settings(pc); expect(await pc.locator("#rs-go").isHidden(), "reset must ask first");
+await pc.click("#rs-open"); if (process.env.SHOTS) { await pc.locator("#rs-card").screenshot({ path: process.env.SHOTS + "/reset-pc.png" }); await settings(phone); await phone.click("#rs-open"); await phone.locator("#rs-card").screenshot({ path: process.env.SHOTS + "/reset-phone.png" }); await phone.click("#rs-no"); }
+await pc.click("#rs-go"); await until(pc, `location.hash === "#home" && EB.get("xp",0) <= 20 && !EB.get("learn",{})["b-ohm"]`, "reset on the PC"); await pc.waitForTimeout(1000); // the app reloads
+expect(await pc.evaluate(() => EB.prefs().adult18 && EB.syncOn()), "reset should leave the 18+ switch and sync alone");
+await steady(() => phone.evaluate(() => { location.hash = "#home"; })); await now(pc); await now(pc);
+await until(phone, `EB.get("xp",0) <= 20 && !EB.get("learn",{})["b-ohm"] && !EB.get("notes",{})["#home"]`, "reset reaches the phone");
+await now(pc); expect(await xp(pc) <= 20, // 10 for today's visit on each device
+  "the phone's old progress undid the reset: " + await xp(pc));
+await settings(phone); await phone.waitForSelector("[data-undo]"); expect(await phone.locator("[data-undo]").count() === 1, "phone should keep a copy from before the reset");
+await settings(pc); await pc.waitForSelector("[data-undo]"); await pc.click("[data-undo]"); await pc.click("[data-undo]");
+await until(pc, `location.hash === "#home" && EB.get("xp",0) === ${full} && EB.get("learn",{})["b-ohm"] === 3`, "undo on the PC"); await pc.waitForTimeout(1000); await now(pc); await now(pc);
+await until(phone, `EB.get("xp",0) === ${full} && EB.get("learn",{})["b-ohm"] === 3`, "undo reaches the phone");
+await steady(() => phone.evaluate(() => { location.hash = "#home"; })); await now(pc);
+
 // Deleting everything on the phone leaves the PC alone.
 await settings(phone); await phone.click("#st-del"); await phone.click("#st-del"); await phone.waitForTimeout(400);
 expect(await xp(phone) === 0, "phone data not deleted"); await now(pc); await now(pc);
-expect(await xp(pc) === x0 + 57, "deleting on the phone deleted the PC's progress");
+expect(await xp(pc) === full, "deleting on the phone deleted the PC's progress");
 await settings(pc); await pc.click("#sy-del"); await pc.click("#sy-del"); await pc.waitForSelector("#sy-in"); expect(gists.size === 0, "the GitHub copy wasn't deleted");
 await browser.close(); server.close();
 if (errors.length) { console.error(errors.join("\n")); process.exit(1); }

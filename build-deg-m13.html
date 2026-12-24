@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Paper against computer · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-m13">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 1 · Maths 1B, unit 4</span></div>
+    <h1>Paper against computer</h1>
+    <p class="lede-left">Work out exactly how a circuit starts up, using only fractions and a table. Then ask LTspice whether you're right.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Solves a series RLC start-up with the Laplace transform.</li><li>Checks three points of the curve in LTspice.</li><li>Shows how the poles move when you change one part.</li></ul><p class="muted">Lab for <a href="degree.html#ma24">Mathematics 1B, unit 4</a>. Time: an evening. Cost: nothing.</p></section>
+    <h2>✏️ Part A: Paper, then LTspice</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Solve it on paper</strong></label><div class="sc-body"><p>10 V is switched onto R = 300 Ω, L = 100 mH and C = 5 µF in series. Everything starts at zero. Find the capacitor's voltage as a function of time: write the divider with sL and 1 ÷ (sC), factorise the bottom, split it, and use the table.</p><p>The lesson has this one worked out. Try it without looking.</p><details class="sc-why"><summary>Check your answer</summary><p>v = 10 − 20e<sup>−1,000t</sup> + 10e<sup>−2,000t</sup></p></details><p class="check"><strong>✅ Done when:</strong> A formula that gives 0 at t = 0 and 10 V in the end.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Predict three points</strong></label><div class="sc-body"><p>Use your formula at <strong>1 ms</strong> and <strong>2 ms</strong>. Then the current: I = (10 ÷ L) ÷ ((s + 1,000)(s + 2,000)). Split it, go back to time, and find its peak.</p><details class="sc-why"><summary>Check your answers</summary><p>4.00 V and 7.48 V. The current is 0.1 × (e<sup>−1,000t</sup> − e<sup>−2,000t</sup>) A. Its slope is zero at t = ln 2 ÷ 1,000 = 0.69 ms, where it's <strong>25 mA</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> Two voltages, a current and a time.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Install LTspice</strong></label><div class="sc-body"><p>Download <a href="https://www.analog.com/en/resources/design-tools-and-calculators/ltspice-simulator.html" target="_blank" rel="noopener">LTspice</a> (free, for Windows and Mac) and install it. On a phone or a Chromebook, read along and do this lab later on a computer.</p><p class="check"><strong>✅ Done when:</strong> LTspice opens with an empty grey window.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Check it</strong></label><div class="sc-body"><p>Open Notepad (Windows) or TextEdit in plain text mode (Mac). Paste this and save it as <code>laplace.cir</code>. Choose <strong>All files</strong> as the type, so it isn't saved as .txt.</p><details class="g-code" open><summary>📄 laplace.cir</summary><button type="button" class="copy">Copy</button><pre><code>* Maths 1B unit 4: a 10 V step onto a series RLC with two real poles
+V1 in 0 PULSE(0 10 0 10n 10n 20m 40m)
+R1 in a 300
+L1 a out 100m
+C1 out 0 5u
+.tran 5u 8m 0 5u
+.end</code></pre></details><p>In LTspice choose <strong>File → Open</strong>, set the file type to <strong>Netlists</strong>, open <code>laplace.cir</code> and click <strong>Run</strong>.</p><p>An empty graph appears. Right-click it, choose <strong>Add Traces</strong> and pick what to plot.</p><p>Choose <strong>V(out)</strong>, then add <strong>I(L1)</strong>.</p><p>To read a value, click the trace's name at the top of the graph. A cursor appears that you can drag.</p><p class="check"><strong>✅ Done when:</strong> 4.00 V at 1 ms, 7.48 V at 2 ms, and a current peak of 25 mA at 0.69 ms.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Move the poles</strong></label><div class="sc-body"><p>Change R1 to <strong>100</strong>. Before you run it, find the poles from s² + (R ÷ L)s + 1 ÷ (LC) = 0.</p><details class="sc-why"><summary>Check your answer</summary><p>s² + 1,000s + 2,000,000 = 0 gives s = −500 ± j1,323. There's a j, so it rings, at 1,323 ÷ 2π = 211 Hz. The first peak is at π ÷ 1,323 = 2.4 ms and reaches 10 × (1 + e<sup>−500 × 0.00237</sup>) = 13.0 V.</p></details><p class="check"><strong>✅ Done when:</strong> LTspice shows a peak of about 13 V at 2.4 ms.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Now make it slow</strong></label><div class="sc-body"><p>Change R1 to <strong>2100</strong>. Also change <code>8m</code> to <code>20m</code> in the .tran line. The poles are now at about −96 and −20,900. Which one decides how long it takes to settle?</p><p class="check"><strong>✅ Done when:</strong> The slow one, near −96. The curve looks like a plain RC charge with a time constant of about 10 ms, and R × C is 10.5 ms. The coil hardly matters any more.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Starting from zero</summary><pre class="snip"><code>PULSE(0 10 0 10n 10n 20m 40m)</code></pre><p>The supply starts at 0 V and jumps to 10 V. That's the 10 ÷ s in your sum.</p></details><details class="sc-why"><summary>A step you can trust</summary><pre class="snip"><code>.tran 5u 8m 0 5u</code></pre><p>The fastest time constant here is 0.5 ms, so a 5 µs step is 100 times shorter.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: the poles are at −1,000 and −20,000. After 1 ms, how much of the fast one is left? (e^−20, about two billionths. You could have ignored it.)</p></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Plot I(L1) × V(L1) to see the coil taking energy in and giving it back.</li><li>Use the final value theorem on the current. What must it be, and why?</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Find the voltage across the coil as a function of time, and check it.</li><li>Start the capacitor at 4 V (add IC=4 to C1 and UIC to .tran). Solve it on paper with the v₀ term, and match LTspice.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-m13">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-m13";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

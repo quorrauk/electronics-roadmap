@@ -77,7 +77,7 @@ window.LEARN_PATH = [
     tool: { href: "scene-colour.html", label: "Scene colour exact build" },
     appTool: { href: "wokwi.html", label: "Wokwi" },
     required: ["ble-remote"],
-    practice: ["pet-translator", "checkin-buzzers", "safeword-band", "brainwave-helmet", "comm-hub", "flip-communicator", "emote-glove", "morse-ring", "tap-badge", "team-badge", "zigbee", "utility-belt", "robot-skull", "sonic-tool"]
+    practice: ["pet-translator", "checkin-buzzers", "safeword-band", "brainwave-helmet", "comm-hub", "flip-communicator", "emote-glove", "morse-ring", "tap-badge", "team-badge", "status-checkin", "zigbee", "utility-belt", "robot-skull", "sonic-tool"]
   },
   {
     id: "boards",
@@ -86,7 +86,7 @@ window.LEARN_PATH = [
     software: "Draw the schematic, assign footprints, lay out the board and export Gerbers in KiCad before you order. Soldering the board is the real check.",
     tool: { href: "kicad.html", label: "KiCad course" },
     required: [],
-    practice: ["deg-m4", "deg-c4", "deg-c5", "deg-a3", "deg-d3", "deg-s2", "deg-s3", "deg-p2", "deg-e2", "deg-b1", "smd-breakout", "status-band-pcb", "led-cuffs", "muzzle-lights", "batwing-cape", "charge-card", "cyber-mask", "led-jacket", "deg-a4", "deg-s4", "deg-p3", "deg-e3", "deg-b2", "esp32-devboard", "badge-v2", "deg-d4", "deg-p4", "deg-e4", "deg-b3", "deg-x3", "energy-monitor", "deg-b4"]
+    practice: ["deg-m4", "deg-m5", "deg-m6", "deg-m7", "deg-m8", "deg-m9", "deg-m10", "deg-m11", "deg-m12", "deg-m13", "deg-m14", "deg-m15", "deg-m16", "deg-d5", "deg-d6", "deg-d7", "deg-d8", "deg-d9", "deg-c4", "deg-c5", "deg-a3", "deg-d3", "deg-s2", "deg-s3", "deg-p2", "deg-e2", "deg-b1", "smd-breakout", "status-band-pcb", "led-cuffs", "muzzle-lights", "batwing-cape", "charge-card", "cyber-mask", "led-jacket", "deg-a4", "deg-s4", "deg-p3", "deg-e3", "deg-b2", "esp32-devboard", "badge-v2", "deg-d4", "deg-p4", "deg-e4", "deg-b3", "deg-x3", "energy-monitor", "deg-b4"]
   },
   {
     id: "props",

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Breathing LED from a sine table · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-m2">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 1 · Maths 1A, unit 2</span></div>
+    <h1>Breathing LED from a sine table</h1>
+    <p class="lede-left">Two LEDs breathe side by side. One follows a pure sine. The other is corrected for the way your eye works, and looks far smoother.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Works out 64 points of a sine wave and stores them.</li><li>Fades two LEDs from the same table.</li><li>Shows the difference between brightness and what your eye sees.</li></ul><p class="muted">Lab for <a href="degree.html#ma12">Mathematics 1A, unit 2</a>. Time: an hour. Cost: about £1 if you have an Uno.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict the table</strong></label><div class="sc-body"><p>The table has 64 steps for one full wave, squeezed into 0 to 255. Work out entries <strong>0</strong>, <strong>16</strong>, <strong>32</strong> and <strong>48</strong>. Then work out how long one breath takes with 31 ms a step.</p><details class="sc-why"><summary>Check your answers</summary><p>sin is 0, 1, 0 and −1 at those points, so the entries are <strong>128, 255, 128, 0</strong> (127.5 rounds up). 64 × 31 ms = <strong>1.98 s</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> Four entries and a time.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Open a new Arduino Uno project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/arduino-uno" target="_blank" rel="noopener">wokwi.com/projects/new/arduino-uno</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you. Then open the file again and find one wire: which part, which pin. If that is new, <a href="wokwi.html">Wokwi Level 2</a> reads a diagram.json line by line.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;wokwi-arduino-uno&quot;, &quot;id&quot;: &quot;uno&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r1&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;d1&quot;, &quot;top&quot;: -120, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;color&quot;: &quot;blue&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r2&quot;, &quot;top&quot;: -120, &quot;left&quot;: 600, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;d2&quot;, &quot;top&quot;: 50, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;color&quot;: &quot;blue&quot; } }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;uno:9&quot;, &quot;r1:1&quot;, &quot;green&quot;, [] ],
+    [ &quot;r1:2&quot;, &quot;d1:A&quot;, &quot;green&quot;, [] ],
+    [ &quot;d1:C&quot;, &quot;uno:GND.1&quot;, &quot;black&quot;, [] ],
+    [ &quot;uno:10&quot;, &quot;r2:1&quot;, &quot;blue&quot;, [] ],
+    [ &quot;r2:2&quot;, &quot;d2:A&quot;, &quot;blue&quot;, [] ],
+    [ &quot;d2:C&quot;, &quot;uno:GND.1&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> You can see the board and all the parts, joined by coloured wires. Drag parts apart if they overlap; the wires follow.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Two LEDs breathe from one sine table. The one on pin 10 is corrected for your eye.
+// Board: Arduino Uno
+
+const int PLAIN = 9;
+const int CORRECTED = 10;
+const int N = 64;                    // steps in one breath
+const int STEP_MS = 31;              // 64 x 31 ms = 1.98 s
+byte table[N];
+
+void setup() {
+  pinMode(PLAIN, OUTPUT);
+  pinMode(CORRECTED, OUTPUT);
+  Serial.begin(115200);
+  for (int i = 0; i &lt; N; i++) {
+    float angle = 2 * PI * i / N;                 // radians: once round the circle
+    table[i] = round(127.5 + 127.5 * sin(angle)); // -1..1 becomes 0..255
+    Serial.print(table[i]);
+    Serial.print(i % 16 == 15 ? &quot;\n&quot; : &quot; &quot;);
+  }
+}
+
+void loop() {
+  static unsigned long next = 0, started = 0;
+  static int i = 0;
+  if (millis() &lt; next) return;
+  next = millis() + STEP_MS;
+  int level = table[i];
+  float fraction = level / 255.0;
+  analogWrite(PLAIN, level);
+  analogWrite(CORRECTED, round(255 * fraction * fraction));
+  i++;
+  if (i == N) {                                   // one whole breath done
+    i = 0;
+    Serial.print(&quot;Breath took &quot;);
+    Serial.print((millis() - started) / 1000.0, 2);
+    Serial.println(&quot; s&quot;);
+    started = millis();
+  }
+}</code></pre></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Run it</strong></label><div class="sc-body"><p>Press ▶.</p><p class="check"><strong>✅ Done when:</strong> The table appears in four rows: up to 255, back to 128, down to 0, and up again. Then both LEDs breathe, and each breath prints a time close to 1.98 s. The first one prints about 0.03 s less, because the clock starts one step late.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Compare the two</strong></label><div class="sc-body"><p>Watch the plain LED near the dark end, then near the bright end. Do the same with the corrected one.</p><p class="check"><strong>✅ Done when:</strong> The plain one rushes out of the dark and seems stuck on bright. The corrected one rises evenly. The effect is much clearer on real LEDs than on a screen.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Radians</summary><pre class="snip"><code>float angle = 2 * PI * i / N;</code></pre><p>i ÷ N goes from 0 to 1 over the table, so the angle goes once round the circle.</p></details><details class="sc-why"><summary>Shift and stretch</summary><pre class="snip"><code>table[i] = round(127.5 + 127.5 * sin(angle));</code></pre><p>The same formula you built in the lesson: middle plus height times sine.</p></details><details class="sc-why"><summary>Work it out once</summary><pre class="snip"><code>byte table[N];</code></pre><p>sin() is slow on an Uno. A table costs 64 bytes and after that each value is just a lookup. Synthesisers have used this trick for decades.</p></details><details class="sc-why"><summary>Correcting for the eye</summary><pre class="snip"><code>round(255 * fraction * fraction)</code></pre><p>Your eye squashes bright levels together. Squaring first undoes most of that.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: what happens to the breath if you make the table 128 entries long and change nothing else? (It takes twice as long, 3.97 s, in finer steps.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>💡 Two LEDs of the same colour</summary><p><strong>What it is:</strong> Long leg +, short leg −.</p><p><strong>Why it's here:</strong> They must match, or you'd be comparing LEDs instead of curves.</p></details><details class="sc-why"><summary>〰️ Two 220 Ω resistors</summary><p><strong>What it is:</strong> Red, red, brown.</p><p><strong>Why it's here:</strong> Limit each LED to about 10 mA.</p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Two LEDs of the same colour</td><td>2</td><td>20p</td></tr><tr><td>Two 220 Ω resistors</td><td>2</td><td>10p</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Upload the code from your computer</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the same code you ran in Wokwi into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><p class="check"><strong>✅ Done when:</strong> The Serial Monitor shows the same messages as in Wokwi.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Wire it on a breadboard</strong></label><div class="sc-body"><p>Unplug USB first. Make these connections; they match the Wokwi circuit exactly.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Arduino Uno <strong>pin 9</strong></td><td>220 Ω (plain) <strong>1</strong></td></tr><tr><td>220 Ω (plain) <strong>2</strong></td><td>Plain LED <strong>A</strong></td></tr><tr><td>Arduino Uno <strong>GND</strong></td><td>Plain LED <strong>C</strong></td></tr><tr><td>Arduino Uno <strong>pin 10</strong></td><td>220 Ω (corrected) <strong>1</strong></td></tr><tr><td>220 Ω (corrected) <strong>2</strong></td><td>Corrected LED <strong>A</strong></td></tr><tr><td>Arduino Uno <strong>GND</strong></td><td>Corrected LED <strong>C</strong></td></tr></table><p class="check"><strong>✅ Done when:</strong> Plugged back in by USB, it behaves exactly like the simulation.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Time ten breaths</strong></label><div class="sc-body"><p>Use your phone's stopwatch. Time ten breaths and divide by ten.</p><p class="check"><strong>✅ Done when:</strong> About 1.98 s. Type it into the lab step of the unit.</p><p class="why">🤔 <strong>Why ten?</strong> Your thumb is out by a fifth of a second or so. Spread over ten breaths, that error is ten times smaller.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="13"><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Each LED needs its own resistor.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Make the second LED run a quarter of a wave behind the first: read the table at (i + 48) % 64.</li><li>Use the table to move a servo smoothly from side to side.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Try a power of 2.2 instead of squaring, without using pow() in the loop.</li><li>Store only a quarter of the wave (17 values) and rebuild the rest from it.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-m2">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-m2";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

@@ -22,6 +22,7 @@
     EB.set("built", [...s]);
     if (sharesSite()) localStorage.setItem(SITE_DONE, JSON.stringify([...s]));
   }
+  EB.setSiteBuilt = (ids) => { if (sharesSite()) localStorage.setItem(SITE_DONE, JSON.stringify(ids)); };
   function syncBuiltStats() {
     const b = built(), ok = new Set(projects().map((p) => p.id));
     EB.setStat("built", [...b].filter((id) => ok.has(id)).length);
@@ -94,6 +95,7 @@
           <a href="#clinic" class="tile"><span>🩺</span><b>Fault clinic</b><small>Diagnose broken circuits</small></a>
           <a href="#scope" class="tile"><span>📈</span><b>Scope trainer</b><small>Learn the oscilloscope</small></a>
           <a href="#trainer" class="tile"><span>🌈</span><b>Colour trainer</b><small>Quick-fire resistor quiz</small></a>
+          <a href="#myparts" class="tile"><span>📦</span><b>My parts</b><small>What you own, what it has and what it can do</small></a>
           <a href="#wishlist" class="tile"><span>🛒</span><b>Wishlist</b><small>${EB.wishCount ? EB.wishCount() : 0} parts to buy, with quantities</small></a>
           <a href="#howto" class="tile"><span>🛟</span><b>How do I…?</b><small>Read resistor bands, pick a battery, and more</small></a>
           <a href="#badges" class="tile"><span>🏅</span><b>Badges</b><small>Everything you've earned</small></a>

@@ -22,12 +22,17 @@
   const wipe = () => tx("readwrite", (s) => { for (const k of ["cfg", "doc", "shadow"]) s.delete(k); });
   // Safety copies, so a sync that goes wrong can be undone: one from before sync was first turned on,
   // and one a day from before the first change another device makes. The last three days are kept.
+  // A reset keeps its own copy too, so it can be undone; the last two are kept.
+  async function resetCopy(ids) {
+    const list = await load("copies") || [], resets = list.filter((c) => c.reset);
+    await save({ copies: [...list.filter((c) => !c.reset), { id: Date.now(), day: new Date().toISOString().slice(0, 10), reset: ids, data: EB.exportAll() }, ...resets.slice(0, 1)] });
+  }
   async function snapshot(first) {
-    const list = await load("copies") || [], day = new Date().toISOString().slice(0, 10);
+    const all = await load("copies") || [], resets = all.filter((c) => c.reset), list = all.filter((c) => !c.reset), day = new Date().toISOString().slice(0, 10);
     if (!first && list.some((c) => !c.first && c.day === day)) return;
     const days = list.filter((c) => !c.first).slice(0, first ? 3 : 2), firsts = list.filter((c) => c.first).slice(0, first ? 1 : 2);
     const copy = { id: Date.now(), day, first: !!first, data: EB.exportAll() };
-    await save({ copies: first ? [copy, ...firsts, ...days] : [...firsts, copy, ...days] });
+    await save({ copies: first ? [copy, ...firsts, ...days, ...resets] : [...firsts, copy, ...days, ...resets] });
   }
 
   // cfg: { code, dev, joining, wifi, token, login, gist, lanAt, lanAddr, ghAt }
@@ -110,7 +115,8 @@
       return true;
     }
     await record();
-    const was = await S.digest(doc);
+    const was = await S.digest(doc), resets = S.newResets(doc, other);
+    if (resets.length) await resetCopy(resets); // reset on the other device: keep a copy of what was here
     doc = S.merge(doc, other);
     if (await S.digest(doc) === was) return false;
     await save({ doc }); pending = true;
@@ -299,6 +305,38 @@
   EB.deleteAll = () => { if (cfg) stop(); run(() => tx("readwrite", (s) => s.delete("copies"))); deleteAll(); };
   EB.syncOn = () => !!cfg;
 
+  // ---------- Reset all ----------
+  // Puts this profile back to the start on every synced device. Looks and the 18+ switch stay.
+  const mineOf = (id) => Object.keys(localStorage).filter((k) => k.startsWith(P + "p." + id + ".") && !S.SKIP.has(k.slice((P + "p." + id + ".").length)));
+  async function settle() { const now = readLocal(); shadow = S.flatten(now.profiles, now.data); raw = JSON.stringify(now); await save({ doc, shadow }); }
+  const restart = (msg) => { sessionStorage.setItem("ebench.fresh", msg); location.hash = "#home"; location.reload(); };
+  EB.resetAll = (keepKeys) => run(async () => {
+    if (cfg && cfg.joining) throw new Error("This device is still waiting for progress from your other one. Let that finish, or turn sync off, then reset.");
+    const id = EB.profile().id, keep = new Set(keepKeys || []);
+    if (EB.built) EB.set("built", [...EB.built()]); // on the website, some ticks are only in the site's own list
+    await record();
+    try { await resetCopy([id]); } catch (e) { throw new Error("Couldn't make a safety copy, so nothing was reset. Free some space, then try again."); }
+    for (const k of mineOf(id)) if (!keep.has(k.slice((P + "p." + id + ".").length))) localStorage.removeItem(k);
+    if (EB.setSiteBuilt) EB.setSiteBuilt([]);
+    if (cfg) { S.reset(doc, id, keep, cfg.dev, Date.now()); await settle(); }
+    restart("🌱 All reset. This is your fresh start.");
+  });
+  EB.resetCopies = async () => (await load("copies") || []).filter((c) => c.reset && c.reset.includes(EB.profile().id)).map((c) => ({ id: c.id }));
+  // Puts the profile back as it was. Sync sees that as ordinary changes, so it comes back everywhere.
+  EB.undoReset = (copyId) => run(async () => {
+    const list = await load("copies") || [], c = list.find((x) => x.id === copyId && x.reset); if (!c) return;
+    await record();
+    const id = EB.profile().id, pre = P + "p." + id + ".", old = new Map(mineOf(id).map((k) => [k, localStorage.getItem(k)]));
+    try {
+      for (const k of old.keys()) localStorage.removeItem(k);
+      for (const [k, v] of Object.entries(c.data.data)) if ((P + k).startsWith(pre) && !S.SKIP.has((P + k).slice(pre.length))) localStorage.setItem(P + k, v);
+    } catch (e) { mineOf(id).forEach((k) => localStorage.removeItem(k)); for (const [k, v] of old) localStorage.setItem(k, v); throw new Error("This device's storage is full, so nothing was changed."); }
+    if (EB.setSiteBuilt) EB.setSiteBuilt(EB.get("built", []));
+    await record();
+    await save({ copies: list.filter((x) => x !== c) });
+    restart("↩️ Your progress is back.");
+  });
+
   // ---------- Settings card ----------
   const ago = (t) => { if (!t) return "not yet"; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "just now" : m < 60 ? `${m} minute${m === 1 ? "" : "s"} ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : new Date(t).toLocaleDateString("en-GB"); };
   EB.syncCardHtml = () => `<div class="card" id="sync-card"><h3>🔄 Sync your PC and phone</h3><div id="sync-in"></div></div>`;
@@ -309,7 +347,7 @@
     const twice = (id, fn) => on(id, async () => { if (sure !== id) { sure = id; setTimeout(() => { if (sure === id) { sure = ""; draw(); } }, 4000); return; } sure = ""; await fn(); });
     const lab = (id, t) => sure === id ? "Tap again to confirm" : t;
     let copies = [];
-    const getCopies = () => load("copies").then((l) => { copies = (l || []).map((c) => ({ id: c.id, day: c.day, first: c.first })); draw(true); }, () => {});
+    const getCopies = () => load("copies").then((l) => { copies = (l || []).filter((c) => !c.reset).map((c) => ({ id: c.id, day: c.day, first: c.first })); draw(true); }, () => {});
     const backHtml = () => !copies.length ? "" : `<details id="sy-back-box"><summary>Go back to earlier progress</summary><p class="hint">Safety copies kept on this device. Going back changes this device only, and turns sync off here.</p>
       ${copies.map((c) => `<div class="row"><button class="btn small ghost" id="sy-c${c.id}">${lab("sy-c" + c.id, `${new Date(c.day).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}: ${c.first ? "before sync was turned on" : "before that day's first sync"}`)}</button></div>`).join("")}</details>`;
     const wireBack = () => { copies.forEach((c) => twice("sy-c" + c.id, () => goBack(c.id))); const d = $("#sy-back-box", box); if (d) { d.open = backOpen; d.ontoggle = () => { backOpen = d.open; }; } };
@@ -359,5 +397,7 @@
     redraw = later; draw(); getCopies();
   };
 
+  const freshMsg = sessionStorage.getItem("ebench.fresh");
+  if (freshMsg) { sessionStorage.removeItem("ebench.fresh"); setTimeout(() => EB.toast(freshMsg), 300); }
   begin();
 })();

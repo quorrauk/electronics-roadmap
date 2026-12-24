@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Five unknowns at once · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-m16">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 1 · Maths 1B, unit 7</span></div>
+    <h1>Five unknowns at once</h1>
+    <p class="lede-left">Ten resistors, five unknown voltages. Fill in one grid of numbers by eye, solve it in Python, and check it three ways.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Writes a circuit straight into a matrix.</li><li>Solves it with your own Gaussian elimination.</li><li>Checks the answer in LTspice and on a breadboard.</li></ul><p class="muted">Lab for <a href="degree.html#ma27">Mathematics 1B, unit 7</a>. Time: an evening. Cost: about £1 if you have a meter.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Draw the ladder</strong></label><div class="sc-body"><p>9 V feeds node <strong>a</strong> through 1 kΩ. 1 kΩ links a to b, b to c, c to d, and d to e. Each of the five nodes also has 1 kΩ down to ground. That's ten resistors, all the same.</p><p class="check"><strong>✅ Done when:</strong> A ladder with five uprights to ground.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Fill in the matrix</strong></label><div class="sc-body"><p>Write the 5 × 5 grid in millisiemens. On the diagonal, add up everything touching that node. Beside it, −1 for each neighbour. Then the column of currents on the right.</p><details class="sc-why"><summary>Check your answer</summary><table class="sc-table"><tr><th>a</th><th>b</th><th>c</th><th>d</th><th>e</th><th>Current, mA</th></tr><tr><td>3</td><td>−1</td><td>0</td><td>0</td><td>0</td><td>9</td></tr><tr><td>−1</td><td>3</td><td>−1</td><td>0</td><td>0</td><td>0</td></tr><tr><td>0</td><td>−1</td><td>3</td><td>−1</td><td>0</td><td>0</td></tr><tr><td>0</td><td>0</td><td>−1</td><td>3</td><td>−1</td><td>0</td></tr><tr><td>0</td><td>0</td><td>0</td><td>−1</td><td>2</td><td>0</td></tr></table></details><p class="check"><strong>✅ Done when:</strong> It's a mirror image about the diagonal. The last node touches only two resistors, so it has a 2.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-m16-matrix.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Solve a circuit with five unknown nodes as one matrix equation, G x V = I.
+NODES = [&quot;a&quot;, &quot;b&quot;, &quot;c&quot;, &quot;d&quot;, &quot;e&quot;]
+SUPPLY = 9.0
+K = 1000.0
+# (from, to, ohms). &quot;in&quot; is the 9 V supply and &quot;0&quot; is ground.
+resistors = [(&quot;in&quot;, &quot;a&quot;, K), (&quot;a&quot;, &quot;0&quot;, K), (&quot;a&quot;, &quot;b&quot;, K), (&quot;b&quot;, &quot;0&quot;, K), (&quot;b&quot;, &quot;c&quot;, K),
+             (&quot;c&quot;, &quot;0&quot;, K), (&quot;c&quot;, &quot;d&quot;, K), (&quot;d&quot;, &quot;0&quot;, K), (&quot;d&quot;, &quot;e&quot;, K), (&quot;e&quot;, &quot;0&quot;, K)]
+
+n = len(NODES)
+G = [[0.0] * n for _ in range(n)]
+I = [0.0] * n
+for p, q, ohms in resistors:                      # each resistor adds itself to the matrix
+    g = 1 / ohms
+    for here, there in ((p, q), (q, p)):
+        if here in NODES:
+            row = NODES.index(here)
+            G[row][row] += g
+            if there in NODES:
+                G[row][NODES.index(there)] -= g
+            elif there == &quot;in&quot;:
+                I[row] += g * SUPPLY
+
+print(&quot;G in millisiemens, and I in milliamps&quot;)
+for row in range(n):
+    print(&quot;  &quot;.join(f&quot;{x * 1000:5.1f}&quot; for x in G[row]), &quot;  |&quot;, f&quot;{I[row] * 1000:4.1f}&quot;)
+
+for col in range(n):                              # Gaussian elimination
+    best = max(range(col, n), key=lambda r: abs(G[r][col]))
+    G[col], G[best], I[col], I[best] = G[best], G[col], I[best], I[col]
+    for r in range(col + 1, n):
+        f = G[r][col] / G[col][col]
+        for c in range(col, n):
+            G[r][c] -= f * G[col][c]
+        I[r] -= f * I[col]
+
+V = [0.0] * n                                     # then work back up from the last row
+for r in range(n - 1, -1, -1):
+    V[r] = (I[r] - sum(G[r][c] * V[c] for c in range(r + 1, n))) / G[r][r]
+print()
+for name, volts in zip(NODES, V):
+    print(f&quot;V({name}) = {volts:.4f} V&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> Your matrix, then five voltages: <strong>3.438, 1.315, 0.506, 0.202 and 0.101 V</strong>.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Look for a pattern</strong></label><div class="sc-body"><p>Divide each voltage by the next one down.</p><p class="check"><strong>✅ Done when:</strong> 2.62, 2.60, 2.50, 2.00. In a very long ladder it settles at 2.618, which is the golden ratio squared.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Install LTspice</strong></label><div class="sc-body"><p>Download <a href="https://www.analog.com/en/resources/design-tools-and-calculators/ltspice-simulator.html" target="_blank" rel="noopener">LTspice</a> (free, for Windows and Mac) and install it. On a phone or a Chromebook, read along and do this lab later on a computer.</p><p class="check"><strong>✅ Done when:</strong> LTspice opens with an empty grey window.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Check it in LTspice</strong></label><div class="sc-body"><p>Open Notepad (Windows) or TextEdit in plain text mode (Mac). Paste this and save it as <code>ladder.cir</code>. Choose <strong>All files</strong> as the type, so it isn't saved as .txt.</p><details class="g-code" open><summary>📄 ladder.cir</summary><button type="button" class="copy">Copy</button><pre><code>* Maths 1B unit 7: a ladder with five unknown nodes
+V1 in 0 9
+R1 in a 1k
+R2 a 0 1k
+R3 a b 1k
+R4 b 0 1k
+R5 b c 1k
+R6 c 0 1k
+R7 c d 1k
+R8 d 0 1k
+R9 d e 1k
+R10 e 0 1k
+.op
+.end</code></pre></details><p>In LTspice choose <strong>File → Open</strong>, set the file type to <strong>Netlists</strong>, open <code>ladder.cir</code> and click <strong>Run</strong>.</p><p>A window lists every voltage.</p><p class="check"><strong>✅ Done when:</strong> All five match.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Break it</strong></label><div class="sc-body"><p>In the Python list, delete the last two resistors, but leave “e” in <code>NODES</code>.</p><p class="check"><strong>✅ Done when:</strong> Python stops with a division by zero. Node e touches nothing, so its row is all zeros: a singular matrix. LTspice says the same in its own words. Put them back.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Each resistor adds itself</summary><pre class="snip"><code>G[row][row] += g</code></pre><p>You never write an equation. Every part adds its bit to the grid, and that's how SPICE does it too.</p></details><details class="sc-why"><summary>Picking the biggest</summary><pre class="snip"><code>best = max(range(col, n), key=lambda r: abs(G[r][col]))</code></pre><p>Dividing by a tiny number makes rounding errors huge. So bring the row with the biggest number to the top first. It's called pivoting.</p></details><details class="sc-why"><summary>Working back up</summary><pre class="snip"><code>V[r] = (I[r] - sum(...)) / G[r][r]</code></pre><p>After elimination the last row has only one unknown. Solve it, put it in the row above, and carry on up.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: you add an eleventh resistor from a to e. Which numbers in the matrix change? (Four: the two diagonals, a and e, and the two corners.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>📏 Multimeter</summary><p><strong>What it is:</strong> Measures voltage, current and resistance.</p><p><strong>Why it's here:</strong> Checks your prediction.</p></details><details class="sc-why"><summary>〰️ Ten 1 kΩ resistors</summary><p><strong>What it is:</strong> Brown, black, red.</p><p><strong>Why it's here:</strong> The ladder.</p></details><details class="sc-why"><summary>🔋 9 V battery and clip</summary><p><strong>What it is:</strong> A PP3 block battery.</p><p><strong>Why it's here:</strong> The supply.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Multimeter</td><td>1</td><td>£10–15</td></tr><tr><td>Ten 1 kΩ resistors</td><td>10</td><td>30p</td></tr><tr><td>9 V battery and clip</td><td>1</td><td>£3</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Build the ladder</strong></label><div class="sc-body"><p>Use rows 5, 10, 15, 20, 25 and 30 of the breadboard: the battery comes in at row 5, and nodes a to e are rows 10 to 30.</p><table class="sc-table"><tr><th>Resistor</th><th>From</th><th>To</th></tr><tr><td>Along the top</td><td>b5</td><td>b10</td></tr><tr><td></td><td>c10</td><td>c15</td></tr><tr><td></td><td>b15</td><td>b20</td></tr><tr><td></td><td>c20</td><td>c25</td></tr><tr><td></td><td>b25</td><td>b30</td></tr><tr><td>Down to ground, five of them</td><td>e10, e15, e20, e25, e30</td><td>f10, f15, f20, f25, f30</td></tr></table><p>Then join <strong>j10, j15, j20, j25 and j30</strong> to the bottom blue rail with five wires. Battery + goes to a5, and battery − to the blue rail, last.</p><p class="check"><strong>✅ Done when:</strong> Ten resistors, and five black wires on the rail.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Measure all five</strong></label><div class="sc-body"><p>Black probe on the blue rail. Red probe on rows 10, 15, 20, 25 and 30 in turn. Measure the battery too, because a new one is often above 9 V.</p><p class="check"><strong>✅ Done when:</strong> Each reading ÷ your battery's voltage matches the prediction ÷ 9 within about 3%. Type node b's voltage into the lab step of the unit.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="13"><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Keep the battery clip away from loose metal, and take it off when you finish. The ladder draws about 6 mA.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Change the list to the two-battery circuit from Circuits unit 1, with two sources feeding one node.</li><li>Put complex numbers in the matrix (Python has them built in) and you have an AC simulator.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Add ideal current sources to the program, then a dependent source.</li><li>Find the eigenvalues of the 5 × 5 matrix by multiplying a random vector by it over and over. What do you get, and why?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-m16">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-m16";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

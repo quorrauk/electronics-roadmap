@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pedestrian crossing · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-d3">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 1 · Digital, unit 5</span></div>
+    <h1>Pedestrian crossing</h1>
+    <p class="lede-left">A real crossing with car lights, walk lights and a button, run by a table with five rows. Then the same machine again from flip-flops and gates.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Runs through five states in the UK order.</li><li>Remembers a button press until it's safe to stop the cars.</li><li>Shows the same design in software and in hardware.</li></ul><p class="muted">Lab for <a href="degree.html#dig5">Digital Electronics, unit 5</a>. Time: two hours. Cost: about £2 if you have an Uno.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Draw the states</strong></label><div class="sc-body"><p>Draw a bubble for each state: <strong>cars go</strong>, <strong>cars stopping</strong>, <strong>walk</strong>, <strong>walk ending</strong> and <strong>cars ready</strong>. Write on each arrow what makes it happen, and in each bubble which lights are on.</p><p>The cars must have at least 5 s of green each time. Amber is 3 s, walk is 5 s, all red is 2 s and red with amber is 2 s.</p><details class="sc-why"><summary>Check your table</summary><table class="sc-table"><tr><th>State</th><th>Lights</th><th>Moves on when</th></tr><tr><td>cars go</td><td>green, don't walk</td><td>5 s have passed and the button has been pressed</td></tr><tr><td>cars stopping</td><td>amber, don't walk</td><td>3 s</td></tr><tr><td>walk</td><td>red, walk</td><td>5 s</td></tr><tr><td>walk ending</td><td>red, don't walk</td><td>2 s</td></tr><tr><td>cars ready</td><td>red and amber, don't walk</td><td>2 s</td></tr></table></details><p class="check"><strong>✅ Done when:</strong> Five bubbles in a ring. Each has one arrow out.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Predict the wait</strong></label><div class="sc-body"><p>How long from the press to “walk” if you press just after “cars go”? What if the cars have had green for a minute?</p><details class="sc-why"><summary>Check your answers</summary><p>5 + 3 = <strong>8 s</strong>, and just <strong>3 s</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> Two times to check.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Open a new Arduino Uno project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/arduino-uno" target="_blank" rel="noopener">wokwi.com/projects/new/arduino-uno</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you. Then open the file again and find one wire: which part, which pin. If that is new, <a href="wokwi.html">Wokwi Level 2</a> reads a diagram.json line by line.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;wokwi-arduino-uno&quot;, &quot;id&quot;: &quot;uno&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r1&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;d1&quot;, &quot;top&quot;: -120, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;color&quot;: &quot;red&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r2&quot;, &quot;top&quot;: -120, &quot;left&quot;: 600, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;d2&quot;, &quot;top&quot;: 50, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;color&quot;: &quot;yellow&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r3&quot;, &quot;top&quot;: 50, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;d3&quot;, &quot;top&quot;: 50, &quot;left&quot;: 600, &quot;attrs&quot;: { &quot;color&quot;: &quot;green&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r4&quot;, &quot;top&quot;: 220, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;d4&quot;, &quot;top&quot;: 220, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;color&quot;: &quot;red&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r5&quot;, &quot;top&quot;: 220, &quot;left&quot;: 600, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;d5&quot;, &quot;top&quot;: 390, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;color&quot;: &quot;green&quot; } },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;btn&quot;, &quot;top&quot;: 390, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;color&quot;: &quot;blue&quot;, &quot;label&quot;: &quot;CROSS&quot; } }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;uno:2&quot;, &quot;r1:1&quot;, &quot;green&quot;, [] ],
+    [ &quot;r1:2&quot;, &quot;d1:A&quot;, &quot;green&quot;, [] ],
+    [ &quot;d1:C&quot;, &quot;uno:GND.1&quot;, &quot;black&quot;, [] ],
+    [ &quot;uno:3&quot;, &quot;r2:1&quot;, &quot;green&quot;, [] ],
+    [ &quot;r2:2&quot;, &quot;d2:A&quot;, &quot;green&quot;, [] ],
+    [ &quot;d2:C&quot;, &quot;uno:GND.1&quot;, &quot;black&quot;, [] ],
+    [ &quot;uno:4&quot;, &quot;r3:1&quot;, &quot;green&quot;, [] ],
+    [ &quot;r3:2&quot;, &quot;d3:A&quot;, &quot;green&quot;, [] ],
+    [ &quot;d3:C&quot;, &quot;uno:GND.1&quot;, &quot;black&quot;, [] ],
+    [ &quot;uno:5&quot;, &quot;r4:1&quot;, &quot;green&quot;, [] ],
+    [ &quot;r4:2&quot;, &quot;d4:A&quot;, &quot;green&quot;, [] ],
+    [ &quot;d4:C&quot;, &quot;uno:GND.1&quot;, &quot;black&quot;, [] ],
+    [ &quot;uno:6&quot;, &quot;r5:1&quot;, &quot;green&quot;, [] ],
+    [ &quot;r5:2&quot;, &quot;d5:A&quot;, &quot;green&quot;, [] ],
+    [ &quot;d5:C&quot;, &quot;uno:GND.1&quot;, &quot;black&quot;, [] ],
+    [ &quot;btn:1.l&quot;, &quot;uno:7&quot;, &quot;blue&quot;, [] ],
+    [ &quot;btn:2.l&quot;, &quot;uno:GND.2&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> You can see an Uno, five LEDs with resistors and a blue button.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Pedestrian crossing: a state machine held in a table.
+// Board: Arduino Uno
+
+const int CAR_RED = 2, CAR_AMBER = 3, CAR_GREEN = 4, WALK_RED = 5, WALK_GREEN = 6, BUTTON = 7;
+
+enum State { CARS_GO, CARS_STOPPING, WALK, WALK_ENDING, CARS_READY };
+struct Row { const char* name; byte lights; unsigned long ms; State next; };
+
+//                              WALK_GREEN WALK_RED CAR_GREEN CAR_AMBER CAR_RED
+const Row table[] = {
+  {&quot;cars go&quot;,       0b01100, 5000, CARS_STOPPING},   // also needs the button
+  {&quot;cars stopping&quot;, 0b01010, 3000, WALK},
+  {&quot;walk&quot;,          0b10001, 5000, WALK_ENDING},
+  {&quot;walk ending&quot;,   0b01001, 2000, CARS_READY},
+  {&quot;cars ready&quot;,    0b01011, 2000, CARS_GO},
+};
+
+State state;
+unsigned long entered;
+bool waiting = false;                      // somebody has pressed the button
+
+void enter(State s) {
+  state = s;
+  entered = millis();
+  for (int i = 0; i &lt; 5; i++) digitalWrite(CAR_RED + i, bitRead(table[s].lights, i));
+  if (s == WALK) waiting = false;          // their turn has come
+  Serial.print(entered / 1000.0, 1);  Serial.print(&quot; s  &quot;);
+  Serial.println(table[s].name);
+}
+
+void setup() {
+  for (int pin = CAR_RED; pin &lt;= WALK_GREEN; pin++) pinMode(pin, OUTPUT);
+  pinMode(BUTTON, INPUT_PULLUP);
+  Serial.begin(115200);
+  enter(CARS_GO);
+}
+
+void loop() {
+  if (digitalRead(BUTTON) == LOW &amp;&amp; !waiting) {
+    waiting = true;
+    Serial.println(&quot;        button: wait&quot;);
+  }
+  bool timeUp = millis() - entered &gt;= table[state].ms;
+  if (timeUp &amp;&amp; (state != CARS_GO || waiting)) enter(table[state].next);
+}</code></pre></details></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Cross the road</strong></label><div class="sc-body"><p>Press ▶ and click the button once, straight away.</p><p class="check"><strong>✅ Done when:</strong> “cars stopping” at 5.0 s, “walk” at 8.0 s, “walk ending” at 13.0 s, “cars ready” at 15.0 s and “cars go” at 17.0 s. Your first press set all of that going.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Wait, then press</strong></label><div class="sc-body"><p>Let the cars have green for ten seconds or more, then press.</p><p class="check"><strong>✅ Done when:</strong> The amber light comes on at once, and “walk” follows 3 s later.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Try to confuse it</strong></label><div class="sc-body"><p>Press while the walk light is on. Press ten times quickly. Hold the button down.</p><p class="check"><strong>✅ Done when:</strong> There's never a green for cars and walkers together. A press during “walk” is remembered, and the cars get their 5 s first.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>The whole design is data</summary><pre class="snip"><code>const Row table[] = {</code></pre><p>Name, lights, time and next state. To change how the crossing works, you change the table. The code below it stays the same.</p></details><details class="sc-why"><summary>One place to move</summary><pre class="snip"><code>void enter(State s)</code></pre><p>Every change of state goes through here, so the lights and the clock can never get out of step with the state.</p></details><details class="sc-why"><summary>Remembering the press</summary><pre class="snip"><code>waiting = true;</code></pre><p>This is one flip-flop, written in C. It's set by the button and cleared when the walk light comes on.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: press just after “cars go”. How long until “walk”? (8 seconds.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="10"><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>💡 LEDs: two red, one yellow, two green</summary><p><strong>What it is:</strong> Long leg +, short leg −.</p><p><strong>Why it's here:</strong> Three for the cars and two for the walkers.</p></details><details class="sc-why"><summary>〰️ Five 220 Ω resistors</summary><p><strong>What it is:</strong> Red, red, brown.</p><p><strong>Why it's here:</strong> One for each LED.</p></details><details class="sc-why"><summary>🔘 Push button</summary><p><strong>What it is:</strong> Joins its two sides while you press it.</p><p><strong>Why it's here:</strong> The crossing button.</p></details></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>LEDs: two red, one yellow, two green</td><td>5</td><td>50p</td></tr><tr><td>Five 220 Ω resistors</td><td>5</td><td>25p</td></tr><tr><td>Push button</td><td>1</td><td>20p</td></tr></table></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Upload the code from your computer</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the same code you ran in Wokwi into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><p class="check"><strong>✅ Done when:</strong> The Serial Monitor shows the same messages as in Wokwi.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Wire it on a breadboard</strong></label><div class="sc-body"><p>Unplug USB first. Make these connections; they match the Wokwi circuit exactly.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Arduino Uno <strong>pin 2</strong></td><td>220 Ω, car red <strong>1</strong></td></tr><tr><td>220 Ω, car red <strong>2</strong></td><td>Car red <strong>A</strong></td></tr><tr><td>Arduino Uno <strong>GND</strong></td><td>Car red <strong>C</strong></td></tr><tr><td>Arduino Uno <strong>pin 3</strong></td><td>220 Ω, car amber <strong>1</strong></td></tr><tr><td>220 Ω, car amber <strong>2</strong></td><td>Car amber <strong>A</strong></td></tr><tr><td>Arduino Uno <strong>GND</strong></td><td>Car amber <strong>C</strong></td></tr><tr><td>Arduino Uno <strong>pin 4</strong></td><td>220 Ω, car green <strong>1</strong></td></tr><tr><td>220 Ω, car green <strong>2</strong></td><td>Car green <strong>A</strong></td></tr><tr><td>Arduino Uno <strong>GND</strong></td><td>Car green <strong>C</strong></td></tr><tr><td>Arduino Uno <strong>pin 5</strong></td><td>220 Ω, don't walk <strong>1</strong></td></tr><tr><td>220 Ω, don't walk <strong>2</strong></td><td>Don't walk <strong>A</strong></td></tr><tr><td>Arduino Uno <strong>GND</strong></td><td>Don't walk <strong>C</strong></td></tr><tr><td>Arduino Uno <strong>pin 6</strong></td><td>220 Ω, walk <strong>1</strong></td></tr><tr><td>220 Ω, walk <strong>2</strong></td><td>Walk <strong>A</strong></td></tr><tr><td>Arduino Uno <strong>GND</strong></td><td>Walk <strong>C</strong></td></tr><tr><td>Arduino Uno <strong>pin 7</strong></td><td>Crossing button <strong>1</strong></td></tr><tr><td>Arduino Uno <strong>GND</strong></td><td>Crossing button <strong>2</strong></td></tr></table><p class="check"><strong>✅ Done when:</strong> Plugged back in by USB, it behaves exactly like the simulation.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Time it with a stopwatch</strong></label><div class="sc-body"><p>Press just after the cars' green light comes on, and start your phone's stopwatch at the same moment.</p><p class="check"><strong>✅ Done when:</strong> About 8 s to “walk”. Type it into the lab step of the unit.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Now without a processor</strong></label><div class="sc-body"><p>In <a href="https://circuitverse.org/simulator" target="_blank" rel="noopener">CircuitVerse</a>, build the same machine from three <strong>D flip-flops</strong>, a <strong>Clock</strong> and gates. Number the states 000, 001, 010, 011 and 100. One clock tick moves it on one state. In state 000 it waits for an input P (pressed).</p><p>Fill in a table of next states, then find the logic for D2, D1 and D0.</p><details class="sc-why"><summary>Stuck? One set of answers</summary><p>D2 = Q2′·Q1·Q0</p><p>D1 = Q2′·(Q1 ⊕ Q0)</p><p>D0 = Q2′·Q0′·(Q1 + P)</p><p>Car red = Q2 + Q1. Car amber = Q2 + Q1′·Q0. Car green = Q2′·Q1′·Q0′. Walk = Q2′·Q1·Q0′. Don't walk = Walk′.</p></details><p class="check"><strong>✅ Done when:</strong> With P at 0 it stays in 000. With P at 1 it goes 000, 001, 010, 011, 100 and back to 000.</p><p class="why">🤔 <strong>What about 101, 110 and 111?</strong> They should never happen, but noise can cause anything. With the logic in the box, the next tick takes all three back to 000. Work out which lights each one shows on the way: is it safe?</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="16"><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Each LED needs its own resistor.</li><li>This is a model. Real crossings have separate hardware that forces everything to red if two greens ever meet.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Add a buzzer that beeps during “walk” and speeds up near the end.</li><li>Add a night mode that flashes amber.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Make the flip-flop version go to “walk ending” from any impossible state, in place of “cars go”. Why is that safer?</li><li>Give each state its real time in hardware with a counter and a comparator.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-d3">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-d3";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>
