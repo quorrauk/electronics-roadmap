@@ -288,9 +288,114 @@ Late that night, Juno went back to the chip-shop sign on the quay, alone, and wi
 
 By morning the sign had changed. Eight bits, eight bits, eight bits, the right way round this time, MSB first, careful as an old man's handwriting.
 
-<i>GOOD. NOW YOU KNOW HOW TO TELL ME FROM THEM. P.</i>` }
+<i>GOOD. NOW YOU KNOW HOW TO TELL ME FROM THEM. P.</i>` },
+      { k: "scene", title: "The meet", text: `Atlas had worked it out. It was eleven years, two months and nine days since he had been to a park, and he told Orrin so over breakfast on the Friday.
+
+"I should like to go on Sunday," said Atlas. "With Thistle's friends."
+
+Orrin put down his spoon. "In daylight. With a sentinel on the tennis pavilion. No."
+
+"Show him, Juno," said Atlas.
+
+She had the stolen sentinel running on the bench, and she'd spent three evenings walking things past it. Atlas on his own set it off from the far end of the pit. But a fursuit was full of motors: a fan in the head, another in the back, servos in the ears. They were cheap little brushed motors, and every one of them made thousands of tiny sparks a second at its contacts, and a spark is a radio transmitter, a filthy one, on every frequency at once. She switched on one suit, and the trace on the screen went ragged. She switched on six, and put Atlas behind them. Where there had been a tall clean peak there was a wide grey smear.
+
+"He's still in there," said Juno. "The sentinel can't pick him out. It's like trying to hear one person humming in a hailstorm. That's six suits. On Sunday there'll be forty-nine."
+
+"Why forty-nine?" said Orrin.
+
+"Masks are banned," said Thistle, "unless you're a children's entertainer. Bramble's got a licence, for the hospital. Fifty costumed performers, first Sunday of the month, two hours. The Directorate signs it every year, because nobody there has ever read past the word hospital." The green ears swivelled towards Atlas. "With the children, we've got forty-nine."
+
+Orrin looked at the grey smear for a long time.
+
+"Two hours," he said.
+
+There was frost on Hollis Park, and Thistle said that was perfect. Winter was the season for it. In July you could do twenty minutes before somebody had to pour you out of your own feet.
+
+The furries of Brightwater had borrowed the boathouse and hung a sheet across the door with HEADLESS LOUNGE painted on it. You went in there to take your head off, and stand in front of Juno's fans, and drink water. It had two rules. You didn't take photographs, and you never told anyone outside whose face went with which animal.
+
+Out on the grass there were otters. There was a red panda, and a pair of hyenas who were married to each other, and a blue dragon with lights in its wings, and a badger who turned out to be a tram inspector. Nearly all of them wore bands. Green for hugs, yellow for ask me, red for just looking, thanks. Nobody had told them to. They had found Juno's files online, the same as everybody else, and seen straight away what they were for, because when your face is made of foam nobody can see that you're tired.
+
+And there were nine children from Ward 4, in borrowed heads and tails a size too big for them, who hadn't been in a park since the Registry took them. Piotr had his counting tail on. He went round the lake three times at a run and stopped, wheezing, to read the number.
+
+{{ch12=hospital ? Spectra bought two bags of hot chestnuts from the man at the gate, and only opened one of them. "Dax would have come as a bird," said Spectra. "He'd have been unbearable." | Kestrel had come as a bird, in a cardboard beak. He walked up and down beside the water with his wings wide open in the sun, in front of everyone, and lost count of the people who told him the stitching was incredible.}}
+
+Atlas stood under the trees at the edge of the grass for a quarter of an hour. Then a small boy in a bobble hat, an ordinary boy out with his mother, came across the frost and looked up at him.
+
+"Are you a bear?" said the boy.
+
+"I've never been certain," said Atlas. "What do you think?"
+
+The boy thought bear. He asked if bears did hugs. Atlas looked at the band on his own wrist, on the longest strap Juno had been able to find, and pressed the button, and it went green.
+
+After that there was a queue. He straightened up a little more for each of them, by degrees, until he was standing at his full height in the middle of Hollis Park with the sun on his face and his eyes shut, and people were steering prams round him. A woman with a pushchair stopped next to Juno to look.
+
+"That is extraordinary," said the woman. "How long did it take him?"
+
+"About eleven years," said Juno.
+
+Thistle smelled them first. His jaw came open, and the fan in it whirred, and he turned his whole head towards the east gate.
+
+"Collar," said Thistle, not loudly. "Two hundred metres. And a van."
+
+There wasn't time to get nine children to the trees. A Warden corporal came over the frost with four constables behind him and a Hound at his side: a girl of about nineteen, in a grey coat too big for her, with an amber light at her throat. The corporal read Bramble's licence, all of it, and gave it back.
+
+"Heads off," said the corporal. "Every one of them. I want to see faces."
+
+Nobody moved. Juno counted, because it was something to do. Forty-nine heads that would come off, and one that wouldn't.
+
+Thistle walked out in front. He never took his head off out of doors. Juno had seen what one kitchen tent did to him, and this was the whole of Brightwater with the wind in the east. He undid the strap under his chin and lifted the wolf's head off, and stood holding it against his chest with his hair flat and his eyes running, breathing through his mouth.
+
+"Jory Pell," he said. "I mend sofas. Do you want me to spell it?"
+
+Bramble went next. Then the hyenas. Then the rest, one at a time, and they took as long about it as they knew how. There were zips, and the zips stuck. One of the otters couldn't manage hers in paws and needed two people to help. The dragon had to be unscrewed. By the end there was a long row of ordinary people with red faces, steaming in the cold, holding their own heads.
+
+"And that one," said the corporal.
+
+Atlas hadn't moved. He was standing exactly as he had been when they came through the gate, with one arm held a little out from his side, like something in a shop window, and Juno saw what he was doing about a second before she needed to.
+
+"That one doesn't come off," said Juno. "It's a rig. There's a steel frame in there and eleven motors. I'd want a stepladder and forty minutes." She had a remote in her pocket, a little box with three buttons. It worked the lights in the tunnel at the Works, two miles away, and here it did nothing whatever. She held it up. "I'm the engineer. Look. Left ear."
+
+She pressed the first button. After a pause of exactly the right length, Atlas's left ear twitched.
+
+"Right ear," said Juno.
+
+It twitched.
+
+"Does it talk?" said one of the constables, who was very young.
+
+Juno pressed the third button. She had no idea what would happen.
+
+"Nature, and nature's laws, lay hid in night," said Atlas, in the voice of a station announcer, with his jaw not quite in time to the words. "Please mind the doors."
+
+The constable laughed out loud. The corporal didn't. He looked at the Hound.
+
+"Well?" said the corporal. "Anything?"
+
+Juno had had those collars open on her bench. She knew what they did if you lied. The girl looked along the row, at the steam, at the children with their hair on end, at Piotr holding his own tail. She looked at Atlas for a long time. Then she looked at Thistle, who had got down on one knee in the frost so as not to be taller than she was, and had turned his wrist so that she could see the band. It was green.
+
+"Dogs," said the girl. Her voice sounded as if she didn't use it much. "It's full of dogs, sir."
+
+It was perfectly true. The amber light ticked while the collar thought about it, and stayed as it was.
+
+"Waste of a Sunday," said the corporal, and told them to be off the grass by two.
+
+The girl looked back once, from the gate. Thistle was still on one knee with his wrist held up.
+
+Afterwards, in the boathouse, he was sick in a bucket, and then sat against a rowing boat with his head back on and his jaw shut while Bramble held his paw.
+
+"I've got her now," said Thistle, when he could talk. "I'd know her anywhere in the city." It didn't sound like a hunter. It sounded like someone writing down an address. Then he said, "Juno. There was someone else. On the bench across the lake, the one with the ducks on the plaque. A woman in a high scarf. She was there the whole time. Solder, and cold tea, and dry-cleaning fluid, and a collar with nothing running in it." He stopped. "She smells like your girl on the radio. I don't mean they've met. I mean the way families do."
+
+Juno went out to look. The bench was empty. There was one clear patch in the frost where somebody had been sitting, for quite a long time, and a paper bag of crusts for the ducks.
+
+She wrote it in the notebook, under the date. She didn't tell Relay yet. It was a smell and an empty bench, and Relay had already buried her sister once on less than that.
+
+Atlas carried four of the children home through the tunnel, asleep. When Juno took him his tea that night he was at his desk with his own notebook open, and he turned it round, so that she could check his working.
+
+<i>Hollis Park,</i> it said. <i>Cold, bright, no wind to speak of. Two hours. Mistaken for a costume by some two hundred people. Asked for my opinion of ducks. Bear, by general consensus.</i>
+
+She ticked it.` }
     ],
-    notebook: (p, f) => `<p>74HC595: data, clock, latch. Eight bits in, then latch them all at once.</p><p>MSBFIRST vs LSBFIRST. The forged drop was mirrored: someone copying a format from outside.</p><p>Relay is Tilly <b>Osei</b>. Wren is her sister. The archive says "access revoked". Not dead.</p><p>Fen Row was a trap. <b>Null knows W is alive.</b> The real reply, right way round: GOOD. NOW YOU KNOW HOW TO TELL ME FROM THEM. P.</p>`,
+    notebook: (p, f) => `<p>74HC595: data, clock, latch. Eight bits in, then latch them all at once.</p><p>MSBFIRST vs LSBFIRST. The forged drop was mirrored: someone copying a format from outside.</p><p>Relay is Tilly <b>Osei</b>. Wren is her sister. The archive says "access revoked". Not dead.</p><p>Brushed motors spark at their contacts, and sparks are radio noise. Forty-nine fursuits hid Atlas from a sentinel.</p><p>Fen Row was a trap. <b>Null knows W is alive.</b> The real reply, right way round: GOOD. NOW YOU KNOW HOW TO TELL ME FROM THEM. P.</p>`,
     shard: { n: 22, title: "Memory shard #22", text: "// rule for anyone talking to me:\n// MSB first. always.\n// Latch learned the drops from outside.\n// it reads the lights. it doesn't know the order. - P" },
     transmission: ["null", "Fen Row was lovely at two in the morning. Nobody came. That's all right, Brightwater. I'm very patient. And so, I'm told, is your friend."],
     real: { what: "a 74HC595 sending bytes to eight LEDs", mate: "vesper", note: "The chip-shop sign still says LANTERN, if you know how to read it. The owner thinks it's broken. He keeps it on for the children. - V" }

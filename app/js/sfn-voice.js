@@ -23,6 +23,7 @@ EB.SFV = (function () {
     null: { label: "Null", g: "m", names: ["Null", "Elias Crane", "Crane", "Elias"], pitch: 0.9, rate: 0.86, turn: 3 },
     latch: { label: "Latch", g: "n", names: ["Latch"], pitch: 0.5, rate: 0.95, turn: 4 },
     vik: { label: "Vik", g: "m", names: ["Vik Sorensen", "Vik"], pitch: 1.05, rate: 0.95, turn: 0 },
+    thistle: { label: "Thistle", g: "m", names: ["Thistle", "Jory Pell", "Jory"], pitch: 0.92, rate: 0.96, turn: 2 },
     // Smaller parts share four voices.
     woman: { label: "Other women", g: "f", names: [], pitch: 0.92, rate: 0.98, turn: 3 },
     man: { label: "Other men", g: "m", names: [], pitch: 0.95, rate: 0.98, turn: 1 },
@@ -31,7 +32,7 @@ EB.SFV = (function () {
   };
   // Smaller named parts, and the voice each one shares.
   const PARTS = {
-    "Mrs Okonjo": "woman", "Mother Lune": "woman", "Mrs Halloran": "woman", "Mrs Pereira": "woman", Hana: "woman", Brownout: "woman", Varga: "woman", Nell: "woman",
+    "Mrs Okonjo": "woman", "Mother Lune": "woman", "Mrs Halloran": "woman", "Mrs Pereira": "woman", Hana: "woman", Brownout: "woman", Varga: "woman", Nell: "woman", Bramble: "woman", Imogen: "woman",
     Dez: "man", Sami: "man", Flux: "man", Callum: "man", Tiago: "boy", "Mr Demir": "man", "Sol Abiodun": "man", Sol: "man",
     Lark: "girl", Piotr: "boy", Felix: "boy"
   };
@@ -90,6 +91,7 @@ EB.SFV = (function () {
     [31, "You absolute idiot", "relay"], [31, "Some of us won't", "lodestar"], [31, "I'm not going to pretend", "lodestar"], [31, "But everything we've done", "lodestar"],
     [32, "He says every hero", "anvil"], [32, "Look after it", "anvil"], [32, "I want it back", "anvil"], [32, "Going in", "juno"], [32, "Miss Vale", "null"], [32, "You've come to stop", "null"],
     [33, "The nail$", "juno"], [33, "In my fuse holder", "juno"], [33, "I pulled the plug", "juno"], [33, "What are you going to say", "juno"],
+    [19, "First Sunday of the month", "thistle"], [19, "Hollis Park, by the boating", "thistle"], [22, "Heads off", "man"], [22, "Every one of them. I want", "man"], [22, "And that one$", "man"], [22, "Does it talk", "man"], [22, "Well$", "man"], [22, "Anything$", "man"], [22, "Waste of a Sunday", "man"],
     [7, "Rook did the gate", "juno"], [10, "I didn't give him the band", "juno"], [10, "If I had, would he", "juno"], [8, "What do you want$", "juno"],
     [19, "was a nurse for forty", "atlas"], [19, "I wrote her name", "atlas"], [24, "Well$", "mags"], [24, "Are we going or not", "mags"],
     [2, "I haven't done anything", "boy"], [3, "Right$", "mags"], [17, "It's Dax", "relay"], [17, "It's Brownout", "relay"], [8, "What's down there", "brandt"], [28, "I want to build the bands", "juno"], [33, "It's dark", "null"], [33, "It's all dark", "null"], [33, "Is this what it's like", "null"]
