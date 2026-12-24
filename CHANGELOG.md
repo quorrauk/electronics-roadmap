@@ -10,6 +10,11 @@ Notable changes to the Electronics Roadmap site and the Sparkbench app, newest f
 - **14 new levels and 16 new step-by-step labs**, on the site and in the app. The buck converter and shift register levels now have exact pages too.
 - The offline cache name is `sparkbench-v47`.
 
+## First flights through goggles
+
+- **New build** (`build-goggles-flight.html`, and in the app): stage 2 of the scout drone. Check over a small ready-made drone with its propellers off, fly it indoors by eye, then through goggles. It covers the UK rules, battery care and testing what happens when the signal is lost.
+- Your flight plan is yours to design: the page asks the questions and doesn't answer them.
+
 ## Scene jewels with "are you OK?" (Sparkbench 1.23.0)
 
 - **A new exact build:** a round bracelet and a droplet necklace, each one gem you press or hold. Each glows in its wearer's own scene colour, such as "come and talk" or "not now".
