@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your own circuit solver · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-g6">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 1 · Programming, unit 6</span></div>
+    <h1>Your own circuit solver</h1>
+    <p class="lede-left">Type in a parts list and your program prints every voltage. You'll write the two parts that matter: the elimination, and the four numbers a resistor adds.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Reads a list of resistors, voltage and current sources.</li><li>Builds the equations by itself, for any circuit.</li><li>Complains clearly when a line or a circuit makes no sense.</li></ul><p class="muted">Lab for <a href="degree.html#prg6">Programming for Engineers, unit 6</a>. Time: two to three hours. Cost: nothing.</p></section>
+    <h2>⌨️ Part A: Write it</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Solve it by hand</strong></label><div class="sc-body"><p>9 V feeds node <strong>a</strong> through 1 kΩ. From a, 2.2 kΩ goes to ground, and 4.7 kΩ goes to node <strong>b</strong>. From b, 3.3 kΩ goes to ground. Find both voltages.</p><details class="sc-why"><summary>Check your answer</summary><p>4.7k + 3.3k = 8k. In parallel with 2.2k: 1.725 kΩ. V(a) = 9 × 1.725 ÷ 2.725 = <strong>5.70 V</strong>. V(b) = 5.70 × 3.3 ÷ 8 = <strong>2.35 V</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> Two voltages to test with.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Open a C++ compiler</strong></label><div class="sc-body"><p>Open <a href="https://www.onlinegdb.com/online_c++_compiler" target="_blank" rel="noopener">OnlineGDB</a>. It runs in your browser, on a phone too. In the <strong>Language</strong> list, top right, choose <strong>C++17</strong> (or C++20). Delete what's there, paste this and press <strong>Run</strong>.</p><p>On your own computer: <code>g++ -std=c++17 -Wall -o lab lab.cpp</code></p><details class="g-code" open><summary>⌨️ deg-g6-start.cpp (your starting point)</summary><button type="button" class="copy">Copy</button><pre><code>// Circuit solver: reads a parts list, finds the voltage at every node. Finish the two TODOs.
+#include &lt;cmath&gt;
+#include &lt;iostream&gt;
+#include &lt;map&gt;
+#include &lt;sstream&gt;
+#include &lt;stdexcept&gt;
+#include &lt;string&gt;
+#include &lt;vector&gt;
+using namespace std;
+
+// One part a line: name, node, node, value. R = ohms, I = amps from the first node to the second,
+// V = volts from + to -. Node 0 is ground.
+const string CIRCUIT = R&quot;(
+V1 in  0   9
+R1 in  a   1000
+R2 a   0   2200
+R3 a   b   4700
+R4 b   0   3300
+)&quot;;
+
+struct Part { string name, plus, minus; double value; };
+
+vector&lt;Part&gt; read(const string&amp; text) {
+    vector&lt;Part&gt; parts;
+    istringstream lines(text);
+    string line;
+    while (getline(lines, line)) {
+        istringstream words(line);
+        Part p;
+        if (!(words &gt;&gt; p.name)) continue;                       // an empty line
+        if (!(words &gt;&gt; p.plus &gt;&gt; p.minus &gt;&gt; p.value))
+            throw runtime_error(&quot;I can&#x27;t read this line: &quot; + line);
+        parts.push_back(p);
+    }
+    return parts;
+}
+
+// Gaussian elimination: each row is one equation, with its answer in the last column.
+vector&lt;double&gt; solve(vector&lt;vector&lt;double&gt;&gt; m) {
+    int n = m.size();
+    // TODO 1: for each column c
+    //   - find the row from c downwards with the biggest number in column c, and swap it up
+    //   - if that number is nearly 0, throw runtime_error(&quot;No single answer&quot;)
+    //   - take the right multiple of row c away from every OTHER row, so that column c becomes 0 there
+    vector&lt;double&gt; x(n);
+    for (int r = 0; r &lt; n; r++) x[r] = m[r][n] / m[r][r];
+    return x;
+}
+
+int main() {
+    try {
+        vector&lt;Part&gt; parts = read(CIRCUIT);
+        map&lt;string, int&gt; row;                                   // node name -&gt; which unknown
+        int sources = 0;
+        for (const Part&amp; p : parts) {
+            for (const string&amp; node : {p.plus, p.minus})
+                if (node != &quot;0&quot; &amp;&amp; !row.count(node)) { int next = row.size(); row[node] = next; }
+            if (p.name[0] == &#x27;V&#x27;) sources++;
+        }
+        int nodes = row.size(), n = nodes + sources, extra = nodes;
+        vector&lt;vector&lt;double&gt;&gt; m(n, vector&lt;double&gt;(n + 1, 0));
+        auto add = [&amp;](const string&amp; a, int c, double v) { if (a != &quot;0&quot;) m[row[a]][c] += v; };
+
+        for (const Part&amp; p : parts) {
+            char kind = p.name[0];
+            if (kind == &#x27;R&#x27;) {                                  // current = conductance x difference
+                double g = 1 / p.value;
+                // TODO 2: four entries: +g where each node meets itself, -g where they meet each other
+            } else if (kind == &#x27;I&#x27;) {
+                add(p.plus, n, -p.value);
+                add(p.minus, n, p.value);
+            } else if (kind == &#x27;V&#x27;) {                           // its current is one more unknown
+                add(p.plus, extra, 1);
+                add(p.minus, extra, -1);
+                if (p.plus != &quot;0&quot;)  m[extra][row[p.plus]] = 1;
+                if (p.minus != &quot;0&quot;) m[extra][row[p.minus]] = -1;
+                m[extra][n] = p.value;
+                extra++;
+            } else throw runtime_error(&quot;Unknown part: &quot; + p.name);
+        }
+
+        vector&lt;double&gt; x = solve(m);
+        for (auto&amp; [node, r] : row) cout &lt;&lt; &quot;V(&quot; &lt;&lt; node &lt;&lt; &quot;) = &quot; &lt;&lt; x[r] &lt;&lt; &quot; V\n&quot;;
+        extra = nodes;
+        for (const Part&amp; p : parts)
+            if (p.name[0] == &#x27;V&#x27;) cout &lt;&lt; p.name &lt;&lt; &quot; supplies &quot; &lt;&lt; -x[extra++] * 1000 &lt;&lt; &quot; mA\n&quot;;
+    } catch (const exception&amp; e) {
+        cout &lt;&lt; &quot;Problem: &quot; &lt;&lt; e.what() &lt;&lt; &quot;\n&quot;;
+        return 1;
+    }
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> It compiles, and prints <code>nan</code> or <code>inf</code> everywhere. The equations are still empty.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Read the plan</strong></label><div class="sc-body"><p>Follow <code>main()</code> without changing anything. Find where each node name gets its number, and how many unknowns there are here.</p><details class="sc-why"><summary>Check your answer</summary><p>Three nodes (in, a, b) and one source current: <strong>4</strong>. The map <code>row</code> gives each name its row.</p></details><p class="check"><strong>✅ Done when:</strong> You can say what m[r][c] means, and what's in the last column.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: a resistor's four numbers</strong></label><div class="sc-body"><p>A resistor from node p to node q with g = 1 ÷ R: the equation of p gets +g × V(p) − g × V(q), and the equation of q gets the same the other way round. If one of them is ground, leave out its row and its column.</p><p><code>add(node, column, value)</code> already ignores a ground row. You have to look after the columns.</p><details class="sc-why"><summary>Stuck? A hint</summary><p>For p's column (only if p isn't "0"): +g in p's row and −g in q's row. For q's column (only if q isn't "0"): +g in q's row and −g in p's row.</p></details><p class="check"><strong>✅ Done when:</strong> Print the matrix. In row a, column a, there's 1/1000 + 1/2200 + 1/4700 = 0.00167.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>TODO 1: elimination</strong></label><div class="sc-body"><p>You did this by hand in Maths 1B. One column at a time: bring up the biggest, check it isn't 0, then clear that column in every <strong>other</strong> row.</p><details class="sc-why"><summary>Stuck? A hint</summary><p>Multiple for row r: <code>k = m[r][c] / m[c][c]</code>. Then for every j from c to n, <strong>including</strong> the last column: <code>m[r][j] -= k * m[c][j]</code>.</p></details><p class="check"><strong>✅ Done when:</strong> V(a) = 5.69784, V(b) = 2.35036, V(in) = 9, and “V1 supplies 3.30216 mA”.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first. If you're stuck on one TODO, look only at that one, close this, and write it yourself.</p><details class="g-code" open><summary>⌨️ deg-g6.cpp (finished)</summary><button type="button" class="copy">Copy</button><pre><code>// Circuit solver: reads a parts list, finds the voltage at every node.
+#include &lt;cmath&gt;
+#include &lt;iostream&gt;
+#include &lt;map&gt;
+#include &lt;sstream&gt;
+#include &lt;stdexcept&gt;
+#include &lt;string&gt;
+#include &lt;vector&gt;
+using namespace std;
+
+// One part a line: name, node, node, value. R = ohms, I = amps from the first node to the second,
+// V = volts from + to -. Node 0 is ground.
+const string CIRCUIT = R&quot;(
+V1 in  0   9
+R1 in  a   1000
+R2 a   0   2200
+R3 a   b   4700
+R4 b   0   3300
+)&quot;;
+
+struct Part { string name, plus, minus; double value; };
+
+vector&lt;Part&gt; read(const string&amp; text) {
+    vector&lt;Part&gt; parts;
+    istringstream lines(text);
+    string line;
+    while (getline(lines, line)) {
+        istringstream words(line);
+        Part p;
+        if (!(words &gt;&gt; p.name)) continue;                       // an empty line
+        if (!(words &gt;&gt; p.plus &gt;&gt; p.minus &gt;&gt; p.value))
+            throw runtime_error(&quot;I can&#x27;t read this line: &quot; + line);
+        parts.push_back(p);
+    }
+    return parts;
+}
+
+// Gaussian elimination: each row is one equation, with its answer in the last column.
+vector&lt;double&gt; solve(vector&lt;vector&lt;double&gt;&gt; m) {
+    int n = m.size();
+    for (int c = 0; c &lt; n; c++) {
+        int best = c;
+        for (int r = c + 1; r &lt; n; r++) if (fabs(m[r][c]) &gt; fabs(m[best][c])) best = r;
+        swap(m[c], m[best]);
+        if (fabs(m[c][c]) &lt; 1e-15) throw runtime_error(&quot;No single answer. Is a node left hanging?&quot;);
+        for (int r = 0; r &lt; n; r++) {
+            if (r == c) continue;
+            double k = m[r][c] / m[c][c];
+            for (int j = c; j &lt;= n; j++) m[r][j] -= k * m[c][j];
+        }
+    }
+    vector&lt;double&gt; x(n);
+    for (int r = 0; r &lt; n; r++) x[r] = m[r][n] / m[r][r];
+    return x;
+}
+
+int main() {
+    try {
+        vector&lt;Part&gt; parts = read(CIRCUIT);
+        map&lt;string, int&gt; row;                                   // node name -&gt; which unknown
+        int sources = 0;
+        for (const Part&amp; p : parts) {
+            for (const string&amp; node : {p.plus, p.minus})
+                if (node != &quot;0&quot; &amp;&amp; !row.count(node)) { int next = row.size(); row[node] = next; }
+            if (p.name[0] == &#x27;V&#x27;) sources++;
+        }
+        int nodes = row.size(), n = nodes + sources, extra = nodes;
+        vector&lt;vector&lt;double&gt;&gt; m(n, vector&lt;double&gt;(n + 1, 0));
+        auto add = [&amp;](const string&amp; a, int c, double v) { if (a != &quot;0&quot;) m[row[a]][c] += v; };
+
+        for (const Part&amp; p : parts) {
+            char kind = p.name[0];
+            if (kind == &#x27;R&#x27;) {                                  // current = conductance x difference
+                double g = 1 / p.value;
+                if (p.plus != &quot;0&quot;)  { add(p.plus, row[p.plus], g);   add(p.minus, row[p.plus], -g); }
+                if (p.minus != &quot;0&quot;) { add(p.minus, row[p.minus], g); add(p.plus, row[p.minus], -g); }
+            } else if (kind == &#x27;I&#x27;) {
+                add(p.plus, n, -p.value);
+                add(p.minus, n, p.value);
+            } else if (kind == &#x27;V&#x27;) {                           // its current is one more unknown
+                add(p.plus, extra, 1);
+                add(p.minus, extra, -1);
+                if (p.plus != &quot;0&quot;)  m[extra][row[p.plus]] = 1;
+                if (p.minus != &quot;0&quot;) m[extra][row[p.minus]] = -1;
+                m[extra][n] = p.value;
+                extra++;
+            } else throw runtime_error(&quot;Unknown part: &quot; + p.name);
+        }
+
+        vector&lt;double&gt; x = solve(m);
+        for (auto&amp; [node, r] : row) cout &lt;&lt; &quot;V(&quot; &lt;&lt; node &lt;&lt; &quot;) = &quot; &lt;&lt; x[r] &lt;&lt; &quot; V\n&quot;;
+        extra = nodes;
+        for (const Part&amp; p : parts)
+            if (p.name[0] == &#x27;V&#x27;) cout &lt;&lt; p.name &lt;&lt; &quot; supplies &quot; &lt;&lt; -x[extra++] * 1000 &lt;&lt; &quot; mA\n&quot;;
+    } catch (const exception&amp; e) {
+        cout &lt;&lt; &quot;Problem: &quot; &lt;&lt; e.what() &lt;&lt; &quot;\n&quot;;
+        return 1;
+    }
+}</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Yours gives the same four numbers.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Names into numbers</summary><pre class="snip"><code>if (node != &quot;0&quot; &amp;&amp; !row.count(node))</code></pre><p>The first time a name turns up, it gets the next free row. So you can call your nodes whatever you like.</p></details><details class="sc-why"><summary>A source brings its own unknown</summary><pre class="snip"><code>add(p.plus, extra, 1);</code></pre><p>Nobody knows the current through a voltage source in advance, so it becomes one more unknown. The extra equation says that V+ minus V− is its voltage.</p></details><details class="sc-why"><summary>Errors that help</summary><pre class="snip"><code>throw runtime_error(&quot;I can&#x27;t read this line: &quot; + line);</code></pre><p>The function that spots the problem isn't the one that knows what to do about it. throw hands the message up to whoever catches it.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: what's V(a)? (5.70 V.)</p></div></li></ol><h2>🧪 Part B: Try to catch it out</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or any C++ compiler</summary><p><strong>What it is:</strong> OnlineGDB is free and needs no account.</p><p><strong>Why it's here:</strong> Where your program runs.</p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or any C++ compiler</td><td>1</td><td>£0</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>A bridge</strong></label><div class="sc-body"><p>Resistors in a bridge can't be simplified with series and parallel. Put this in the program, and in LTspice too:</p><details class="g-code" open><summary>📄 A bridge</summary><button type="button" class="copy">Copy</button><pre><code>V1 in 0 10
+R1 in a 1000
+R2 in b 2000
+R3 a 0 2000
+R4 b 0 1000
+R5 a b 500
+</code></pre></details><details class="sc-why"><summary>Check your answer</summary><p>V(a) = <strong>5.45 V</strong> and V(b) = <strong>4.55 V</strong>. V1 supplies <strong>7.27 mA</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> Both programs agree.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Bad lists</strong></label><div class="sc-body"><p>Try each of these: a line without a value, a part called Q1, a resistor that ends at a node nothing else touches, and two different voltage sources side by side.</p><details class="sc-why"><summary>What should happen?</summary><p>The first two give clear messages. The lonely resistor is <strong>not</strong> an error: no current flows in it, so that node just follows its neighbour. The two sources can't both be right, and you get “No single answer”.</p></details><p class="check"><strong>✅ Done when:</strong> No crash and no silent wrong answer.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>A hundred nodes</strong></label><div class="sc-body"><p>Write a loop that makes a ladder of 100 pairs of 1 kΩ resistors as text, and solve it. Time it. Then try 400.</p><p class="check"><strong>✅ Done when:</strong> 100 is instant. 400 takes about 64 times as long. That's n³.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="13"><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Your solver knows nothing about power ratings. A result of 5 W in a ¼ W resistor is up to you to notice.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Print the power in each resistor, with a warning above 0.25 W.</li><li>Read the list from a file.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Add a capacitor by treating it as a resistor and a current source at each time step. You've then written a transient simulator.</li><li>Add a diode by guessing its voltage, solving, and improving the guess until it settles (Newton's method, from Maths 1A).</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-g6">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-g6";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

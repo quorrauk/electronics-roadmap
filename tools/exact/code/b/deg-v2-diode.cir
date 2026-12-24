@@ -1,0 +1,7 @@
+* Diode as a thermometer: the same current at every temperature
+V1 supply 0 5
+R1 supply a 10k
+D1 a 0 small
+.model small D(Is=2.52n N=1.752 Rs=0.568 Eg=1.11 Xti=3)
+.dc temp -10 60 10
+.end

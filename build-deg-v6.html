@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A solar inverter, simulated · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-v6">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 1 · Devices, unit 6</span></div>
+    <h1>A solar inverter, simulated</h1>
+    <p class="lede-left">Build a grid-connected inverter where nobody can get hurt: in LTspice. A few degrees of lead decide whether it feeds the grid or takes from it.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Turns 400 V DC into a 50 Hz wave by switching 10,000 times a second.</li><li>Pushes power into a 230 V grid.</li><li>Compares the simulation with P = V₁V₂ sin δ ÷ X.</li></ul><p class="muted">Lab for <a href="degree.html#dpc6">Devices, Power and Communications, unit 6</a>. Time: an hour and a half. Cost: nothing. Simulation only.</p></section>
+    <h2>💻 In the simulator only</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict it</strong></label><div class="sc-body"><p>The inverter's wave and the grid's are both 230 V. Between them are 10 mH and 1 Ω. The inverter is 3.4° ahead. Work out X at 50 Hz, then the power from V₁V₂ sin δ ÷ X.</p><details class="sc-why"><summary>Check your answer</summary><p>X = 2π × 50 × 0.01 = <strong>3.14 Ω</strong>. P = 52,900 × 0.0593 ÷ 3.14 = <strong>1.0 kW</strong>. The 1 Ω will take a bit off that.</p></details><p class="check"><strong>✅ Done when:</strong> A power in watts.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Install LTspice</strong></label><div class="sc-body"><p>Download <a href="https://www.analog.com/en/resources/design-tools-and-calculators/ltspice-simulator.html" target="_blank" rel="noopener">LTspice</a> (free, for Windows and Mac) and install it. On a phone or a Chromebook, read along and do this lab later on a computer.</p><p class="check"><strong>✅ Done when:</strong> LTspice opens with an empty grey window.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Look at the switching first</strong></label><div class="sc-body"><p>Open Notepad (Windows) or TextEdit in plain text mode (Mac). Paste this and save it as <code>grid.cir</code>. Choose <strong>All files</strong> as the type, so it isn't saved as .txt.</p><details class="g-code" open><summary>📄 grid.cir</summary><button type="button" class="copy">Copy</button><pre><code>* A solar inverter feeding the grid, SIMULATION ONLY
+.param Vdc=400 m=0.8135 lead=3.4
+* the wave we want, and a fast triangle to compare it with
+Vref  ref 0 SIN(0 {m} 50 0 0 {lead})
+Vtri  tri 0 PULSE(-1 1 0 49.9u 49.9u 0.1u 100u)
+* the four switches of the bridge, written as one comparison
+Bbr   br 0 V=V(rail)*(2*u(V(ref)-V(tri))-1)
+Vrail rail 0 {Vdc}
+* the choke between the inverter and the grid
+L1    br x 10m
+R1    x g 1
+Vgrid g 0 SIN(0 325 50)
+* power into the grid, in watts, as a voltage you can plot
+Bp    power 0 V=V(g)*I(Vgrid)
+.tran 2u 100m 0 2u uic
+.meas tran watts avg V(power) from=60m to=100m
+.meas tran amps  rms I(Vgrid) from=60m to=100m
+.end</code></pre></details><p>In LTspice choose <strong>File → Open</strong>, set the file type to <strong>Netlists</strong>, open <code>grid.cir</code> and click <strong>Run</strong>.</p><p>An empty graph appears. Right-click it, choose <strong>Add Traces</strong> and pick what to plot.</p><p>It takes a few seconds. Pick <strong>V(ref)</strong> and <strong>V(tri)</strong>, and zoom in on 1 ms by dragging a box. In a second graph (<strong>Plot Settings → Add Plot Pane</strong>), add <strong>V(br)</strong>.</p><p class="check"><strong>✅ Done when:</strong> Each time the sine is above the triangle, V(br) is +400 V. Below it, −400 V. Near the top of the sine it's on + for most of the time.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Look at the current</strong></label><div class="sc-body"><p>Add <strong>I(Vgrid)</strong> in another pane.</p><p class="check"><strong>✅ Done when:</strong> A 50 Hz sine with a small, fast ripple on top. The coil has turned that violent square wave into something smooth.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Read the power</strong></label><div class="sc-body"><p>The <code>.meas</code> results are in the log. Open it with <strong>Ctrl+L</strong> (on a Mac, right-click the netlist and choose <strong>Open Log File</strong>, or look in the View menu).</p><p class="check"><strong>✅ Done when:</strong> <strong>watts</strong> is about 909 and <strong>amps</strong> is about 4.2. Type the watts into the lab step of the unit.</p><p class="why">🤔 <strong>Why not 1,000 W?</strong> The 1 Ω changes the angle of the current and turns some power into heat. With complex numbers, I = (V₁ − V₂) ÷ (1 + j3.14), and that gives 904 W.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Change the lead</strong></label><div class="sc-body"><p>Change <code>lead=3.4</code> to <strong>0</strong>, <strong>6</strong> and <strong>−3.4</strong>. Predict each power first.</p><details class="sc-why"><summary>Check your answers</summary><table class="sc-table"><tr><th>Lead</th><th>Power</th></tr><tr><td>0°</td><td>nearly 0 (about 30 W)</td></tr><tr><td>3.4°</td><td>about 910 W</td></tr><tr><td>6°</td><td>about 1,560 W</td></tr><tr><td>−3.4°</td><td>about −900 W: it takes power from the grid</td></tr></table></details><p class="check"><strong>✅ Done when:</strong> You can make the power whatever you like by turning one small angle.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Get the wave's height wrong</strong></label><div class="sc-body"><p>Put the lead back to 3.4 and change <code>m=0.8135</code> to <code>0.95</code>. Watch the amps as well as the watts.</p><details class="sc-why"><summary>Check your answer</summary><p>The inverter's wave is now taller than the grid's. The power doubles, to about 1.9 kW, but the current triples, to about 12.4 A. Most of the extra current is out of step with the voltage: it's <strong>reactive</strong>. It heats the coil and does no work.</p></details><p class="check"><strong>✅ Done when:</strong> Three times the current for twice the power.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Four switches in one line</summary><pre class="snip"><code>V=V(rail)*(2*u(V(ref)-V(tri))-1)</code></pre><p>u() is 1 when its input is above 0. So this gives +rail or −rail, as a real bridge of four MOSFETs does.</p></details><details class="sc-why"><summary>How tall the wave is</summary><pre class="snip"><code>.param m=0.8135</code></pre><p>0.8135 × 400 V = 325 V, the peak of 230 V mains.</p></details><details class="sc-why"><summary>A meter for watts</summary><pre class="snip"><code>Bp power 0 V=V(g)*I(Vgrid)</code></pre><p>A source whose voltage equals volts × amps. Its average over whole waves is the real power.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: how much power flows with a 3.4° lead? (About 0.9 kW.)</p></div></li></ol><h2>📉 Part B: Watch the real grid</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 LTspice</summary><p><strong>What it is:</strong> Free, for Windows and Mac.</p><p><strong>Why it's here:</strong> The only place this circuit should ever exist.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>LTspice</td><td>1</td><td>£0</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>See the balance live</strong></label><div class="sc-body"><p>Search the web for <strong>GB grid frequency live</strong>. The National Energy System Operator and several hobby sites show it. Watch it for ten minutes in the early evening.</p><p class="check"><strong>✅ Done when:</strong> It wanders between about 49.8 and 50.2 Hz. Each dip is the whole country using a little more than is being made.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Measure it safely</strong></label><div class="sc-body"><p>Your phone can hear mains. Open a spectrum analyser app near a humming fridge or a transformer, and don't open or touch anything.</p><p class="check"><strong>✅ Done when:</strong> A peak at 100 Hz, twice the mains frequency, because the iron is pulled on both halves of the wave.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="13"><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Never connect anything you've built to the mains. This lab is for the simulator only.</li><li>Solar panels on a roof, their inverters and the wiring are work for a registered electrician.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Halve the coil and see what happens to the ripple.</li><li>Raise the triangle to 20 kHz: change <code>49.9u 49.9u 0.1u 100u</code> to <code>24.9u 24.9u 0.1u 50u</code>.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Find the m and lead that give 1 kW with the smallest possible current.</li><li>Start the grid 180° out at t = 0, and find the peak current. Then add a switch that waits until the waves agree.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-v6">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-v6";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

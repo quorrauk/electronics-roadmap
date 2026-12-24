@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A Button and an Led you'll use again · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-g5">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 1 · Programming, unit 5</span></div>
+    <h1>A Button and an Led you'll use again</h1>
+    <p class="lede-left">One class can tell a tap from a long hold. Another blinks without ever waiting. Put them in files of their own and use them in everything you build from now on.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>A short press turns an LED on or off.</li><li>A long press makes it blink.</li><li>Two buttons work at the same time, with no copied code.</li></ul><p class="muted">Lab for <a href="degree.html#prg5">Programming for Engineers, unit 5</a>. Time: an hour and a half. Cost: about £1 if you have an Uno.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Read the Button class</strong></label><div class="sc-body"><p>The Button is finished and the Led isn't. Read Button from the outside in: first what <code>public</code> offers, then what it remembers, and last how update() works.</p><details class="sc-why"><summary>What is “reported” for?</summary><p>After a long press, <code>reported</code> is true. So letting go doesn't count as a short press as well.</p></details><p class="check"><strong>✅ Done when:</strong> You can say what happens, call by call, when somebody taps for 0.2 s.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Open a new Arduino Uno project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/arduino-uno" target="_blank" rel="noopener">wokwi.com/projects/new/arduino-uno</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you. Then open the file again and find one wire: which part, which pin. If that is new, <a href="wokwi.html">Wokwi Level 2</a> reads a diagram.json line by line.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;wokwi-arduino-uno&quot;, &quot;id&quot;: &quot;uno&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;b0&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;color&quot;: &quot;red&quot;, &quot;label&quot;: &quot;A&quot; } },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;b1&quot;, &quot;top&quot;: -120, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;color&quot;: &quot;blue&quot;, &quot;label&quot;: &quot;B&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r0&quot;, &quot;top&quot;: -120, &quot;left&quot;: 600, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;d0&quot;, &quot;top&quot;: 50, &quot;left&quot;: 260, &quot;attrs&quot;: { &quot;color&quot;: &quot;red&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r1&quot;, &quot;top&quot;: 50, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;value&quot;: &quot;220&quot; } },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;d1&quot;, &quot;top&quot;: 50, &quot;left&quot;: 600, &quot;attrs&quot;: { &quot;color&quot;: &quot;blue&quot; } }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;b0:1.l&quot;, &quot;uno:2&quot;, &quot;red&quot;, [] ],
+    [ &quot;b0:2.l&quot;, &quot;uno:GND.2&quot;, &quot;black&quot;, [] ],
+    [ &quot;b1:1.l&quot;, &quot;uno:3&quot;, &quot;blue&quot;, [] ],
+    [ &quot;b1:2.l&quot;, &quot;uno:GND.2&quot;, &quot;black&quot;, [] ],
+    [ &quot;uno:8&quot;, &quot;r0:1&quot;, &quot;red&quot;, [] ],
+    [ &quot;r0:2&quot;, &quot;d0:A&quot;, &quot;red&quot;, [] ],
+    [ &quot;d0:C&quot;, &quot;uno:GND.1&quot;, &quot;black&quot;, [] ],
+    [ &quot;uno:9&quot;, &quot;r1:1&quot;, &quot;blue&quot;, [] ],
+    [ &quot;r1:2&quot;, &quot;d1:A&quot;, &quot;blue&quot;, [] ],
+    [ &quot;d1:C&quot;, &quot;uno:GND.1&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> You can see an Uno, two buttons and two LEDs with resistors.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Reusable Button and Led classes. Short press: on or off. Long press: blink. Finish the Led class.
+// Board: Arduino Uno
+
+class Button {
+public:
+  enum Event { NONE, SHORT_PRESS, LONG_PRESS };
+
+  Button(byte pin) : pin(pin) { }                  // remember the pin, touch nothing yet
+  void begin() { pinMode(pin, INPUT_PULLUP); }
+
+  Event update() {                                 // call this often. It never waits.
+    bool now = digitalRead(pin) == LOW;
+    if (now != raw) { raw = now; changed = millis(); }
+    if (raw != down &amp;&amp; millis() - changed &gt;= DEBOUNCE_MS) {   // steady for long enough
+      down = raw;
+      if (down) { pressedAt = millis(); reported = false; }
+      else if (!reported) return SHORT_PRESS;      // let go before it became a long press
+    }
+    if (down &amp;&amp; !reported &amp;&amp; millis() - pressedAt &gt;= LONG_MS) {
+      reported = true;
+      return LONG_PRESS;
+    }
+    return NONE;
+  }
+
+private:
+  static const int DEBOUNCE_MS = 20, LONG_MS = 600;
+  byte pin;
+  bool raw = false, down = false, reported = false;
+  unsigned long changed = 0, pressedAt = 0;
+};
+
+class Led {
+public:
+  Led(byte pin) : pin(pin) { }
+  void begin() { pinMode(pin, OUTPUT); }
+  void toggle() { }                                // TODO 1: on becomes off, off becomes on. Stops blinking.
+  void blink(int ms) { }                           // TODO 2: start blinking, and remember the period
+  void update() { }                                // TODO 3: if it&#x27;s blinking and it&#x27;s time, change over
+
+private:
+  void set(bool on) { lit = on; digitalWrite(pin, on); }
+  byte pin;
+  bool lit = false, blinking = false;
+  unsigned long period = 0, last = 0;
+};
+
+Button buttons[] = {Button(2), Button(3)};         // two of each, and no copied code
+Led leds[] = {Led(8), Led(9)};
+
+void setup() {
+  Serial.begin(115200);
+  for (Button&amp; b : buttons) b.begin();
+  for (Led&amp; l : leds) l.begin();
+}
+
+void loop() {
+  for (int i = 0; i &lt; 2; i++) {
+    Button::Event e = buttons[i].update();
+    if (e == Button::SHORT_PRESS) { leds[i].toggle();   Serial.print(i); Serial.println(&quot;: short&quot;); }
+    if (e == Button::LONG_PRESS)  { leds[i].blink(200); Serial.print(i); Serial.println(&quot;: long&quot;); }
+    leds[i].update();
+  }
+}</code></pre></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Run the unfinished one</strong></label><div class="sc-body"><p>Press ▶. Tap a button, then hold it.</p><p class="check"><strong>✅ Done when:</strong> “0: short” and “0: long” appear, but no LED lights.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>TODO 1: toggle</strong></label><div class="sc-body"><p>If it's on, turn it off, and the other way round. If it's blinking, stop and turn it off.</p><p class="check"><strong>✅ Done when:</strong> Tap: on. Tap: off.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>TODO 2: blink</strong></label><div class="sc-body"><p>Remember that it's blinking, how long each half lasts, and when it started. Don't wait here.</p><p class="check"><strong>✅ Done when:</strong> It compiles. You'll see it work after the next one.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>TODO 3: update</strong></label><div class="sc-body"><p>If it's blinking and enough time has gone by, change over.</p><details class="sc-why"><summary>What should happen to “last”?</summary><p>Use <code>last += period</code> and not <code>last = millis()</code>. If one call comes 3 ms late, the first keeps the rhythm and the second drifts.</p></details><p class="check"><strong>✅ Done when:</strong> Hold A until it blinks. While it's blinking, B still answers at once. That's what “never waits” gets you. Count the flashes in 10 s: 25.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Give them their own files</strong></label><div class="sc-body"><p>In Wokwi, click the arrow beside the file tabs and choose <strong>New file</strong>. Call it <code>Button.h</code>. Move the class there, with these two lines at the top:</p><details class="g-code" open><summary>⌨️ Top of Button.h</summary><button type="button" class="copy">Copy</button><pre><code>#pragma once
+#include &lt;Arduino.h&gt;
+</code></pre></details><p>Do the same for <code>Led.h</code>. At the top of the sketch write <code>#include "Button.h"</code> and <code>#include "Led.h"</code>.</p><p class="why">🤔 <strong>What does #pragma once do?</strong> If two files both include Button.h, the compiler would see the class twice and complain. This makes it read the file only once.</p><p class="check"><strong>✅ Done when:</strong> It works as before, and your sketch is now about 25 lines long.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first. If you're stuck on one TODO, look only at that one, close this, and write it yourself.</p><details class="g-code" open><summary>⌨️ deg-g5.ino (finished)</summary><button type="button" class="copy">Copy</button><pre><code>// Reusable Button and Led classes. Short press: on or off. Long press: blink.
+// Board: Arduino Uno
+
+class Button {
+public:
+  enum Event { NONE, SHORT_PRESS, LONG_PRESS };
+
+  Button(byte pin) : pin(pin) { }                  // remember the pin, touch nothing yet
+  void begin() { pinMode(pin, INPUT_PULLUP); }
+
+  Event update() {                                 // call this often. It never waits.
+    bool now = digitalRead(pin) == LOW;
+    if (now != raw) { raw = now; changed = millis(); }
+    if (raw != down &amp;&amp; millis() - changed &gt;= DEBOUNCE_MS) {   // steady for long enough
+      down = raw;
+      if (down) { pressedAt = millis(); reported = false; }
+      else if (!reported) return SHORT_PRESS;      // let go before it became a long press
+    }
+    if (down &amp;&amp; !reported &amp;&amp; millis() - pressedAt &gt;= LONG_MS) {
+      reported = true;
+      return LONG_PRESS;
+    }
+    return NONE;
+  }
+
+private:
+  static const int DEBOUNCE_MS = 20, LONG_MS = 600;
+  byte pin;
+  bool raw = false, down = false, reported = false;
+  unsigned long changed = 0, pressedAt = 0;
+};
+
+class Led {
+public:
+  Led(byte pin) : pin(pin) { }
+  void begin() { pinMode(pin, OUTPUT); }
+  void toggle() { set(blinking ? false : !lit); blinking = false; }
+  void blink(int ms) { blinking = true; period = ms; last = millis(); }
+  void update() {
+    if (blinking &amp;&amp; millis() - last &gt;= period) { last += period; set(!lit); }
+  }
+
+private:
+  void set(bool on) { lit = on; digitalWrite(pin, on); }
+  byte pin;
+  bool lit = false, blinking = false;
+  unsigned long period = 0, last = 0;
+};
+
+Button buttons[] = {Button(2), Button(3)};         // two of each, and no copied code
+Led leds[] = {Led(8), Led(9)};
+
+void setup() {
+  Serial.begin(115200);
+  for (Button&amp; b : buttons) b.begin();
+  for (Led&amp; l : leds) l.begin();
+}
+
+void loop() {
+  for (int i = 0; i &lt; 2; i++) {
+    Button::Event e = buttons[i].update();
+    if (e == Button::SHORT_PRESS) { leds[i].toggle();   Serial.print(i); Serial.println(&quot;: short&quot;); }
+    if (e == Button::LONG_PRESS)  { leds[i].blink(200); Serial.print(i); Serial.println(&quot;: long&quot;); }
+    leds[i].update();
+  }
+}</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> You've saved both .h files somewhere you'll find them again.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Questions, not waiting</summary><pre class="snip"><code>Event update()</code></pre><p>It looks at the clock, decides, and returns in microseconds. So loop() can look after any number of buttons and lights.</p></details><details class="sc-why"><summary>A list of objects</summary><pre class="snip"><code>Button buttons[] = {Button(2), Button(3)};</code></pre><p>To add a third, add it to both lists and change the 2 in the loop. The classes stay exactly as they are.</p></details><details class="sc-why"><summary>Two kinds of true</summary><pre class="snip"><code>bool raw = false, down = false</code></pre><p>raw is what the pin says this instant, bounces and all. down is what you believe after 20 ms without a change.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: how many lines of the classes must change to add a third button? (None.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="12"><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>🔘 Two push buttons</summary><p><strong>What it is:</strong> Each joins its two sides while you press it.</p><p><strong>Why it's here:</strong> From pins 2 and 3 to GND.</p></details><details class="sc-why"><summary>💡 Two LEDs</summary><p><strong>What it is:</strong> Long leg +, short leg −.</p><p><strong>Why it's here:</strong> On pins 8 and 9.</p></details><details class="sc-why"><summary>〰️ Two 220 Ω resistors</summary><p><strong>What it is:</strong> Red, red, brown.</p><p><strong>Why it's here:</strong> One for each LED.</p></details></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Two push buttons</td><td>2</td><td>40p</td></tr><tr><td>Two LEDs</td><td>2</td><td>20p</td></tr><tr><td>Two 220 Ω resistors</td><td>2</td><td>10p</td></tr></table></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Upload the code from your computer</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the same code you ran in Wokwi into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><p class="check"><strong>✅ Done when:</strong> The Serial Monitor shows the same messages as in Wokwi.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Wire it on a breadboard</strong></label><div class="sc-body"><p>Unplug USB first. Make these connections; they match the Wokwi circuit exactly.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Arduino Uno <strong>pin 2</strong></td><td>Button A <strong>1</strong></td></tr><tr><td>Arduino Uno <strong>GND</strong></td><td>Button A <strong>2</strong></td></tr><tr><td>Arduino Uno <strong>pin 3</strong></td><td>Button B <strong>1</strong></td></tr><tr><td>Arduino Uno <strong>GND</strong></td><td>Button B <strong>2</strong></td></tr><tr><td>Arduino Uno <strong>pin 8</strong></td><td>220 Ω, LED A <strong>1</strong></td></tr><tr><td>220 Ω, LED A <strong>2</strong></td><td>LED A <strong>A</strong></td></tr><tr><td>Arduino Uno <strong>GND</strong></td><td>LED A <strong>C</strong></td></tr><tr><td>Arduino Uno <strong>pin 9</strong></td><td>220 Ω, LED B <strong>1</strong></td></tr><tr><td>220 Ω, LED B <strong>2</strong></td><td>LED B <strong>A</strong></td></tr><tr><td>Arduino Uno <strong>GND</strong></td><td>LED B <strong>C</strong></td></tr></table><p class="check"><strong>✅ Done when:</strong> Plugged back in by USB, it behaves exactly like the simulation.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Feel the difference</strong></label><div class="sc-body"><p>Real buttons bounce. Set <code>DEBOUNCE_MS</code> to 0, upload, and tap twenty times. Then put it back to 20.</p><p class="check"><strong>✅ Done when:</strong> With 0 you sometimes get two events from one tap. With 20 you get exactly one each time.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="17"><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Each LED needs its own resistor.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Use Button in your next prop. That's the point of it.</li><li>Add a double press.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Make a FakeButton that plays back a list of events, and use it to test the rest of a program with nobody pressing anything.</li><li>Write a Fader class with the same begin() and update(), and use it in place of Led.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-g5">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-g5";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

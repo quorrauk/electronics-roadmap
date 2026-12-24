@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Colour against voltage · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-v1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 1 · Devices, unit 1</span></div>
+    <h1>Colour against voltage</h1>
+    <p class="lede-left">Measure five LEDs, draw one straight line, and get a rough value for Planck's constant from parts that cost 50p.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Compares each LED's voltage with the energy of its photons.</li><li>Fits a straight line and works out Planck's constant.</li><li>Shows why a white or blue LED won't run from two flat AA cells.</li></ul><p class="muted">Lab for <a href="degree.html#dpc1">Devices, Power and Communications, unit 1</a>. Time: 45 minutes online, 45 with parts. Cost: about £1 if you have a meter.</p></section>
+    <h2>🐍 Part A: Work it out in Python</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict it</strong></label><div class="sc-body"><p>Work out the photon energy (1240 ÷ nm) for infrared 940, red 630, yellow 590, green 525 and blue 465. Put the LEDs in order of the voltage they'll need.</p><details class="sc-why"><summary>Check your answers</summary><table class="sc-table"><tr><th>LED</th><th>Photon</th></tr><tr><td>Infrared</td><td>1.32 eV</td></tr><tr><td>Red</td><td>1.97 eV</td></tr><tr><td>Yellow</td><td>2.10 eV</td></tr><tr><td>Green</td><td>2.36 eV</td></tr><tr><td>Blue</td><td>2.67 eV</td></tr></table><p>The voltages come in the same order.</p></details><p class="check"><strong>✅ Done when:</strong> Five energies, in order.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-v1-bands.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># LED colour against forward voltage. Replace the volts with your own readings.
+H = 6.626e-34      # Planck&#x27;s constant, joule seconds
+C = 299792458      # speed of light, metres a second
+Q = 1.602e-19      # charge of one electron, coulombs
+
+# (name, wavelength in nm, volts at about 0.7 mA). These volts are typical values, not yours.
+LEDS = [(&quot;infrared&quot;, 940, 1.06), (&quot;red&quot;, 630, 1.75), (&quot;yellow&quot;, 590, 1.84),
+        (&quot;green&quot;, 525, 2.38), (&quot;blue&quot;, 465, 2.62)]
+
+print(&quot;LED        nm   photon eV   volts   gap&quot;)
+points = []
+for name, nm, volts in LEDS:
+    ev = H * C / (nm * 1e-9) / Q
+    points.append((ev, volts))
+    print(f&quot;{name:9s} {nm:4d}   {ev:6.2f}   {volts:7.2f}  {ev - volts:5.2f}&quot;)
+
+# The best straight line: volts = slope x energy + start
+n = len(points)
+mx = sum(e for e, v in points) / n
+my = sum(v for e, v in points) / n
+slope = sum((e - mx) * (v - my) for e, v in points) / sum((e - mx) ** 2 for e, v in points)
+print(f&quot;\nvolts = {slope:.2f} x energy {my - slope * mx:+.2f}&quot;)
+print(f&quot;Planck&#x27;s constant from this line: {slope * H:.2e} (the real one is {H:.2e})&quot;)
+
+print(&quot;\nvolts&quot;)
+for row in range(30, 7, -2):
+    line = [&quot; &quot;] * 40
+    for e, v in points:
+        if abs(v * 10 - row) &lt;= 1:
+            line[int((e - 1) * 20)] = &quot;o&quot;
+    print(f&quot;{row / 10:4.1f} |&quot; + &quot;&quot;.join(line).rstrip())
+print(&quot;     +&quot; + &quot;-&quot; * 40 + &quot;\n      1.0       1.5       2.0       2.5   photon energy, eV&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> A table, a line and a small chart. With the typical values in the program, the slope is 1.19 and Planck's constant comes out as 7.91e-34, about 19% too high.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Judge the result</strong></label><div class="sc-body"><p>If each electron's energy went only into its photon, the slope would be 1. Why isn't it?</p><details class="sc-why"><summary>Think first, then open</summary><p>The five LEDs are made of different materials, with different internal resistances and different mixes of losses. Also, the voltage at 0.7 mA isn't exactly the gap. Getting within 20% with a few cheap parts is a fair result. Saying <strong>why</strong> it isn't better is the real skill.</p></details><p class="check"><strong>✅ Done when:</strong> You can name one cause that would tilt the line and one that would only shift it.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Energy of one photon</summary><pre class="snip"><code>ev = H * C / (nm * 1e-9) / Q</code></pre><p>h × c ÷ wavelength gives joules. Dividing by the electron's charge turns it into electronvolts.</p></details><details class="sc-why"><summary>The best line</summary><pre class="snip"><code>slope = sum(...) / sum(...)</code></pre><p>This is the least-squares formula from Maths 1B, in one line.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: which needs more voltage, an infrared LED or a blue one? (Blue. Its photons carry twice the energy.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="5"><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>📏 Multimeter</summary><p><strong>What it is:</strong> Measures voltage, current and resistance.</p><p><strong>Why it's here:</strong> Checks your prediction.</p></details><details class="sc-why"><summary>💡 Five LEDs: infrared, red, yellow, green, blue</summary><p><strong>What it is:</strong> Clear or tinted. The infrared one looks dark or clear, and you can't see it light up.</p><p><strong>Why it's here:</strong> The thing you're measuring. The seller's page gives the wavelength in nm.</p></details><details class="sc-why"><summary>〰️ 4.7 kΩ resistor</summary><p><strong>What it is:</strong> Yellow, violet, red.</p><p><strong>Why it's here:</strong> Keeps the current small, at 0.5 to 0.8 mA, so the LED's own resistance hardly matters.</p></details><details class="sc-why"><summary>🔌 5 V supply</summary><p><strong>What it is:</strong> The 5V and GND pins of an Uno, or a USB breadboard supply.</p><p><strong>Why it's here:</strong> Power.</p></details></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Multimeter</td><td>1</td><td>£10–15</td></tr><tr><td>Five LEDs: infrared, red, yellow, green, blue</td><td>5</td><td>50p–£1</td></tr><tr><td>4.7 kΩ resistor</td><td>1</td><td>5p</td></tr><tr><td>5 V supply</td><td>1</td><td>from your box</td></tr></table></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Wire one LED</strong></label><div class="sc-body"><p>5V to the 4.7 kΩ resistor, resistor to the LED's long leg, short leg to GND.</p><p class="check"><strong>✅ Done when:</strong> The LED glows faintly. (Point your phone's front camera at the infrared one: many show it as a purple dot.)</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Measure all five</strong></label><div class="sc-body"><p>Set the meter to DC volts, with the red probe on the long leg and the black probe on the short one. Write down the voltage, then swap in the next LED.</p><p class="check"><strong>✅ Done when:</strong> Five voltages, from about 1 V for infrared to about 2.6 V or more for blue.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Use your own numbers</strong></label><div class="sc-body"><p>Put your voltages and the sellers' wavelengths into <code>LEDS</code> in the program and run it again. Type the blue LED's voltage into the lab step of the unit.</p><p class="check"><strong>✅ Done when:</strong> Your own value for Planck's constant. The accepted one is 6.63e-34.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="10"><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Don't stare into an infrared LED from close up. You can't see how bright it is, and your eyes won't blink to protect you.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Measure again at 10 times the current (470 Ω). By how much does each voltage rise?</li><li>Put a red LED on a sunny windowsill and measure it as a tiny solar cell.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Find the wavelength of an unknown LED from its voltage alone, then look it up.</li><li>Cool an LED in the freezer in a sealed bag. Does its voltage go up or down? Predict it from unit 2.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-v1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-v1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A shift register, bit by bit · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-e1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 1 · Programming, unit 4</span></div>
+    <h1>A shift register, bit by bit</h1>
+    <p class="lede-left">Eight LEDs from three pins, with no library. Every bit goes out because your own code put it there.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Sends bytes one bit at a time with a mask.</li><li>Plays light patterns with a pointer that walks through memory.</li><li>Turns an array round where it stands.</li></ul><p class="muted">Lab for <a href="degree.html#prg4">Programming for Engineers, unit 4</a>. Time: an hour and a half. Cost: about £2 if you have an Uno.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Send one by hand</strong></label><div class="sc-body"><p>The byte is 0x18. Write down what DATA is at each of the eight clock pulses, top bit first.</p><details class="sc-why"><summary>Check your answer</summary><p>0x18 = 0001 1000: <strong>0, 0, 0, 1, 1, 0, 0, 0</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> Eight values.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Open a new Arduino Uno project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/arduino-uno" target="_blank" rel="noopener">wokwi.com/projects/new/arduino-uno</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you. Then open the file again and find one wire: which part, which pin. If that is new, <a href="wokwi.html">Wokwi Level 2</a> reads a diagram.json line by line.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;wokwi-arduino-uno&quot;, &quot;id&quot;: &quot;uno&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-74hc595&quot;, &quot;id&quot;: &quot;sr&quot;, &quot;top&quot;: -120, &quot;left&quot;: 260, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-led-bar-graph&quot;, &quot;id&quot;: &quot;bar&quot;, &quot;top&quot;: -120, &quot;left&quot;: 430, &quot;attrs&quot;: { &quot;color&quot;: &quot;lime&quot; } }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;uno:2&quot;, &quot;sr:DS&quot;, &quot;green&quot;, [] ],
+    [ &quot;uno:3&quot;, &quot;sr:SHCP&quot;, &quot;yellow&quot;, [] ],
+    [ &quot;uno:4&quot;, &quot;sr:STCP&quot;, &quot;orange&quot;, [] ],
+    [ &quot;sr:OE&quot;, &quot;uno:GND.1&quot;, &quot;black&quot;, [] ],
+    [ &quot;sr:MR&quot;, &quot;uno:5V&quot;, &quot;red&quot;, [] ],
+    [ &quot;sr:VCC&quot;, &quot;uno:5V&quot;, &quot;red&quot;, [] ],
+    [ &quot;sr:GND&quot;, &quot;uno:GND.1&quot;, &quot;black&quot;, [] ],
+    [ &quot;sr:Q0&quot;, &quot;bar:A1&quot;, &quot;green&quot;, [] ],
+    [ &quot;sr:Q1&quot;, &quot;bar:A2&quot;, &quot;green&quot;, [] ],
+    [ &quot;sr:Q2&quot;, &quot;bar:A3&quot;, &quot;green&quot;, [] ],
+    [ &quot;sr:Q3&quot;, &quot;bar:A4&quot;, &quot;green&quot;, [] ],
+    [ &quot;sr:Q4&quot;, &quot;bar:A5&quot;, &quot;green&quot;, [] ],
+    [ &quot;sr:Q5&quot;, &quot;bar:A6&quot;, &quot;green&quot;, [] ],
+    [ &quot;sr:Q6&quot;, &quot;bar:A7&quot;, &quot;green&quot;, [] ],
+    [ &quot;sr:Q7&quot;, &quot;bar:A8&quot;, &quot;green&quot;, [] ],
+    [ &quot;bar:C1&quot;, &quot;uno:GND.2&quot;, &quot;black&quot;, [] ],
+    [ &quot;bar:C2&quot;, &quot;uno:GND.2&quot;, &quot;black&quot;, [] ],
+    [ &quot;bar:C3&quot;, &quot;uno:GND.2&quot;, &quot;black&quot;, [] ],
+    [ &quot;bar:C4&quot;, &quot;uno:GND.2&quot;, &quot;black&quot;, [] ],
+    [ &quot;bar:C5&quot;, &quot;uno:GND.2&quot;, &quot;black&quot;, [] ],
+    [ &quot;bar:C6&quot;, &quot;uno:GND.2&quot;, &quot;black&quot;, [] ],
+    [ &quot;bar:C7&quot;, &quot;uno:GND.2&quot;, &quot;black&quot;, [] ],
+    [ &quot;bar:C8&quot;, &quot;uno:GND.2&quot;, &quot;black&quot;, [] ]
+  ],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> You can see an Uno, a 16-leg chip and a bar of LEDs.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Drives a 74HC595 shift register one bit at a time, with pointers and bit operations only. Finish the three TODOs.
+// Board: Arduino Uno
+
+const byte DATA = 2, CLOCK = 3, LATCH = 4;
+
+// A pattern is just bytes in a row. A 1 lights that LED.
+const byte chase[] = {0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0x40, 0x20, 0x10, 0x08, 0x04, 0x02};
+const byte fill[]  = {0x00, 0x18, 0x3C, 0x7E, 0xFF, 0x7E, 0x3C, 0x18};
+
+void pulse(byte pin) {
+  digitalWrite(pin, HIGH);
+  digitalWrite(pin, LOW);
+}
+
+void sendByte(byte value) {
+  // TODO 1: eight times, starting with the top bit: put the bit on DATA, then pulse(CLOCK)
+  pulse(LATCH);                                       // now show all eight at once
+}
+
+// p points at the byte to show now. end points just past the last one.
+void play(const byte* p, const byte* end, int ms) {
+  // TODO 2: until p reaches end: send the byte p points at, move p on by one, wait
+}
+
+void reverse(byte* first, byte* last) {               // turns an array round where it is
+  // TODO 3: swap the bytes that first and last point at, move both inwards, stop when they meet
+}
+
+void setup() {
+  pinMode(DATA, OUTPUT);  pinMode(CLOCK, OUTPUT);  pinMode(LATCH, OUTPUT);
+  Serial.begin(115200);
+  byte demo[] = {1, 2, 3, 4, 5};
+  reverse(demo, demo + 4);
+  for (byte n : demo) { Serial.print(n); Serial.print(&quot; &quot;); }
+  Serial.println(&quot;&lt;- reversed&quot;);
+  Serial.print(&quot;chase starts at address &quot;);  Serial.print((unsigned int)chase);
+  Serial.print(&quot; and takes &quot;);  Serial.print(sizeof(chase));  Serial.println(&quot; bytes&quot;);
+}
+
+void loop() {
+  play(chase, chase + sizeof(chase), 80);
+  play(fill, fill + sizeof(fill), 120);
+}</code></pre></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Run the unfinished one</strong></label><div class="sc-body"><p>Press ▶.</p><p class="check"><strong>✅ Done when:</strong> “1 2 3 4 5 <- reversed” (which it isn't yet) and the address of <code>chase</code>. No LEDs move.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>TODO 1: sendByte</strong></label><div class="sc-body"><p>A mask starts at 0x80 and moves right until it's 0. Each time, put that bit on DATA, then pulse CLOCK. To test it alone, put <code>sendByte(0x18); while (true) { }</code> in loop().</p><details class="sc-why"><summary>Stuck? A hint</summary><p><code>for (byte mask = 0x80; mask != 0; mask >>= 1)</code>, and inside it <code>digitalWrite(DATA, (value & mask) ? HIGH : LOW);</code></p></details><p class="check"><strong>✅ Done when:</strong> The two middle LEDs light.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>TODO 2: play</strong></label><div class="sc-body"><p>Take the test line out again. <code>p</code> points at the byte to show. Send <code>*p</code>, move p on, wait, and stop at <code>end</code>.</p><p class="check"><strong>✅ Done when:</strong> A dot runs to and fro, then a bar grows from the middle and shrinks.</p><p class="why">🤔 <strong>Why pass an end and not a length?</strong> You only have to compare two addresses. All of the C++ library works in this way: begin and end.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>TODO 3: reverse</strong></label><div class="sc-body"><p>Two pointers walk towards each other, swapping as they go. Draw it for five boxes first.</p><p class="check"><strong>✅ Done when:</strong> “5 4 3 2 1 <- reversed”. Try it with an even number of items as well.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first. If you're stuck on one TODO, look only at that one, close this, and write it yourself.</p><details class="g-code" open><summary>⌨️ deg-e1.ino (finished)</summary><button type="button" class="copy">Copy</button><pre><code>// Drives a 74HC595 shift register one bit at a time, with pointers and bit operations only.
+// Board: Arduino Uno
+
+const byte DATA = 2, CLOCK = 3, LATCH = 4;
+
+// A pattern is just bytes in a row. A 1 lights that LED.
+const byte chase[] = {0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0x40, 0x20, 0x10, 0x08, 0x04, 0x02};
+const byte fill[]  = {0x00, 0x18, 0x3C, 0x7E, 0xFF, 0x7E, 0x3C, 0x18};
+
+void pulse(byte pin) {
+  digitalWrite(pin, HIGH);
+  digitalWrite(pin, LOW);
+}
+
+void sendByte(byte value) {
+  for (byte mask = 0x80; mask != 0; mask &gt;&gt;= 1) {     // the top bit goes first
+    digitalWrite(DATA, (value &amp; mask) ? HIGH : LOW);
+    pulse(CLOCK);                                     // the chip takes it and shifts along
+  }
+  pulse(LATCH);                                       // now show all eight at once
+}
+
+// p points at the byte to show now. end points just past the last one.
+void play(const byte* p, const byte* end, int ms) {
+  while (p != end) {
+    sendByte(*p);
+    p++;
+    delay(ms);
+  }
+}
+
+void reverse(byte* first, byte* last) {               // turns an array round where it is
+  while (first &lt; last) {
+    byte keep = *first;
+    *first++ = *last;
+    *last-- = keep;
+  }
+}
+
+void setup() {
+  pinMode(DATA, OUTPUT);  pinMode(CLOCK, OUTPUT);  pinMode(LATCH, OUTPUT);
+  Serial.begin(115200);
+  byte demo[] = {1, 2, 3, 4, 5};
+  reverse(demo, demo + 4);
+  for (byte n : demo) { Serial.print(n); Serial.print(&quot; &quot;); }
+  Serial.println(&quot;&lt;- reversed&quot;);
+  Serial.print(&quot;chase starts at address &quot;);  Serial.print((unsigned int)chase);
+  Serial.print(&quot; and takes &quot;);  Serial.print(sizeof(chase));  Serial.println(&quot; bytes&quot;);
+}
+
+void loop() {
+  play(chase, chase + sizeof(chase), 80);
+  play(fill, fill + sizeof(fill), 120);
+}</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> You can say what <code>*first++ = *last;</code> does, step by step.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>One bit out of a byte</summary><pre class="snip"><code>(value &amp; mask) ? HIGH : LOW</code></pre><p>AND with a mask that has a single 1 leaves only that bit. Anything that isn't 0 counts as true.</p></details><details class="sc-why"><summary>All eight at once</summary><pre class="snip"><code>pulse(LATCH);</code></pre><p>While the bits are moving along inside, the outputs hold still. The latch copies them all in one go, so you never see them slide past.</p></details><details class="sc-why"><summary>Just past the last one</summary><pre class="snip"><code>play(chase, chase + sizeof(chase), 80);</code></pre><p>This works because each item is one byte. For ints you'd divide by sizeof(chase[0]).</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: how many clock pulses does one byte take? (8.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="11"><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>🔳 74HC595 shift register</summary><p><strong>What it is:</strong> 16 legs.</p><p><strong>Why it's here:</strong> Turns three pins into eight.</p></details><details class="sc-why"><summary>💡 Eight LEDs, or a bar graph</summary><p><strong>What it is:</strong> Long leg +, short leg −.</p><p><strong>Why it's here:</strong> The display.</p></details><details class="sc-why"><summary>〰️ Eight 220 Ω resistors</summary><p><strong>What it is:</strong> Red, red, brown. The simulator doesn't need them, but real LEDs do.</p><p><strong>Why it's here:</strong> One for each LED.</p></details><details class="sc-why"><summary>🔹 100 nF ceramic capacitor</summary><p><strong>What it is:</strong> Marked 104.</p><p><strong>Why it's here:</strong> Across the chip's 5V and GND.</p></details></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>74HC595 shift register</td><td>1</td><td>50p</td></tr><tr><td>Eight LEDs, or a bar graph</td><td>8</td><td>80p</td></tr><tr><td>Eight 220 Ω resistors</td><td>8</td><td>40p</td></tr><tr><td>100 nF ceramic capacitor</td><td>1</td><td>10p</td></tr></table></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Upload the code from your computer</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the same code you ran in Wokwi into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><p class="check"><strong>✅ Done when:</strong> The Serial Monitor shows the same messages as in Wokwi.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Wire it on a breadboard</strong></label><div class="sc-body"><p>Unplug USB first. Make these connections; they match the Wokwi circuit exactly.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Arduino Uno <strong>pin 2</strong></td><td>74HC595 shift register <strong>DS</strong></td></tr><tr><td>Arduino Uno <strong>pin 3</strong></td><td>74HC595 shift register <strong>SHCP</strong></td></tr><tr><td>Arduino Uno <strong>pin 4</strong></td><td>74HC595 shift register <strong>STCP</strong></td></tr><tr><td>Arduino Uno <strong>GND</strong></td><td>74HC595 shift register <strong>OE</strong></td></tr><tr><td>Arduino Uno <strong>pin 5V</strong></td><td>74HC595 shift register <strong>MR</strong></td></tr><tr><td>Arduino Uno <strong>pin 5V</strong></td><td>74HC595 shift register <strong>VCC</strong></td></tr><tr><td>Arduino Uno <strong>GND</strong></td><td>74HC595 shift register <strong>GND</strong></td></tr><tr><td>74HC595 shift register <strong>Q0</strong></td><td>10-segment LED bar (8 used) <strong>A1</strong></td></tr><tr><td>74HC595 shift register <strong>Q1</strong></td><td>10-segment LED bar (8 used) <strong>A2</strong></td></tr><tr><td>74HC595 shift register <strong>Q2</strong></td><td>10-segment LED bar (8 used) <strong>A3</strong></td></tr><tr><td>74HC595 shift register <strong>Q3</strong></td><td>10-segment LED bar (8 used) <strong>A4</strong></td></tr><tr><td>74HC595 shift register <strong>Q4</strong></td><td>10-segment LED bar (8 used) <strong>A5</strong></td></tr><tr><td>74HC595 shift register <strong>Q5</strong></td><td>10-segment LED bar (8 used) <strong>A6</strong></td></tr><tr><td>74HC595 shift register <strong>Q6</strong></td><td>10-segment LED bar (8 used) <strong>A7</strong></td></tr><tr><td>74HC595 shift register <strong>Q7</strong></td><td>10-segment LED bar (8 used) <strong>A8</strong></td></tr><tr><td>Arduino Uno <strong>GND</strong></td><td>10-segment LED bar (8 used) <strong>C1</strong></td></tr><tr><td>Arduino Uno <strong>GND</strong></td><td>10-segment LED bar (8 used) <strong>C2</strong></td></tr><tr><td>Arduino Uno <strong>GND</strong></td><td>10-segment LED bar (8 used) <strong>C3</strong></td></tr><tr><td>Arduino Uno <strong>GND</strong></td><td>10-segment LED bar (8 used) <strong>C4</strong></td></tr><tr><td>Arduino Uno <strong>GND</strong></td><td>10-segment LED bar (8 used) <strong>C5</strong></td></tr><tr><td>Arduino Uno <strong>GND</strong></td><td>10-segment LED bar (8 used) <strong>C6</strong></td></tr><tr><td>Arduino Uno <strong>GND</strong></td><td>10-segment LED bar (8 used) <strong>C7</strong></td></tr><tr><td>Arduino Uno <strong>GND</strong></td><td>10-segment LED bar (8 used) <strong>C8</strong></td></tr></table><p class="check"><strong>✅ Done when:</strong> Plugged back in by USB, it behaves exactly like the simulation.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Add the resistors</strong></label><div class="sc-body"><p>In the real build, each LED gets its own 220 Ω resistor between its short leg and GND.</p><p class="why">🤔 <strong>Is the chip strong enough?</strong> Its supply pins can take 70 mA in total. A red LED with 220 Ω draws about 13 mA, so eight would be over 100 mA. Use <strong>470 Ω</strong> if all eight may be on together: about 50 mA in total.</p><p class="check"><strong>✅ Done when:</strong> Eight resistors. You chose 470 Ω, or you know that your pattern never lights all eight.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Chain a second one</strong></label><div class="sc-body"><p>Connect Q7S (leg 9) of the first chip to DS (leg 14) of the second. Clock and latch go to both. Then send two bytes and one latch pulse.</p><p class="check"><strong>✅ Done when:</strong> 16 LEDs, and still three pins.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="17"><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>All eight LEDs with 220 Ω is more than the 74HC595 is rated for. Use 470 Ω.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Drive a 7-segment display from it.</li><li>Keep long patterns in flash with PROGMEM and read them with pgm_read_byte().</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Write to PORTD directly in place of digitalWrite, and measure how much faster a byte goes out.</li><li>Fade the LEDs by sending the pattern again and again with different bits on: that's PWM in software.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-e1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-e1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

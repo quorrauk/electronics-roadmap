@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A packed sensor message · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-g3">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 1 · Programming, unit 3</span></div>
+    <h1>A packed sensor message</h1>
+    <p class="lede-left">Squeeze a temperature, humidity and battery reading into 8 bytes, wreck it on purpose three thousand times, and count what slips through.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Packs four values into 8 bytes with a start byte and a checksum.</li><li>Unpacks them, or refuses them.</li><li>Measures how good the checksum really is.</li></ul><p class="muted">Lab for <a href="degree.html#prg3">Programming for Engineers, unit 3</a>. Time: an hour and a half. Cost: nothing, or an Uno.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Pack one by hand</strong></label><div class="sc-body"><p>Sensor 7, −5.3 °C (−53 tenths), 81% and 3,712 mV. Write the 8 bytes in hex: start AA, id, temperature (high, low), humidity, battery (high, low), checksum. Leave the checksum for last: XOR of the other seven.</p><details class="sc-why"><summary>Check your answer</summary><p><strong>AA 07 FF CB 51 0E 80 46</strong></p><p>−53 in 16 bits is 65,536 − 53 = 65,483 = FFCB. You did this in Digital, unit 1.</p></details><p class="check"><strong>✅ Done when:</strong> Eight bytes.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Open a new Arduino Uno project in Wokwi</strong></label><div class="sc-body"><p>Go to <a href="https://wokwi.com/projects/new/arduino-uno" target="_blank" rel="noopener">wokwi.com/projects/new/arduino-uno</a>. You'll see a <code>sketch.ino</code> tab (the program) and a <code>diagram.json</code> tab (the circuit). Sign in (free) so you can save your work.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Paste the circuit</strong></label><div class="sc-body"><p>Open <code>diagram.json</code>, select everything, delete it and paste this. It places every part and every wire for you. Then open the file again and find one wire: which part, which pin. If that is new, <a href="wokwi.html">Wokwi Level 2</a> reads a diagram.json line by line.</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;Electronics Roadmap&quot;,
+  &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;wokwi-arduino-uno&quot;, &quot;id&quot;: &quot;uno&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} }
+  ],
+  &quot;connections&quot;: [],
+  &quot;dependencies&quot;: {}
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> You can see an Uno by itself. This one needs no other parts.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Paste the code</strong></label><div class="sc-body"><p>Open <code>sketch.ino</code>, delete what's there and paste the whole program. The comments say what each part does; the "why" step below explains the thinking.</p><details class="g-code" open><summary>⌨️ sketch.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Packs a sensor reading into 8 bytes, sends it down a noisy line, and unpacks it. Finish the three TODOs.
+// Board: Arduino Uno
+
+struct Reading {
+  byte id;                 // which sensor, 0 to 255
+  int tenths;              // temperature in tenths of a degree, may be negative
+  byte humidity;           // percent
+  unsigned int millivolts; // battery
+};
+
+const byte START = 0xAA;   // marks the beginning of a message
+const int SIZE = 8;
+
+// All the bytes combined into one with XOR. One flipped bit always changes it.
+byte checksum(const byte* data, int count) {
+  byte x = 0;
+  // TODO 1: XOR every byte into x
+  return x;
+}
+
+void pack(const Reading&amp; r, byte* out) {
+  out[0] = START;
+  out[1] = r.id;
+  out[2] = highByte(r.tenths);      // big half first
+  out[3] = lowByte(r.tenths);
+  out[4] = r.humidity;
+  out[5] = highByte(r.millivolts);
+  out[6] = lowByte(r.millivolts);
+  out[7] = checksum(out, 7);
+}
+
+bool unpack(const byte* in, Reading&amp; r) {
+  // TODO 2: return false if the start byte or the checksum is wrong
+  // TODO 3: the reverse of pack(). To join two bytes: high &lt;&lt; 8 | low
+  return true;
+}
+
+void show(const byte* data) {
+  for (int i = 0; i &lt; SIZE; i++) {
+    if (data[i] &lt; 16) Serial.print(&quot;0&quot;);
+    Serial.print(data[i], HEX);  Serial.print(&quot; &quot;);
+  }
+}
+
+int received = 0, refused = 0, fooled = 0;
+
+void receive(const byte* data, const Reading&amp; sent) {
+  Reading r;
+  if (!unpack(data, r)) { refused++; return; }
+  received++;
+  if (r.id != sent.id || r.tenths != sent.tenths || r.humidity != sent.humidity || r.millivolts != sent.millivolts)
+    fooled++;                       // damaged, and the checksum didn&#x27;t notice
+}
+
+void setup() {
+  Serial.begin(115200);
+  Reading r = {7, -53, 81, 3712};   // -5.3 C, 81%, 3.712 V
+  byte message[SIZE];
+  pack(r, message);
+  show(message);  Serial.println(&quot; &lt;- packed&quot;);
+
+  Reading back;
+  Serial.print(unpack(message, back) ? &quot;Unpacked: &quot; : &quot;REFUSED: &quot;);
+  Serial.print(back.id);  Serial.print(&quot;, &quot;);
+  Serial.print(back.tenths / 10.0, 1);  Serial.print(&quot; C, &quot;);
+  Serial.print(back.humidity);  Serial.print(&quot;%, &quot;);
+  Serial.print(back.millivolts);  Serial.println(&quot; mV&quot;);
+
+  for (int bits = 0; bits &lt; 3; bits++) {          // flip 0, 1 or 2 bits in every message
+    received = refused = fooled = 0;
+    for (int i = 0; i &lt; 1000; i++) {
+      byte noisy[SIZE];
+      memcpy(noisy, message, SIZE);
+      int first = random(SIZE * 8), second = first;
+      while (second == first) second = random(SIZE * 8);
+      if (bits &gt; 0) noisy[first / 8] ^= 1 &lt;&lt; (first % 8);
+      if (bits &gt; 1) noisy[second / 8] ^= 1 &lt;&lt; (second % 8);
+      receive(noisy, r);
+    }
+    Serial.print(bits);          Serial.print(&quot; bits flipped: &quot;);
+    Serial.print(received);      Serial.print(&quot; accepted, &quot;);
+    Serial.print(refused);       Serial.print(&quot; refused, &quot;);
+    Serial.print(fooled);        Serial.println(&quot; wrong ones got through&quot;);
+  }
+}
+
+void loop() { }</code></pre></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Run the unfinished one</strong></label><div class="sc-body"><p>Press ▶.</p><p class="check"><strong>✅ Done when:</strong> The first line is AA 07 FF CB 51 0E 80 <strong>00</strong>, with an empty checksum. The unpacked values are nonsense, because nothing fills them in yet.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>TODO 1: the checksum</strong></label><div class="sc-body"><p>XOR every byte into <code>x</code>.</p><p class="check"><strong>✅ Done when:</strong> The first line now ends in <strong>46</strong>, the same as yours on paper.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>TODOs 2 and 3: unpack</strong></label><div class="sc-body"><p>Refuse a bad message. Then fill in <code>r</code> from the bytes, the reverse of <code>pack()</code>.</p><p class="check"><strong>✅ Done when:</strong> “Unpacked: 7, -5.3 C, 81%, 3712 mV”.</p><p class="why">🤔 <strong>Why does −53 survive?</strong> On an Uno, an int is 16 bits, so FFCB is −53 again. On an ESP32 an int is 32 bits, and you'd get 65,483. There you'd write <code>(int16_t)</code> in front.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Read the damage report</strong></label><div class="sc-body"><p>The program flips 0, 1 and 2 random bits in a copy, a thousand times each.</p><details class="sc-why"><summary>How many should get through with 2 flips?</summary><p>The two flips must be in the same column of different bytes, and neither in the start byte: 7 bytes give 21 pairs, × 8 columns = 168. There are 64 × 63 ÷ 2 = 2,016 pairs in all. 168 ÷ 2,016 = <strong>8.3%</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> 0 bits: all accepted. 1 bit: all 1,000 refused. 2 bits: about 80 to 90 wrong ones get through.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first. If you're stuck on one TODO, look only at that one, close this, and write it yourself.</p><details class="g-code" open><summary>⌨️ deg-g3.ino (finished)</summary><button type="button" class="copy">Copy</button><pre><code>// Packs a sensor reading into 8 bytes, sends it down a noisy line, and unpacks it.
+// Board: Arduino Uno
+
+struct Reading {
+  byte id;                 // which sensor, 0 to 255
+  int tenths;              // temperature in tenths of a degree, may be negative
+  byte humidity;           // percent
+  unsigned int millivolts; // battery
+};
+
+const byte START = 0xAA;   // marks the beginning of a message
+const int SIZE = 8;
+
+// All the bytes combined into one with XOR. One flipped bit always changes it.
+byte checksum(const byte* data, int count) {
+  byte x = 0;
+  for (int i = 0; i &lt; count; i++) x ^= data[i];
+  return x;
+}
+
+void pack(const Reading&amp; r, byte* out) {
+  out[0] = START;
+  out[1] = r.id;
+  out[2] = highByte(r.tenths);      // big half first
+  out[3] = lowByte(r.tenths);
+  out[4] = r.humidity;
+  out[5] = highByte(r.millivolts);
+  out[6] = lowByte(r.millivolts);
+  out[7] = checksum(out, 7);
+}
+
+bool unpack(const byte* in, Reading&amp; r) {
+  if (in[0] != START || checksum(in, 7) != in[7]) return false;
+  r.id = in[1];
+  r.tenths = (int)(in[2] &lt;&lt; 8 | in[3]);
+  r.humidity = in[4];
+  r.millivolts = in[5] &lt;&lt; 8 | in[6];
+  return true;
+}
+
+void show(const byte* data) {
+  for (int i = 0; i &lt; SIZE; i++) {
+    if (data[i] &lt; 16) Serial.print(&quot;0&quot;);
+    Serial.print(data[i], HEX);  Serial.print(&quot; &quot;);
+  }
+}
+
+int received = 0, refused = 0, fooled = 0;
+
+void receive(const byte* data, const Reading&amp; sent) {
+  Reading r;
+  if (!unpack(data, r)) { refused++; return; }
+  received++;
+  if (r.id != sent.id || r.tenths != sent.tenths || r.humidity != sent.humidity || r.millivolts != sent.millivolts)
+    fooled++;                       // damaged, and the checksum didn&#x27;t notice
+}
+
+void setup() {
+  Serial.begin(115200);
+  Reading r = {7, -53, 81, 3712};   // -5.3 C, 81%, 3.712 V
+  byte message[SIZE];
+  pack(r, message);
+  show(message);  Serial.println(&quot; &lt;- packed&quot;);
+
+  Reading back;
+  Serial.print(unpack(message, back) ? &quot;Unpacked: &quot; : &quot;REFUSED: &quot;);
+  Serial.print(back.id);  Serial.print(&quot;, &quot;);
+  Serial.print(back.tenths / 10.0, 1);  Serial.print(&quot; C, &quot;);
+  Serial.print(back.humidity);  Serial.print(&quot;%, &quot;);
+  Serial.print(back.millivolts);  Serial.println(&quot; mV&quot;);
+
+  for (int bits = 0; bits &lt; 3; bits++) {          // flip 0, 1 or 2 bits in every message
+    received = refused = fooled = 0;
+    for (int i = 0; i &lt; 1000; i++) {
+      byte noisy[SIZE];
+      memcpy(noisy, message, SIZE);
+      int first = random(SIZE * 8), second = first;
+      while (second == first) second = random(SIZE * 8);
+      if (bits &gt; 0) noisy[first / 8] ^= 1 &lt;&lt; (first % 8);
+      if (bits &gt; 1) noisy[second / 8] ^= 1 &lt;&lt; (second % 8);
+      receive(noisy, r);
+    }
+    Serial.print(bits);          Serial.print(&quot; bits flipped: &quot;);
+    Serial.print(received);      Serial.print(&quot; accepted, &quot;);
+    Serial.print(refused);       Serial.print(&quot; refused, &quot;);
+    Serial.print(fooled);        Serial.println(&quot; wrong ones got through&quot;);
+  }
+}
+
+void loop() { }</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Your counts are the same as the finished program's: random() starts from the same place each time.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>One thing, four parts</summary><pre class="snip"><code>struct Reading {</code></pre><p>Now a function can take “a reading” and not four loose numbers that someone might mix up.</p></details><details class="sc-why"><summary>Look, don't touch</summary><pre class="snip"><code>void pack(const Reading&amp; r, byte* out)</code></pre><p>It gets the original without copying it, and promises not to change it. The bytes go where out points.</p></details><details class="sc-why"><summary>Count what matters</summary><pre class="snip"><code>fooled++;</code></pre><p>A test that only counts refusals would look perfect. The dangerous case is a wrong message that gets accepted, so that's the one to count.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: how many of 1,000 messages with two flipped bits get past an XOR checksum? (About 83.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="11"><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr></table></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Upload the code from your computer</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the same code you ran in Wokwi into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><p class="check"><strong>✅ Done when:</strong> The Serial Monitor shows the same messages as in Wokwi.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Wire it on a breadboard</strong></label><div class="sc-body"><p>Unplug USB first. Make these connections; they match the Wokwi circuit exactly.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr></table><p class="check"><strong>✅ Done when:</strong> Plugged back in by USB, it behaves exactly like the simulation.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Send it for real</strong></label><div class="sc-body"><p>Upload it to an Uno. Then change the program so that it sends one packed message every second with <code>Serial.write(message, SIZE)</code>, and nothing else.</p><p class="check"><strong>✅ Done when:</strong> The Serial Monitor shows strange symbols. That's right: these are bytes, and not text. Their number is what counts: 8, where the text version needs about 25.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Read it on a computer</strong></label><div class="sc-body"><p>If you have Python with pyserial, read 8 bytes, check them and unpack them there. Find the start byte first, in case you joined in half way through.</p><p class="check"><strong>✅ Done when:</strong> The values are right even if you start the reader in the middle of a message.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="17"><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Nothing here is above 5 V.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Add a counter to each message, so that the receiver notices missing ones.</li><li>Send it over ESP-NOW between two boards.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Replace the XOR with a CRC-8 and run the same test. How many double flips get through now?</li><li>0xAA can also turn up inside the data. How can the receiver tell the difference?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-g3">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-g3";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

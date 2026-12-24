@@ -2,6 +2,14 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
+## Degree syllabus: Year 1 complete (Sparkbench 1.24.0)
+
+- **Devices, Power and Communications** (8 units): energy bands, diodes, solar cells, bipolar and MOSFET transistors, the electricity grid, switching converters, and modulation.
+- **Programming for Engineers** (6 units): C++ from variables to classes, testing, bytes and pointers, and a circuit solver you write yourself.
+- **Electronics Design Project 1** (5 stages): a client asks for a rover that finds hidden infrared beacons. You write the brief, the specification, the design and the test plan. Example answers and a reference rover stay closed until you ask.
+- **14 new levels and 16 new step-by-step labs**, on the site and in the app. The buck converter and shift register levels now have exact pages too.
+- The offline cache name is `sparkbench-v47`.
+
 ## First flights through goggles
 
 - **New build** (`build-goggles-flight.html`, and in the app): stage 2 of the scout drone. Check over a small ready-made drone with its propellers off, fly it indoors by eye, then through goggles. It covers the UK rules, battery care and testing what happens when the signal is lost.

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MOSFET threshold meter · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-v5">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 1 · Devices, unit 5</span></div>
+    <h1>MOSFET threshold meter</h1>
+    <p class="lede-left">Raise a gate a few hundredths of a volt at a time and catch the moment when current starts to flow. A straight line then gives you the threshold.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Plots drain current against gate voltage.</li><li>Finds the threshold in two ways.</li><li>Shows, in simulation, why “on” isn't the same as “fully on”.</li></ul><p class="muted">Lab for <a href="degree.html#dpc5">Devices, Power and Communications, unit 5</a>. Time: an hour and a half online, 45 minutes with parts. Cost: under £1 if you have an Uno.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict it</strong></label><div class="sc-body"><p>A small MOSFET has a threshold of 2.1 V and K = 0.1 A/V². The drain goes to 5 V through 1 kΩ. What's the drain current at a gate voltage of 2.0 V, 2.2 V and 2.3 V? About where does the 1 kΩ take over?</p><details class="sc-why"><summary>Check your answers</summary><p>½ × 0.1 × (over)²: <strong>0</strong>, <strong>0.5 mA</strong> and <strong>2 mA</strong>. The resistor can't pass more than 5 mA, so near 2.4 V the curve goes flat.</p></details><p class="check"><strong>✅ Done when:</strong> Three currents and a voltage where it stops rising.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Build it in Tinkercad</strong></label><div class="sc-body"><p>Open <a href="https://www.tinkercad.com/circuits" target="_blank" rel="noopener">Tinkercad Circuits</a>, sign in (free) and click <strong>Create → Circuit</strong> for a new circuit. On the right is the <strong>Components</strong> panel: change its drop-down from <em>Basic</em> to <em>All</em> if you can't find a part, or type its name in the search box. Drag a part onto the workplane, then click it to set its value in the small box that appears.</p><p>Place these parts on the breadboard. Holes are named by column letter and row number, like <strong>e12</strong>.</p><table class="sc-table"><tr><th>Part</th><th>Set it to</th><th>Where</th></tr><tr><td>Arduino Uno R3</td><td></td><td>on the workplane</td></tr><tr><td>Breadboard Small</td><td></td><td>beside it</td></tr><tr><td>nMOS Transistor (MOSFET)</td><td></td><td>three holes in a row, such as <strong>e18, e19, e20</strong></td></tr><tr><td>Resistor</td><td>10 kΩ</td><td><strong>b3</strong> and <strong>b8</strong></td></tr><tr><td>Polarized Capacitor</td><td>10 µF</td><td>+ in <strong>c8</strong>, − in <strong>c10</strong></td></tr><tr><td>Resistor</td><td>1 kΩ</td><td><strong>c25</strong> and <strong>the drain's row</strong>, in row c</td></tr></table><p>Now the wires. Click a hole to start a wire and click the end hole to finish it. Click a wire to change its colour: use red for +, black for −.</p><table class="sc-table"><tr><th>From</th><th>To</th><th>Colour</th></tr><tr><td>Uno pin <strong>9</strong></td><td><strong>a3</strong></td><td>Yellow</td></tr><tr><td><strong>d8</strong></td><td>the gate's row</td><td>Blue</td></tr><tr><td><strong>a8</strong></td><td>Uno <strong>A1</strong></td><td>Blue</td></tr><tr><td><strong>a10</strong></td><td>Uno <strong>GND</strong></td><td>Black</td></tr><tr><td>Uno <strong>5V</strong></td><td><strong>a25</strong></td><td>Red</td></tr><tr><td>The drain's row</td><td>Uno <strong>A0</strong></td><td>Green</td></tr><tr><td>The source's row</td><td><strong>b10</strong></td><td>Black</td></tr></table><p class="why">🤔 <strong>Which leg is which?</strong> Hover over each one: Tinkercad says Gate, Drain or Source.</p><p class="check"><strong>✅ Done when:</strong> The gate is on row 8, the drain goes to the 1 kΩ, and the source is on GND.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Run the code</strong></label><div class="sc-body"><p>Click <strong>Code</strong>, choose <strong>Text</strong>, delete what's there and paste this. Start the simulation and open the Serial Monitor at the bottom.</p><details class="g-code" open><summary>⌨️ deg-v5.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// MOSFET threshold meter: raises the gate slowly and watches the current start.
+// Board: Arduino Uno
+// Pin 9 -&gt; 10 k -&gt; gate and A1, with 10 uF from there to GND.
+// 5V -&gt; 1 k -&gt; drain and A0.  Source -&gt; GND.
+
+const float SUPPLY = 5.00;              // measure your Uno&#x27;s 5V pin
+const float RD = 1000.0;
+
+float readVolts(int pin) {
+  long total = 0;
+  for (int i = 0; i &lt; 200; i++) total += analogRead(pin);
+  return total / 200.0 * SUPPLY / 1023.0;
+}
+
+void setup() { Serial.begin(9600); }
+
+void loop() {
+  analogWrite(9, 0);
+  delay(1000);
+  float n = 0, sx = 0, sy = 0, sxx = 0, sxy = 0, turnOn = 0;
+  Serial.println(&quot;gate V, drain mA&quot;);
+  for (int duty = 40; duty &lt;= 255; duty += 3) {
+    analogWrite(9, duty);
+    delay(400);
+    float vg = readVolts(A1), vd = readVolts(A0);
+    float amps = (SUPPLY - vd) / RD;
+    Serial.print(vg, 2);  Serial.print(&quot;, &quot;);  Serial.println(amps * 1000, 2);
+    if (turnOn == 0 &amp;&amp; amps &gt; 0.00025) turnOn = vg;       // the datasheet&#x27;s 250 uA test
+    if (amps &gt; 0.0001 &amp;&amp; amps &lt; 0.003) {                  // saturation: root of I is a line
+      float y = sqrt(amps);
+      n++; sx += vg; sy += y; sxx += vg * vg; sxy += vg * y;
+    }
+    if (vd &lt; 0.1) break;                                  // fully on, nothing more to see
+  }
+  Serial.print(&quot;250 uA flows at &quot;);  Serial.print(turnOn, 2);  Serial.println(&quot; V&quot;);
+  if (n &gt; 2) {
+    float slope = (n * sxy - sx * sy) / (n * sxx - sx * sx);
+    float vt = (sx - sy / slope) / n;                     // where the line meets zero
+    Serial.print(&quot;Threshold from the line: &quot;);  Serial.print(vt, 2);
+    Serial.print(&quot; V   K: &quot;);  Serial.print(2 * slope * slope * 1000, 0);  Serial.println(&quot; mA per volt squared&quot;);
+  }
+  delay(8000);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> A list of gate volts and drain milliamps that starts at 0, climbs quickly and then flattens. After it come two thresholds. If Tinkercad's MOSFET jumps from off to on in one step, there are too few points for a line, and only the first one appears.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Install LTspice</strong></label><div class="sc-body"><p>Download <a href="https://www.analog.com/en/resources/design-tools-and-calculators/ltspice-simulator.html" target="_blank" rel="noopener">LTspice</a> (free, for Windows and Mac) and install it. On a phone or a Chromebook, read along and do this lab later on a computer.</p><p class="check"><strong>✅ Done when:</strong> LTspice opens with an empty grey window.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Now a big one</strong></label><div class="sc-body"><p>A power MOSFET with a threshold of 2 V switches 2 A through 6 Ω from 12 V.</p><p>Open Notepad (Windows) or TextEdit in plain text mode (Mac). Paste this and save it as <code>switch.cir</code>. Choose <strong>All files</strong> as the type, so it isn't saved as .txt.</p><details class="g-code" open><summary>📄 switch.cir</summary><button type="button" class="copy">Copy</button><pre><code>* A MOSFET switching 2 A: how much heat, at each gate voltage?
+V1 supply 0 12
+R1 supply drain 6
+M1 drain gate 0 0 power
+V2 gate 0 5
+.model power NMOS(Level=1 Vto=2.0 Kp=12 Rd=18m Rs=2m)
+.dc V2 1.5 10 0.05
+.meas dc drop4  find V(drain) at=4
+.meas dc drop10 find V(drain) at=10
+.end</code></pre></details><p>In LTspice choose <strong>File → Open</strong>, set the file type to <strong>Netlists</strong>, open <code>switch.cir</code> and click <strong>Run</strong>.</p><p>An empty graph appears. Right-click it, choose <strong>Add Traces</strong> and pick what to plot.</p><p>Pick <strong>V(drain)</strong>. It's the voltage left across the MOSFET.</p><p>To read a value, click the trace's name at the top of the graph. A cursor appears that you can drag.</p><p class="check"><strong>✅ Done when:</strong> It falls steeply from 12 V just above 2 V. At 4 V it's 124 mV, and at 10 V it's 61 mV.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Turn it into heat</strong></label><div class="sc-body"><p>Heat = V(drain) × current, and the current is (12 − V(drain)) ÷ 6. Work it out at 4 V and at 10 V. Then read V(drain) at <strong>2.4 V</strong> and do the same.</p><details class="sc-why"><summary>Check your answers</summary><p>At 4 V: 0.124 × 1.98 = <strong>0.25 W</strong>. At 10 V: 0.061 × 1.99 = <strong>0.12 W</strong>.</p><p>At 2.4 V it's stuck in between: about 6 V across it at about 1 A, or nearly <strong>6 W</strong>. It would burn out in seconds without a big heatsink.</p></details><p class="check"><strong>✅ Done when:</strong> You can explain why a half-open switch is the dangerous one.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>A line hidden in a square</summary><pre class="snip"><code>float y = sqrt(amps);</code></pre><p>In saturation the current grows as the square of the voltage above threshold. Its root grows in a straight line, and it's easy to see where a line meets zero.</p></details><details class="sc-why"><summary>Only use the points that fit</summary><pre class="snip"><code>if (amps &gt; 0.0001 &amp;&amp; amps &lt; 0.003)</code></pre><p>Below 0.1 mA the Uno can't measure well. Above 3 mA the drain voltage is so low that the MOSFET has left saturation.</p></details><details class="sc-why"><summary>Two answers to one question</summary><pre class="snip"><code>if (turnOn == 0 &amp;&amp; amps &gt; 0.00025)</code></pre><p>Datasheets call it “threshold” when 250 µA flows. The line gives a slightly lower voltage. Always ask how a number was measured.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: what threshold will the line give for a 2N7000? (Around 2.1 V, but the datasheet allows 0.8 to 3 V.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>📏 Multimeter</summary><p><strong>What it is:</strong> Measures voltage, current and resistance.</p><p><strong>Why it's here:</strong> Checks your prediction.</p></details><details class="sc-why"><summary>🚪 2N7000 MOSFET</summary><p><strong>What it is:</strong> A small black TO-92 part. Flat side towards you, legs down: source, gate, drain. Check your own datasheet.</p><p><strong>Why it's here:</strong> What you're testing.</p></details><details class="sc-why"><summary>〰️ 10 kΩ resistor</summary><p><strong>What it is:</strong> Brown, black, orange.</p><p><strong>Why it's here:</strong> Sets a small, steady current or smooths a voltage.</p></details><details class="sc-why"><summary>〰️ 1 kΩ resistor</summary><p><strong>What it is:</strong> Brown, black, red.</p><p><strong>Why it's here:</strong> Turns the drain current into a voltage.</p></details><details class="sc-why"><summary>〰️ Two 220 Ω resistors</summary><p><strong>What it is:</strong> Red, red, brown.</p><p><strong>Why it's here:</strong> A bigger load for the last step.</p></details><details class="sc-why"><summary>🥫 10 µF electrolytic capacitor, 10 V or more</summary><p><strong>What it is:</strong> The stripe marks −.</p><p><strong>Why it's here:</strong> Smooths the PWM into a steady gate voltage.</p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Multimeter</td><td>1</td><td>£10–15</td></tr><tr><td>2N7000 MOSFET</td><td>2</td><td>30p</td></tr><tr><td>10 kΩ resistor</td><td>1</td><td>5p</td></tr><tr><td>1 kΩ resistor</td><td>1</td><td>5p</td></tr><tr><td>Two 220 Ω resistors</td><td>2</td><td>10p</td></tr><tr><td>10 µF electrolytic capacitor, 10 V or more</td><td>1</td><td>10p</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Wire it</strong></label><div class="sc-body"><p>Unplug the USB. Touch something metal and earthed first, such as a radiator: static can punch through the gate.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Uno pin 9</td><td>10 kΩ, one end</td></tr><tr><td>10 kΩ, other end</td><td>gate, Uno A1 and the capacitor's +</td></tr><tr><td>Capacitor − (stripe)</td><td>GND</td></tr><tr><td>Uno 5V</td><td>1 kΩ, one end</td></tr><tr><td>1 kΩ, other end</td><td>drain and Uno A0</td></tr><tr><td>Source</td><td>GND</td></tr></table><p class="check"><strong>✅ Done when:</strong> The capacitor's stripe is on GND.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>9600</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-v5.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// MOSFET threshold meter: raises the gate slowly and watches the current start.
+// Board: Arduino Uno
+// Pin 9 -&gt; 10 k -&gt; gate and A1, with 10 uF from there to GND.
+// 5V -&gt; 1 k -&gt; drain and A0.  Source -&gt; GND.
+
+const float SUPPLY = 5.00;              // measure your Uno&#x27;s 5V pin
+const float RD = 1000.0;
+
+float readVolts(int pin) {
+  long total = 0;
+  for (int i = 0; i &lt; 200; i++) total += analogRead(pin);
+  return total / 200.0 * SUPPLY / 1023.0;
+}
+
+void setup() { Serial.begin(9600); }
+
+void loop() {
+  analogWrite(9, 0);
+  delay(1000);
+  float n = 0, sx = 0, sy = 0, sxx = 0, sxy = 0, turnOn = 0;
+  Serial.println(&quot;gate V, drain mA&quot;);
+  for (int duty = 40; duty &lt;= 255; duty += 3) {
+    analogWrite(9, duty);
+    delay(400);
+    float vg = readVolts(A1), vd = readVolts(A0);
+    float amps = (SUPPLY - vd) / RD;
+    Serial.print(vg, 2);  Serial.print(&quot;, &quot;);  Serial.println(amps * 1000, 2);
+    if (turnOn == 0 &amp;&amp; amps &gt; 0.00025) turnOn = vg;       // the datasheet&#x27;s 250 uA test
+    if (amps &gt; 0.0001 &amp;&amp; amps &lt; 0.003) {                  // saturation: root of I is a line
+      float y = sqrt(amps);
+      n++; sx += vg; sy += y; sxx += vg * vg; sxy += vg * y;
+    }
+    if (vd &lt; 0.1) break;                                  // fully on, nothing more to see
+  }
+  Serial.print(&quot;250 uA flows at &quot;);  Serial.print(turnOn, 2);  Serial.println(&quot; V&quot;);
+  if (n &gt; 2) {
+    float slope = (n * sxy - sx * sy) / (n * sxx - sx * sx);
+    float vt = (sx - sy / slope) / n;                     // where the line meets zero
+    Serial.print(&quot;Threshold from the line: &quot;);  Serial.print(vt, 2);
+    Serial.print(&quot; V   K: &quot;);  Serial.print(2 * slope * slope * 1000, 0);  Serial.println(&quot; mA per volt squared&quot;);
+  }
+  delay(8000);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> A smooth curve and two thresholds. Type the one from the line into the lab step of the unit.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Measure its on-resistance</strong></label><div class="sc-body"><p>Unplug the USB. Take out the 1 kΩ and put the two 220 Ω resistors side by side (in parallel) in its place. Take the gate off row 8 and connect it to 5V. Plug in. Measure the 5V pin and then, on the meter's millivolt range, the voltage from drain to source.</p><details class="sc-why"><summary>How do I work it out?</summary><p>Current = (5V pin − drain voltage) ÷ 110 Ω, about 45 mA. R = drain voltage ÷ current. 90 mV would be <strong>2 Ω</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> A few ohms or less. The datasheet promises no more than 5 or 6 Ω.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="13"><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Static electricity can kill a MOSFET's gate. Touch earthed metal first and don't handle the legs.</li><li>Leave the last step on for a minute at the most. Each 220 Ω resistor takes about 0.1 W and gets warm.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Compare your two 2N7000s.</li><li>Test an IRLZ44N in the same way. Its threshold is lower than you'd expect for such a big part.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Warm the MOSFET with your fingers and run it again. Does the threshold go up or down?</li><li>Use your K and threshold to predict the on-resistance at 5 V, and compare it with what you measured.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-v5">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-v5";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

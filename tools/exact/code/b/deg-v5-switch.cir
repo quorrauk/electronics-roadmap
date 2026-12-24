@@ -1,0 +1,10 @@
+* A MOSFET switching 2 A: how much heat, at each gate voltage?
+V1 supply 0 12
+R1 supply drain 6
+M1 drain gate 0 0 power
+V2 gate 0 5
+.model power NMOS(Level=1 Vto=2.0 Kp=12 Rd=18m Rs=2m)
+.dc V2 1.5 10 0.05
+.meas dc drop4  find V(drain) at=4
+.meas dc drop10 find V(drain) at=10
+.end

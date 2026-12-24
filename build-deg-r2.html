@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The beacon rover · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-r2">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 1 · Design project, stage 4</span></div>
+    <h1>The beacon rover</h1>
+    <p class="lede-left">Write a search plan, let it fail two hundred times in a simulated arena, make it good, and then put it on wheels.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Looks all round and turns towards the strongest beacon it hasn't found.</li><li>Drives part of the way, then looks again.</li><li>Stops near it and flashes its number.</li></ul><p class="muted">Lab for <a href="degree.html#dp14">Electronics Design Project 1, stage 4</a>. Time: a weekend. Cost: about £25, on top of the beacons.</p></section>
+    <h2>🐍 Part A: Plan it in a simulated arena</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-r2-arena.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># A rover in a 2 m x 2 m arena looks for three hidden beacons. You write the plan; the arena marks it.
+import math, random
+
+RATES = [400, 500, 600, 800]           # hertz: the four kinds of beacon
+SIZE = 200                             # the arena, in cm
+
+class Rover:
+    def __init__(self, seed):
+        self.dice = random.Random(seed)
+        self.x, self.y, self.angle = 20, 20, 45
+        self.time, self.found = 0, []
+        self.beacons = {}
+        for rate in self.dice.sample(RATES, 3):
+            self.beacons[rate] = (self.dice.uniform(30, 170), self.dice.uniform(30, 170))
+
+    # ---- what your plan may use ----
+    def turn(self, degrees):           # real motors are never exact, so nor are these
+        self.angle += degrees * self.dice.uniform(0.94, 1.06)
+        self.time += abs(degrees) / 120
+
+    def drive(self, cm):
+        cm *= self.dice.uniform(0.92, 1.08)
+        self.time += abs(cm) / 20
+        for _ in range(20):
+            self.x += cm / 20 * math.cos(math.radians(self.angle))
+            self.y += cm / 20 * math.sin(math.radians(self.angle))
+            self.x, self.y = min(max(self.x, 5), SIZE - 5), min(max(self.y, 5), SIZE - 5)
+            for rate, (bx, by) in self.beacons.items():
+                if rate not in self.found and math.hypot(bx - self.x, by - self.y) &lt; 12:
+                    self.found.append(rate)
+
+    def look(self):                    # the strength at each rate, straight ahead
+        self.time += 0.06
+        seen = {}
+        for rate in RATES:
+            seen[rate] = abs(self.dice.gauss(0, 1.5))
+            if rate in self.beacons:
+                dx, dy = self.beacons[rate][0] - self.x, self.beacons[rate][1] - self.y
+                off = math.atan2(dy, dx) - math.radians(self.angle)
+                seen[rate] += 100000 / (dx * dx + dy * dy + 200) * max(0, math.cos(off)) ** 8
+        return seen
+
+def plan(rover):
+    # TODO: replace this. It drives about blindly.
+    while rover.time &lt; 180 and len(rover.found) &lt; 3:
+        rover.turn(random.uniform(-90, 90))
+        rover.drive(40)
+
+runs, times = 200, []
+for seed in range(runs):
+    random.seed(seed)
+    rover = Rover(seed)
+    plan(rover)
+    if len(rover.found) == 3 and rover.time &lt;= 180:
+        times.append(rover.time)
+print(&quot;Found all three in&quot;, len(times), &quot;of&quot;, runs, &quot;runs&quot;)
+if times:
+    times.sort()
+    print(&quot;Typical time:&quot;, round(times[len(times) // 2]), &quot;s.  Slowest:&quot;, round(times[-1]), &quot;s&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> “Found all three in 34 of 200 runs”. That's what driving about blindly gets you.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Read the rules</strong></label><div class="sc-body"><p>Your plan may only use <code>rover.turn()</code>, <code>rover.drive()</code>, <code>rover.look()</code>, <code>rover.found</code> and <code>rover.time</code>. Reading <code>rover.x</code> or <code>rover.beacons</code> is cheating: a real rover doesn't know those.</p><p class="check"><strong>✅ Done when:</strong> You can say what each one costs in seconds.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Draw your plan</strong></label><div class="sc-body"><p>Boxes and arrows on paper. What does it do when it sees nothing? When does it look again? What if it drives past?</p><p class="check"><strong>✅ Done when:</strong> Each box has a way out, even when things go wrong.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Write it</strong></label><div class="sc-body"><p>Replace <code>plan()</code>. Start small: look all round, turn to the strongest, drive.</p><details class="sc-why"><summary>Stuck below 100? A hint</summary><p>Go 70% of the way and look again. Turns and drives are a few per cent out, and a short last stretch keeps the error small. Distance comes from the brightness: √(100,000 ÷ strength).</p></details><details class="sc-why"><summary>Stuck near 180? Another hint</summary><p>Going round in circles usually means that it stops just short, over and over. Always drive a little <strong>further</strong> than you think.</p></details><p class="check"><strong>✅ Done when:</strong> At least 180 of 200 runs find all three. That's requirement R1.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me a finished one</summary><p>This is one way that works, not the only way. Try yours first.</p><details class="g-code" open><summary>⌨️ deg-r2-plan.py</summary><button type="button" class="copy">Copy</button><pre><code># A rover in a 2 m x 2 m arena looks for three hidden beacons. This is a finished plan.
+import math, random
+
+RATES = [400, 500, 600, 800]           # hertz: the four kinds of beacon
+SIZE = 200                             # the arena, in cm
+
+class Rover:
+    def __init__(self, seed):
+        self.dice = random.Random(seed)
+        self.x, self.y, self.angle = 20, 20, 45
+        self.time, self.found = 0, []
+        self.beacons = {}
+        for rate in self.dice.sample(RATES, 3):
+            self.beacons[rate] = (self.dice.uniform(30, 170), self.dice.uniform(30, 170))
+
+    # ---- what your plan may use ----
+    def turn(self, degrees):           # real motors are never exact, so nor are these
+        self.angle += degrees * self.dice.uniform(0.94, 1.06)
+        self.time += abs(degrees) / 120
+
+    def drive(self, cm):
+        cm *= self.dice.uniform(0.92, 1.08)
+        self.time += abs(cm) / 20
+        for _ in range(20):
+            self.x += cm / 20 * math.cos(math.radians(self.angle))
+            self.y += cm / 20 * math.sin(math.radians(self.angle))
+            self.x, self.y = min(max(self.x, 5), SIZE - 5), min(max(self.y, 5), SIZE - 5)
+            for rate, (bx, by) in self.beacons.items():
+                if rate not in self.found and math.hypot(bx - self.x, by - self.y) &lt; 12:
+                    self.found.append(rate)
+
+    def look(self):                    # the strength at each rate, straight ahead
+        self.time += 0.06
+        seen = {}
+        for rate in RATES:
+            seen[rate] = abs(self.dice.gauss(0, 1.5))
+            if rate in self.beacons:
+                dx, dy = self.beacons[rate][0] - self.x, self.beacons[rate][1] - self.y
+                off = math.atan2(dy, dx) - math.radians(self.angle)
+                seen[rate] += 100000 / (dx * dx + dy * dy + 200) * max(0, math.cos(off)) ** 8
+        return seen
+
+def spin(rover, wanted):
+    # one full turn in 15 degree steps: which way was a wanted beacon strongest?
+    best, turned_at = 0, 0
+    for step in range(24):
+        seen = rover.look()
+        strongest = max(seen[rate] for rate in wanted)
+        if strongest &gt; best:
+            best, turned_at = strongest, step * 15
+        rover.turn(15)
+    return best, turned_at
+
+def plan(rover):
+    while rover.time &lt; 180 and len(rover.found) &lt; 3:
+        wanted = [rate for rate in RATES if rate not in rover.found]
+        best, angle = spin(rover, wanted)
+        if best &lt; 6:                                   # nothing in sight: go somewhere else
+            rover.turn(random.uniform(0, 360))
+            rover.drive(50)
+            continue
+        rover.turn(angle if angle &lt;= 180 else angle - 360)
+        distance = math.sqrt(100000 / best)            # brightness falls with the square of distance
+        rover.drive(min(distance + 8, max(distance * 0.7, 25)))    # most of the way, then look again
+
+runs, times = 200, []
+for seed in range(runs):
+    random.seed(seed)
+    rover = Rover(seed)
+    plan(rover)
+    if len(rover.found) == 3 and rover.time &lt;= 180:
+        times.append(rover.time)
+print(&quot;Found all three in&quot;, len(times), &quot;of&quot;, runs, &quot;runs&quot;)
+if times:
+    times.sort()
+    print(&quot;Typical time:&quot;, round(times[len(times) // 2]), &quot;s.  Slowest:&quot;, round(times[-1]), &quot;s&quot;)</code></pre></details></details><p>This one finds all three in 200 of 200 runs, typically in 36 s. Is yours faster?</p><p class="check"><strong>✅ Done when:</strong> You've written down one idea of yours that's better, or one that you'll borrow.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Listen with the motors off</summary><pre class="snip"><code>void halt() { motors(0, 0); delay(150); }</code></pre><p>Motors make electrical noise and shake the sensor. Standing still for 0.15 s costs little and removes a whole kind of trouble.</p></details><details class="sc-why"><summary>Brightness into distance</summary><pre class="snip"><code>15 * sqrt(NEAR / top)</code></pre><p>You measured NEAR at 15 cm. Four times weaker means twice as far.</p></details><details class="sc-why"><summary>Never less than a little</summary><pre class="snip"><code>max(min((distance - 10) * 0.7, 60.0), 3.0)</code></pre><p>At least 3 cm, so that it can't get stuck just short of the goal. At most 60, so that one bad reading can't send it across the room.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: how many of 200 runs does the blind plan finish in time? (34.)</p></div></li></ol><h2>🛠️ Part B: A reference rover, if you want one</h2><ol class="sc-steps" start="7"><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>👁️ Infrared phototransistor, 940 nm, in a black case</summary><p><strong>What it is:</strong> The black case lets infrared through and keeps room light out. Look up which leg is the collector.</p><p><strong>Why it's here:</strong> The rover's eye.</p></details><details class="sc-why"><summary>🛞 Two-wheel robot chassis kit</summary><p><strong>What it is:</strong> A plate, two yellow gear motors, two wheels and a small ball or castor.</p><p><strong>Why it's here:</strong> The body.</p></details><details class="sc-why"><summary>🎛️ TB6612FNG motor driver</summary><p><strong>What it is:</strong> A small board. Get one with the pins soldered on, or solder them.</p><p><strong>Why it's here:</strong> Turns weak signals into motor current.</p></details><details class="sc-why"><summary>🔋 Holder with switch, and four AA cells</summary><p><strong>What it is:</strong> About 6 V.</p><p><strong>Why it's here:</strong> Feeds only the motors.</p></details><details class="sc-why"><summary>🔌 Small USB power bank</summary><p><strong>What it is:</strong> It must fit on the chassis.</p><p><strong>Why it's here:</strong> Feeds the Uno.</p></details><details class="sc-why"><summary>🔹 Two 100 nF ceramic capacitors</summary><p><strong>What it is:</strong> Marked 104.</p><p><strong>Why it's here:</strong> One across each motor's terminals, against noise.</p></details><details class="sc-why"><summary>〰️ 10 kΩ resistor</summary><p><strong>What it is:</strong> Brown-black-orange.</p><p><strong>Why it's here:</strong> For the sensor.</p></details></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Infrared phototransistor, 940 nm, in a black case</td><td>1</td><td>50p</td></tr><tr><td>Two-wheel robot chassis kit</td><td>1</td><td>£10</td></tr><tr><td>TB6612FNG motor driver</td><td>1</td><td>£5</td></tr><tr><td>Holder with switch, and four AA cells</td><td>1</td><td>£5</td></tr><tr><td>Small USB power bank</td><td>1</td><td>£5</td></tr><tr><td>Two 100 nF ceramic capacitors</td><td>2</td><td>20p</td></tr><tr><td>10 kΩ resistor</td><td>1</td><td>5p</td></tr></table></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Design your own first</strong></label><div class="sc-body"><p>Draw your circuit and your layout from your block diagram before you open anything below. Yours can use different parts.</p><p class="check"><strong>✅ Done when:</strong> A drawing with every wire on it.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Motors first, on a box</strong></label><div class="sc-body"><p>Everything off. Stand the chassis on a box, so that the wheels turn freely.</p><details class="sc-why"><summary>Show the reference wiring</summary><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>4×AA +</td><td>driver VM</td></tr><tr><td>4×AA −</td><td>driver GND</td></tr><tr><td>Uno 5V</td><td>driver VCC</td></tr><tr><td>Uno GND</td><td>driver GND (<strong>all grounds joined</strong>)</td></tr><tr><td>Uno 4</td><td>STBY</td></tr><tr><td>Uno 5</td><td>PWMA</td></tr><tr><td>Uno 7</td><td>AIN1</td></tr><tr><td>Uno 8</td><td>AIN2</td></tr><tr><td>Uno 6</td><td>PWMB</td></tr><tr><td>Uno 9</td><td>BIN1</td></tr><tr><td>Uno 10</td><td>BIN2</td></tr><tr><td>AO1, AO2</td><td>left motor</td></tr><tr><td>BO1, BO2</td><td>right motor</td></tr></table><p>The AA + goes <strong>only</strong> to VM. It never touches the Uno.</p></details><p class="check"><strong>✅ Done when:</strong> A short test program of your own turns each wheel both ways. If one goes the wrong way, swap that motor's two wires.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Add the eye</strong></label><div class="sc-body"><p>Collector to 5V, emitter to A0, 10 kΩ from A0 to GND. Put it in a 3 cm tube of black paper that points straight ahead, at the height of the beacons.</p><p class="check"><strong>✅ Done when:</strong> With the finder from the last lab, it still names a beacon while it sits on the rover.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Calibrate</strong></label><div class="sc-body"><p>Three numbers belong to your rover alone. Measure each three times and take the average.</p><table class="sc-table"><tr><th>Number</th><th>How</th></tr><tr><td>MS_PER_DEGREE</td><td>Turn for 2,000 ms. Divide 2,000 by the degrees it turned.</td></tr><tr><td>MS_PER_CM</td><td>Drive for 2,000 ms. Divide 2,000 by the centimetres.</td></tr><tr><td>NEAR</td><td>The strength at 15 cm from a beacon.</td></tr></table><p class="check"><strong>✅ Done when:</strong> Three averages in your notebook. A turn of 360° ends within 20° of where it began.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Put it together</strong></label><div class="sc-body"><p>Move your plan from Python to the Uno, one function at a time.</p><details class="sc-why"><summary>Show the reference program</summary><p>This is one way that works, not the only way. Try yours first.</p><details class="g-code" open><summary>⌨️ deg-r2.ino</summary><button type="button" class="copy">Copy</button><pre><code>// Beacon rover: turns round, drives to the brightest beacon it hasn&#x27;t found yet, and reports its rate.
+// Board: Arduino Uno
+// TB6612FNG: STBY 4, PWMA 5, PWMB 6, AIN1 7, AIN2 8, BIN1 9, BIN2 10.
+// Phototransistor in a tube: collector to 5V, emitter to A0, 10 k from A0 to GND.
+
+const int RATES[4] = {400, 500, 600, 800};   // hertz
+const int N = 200;
+const float WEAKEST = 4;
+int samples[N];
+int wave[40];
+float strength[4];
+bool found[4];
+
+// Measure these three on your own rover.
+const float MS_PER_DEGREE = 6;               // time to turn on the spot
+const float MS_PER_CM = 50;                  // time to drive
+const float NEAR = 250;                      // strength at 15 cm
+
+void listen() {
+  unsigned long next = micros();
+  long total = 0;
+  for (int k = 0; k &lt; N; k++) {
+    while ((long)(micros() - next) &lt; 0) { }
+    next += 250;
+    samples[k] = analogRead(A0);
+    total += samples[k];
+  }
+  int middle = total / N;
+  for (byte r = 0; r &lt; 4; r++) {
+    long s = 0, c = 0;
+    int step = RATES[r] / 100, turn = 0;     // 40 steps x 100 Hz = 4,000
+    for (int k = 0; k &lt; N; k++) {
+      s += (long)(samples[k] - middle) * wave[turn];
+      c += (long)(samples[k] - middle) * wave[(turn + 10) % 40];
+      turn = (turn + step) % 40;
+    }
+    strength[r] = 2 * sqrt((float)s * s + (float)c * c) / N / 100;
+  }
+}
+
+void motors(int left, int right) {            // -255 to 255
+  digitalWrite(7, left &gt; 0);  digitalWrite(8, left &lt; 0);   analogWrite(5, abs(left));
+  digitalWrite(9, right &gt; 0); digitalWrite(10, right &lt; 0); analogWrite(6, abs(right));
+}
+
+void halt() { motors(0, 0); delay(150); }     // let it settle before listening
+
+void turn(float degrees) {
+  motors(degrees &gt; 0 ? -150 : 150, degrees &gt; 0 ? 150 : -150);
+  delay(abs(degrees) * MS_PER_DEGREE);
+  halt();
+}
+
+void drive(float cm) {
+  motors(150, 150);
+  delay(cm * MS_PER_CM);
+  halt();
+}
+
+int brightest() {                             // the strongest one not found yet, or -1
+  int best = -1;
+  for (byte r = 0; r &lt; 4; r++)
+    if (!found[r] &amp;&amp; strength[r] &gt;= WEAKEST &amp;&amp; (best &lt; 0 || strength[r] &gt; strength[best])) best = r;
+  return best;
+}
+
+void report(byte r) {
+  found[r] = true;
+  Serial.print(&quot;Found &quot;); Serial.println(RATES[r]);
+  for (int i = 0; i &lt; RATES[r] / 100; i++) {  // 4, 5, 6 or 8 flashes
+    digitalWrite(LED_BUILTIN, HIGH); delay(200);
+    digitalWrite(LED_BUILTIN, LOW);  delay(200);
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  for (byte p = 4; p &lt;= 10; p++) pinMode(p, OUTPUT);
+  pinMode(LED_BUILTIN, OUTPUT);
+  for (int i = 0; i &lt; 40; i++) wave[i] = round(100 * sin(2 * PI * i / 40));
+  digitalWrite(4, HIGH);                      // wake the motor driver
+  randomSeed(analogRead(A5));
+  delay(3000);                                // time to put it down
+}
+
+void loop() {
+  float top = 0;
+  int which = -1, angle = 0;
+  for (int step = 0; step &lt; 24; step++) {     // one full turn, 15 degrees at a time
+    listen();
+    int r = brightest();
+    if (r &gt;= 0 &amp;&amp; strength[r] &gt; top) { top = strength[r]; which = r; angle = step * 15; }
+    turn(15);
+  }
+  if (which &lt; 0) { turn(random(360)); drive(40); return; }   // nothing in sight
+  if (angle) turn(angle &gt; 180 ? angle - 360 : angle);
+  if (top &gt;= NEAR) { report(which); return; }
+  float distance = 15 * sqrt(NEAR / top);     // brightness falls with the square of distance
+  drive(max(min((distance - 10) * 0.7, 60.0), 3.0));
+}</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> On the floor with one beacon, it turns, drives, stops close by and flashes. 4 flashes for 400 Hz, 5 for 500, 6 for 600 and 8 for 800.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Run your test plan</strong></label><div class="sc-body"><p>A 2 m × 2 m area with something for walls. Someone else hides three beacons. Ten runs, all written down.</p><p class="check"><strong>✅ Done when:</strong> A table with ten rows, and a pass or a fail for every requirement in your specification.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="15"><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Turn off the motor battery before you change any wiring.</li><li>Keep the rover on the floor. It will drive off a table.</li><li>Never short the AA cells: they get hot quickly. Don't leave them loose with metal parts.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Add a bump switch, so that it notices walls.</li><li>Add a gyro sensor for exact turns.</li><li>Let it draw a map of where it found each one.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Sam now wants furniture in the room. What changes in the specification, the design and the tests?</li><li>Halve the time, and spend no more than £5.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-r2">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-r2";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

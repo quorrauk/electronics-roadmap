@@ -1,0 +1,18 @@
+* A solar inverter feeding the grid, SIMULATION ONLY
+.param Vdc=400 m=0.8135 lead=3.4
+* the wave we want, and a fast triangle to compare it with
+Vref  ref 0 SIN(0 {m} 50 0 0 {lead})
+Vtri  tri 0 PULSE(-1 1 0 49.9u 49.9u 0.1u 100u)
+* the four switches of the bridge, written as one comparison
+Bbr   br 0 V=V(rail)*(2*u(V(ref)-V(tri))-1)
+Vrail rail 0 {Vdc}
+* the choke between the inverter and the grid
+L1    br x 10m
+R1    x g 1
+Vgrid g 0 SIN(0 325 50)
+* power into the grid, in watts, as a voltage you can plot
+Bp    power 0 V=V(g)*I(Vgrid)
+.tran 2u 100m 0 2u uic
+.meas tran watts avg V(power) from=60m to=100m
+.meas tran amps  rms I(Vgrid) from=60m to=100m
+.end

@@ -53,6 +53,132 @@
 
   /* ================= POWER & RF ================= */
   addDegreeTrack("⚡ Power and RF", "Motor drivers, efficient power supplies, antennas and long-range radio.", [
+    { id: "deg-v1", after: 12, title: "Colour and energy", summary: "Measure five LEDs and get a rough value for Planck's constant from one straight line.",
+      skills: ["Energy bands", "Photon energy", "Straight-line fits"], parts: ["Python (online or on your computer)", "Optional: five LEDs, 4.7 kΩ resistor, multimeter"],
+      online: { mode: "online", parts: [], note: "Python first, then five real LEDs." },
+      steps: [
+        S("One photon", "<p>Work out the energy of a red photon at 630 nm.</p>", "About 1.97 eV.", "1240 ÷ nm."),
+        S("Prototype: five colours", "<p>Plot each LED's voltage against the energy of its photons.</p>", "The points lie close to one rising line.", "Use the same small current for each.", { why: "It's why white and blue LEDs need more than two AA cells." })
+      ],
+      quiz: [Q("Which LED needs the most voltage?", ["Infrared", "Red", "Blue"], 2, "Its photons carry the most energy.")],
+      challenge: "Find an unknown LED's wavelength from its voltage." },
+    { id: "deg-v2", after: 12, title: "Heat and diodes", summary: "Read a temperature from a 2p diode.",
+      skills: ["pn junctions", "Temperature effects", "Calibration"], parts: ["LTspice", "Optional: Uno, 1N4148, 10 kΩ resistor"],
+      online: { mode: "online", parts: [], note: "LTspice, then an Uno." },
+      steps: [
+        S("The slope", "<p>A diode loses 2.1 mV per °C. How much does it lose from 20 to 40 °C?</p>", "42 mV.", "Multiply."),
+        S("Prototype: finger thermometer", "<p>Read a diode with the Uno's 1.1 V reference and turn it into degrees.</p>", "It climbs when you hold it.", "Average 2,000 readings.", { why: "Processors measure their own temperature in this way." })
+      ],
+      quiz: [Q("The same current flows and the diode gets warmer. Its voltage…", ["Rises", "Falls", "Stays the same"], 1, "About 2 mV for each degree.")],
+      challenge: "Find your own diode's slope." },
+    { id: "deg-v3", after: 12, title: "The best point on a curve", summary: "Find the load that gets the most power out of a solar panel.",
+      skills: ["Solar cells", "Maximum power point", "Simple search"], parts: ["Python (online or on your computer)", "Optional: small solar panel, resistors, multimeter"],
+      online: { mode: "online", parts: [], note: "Python first, then a panel in daylight." },
+      steps: [
+        S("Two ends", "<p>What power does a panel give when it's shorted, and with nothing connected?</p>", "None, both times.", "Power is volts × amps, and one of them is 0."),
+        S("Prototype: hunt for the top", "<p>Write a tracker that nudges the voltage and keeps going while the power rises.</p>", "It settles near 80% of the open-circuit voltage.", "Turn round when the power falls.", { why: "Every solar charger does this." })
+      ],
+      quiz: [Q("A panel reads 7 V open and 0.2 A shorted. What power can it give?", ["1.4 W", "About 1.1 W", "2.8 W"], 1, "You never get both at once. About 75 to 80% of the product is good.")],
+      challenge: "Make the tracker's steps shrink near the top." },
+    { id: "deg-v4", after: 12, title: "Why β can't be trusted", summary: "Build a gain meter and test a handful of transistors.",
+      skills: ["Bipolar transistors", "Active region and saturation", "Part-to-part spread"], parts: ["Tinkercad", "Optional: Uno, ten NPN transistors, 470 kΩ and 1 kΩ resistors"],
+      online: { mode: "online", parts: [], note: `Do it in ${F.tinkercad}.` },
+      steps: [
+        S("Two currents", "<p>The collector's 1 kΩ drops 1.67 V and the base current is 9.3 µA. What's the gain?</p>", "About 180.", "1.67 mA ÷ 9.3 µA."),
+        S("Prototype: gain meter", "<p>Measure two voltages, use Ohm's law twice and divide.</p>", "A gain between about 100 and 500.", "Make sure that the collector stays above 0.3 V.", { why: "Good designs work with any transistor from the bag." })
+      ],
+      quiz: [Q("Two transistors from one bag have gains of 210 and 310. Is one faulty?", ["Yes", "No"], 1, "That spread is normal.")],
+      challenge: "Test PNP transistors as well." },
+    { id: "deg-v5", after: 12, title: "On, and fully on", summary: "Find a MOSFET's threshold, then see why a half-open one burns.",
+      skills: ["MOSFET regions", "Threshold voltage", "On-resistance"], parts: ["Tinkercad", "LTspice", "Optional: Uno, 2N7000, resistors, multimeter"],
+      online: { mode: "online", parts: [], note: `Do it in ${F.tinkercad} and LTspice.` },
+      steps: [
+        S("Read a datasheet", "<p>Find the threshold and the on-resistance of a 2N7000, and the gate voltage each was measured at.</p>", "Two figures with their conditions.", "The threshold is measured at a tiny current."),
+        S("Prototype: catch the moment", "<p>Raise the gate slowly and record the drain current.</p>", "A curve that starts near 2 V.", "Plot the root of the current to get a straight line.", { why: "A motor driver that's half on gets hot enough to fail." })
+      ],
+      quiz: [Q("Is a MOSFET fully on at its threshold voltage?", ["Yes", "No, it's only just starting"], 1, "Look for the gate voltage beside R<sub>DS(on)</sub>.")],
+      challenge: "Predict the on-resistance from your own K." },
+    { id: "deg-v6", after: 12, title: "Joining the grid, on paper", summary: "Simulate a solar inverter that feeds the mains. Simulation only.",
+      skills: ["AC power", "PWM inverters", "Power angle"], parts: ["LTspice"],
+      online: { mode: "online", parts: [], note: "LTspice only. Never build this one." },
+      steps: [
+        S("Why high voltage?", "<p>Compare the loss of 10 MW at 11 kV and at 132 kV in a 5 Ω line.</p>", "4.1 MW against 29 kW.", "I = P ÷ V, then I²R."),
+        S("Prototype: a few degrees ahead", "<p>Set the inverter 3.4° ahead of the grid and read the power.</p>", "About 0.9 kW.", "Power flows from the wave that's ahead.", { why: "It's how every solar roof and wind farm feeds the grid." })
+      ],
+      quiz: [Q("The inverter's wave is behind the grid's. Which way does power flow?", ["Into the grid", "Out of the grid, into the inverter"], 1, "Power flows from the wave that's ahead.")],
+      challenge: "Find the smallest current that gives 1 kW." },
+    { id: "deg-v8", after: 12, title: "Sidebands", summary: "Send a tone across your desk on a beam of light and find its two sidebands.",
+      skills: ["Modulation", "Spectra", "Envelope detection"], parts: ["Python (online or on your computer)", "Optional: Uno, LED, phototransistor"],
+      online: { mode: "online", parts: [], note: "Python first, then a light beam." },
+      steps: [
+        S("Three frequencies", "<p>A 500 Hz carrier has a 50 Hz tone on it. Which frequencies are in it?</p>", "450, 500 and 550 Hz.", "Add and subtract."),
+        S("Prototype: light radio", "<p>Drive an LED with an AM wave and measure all three at the other end.</p>", "The depth stays the same as you move it away.", "Use a phototransistor, not a light-dependent resistor.", { why: "Radio, remote controls and fibre broadband all start here." })
+      ],
+      quiz: [Q("How big is each sideband at a depth of 0.5?", ["0.5 of the carrier", "0.25 of the carrier", "The same as the carrier"], 1, "Half of the depth.")],
+      challenge: "Send two tones on two carriers." },
+    { id: "deg-g1", after: 12, title: "A program that says no", summary: "Write a resistor calculator that bad input can't fool.",
+      skills: ["C++ basics", "Input checking", "Standard values"], parts: ["C++ compiler (online or on your computer)"],
+      online: { mode: "online", parts: [], note: "A C++ compiler in your browser." },
+      steps: [
+        S("By hand first", "<p>9 V supply, 2 V LED, 15 mA. Which resistor do you buy?</p>", "470 Ω.", "7 V ÷ 15 mA, then the next value up."),
+        S("Prototype: resistor calculator", "<p>Ask for three numbers, refuse nonsense, and print the next E12 value up.</p>", "9, 2, 15 gives 470 and abc gives a clear message.", "Check before you calculate.", { why: "You'll use it in every build with an LED." })
+      ],
+      quiz: [Q("In C++, what's 7 / 2 with two ints?", ["3.5", "3", "4"], 1, "The fraction is thrown away.")],
+      challenge: "Handle several LEDs in series." },
+    { id: "deg-g2", after: 12, title: "Red, then green", summary: "Make 18 failing tests pass by writing a unit converter.",
+      skills: ["Functions", "Testing", "Text handling"], parts: ["C++ compiler (online or on your computer)"],
+      online: { mode: "online", parts: [], note: "A C++ compiler in your browser." },
+      steps: [
+        S("Read the tests", "<p>List the rules that the tests set for parse().</p>", "At least five rules.", "Look at what must be refused as well."),
+        S("Prototype: unit converter", "<p>Write parse() and show(), one test at a time.</p>", "All 18 tests pass.", "Do plain numbers first, then letters.", { why: "Tests let you change old code without fear." })
+      ],
+      quiz: [Q("When is a passing test worth something?", ["Always", "When you've also seen it fail"], 1, "A test that can't fail tells you nothing.")],
+      challenge: "Write three more tests that surprise you." },
+    { id: "deg-g3", after: 12, title: "Eight bytes", summary: "Pack a sensor reading into 8 bytes and find out how good a checksum is.",
+      skills: ["Structs", "Bytes and shifts", "Checksums"], parts: ["Wokwi", "Optional: Uno"],
+      online: { mode: "online", parts: [], note: `Do it in ${F.wokwi}.` },
+      steps: [
+        S("Two bytes", "<p>Split 3,712 into a high and a low byte.</p>", "0x0E and 0x80.", "Divide by 256. The remainder is the low byte."),
+        S("Prototype: packed message", "<p>Pack, damage and unpack a message three thousand times.</p>", "Every single-bit error is refused and about 8% of double ones get through.", "XOR all the bytes.", { why: "Radios and sensors all pack data in this way." })
+      ],
+      quiz: [Q("Two bits flip in the same column of two bytes. What does an XOR checksum say?", ["Damaged", "All is well"], 1, "They cancel each other out.")],
+      challenge: "Replace the XOR with a CRC-8." },
+    { id: "deg-g5", after: 12, title: "Your own library", summary: "Write a Button and an Led class that you'll use in every later build.",
+      skills: ["Classes", "Timing without waiting", "Header files"], parts: ["Wokwi", "Optional: Uno, two buttons, two LEDs, two 220 Ω resistors"],
+      online: { mode: "online", parts: [], note: `Do it in ${F.wokwi}.` },
+      steps: [
+        S("Outside in", "<p>Write the three lines of loop() you wish you could write.</p>", "Something like: if (b.update() == SHORT) led.toggle();", "Design how it's used before how it works."),
+        S("Prototype: two buttons, two lights", "<p>A tap toggles, a long hold blinks, and both pairs work at once.</p>", "B still answers while A blinks.", "Never use delay().", { why: "Props have many buttons and lights running at once." })
+      ],
+      quiz: [Q("Two Led objects. You turn one on. What does the other do?", ["Turns on too", "Nothing"], 1, "Each object has its own data.")],
+      challenge: "Add a double press." },
+    { id: "deg-g6", after: 12, title: "SPICE in a hundred lines", summary: "Write a program that solves any circuit of resistors and sources you type in.",
+      skills: ["Data structures", "Gaussian elimination", "Nodal analysis"], parts: ["C++ compiler (online or on your computer)", "LTspice, to check it"],
+      online: { mode: "online", parts: [], note: "A C++ compiler in your browser." },
+      steps: [
+        S("Count the unknowns", "<p>A circuit has 3 nodes besides ground and 1 voltage source. How many equations?</p>", "4.", "One for each node and one for each voltage source."),
+        S("Prototype: circuit solver", "<p>Write the elimination and the four numbers that each resistor adds.</p>", "V(a) = 5.70 V, the same as by hand.", "Bring up the row with the biggest number first.", { why: "It's the core of every circuit simulator." })
+      ],
+      quiz: [Q("Ten times as many nodes. How much more work is elimination?", ["10 times", "100 times", "1,000 times"], 2, "It grows with the cube.")],
+      challenge: "Add a diode with Newton's method." },
+    { id: "deg-r1", after: 12, title: "Which one is it?", summary: "Make four infrared beacons and a sensor that can name them.",
+      skills: ["Design choices", "Rate detection", "Measuring range"], parts: ["Uno", "Four infrared LEDs", "Infrared phototransistor", "Resistors"],
+      online: { mode: "online", parts: [], note: "Choose the rates and write the detector first. The beam of light itself needs real parts." },
+      steps: [
+        S("Pick the rates", "<p>Choose four flashing rates that don't disturb each other in 50 ms of listening.</p>", "Four multiples of 20 Hz, with no 3rd harmonic on another's rate.", "A square wave has parts at 3, 5 and 7 times its rate."),
+        S("Prototype: beacon finder", "<p>Measure the strength of all four rates from one phototransistor and print the name.</p>", "It names each beacon, and says \"nothing sure\" when they're all off.", "Multiply by a sine and a cosine, and add up.", { why: "Remote controls and light barriers ignore room light in the same way." })
+      ],
+      quiz: [Q("A beacon is twice as far away. How strong is it?", ["Half", "A quarter", "The same"], 1, "Light spreads over four times the area.")],
+      challenge: "Choose rates for eight beacons." },
+    { id: "deg-r2", after: 13, title: "Seek and report", summary: "Design, build and test a rover that finds three hidden beacons in three minutes.",
+      skills: ["Search plans", "Motor control", "Test plans"], parts: ["Python (online or on your computer)", "Uno", "Two-wheel chassis", "TB6612FNG motor driver", "4×AA holder", "USB power bank"],
+      online: { mode: "online", parts: [], note: "Write and test the search plan in a Python arena before you buy any parts." },
+      steps: [
+        S("Simulate", "<p>Write a search plan and run it 200 times in the simulated arena.</p>", "It finds all three beacons in at least 180 runs.", "Go part of the way, then look again."),
+        S("Prototype: the rover", "<p>Build your own design, calibrate it, and do ten timed runs.</p>", "A table of ten runs, and a pass or a fail for each requirement.", "Test one block at a time.", { why: "It's the whole of Year 1 in one machine." })
+      ],
+      quiz: [Q("Three good runs in a row. Is it proved to work 90% of the time?", ["Yes", "No"], 1, "Even a 70% robot does that one time in three.")],
+      challenge: "Cope with furniture in the room." },
     { id: "deg-p1", after: 8, title: "Motor drivers and H-bridges", summary: "Drive motors forwards and backwards and control their speed, first with a simulator, then with a real driver.",
       skills: ["H-bridges", "PWM speed control", "MOSFETs as switches", "Back-EMF"], parts: ["Tinkercad", "Optional: DRV8833 or L293D, small DC motor"],
       online: { mode: "mixed", parts: [4], note: `${F.tinkercad} has an L293D and DC motors. Step 4 uses a real driver board.` },
