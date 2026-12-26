@@ -1,0 +1,25 @@
+* A two-stage CMOS op-amp from seven transistors (and one for the bias), 3.3 V, driving 5 pF
+.param CC=3p W6=100u
+VDD dd 0 3.3
+VP p 0 1.5 AC 1
+* the feedback: a huge coil sets the working point, but no signal gets through it
+LFB out n 1G
+CFB n 0 1
+* bias: 20 uA
+IB dd b 20u
+M8 b b 0 0 NX W=4.5u L=1u
+M5 t b 0 0 NX W=4.5u L=1u
+* first stage: a differential pair with a current mirror on top
+M1 x n t 0 NX W=4u L=1u
+M2 y p t 0 NX W=4u L=1u
+M3 x x dd dd PX W=10u L=1u
+M4 y x dd dd PX W=10u L=1u
+* second stage
+M6 out y dd dd PX W={W6} L=1u
+M7 out b 0 0 NX W=22.5u L=1u
+CCOMP y out {CC}
+CLOAD out 0 5p
+.model NX NMOS(VTO=0.7 KP=110u LAMBDA=0.06)
+.model PX PMOS(VTO=-0.7 KP=38u LAMBDA=0.1)
+.ac dec 40 1 1G
+.end

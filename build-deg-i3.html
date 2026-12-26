@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bass and treble · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-i3">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 3 · Digital Signal Processing, unit 3</span></div>
+    <h1>Bass and treble</h1>
+    <p class="lede-left">The two knobs on every amplifier are ten numbers. Get one of them slightly wrong, and the speaker howls.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Builds both tone controls from biquads.</li><li>Measures them with real tones.</li><li>Shows what rounding does in a small chip.</li></ul><p class="muted">Lab for <a href="degree.html#dsp3">Digital Signal Processing, unit 3</a>. Time: an hour and a half. Cost: nothing.</p></section>
+    <h2>🐍 Two knobs</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>+12 dB of bass. By how much does the wave of a 50 Hz tone grow?</p><details class="sc-why"><summary>Check your answer</summary><p>10<sup>12/20</sup> = <strong>4 times</strong>. The amplifier has to give 16 times the power.</p></details><p class="check"><strong>✅ Done when:</strong> 4 times.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-i3-tone.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># A bass knob and a treble knob for an amplifier, each made of five numbers.
+import cmath, math
+
+RATE = 44100
+
+def shelf(kind, hz, db):                    # Robert Bristow-Johnson&#x27;s well-known recipe
+    A = 10 ** (db / 40)
+    w = 2 * math.pi * hz / RATE
+    c, s = math.cos(w), math.sin(w) / 2 * math.sqrt(2)
+    k = 2 * math.sqrt(A) * s
+    if kind == &quot;bass&quot;:
+        b = [A * ((A + 1) - (A - 1) * c + k), 2 * A * ((A - 1) - (A + 1) * c), A * ((A + 1) - (A - 1) * c - k)]
+        a = [(A + 1) + (A - 1) * c + k, -2 * ((A - 1) + (A + 1) * c), (A + 1) + (A - 1) * c - k]
+    else:
+        b = [A * ((A + 1) + (A - 1) * c + k), -2 * A * ((A - 1) + (A + 1) * c), A * ((A + 1) + (A - 1) * c - k)]
+        a = [(A + 1) - (A - 1) * c + k, 2 * ((A - 1) - (A + 1) * c), (A + 1) - (A - 1) * c - k]
+    return [v / a[0] for v in b], [v / a[0] for v in a]
+
+class Biquad:
+    def __init__(self, b, a): self.b, self.a, self.s1, self.s2 = b, a, 0.0, 0.0
+    def step(self, x):
+        # TODO 1: y = b0 x + s1, then s1 = b1 x - a1 y + s2, then s2 = b2 x - a2 y
+        return x
+
+def gain_db(sections, hz):                  # measured with a real tone, not worked out
+    for q in sections: q.s1 = q.s2 = 0.0
+    n = int(RATE * max(0.1, 20 / hz)); peak = 0.0
+    for i in range(n):
+        y = math.sin(2 * math.pi * hz * i / RATE)
+        for q in sections: y = q.step(y)
+        if i &gt; n * 0.6: peak = max(peak, abs(y))
+    return 20 * math.log10(peak)
+
+def show(name, sections):
+    print(&quot;\n&quot; + name)
+    for hz in (30, 60, 125, 250, 500, 1000, 2000, 4000, 8000, 16000):
+        g = gain_db(sections, hz)
+        print(f&quot;  {hz:6} Hz {g:+6.1f} dB  &quot; + &quot; &quot; * max(0, round(14 + min(g, 0))) + &quot;#&quot; * max(1, round(abs(g))))
+
+show(&quot;bass +12&quot;, [Biquad(*shelf(&quot;bass&quot;, 200, 12))])
+show(&quot;treble -12&quot;, [Biquad(*shelf(&quot;treble&quot;, 3000, -12))])
+show(&quot;both&quot;, [Biquad(*shelf(&quot;bass&quot;, 200, 12)), Biquad(*shelf(&quot;treble&quot;, 3000, -12))])
+
+print(&quot;\nIn a small chip, a number has to be a whole number of steps:&quot;)
+b, a = shelf(&quot;bass&quot;, 40, 12)
+for bits in (30, 14, 10, 8):
+    # TODO 2: round each number in b and a to a whole number of steps of 1 / 2**bits
+    rb, ra = b, a
+    d = cmath.sqrt(ra[1] ** 2 - 4 * ra[2])
+    far = max(abs((-ra[1] + d) / 2), abs((-ra[1] - d) / 2))
+    dc = sum(rb) / sum(ra) if abs(sum(ra)) &gt; 1e-12 else float(&quot;inf&quot;)
+    print(f&quot;  {bits:2} bits: the farthest pole is at {far:.5f}, gain at 0 Hz {dc:.3f}, {&#x27;fine&#x27; if far &lt; 1 else &#x27;NOT STABLE&#x27;}&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> All tables say 0 dB. The filters don't do anything yet.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: one step</strong></label><div class="sc-body"><p>A biquad remembers two numbers, s1 and s2. Three short lines do it. The order matters.</p><p class="check"><strong>✅ Done when:</strong> Bass +12: from +12 dB at 30 Hz to 0 at 1 kHz. Treble −12: from 0 at 250 Hz to −12 at 16 kHz.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Read the curve</strong></label><div class="sc-body"><p>At which frequency has the bass knob done half of its work, in dB?</p><details class="sc-why"><summary>Check your answer</summary><p>At <strong>200 Hz</strong>: +6 dB. That's the number you gave the recipe.</p></details><p class="check"><strong>✅ Done when:</strong> 200 Hz.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Chain them</strong></label><div class="sc-body"><p>Look at the third table.</p><p class="check"><strong>✅ Done when:</strong> The dB add up. So filters in a chain are easy to plan.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>TODO 2: rounding</strong></label><div class="sc-body"><p>A chip without decimals stores 0.9972 as a whole number of small steps. Round b and a.</p><p class="check"><strong>✅ Done when:</strong> With 30 bits it's fine. With 14 bits a pole lands exactly on the circle: the filter is no longer stable.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Why just here?</strong></label><div class="sc-body"><p>The knob sits at 40 Hz, with 44,100 samples a second. Where are its poles?</p><details class="sc-why"><summary>Check your answer</summary><p>At 0.997, a hair from the circle. Low frequencies need poles very close to 1, and then every digit counts. Help: more bits, or fewer samples a second for the bass.</p></details><p class="check"><strong>✅ Done when:</strong> A reason, and one way out.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-i3.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># A bass knob and a treble knob for an amplifier, each made of five numbers.
+import cmath, math
+
+RATE = 44100
+
+def shelf(kind, hz, db):                    # Robert Bristow-Johnson&#x27;s well-known recipe
+    A = 10 ** (db / 40)
+    w = 2 * math.pi * hz / RATE
+    c, s = math.cos(w), math.sin(w) / 2 * math.sqrt(2)
+    k = 2 * math.sqrt(A) * s
+    if kind == &quot;bass&quot;:
+        b = [A * ((A + 1) - (A - 1) * c + k), 2 * A * ((A - 1) - (A + 1) * c), A * ((A + 1) - (A - 1) * c - k)]
+        a = [(A + 1) + (A - 1) * c + k, -2 * ((A - 1) + (A + 1) * c), (A + 1) + (A - 1) * c - k]
+    else:
+        b = [A * ((A + 1) + (A - 1) * c + k), -2 * A * ((A - 1) + (A + 1) * c), A * ((A + 1) + (A - 1) * c - k)]
+        a = [(A + 1) - (A - 1) * c + k, 2 * ((A - 1) - (A + 1) * c), (A + 1) - (A - 1) * c - k]
+    return [v / a[0] for v in b], [v / a[0] for v in a]
+
+class Biquad:
+    def __init__(self, b, a): self.b, self.a, self.s1, self.s2 = b, a, 0.0, 0.0
+    def step(self, x):
+        y = self.b[0] * x + self.s1
+        self.s1 = self.b[1] * x - self.a[1] * y + self.s2
+        self.s2 = self.b[2] * x - self.a[2] * y
+        return y
+
+def gain_db(sections, hz):                  # measured with a real tone, not worked out
+    for q in sections: q.s1 = q.s2 = 0.0
+    n = int(RATE * max(0.1, 20 / hz)); peak = 0.0
+    for i in range(n):
+        y = math.sin(2 * math.pi * hz * i / RATE)
+        for q in sections: y = q.step(y)
+        if i &gt; n * 0.6: peak = max(peak, abs(y))
+    return 20 * math.log10(peak)
+
+def show(name, sections):
+    print(&quot;\n&quot; + name)
+    for hz in (30, 60, 125, 250, 500, 1000, 2000, 4000, 8000, 16000):
+        g = gain_db(sections, hz)
+        print(f&quot;  {hz:6} Hz {g:+6.1f} dB  &quot; + &quot; &quot; * max(0, round(14 + min(g, 0))) + &quot;#&quot; * max(1, round(abs(g))))
+
+show(&quot;bass +12&quot;, [Biquad(*shelf(&quot;bass&quot;, 200, 12))])
+show(&quot;treble -12&quot;, [Biquad(*shelf(&quot;treble&quot;, 3000, -12))])
+show(&quot;both&quot;, [Biquad(*shelf(&quot;bass&quot;, 200, 12)), Biquad(*shelf(&quot;treble&quot;, 3000, -12))])
+
+print(&quot;\nIn a small chip, a number has to be a whole number of steps:&quot;)
+b, a = shelf(&quot;bass&quot;, 40, 12)
+for bits in (30, 14, 10, 8):
+    rb = [round(v * 2 ** bits) / 2 ** bits for v in b]
+    ra = [round(v * 2 ** bits) / 2 ** bits for v in a]
+    d = cmath.sqrt(ra[1] ** 2 - 4 * ra[2])
+    far = max(abs((-ra[1] + d) / 2), abs((-ra[1] - d) / 2))
+    dc = sum(rb) / sum(ra) if abs(sum(ra)) &gt; 1e-12 else float(&quot;inf&quot;)
+    print(f&quot;  {bits:2} bits: the farthest pole is at {far:.5f}, gain at 0 Hz {dc:.3f}, {&#x27;fine&#x27; if far &lt; 1 else &#x27;NOT STABLE&#x27;}&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Three lines and two lines.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Five numbers</summary><pre class="snip"><code>return [v / a[0] for v in b], [v / a[0] for v in a]</code></pre><p>Three for the input, two for the feedback. Every equaliser band in the world is one of these.</p></details><details class="sc-why"><summary>Measured, not worked out</summary><pre class="snip"><code>def gain_db(sections, hz):</code></pre><p>It plays a real tone through your filter and reads the height. If your code has a slip, you'll see it.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: you chain +12 dB and −3 dB at the same frequency. What comes out? (+9 dB.)</p></div></li></ol><h2>🎧 Hear it</h2><ol class="sc-steps" start="10"><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr></table></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Take ten seconds of music</strong></label><div class="sc-body"><p>Load it into Audacity, and choose <strong>Effect → Bass and Treble</strong>.</p><p class="check"><strong>✅ Done when:</strong> Two sliders: your lab.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Turn it up too far</strong></label><div class="sc-body"><p>Set bass to +12 dB and look at the wave.</p><p class="check"><strong>✅ Done when:</strong> The tops are cut off flat. There was no room for 4 times the height. Real equalisers turn the whole signal down first.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Set the headroom</strong></label><div class="sc-body"><p>By how much must you turn it down first?</p><details class="sc-why"><summary>Check your answer</summary><p>By up to 12 dB.</p></details><p class="check"><strong>✅ Done when:</strong> No more flat tops.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="15"><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Start with the volume low. +12 dB is 16 times the power, and it can break a small speaker, or hurt your ears on headphones.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Look into the settings of your earbuds' app: its bands are biquads.</li><li>Move the same class to C++ and run it on an ESP32.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Add a third knob for the middle.</li><li>Turn the knob while a tone plays, without a click.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-i3">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-i3";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

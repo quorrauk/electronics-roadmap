@@ -521,6 +521,141 @@
       ],
       quiz: [Q("Who may press STOP?", ["Whoever has the PIN", "Everybody"], 1, "Safety first.")],
       challenge: "Replace the PIN by a token." },
+    { id: "deg-h1", after: 17, title: "Copy a current", summary: "Compare three current mirrors, then build one and upset it with a warm finger.",
+      skills: ["Current mirrors", "Output resistance", "Matching"], parts: ["LTspice (free)", "Optional: 2 × 2N3904, resistors"],
+      online: { mode: "online", parts: [], note: "Simulate it in LTspice. The parts are optional." },
+      steps: [
+        S("Guess", "<p>A mirror gives 1 mA at 1 V. What does it give at 10 V?</p>", "About 1.11 mA.", "A transistor isn't a perfect current source."),
+        S("Prototype: two transistors", "<p>Build a mirror and change its load from 1 to 2.2 kΩ.</p>", "The current hardly changes.", "Join one collector to both bases.", { why: "Every op-amp has several of these inside." })
+      ],
+      quiz: [Q("Why do chip designers like mirrors?", ["Equal transistors are easy, exact resistors aren't", "They look nice"], 0, "Likeness is what a chip does best.")],
+      challenge: "Make one that gives a quarter of its input." },
+    { id: "deg-h2", after: 17, title: "Only the difference counts", summary: "Tip the balance between two transistors that share one current.",
+      skills: ["Differential pair", "Transconductance", "Offset voltage"], parts: ["LTspice (free)", "Optional: 2 × 2N3904, resistors, potentiometer"],
+      online: { mode: "online", parts: [], note: "Simulate it in LTspice. The parts are optional." },
+      steps: [
+        S("Predict", "<p>1 mA is shared by two equal transistors with equal inputs. How much for each?</p>", "0.5 mA.", "Nobody has an advantage."),
+        S("Prototype: a pair", "<p>Balance it with a potentiometer, then measure its gain.</p>", "A few mV in, hundreds of mV out.", "Use the meter's 200 mV range.", { why: "It sits at the front of nearly every op-amp." })
+      ],
+      quiz: [Q("Both inputs go up by 1 V. What does the output do?", ["Hardly anything", "It goes up by 77 V"], 0, "The pair sees only the difference.")],
+      challenge: "Put a current mirror on top in place of both resistors." },
+    { id: "deg-h3", after: 17, title: "An op-amp from seven transistors", summary: "Find out why an op-amp needs a tiny capacitor that nobody asked for.",
+      skills: ["CMOS op-amp", "Phase margin", "Slew rate"], parts: ["LTspice (free)"],
+      online: { mode: "online", parts: [], note: "It all happens in LTspice." },
+      steps: [
+        S("Name the parts", "<p>Find the pair, the mirrors and the second stage in the netlist.</p>", "Seven transistors, each with a job.", "The pair has the two inputs."),
+        S("Prototype: make it ring", "<p>Shrink the capacitor from 3 pF to 0.3 pF and look at a step.</p>", "It overshoots.", "Less capacitor means less phase margin.", { why: "Each datasheet number of an op-amp comes from choices like these." })
+      ],
+      quiz: [Q("20 µA fill 3 pF. How fast does the output climb?", ["6.7 V/µs", "0.15 V/µs"], 0, "I ÷ C.")],
+      challenge: "Reach 10 MHz with 70° of margin." },
+    { id: "deg-h4", after: 17, title: "Two ways to be fast", summary: "Compare voltage and current feedback, then find the limit of a real op-amp.",
+      skills: ["Gain-bandwidth", "Current feedback", "Choosing op-amps"], parts: ["LTspice (free)", "Optional: MCP6002, oscilloscope"],
+      online: { mode: "online", parts: [], note: "Simulate it in LTspice. The parts are optional." },
+      steps: [
+        S("Predict", "<p>100 MHz of gain-bandwidth, at a gain of 11. How fast?</p>", "9.1 MHz.", "Divide."),
+        S("Prototype: a real one", "<p>Find the frequency at which an MCP6002 with a gain of 11 has lost 3 dB.</p>", "About 90 kHz.", "1 MHz ÷ 11.", { why: "The wrong op-amp ruins a good circuit." })
+      ],
+      quiz: [Q("What sets the speed of a current-feedback op-amp?", ["The gain", "The feedback resistor"], 1, "And the gain is set by the other one.")],
+      challenge: "Get a gain of 100 at 1 MHz from 20 MHz op-amps." },
+    { id: "deg-h5", after: 17, title: "A resistor that isn't there", summary: "Swing a small capacitor back and forth, and it behaves like 100 kΩ.",
+      skills: ["Switched capacitors", "Charge pumps", "Clocks with a gap"], parts: ["LTspice (free)", "Optional: Uno, CD4066, two capacitors"],
+      online: { mode: "online", parts: [], note: "Simulate it in LTspice. The parts are optional." },
+      steps: [
+        S("Predict", "<p>10 nF swing 1,000 times a second. Which resistor is that?</p>", "100 kΩ.", "1 ÷ (f × C)."),
+        S("Prototype: let the Uno check it", "<p>Drive a CD4066 at four speeds and time how a capacitor fills.</p>", "Twice the speed, half the resistance.", "Never close both switches at once.", { why: "It's in filters, touch keys and flash chips." })
+      ],
+      quiz: [Q("How do you tune a switched-capacitor filter?", ["With its clock", "With a screwdriver"], 0, "The clock sets the resistance.")],
+      challenge: "Make −5 V with the two spare switches." },
+    { id: "deg-i1", after: 17, title: "Read a filter from a map", summary: "Tell from a few points what a filter stops, what it loves, and if it blows up.",
+      skills: ["z-transform", "Poles and zeros", "Stability"], parts: ["Python (online or on your computer)"],
+      online: { mode: "online", parts: [], note: "Run the Python part in your browser. The parts are optional." },
+      steps: [
+        S("Place it", "<p>1,000 samples a second. At which angle does 250 Hz sit?</p>", "90°.", "The full circle is 1,000 Hz."),
+        S("Prototype: your own trap", "<p>Place zeros at 100 and 200 Hz.</p>", "Both tones are gone, and the rest is still there.", "Put a pole just behind each zero.", { why: "The map makes filter design something you can see." })
+      ],
+      quiz: [Q("A pole sits at 1.01. What happens?", ["It rings for a long time", "It grows without end"], 1, "Outside the circle, each echo is louder.")],
+      challenge: "Make a bell that rings for exactly one second." },
+    { id: "deg-i2", after: 17, title: "A filter that keeps the shape", summary: "Design a low-pass that delays every tone by the same 30 samples.",
+      skills: ["FIR design", "Windows", "Linear phase"], parts: ["Python (online or on your computer)"],
+      online: { mode: "online", parts: [], note: "Run the Python part in your browser. The parts are optional." },
+      steps: [
+        S("Predict", "<p>61 taps, the same from both ends. How late is the output?</p>", "30 samples.", "The middle one."),
+        S("Prototype: clean a wave", "<p>Remove a whistle from three tones, and compare the shape.</p>", "The same within 0.001, 30 samples late.", "Fade the ends with a window.", { why: "An ECG or a data bit must keep its shape." })
+      ],
+      quiz: [Q("What does a window cost?", ["A wider slope", "Twice the work"], 0, "You trade steepness for silence.")],
+      challenge: "Reach 40 dB at 1,600 Hz with 41 taps." },
+    { id: "deg-i3", after: 17, title: "Bass and treble", summary: "Build both knobs of an amplifier from ten numbers, then ruin them by rounding.",
+      skills: ["IIR filters", "Biquads", "Rounding"], parts: ["Python (online or on your computer)"],
+      online: { mode: "online", parts: [], note: "Run the Python part in your browser. The parts are optional." },
+      steps: [
+        S("Predict", "<p>+12 dB of bass. How many times larger does the wave get?</p>", "4 times.", "20 dB is 10 times, 6 dB is 2 times."),
+        S("Prototype: two knobs", "<p>Write the three lines of a biquad and measure the curve.</p>", "+6 dB exactly at the corner.", "The order of the lines matters.", { why: "Every equaliser you've used is made of these." })
+      ],
+      quiz: [Q("Rounding pushed a pole onto the circle. What helps?", ["More bits", "A louder signal"], 0, "Or fewer samples a second.")],
+      challenge: "Add a knob for the middle." },
+    { id: "deg-i4", after: 17, title: "A tuner for six strings", summary: "Write an FFT in six lines, and use the phase to hear between the bars.",
+      skills: ["FFT", "Phase", "Fixed-point sums"], parts: ["Python (online or on your computer)", "Optional: Uno, microphone module"],
+      online: { mode: "online", parts: [], note: "Run the Python part in your browser. The parts are optional." },
+      steps: [
+        S("Predict", "<p>2,000 samples a second, 256 points. How far apart are the bars?</p>", "7.8 Hz.", "Divide."),
+        S("Prototype: a tuner", "<p>Run it on an Uno with a microphone, and tune a string.</p>", "Within a few cents of an app.", "Damp the other strings.", { why: "The same trick is in vocal effects and radar." })
+      ],
+      quiz: [Q("Your tuner is an octave too high. Why?", ["The overtone is louder than the note", "The battery is low"], 0, "Look at half the frequency too.")],
+      challenge: "Tune a ukulele." },
+    { id: "deg-i5", after: 17, title: "An echo in two kilobytes", summary: "Drop three samples in four without damage, and get them back.",
+      skills: ["Decimation", "Interpolation", "Real-time audio"], parts: ["Python (online or on your computer)", "Optional: Uno, small speaker"],
+      online: { mode: "online", parts: [], note: "Run the Python part in your browser. The parts are optional." },
+      steps: [
+        S("Predict", "<p>You keep one sample in four out of 16,000. Where does 3,000 Hz end up?</p>", "At 1,000 Hz.", "It folds at 2,000 Hz."),
+        S("Prototype: a plucked string", "<p>Play it with an echo, with and without the filters.</p>", "You can hear the difference in the echo.", "Start with the volume at its lowest.", { why: "Effects, phones and audio converters all change rates." })
+      ],
+      quiz: [Q("What comes first when you lower the rate?", ["Filter", "Drop samples"], 0, "Afterwards it's too late.")],
+      challenge: "Turn the echo into a chorus." },
+    { id: "deg-j1", after: 17, title: "See your own pulse", summary: "Find each heartbeat in a noisy wave of light.",
+      skills: ["PPG", "Peak detection", "Filters"], parts: ["Wokwi (Uno)", "Optional: pulse sensor module"],
+      online: { mode: "online", parts: [], note: "Try the program with its pretend signal first. The parts come second." },
+      steps: [
+        S("Predict", "<p>850 ms between two beats. What's the rate?</p>", "About 71 a minute.", "60 ÷ 0.85."),
+        S("Prototype: your finger", "<p>Read your pulse with the laptop on its battery, and check it at your wrist.</p>", "Within 3 or 4 beats.", "Rest the finger, don't press.", { why: "It's the start of every fitness watch." })
+      ],
+      quiz: [Q("Your sensor shows twice the real rate. Why?", ["It counts the small second bump", "The LED is too bright"], 0, "Raise the threshold.")],
+      challenge: "Draw your breathing from the gaps." },
+    { id: "deg-j2", after: 17, title: "A millivolt under a volt of hum", summary: "Simulate the amplifier that can hear a heart beside a wall socket.",
+      skills: ["Instrumentation amplifier", "CMRR", "Electrodes"], parts: ["LTspice (free)"],
+      online: { mode: "online", parts: [], note: "Simulation only. Nothing goes on your skin." },
+      steps: [
+        S("Predict", "<p>R is 50 kΩ and RG 1 kΩ. What's the gain?</p>", "101.", "1 + 2R ÷ RG."),
+        S("Prototype: find the leak", "<p>Feed in only hum, and find out what lets it through.</p>", "The unequal skin, not the amplifier.", "Make both sides equal and try again.", { why: "It explains gel, shielded cables and the third electrode." })
+      ],
+      quiz: [Q("May you build this and stick it on?", ["Yes, at 5 V nothing can happen", "No, it needs isolation that holds even if a part fails"], 1, "One broken charger would be enough.")],
+      challenge: "Add a driven right leg." },
+    { id: "deg-j3", after: 17, title: "How salty is it?", summary: "Measure the salt in a glass with two screws and one resistor.",
+      skills: ["Conductivity", "Calibration", "Alternating current"], parts: ["Wokwi (Uno)", "Optional: 2 steel screws, salt, scales"],
+      online: { mode: "online", parts: [], note: "Try the program with its pretend signal first. The parts come second." },
+      steps: [
+        S("Predict", "<p>Twice as much salt. What happens to the resistance?</p>", "It nearly halves.", "Twice as many charges."),
+        S("Prototype: kitchen lab", "<p>Calibrate with 10 g of salt a litre, then test tap water and juice.</p>", "Tap water: 0.1 to 0.8 mS/cm.", "Always dip to the same depth.", { why: "Sweat sensors and aquarium meters work this way." })
+      ],
+      quiz: [Q("Why does the current turn round?", ["Otherwise charges pile up and gas forms", "To save power"], 0, "You'd measure the pile.")],
+      challenge: "Correct for temperature." },
+    { id: "deg-j4", after: 17, title: "A risk file for something you wear", summary: "Rate every danger, and let a program catch the fixes you haven't tested.",
+      skills: ["Risk analysis", "Medical rules", "Testing"], parts: ["Python (online or on your computer)"],
+      online: { mode: "online", parts: [], note: "Run it in your browser. Then write a file for a build of your own." },
+      steps: [
+        S("Rate two", "<p>A hot cell (4 × 3) or a scratchy strap (2 × 4). Which first?</p>", "The cell.", "Multiply."),
+        S("Prototype: a real file", "<p>List ten dangers of one of your wearables, and fix the worst.</p>", "No “STOP” is left, and each fix has a test.", "Design first, then guard, then warn.", { why: "Buyers, clubs and customs ask for this." })
+      ],
+      quiz: [Q("Which fix is the weakest?", ["A label", "A guard", "A better design"], 0, "People don't read labels.")],
+      challenge: "Ask a friend for an eleventh danger." },
+    { id: "deg-j5", after: 17, title: "A pulse band that sleeps", summary: "From 17 hours of battery life to nearly a month.",
+      skills: ["Energy budget", "Deep sleep", "Honest data"], parts: ["Wokwi (XIAO ESP32-S3)", "Optional: MAX30102, 3×AAA holder"],
+      online: { mode: "online", parts: [], note: "Try the program with its pretend signal first. The parts come second." },
+      steps: [
+        S("Predict", "<p>45 mA from 1,000 mAh, 80% usable. How long?</p>", "18 hours.", "800 ÷ 45."),
+        S("Prototype: wear it", "<p>Run it from AAA cells for a day and compare it with your own count.</p>", "Within 5 beats when you sit still.", "Never batteries and USB at once.", { why: "Each of your wearables needs this sum." })
+      ],
+      quiz: [Q("It misses a beat. What should it show?", ["A slightly low number", "No number"], 1, "No number is better than a wrong one.")],
+      challenge: "Let it last a year." },
     { id: "deg-p1", after: 8, title: "Motor drivers and H-bridges", summary: "Drive motors forwards and backwards and control their speed, first with a simulator, then with a real driver.",
       skills: ["H-bridges", "PWM speed control", "MOSFETs as switches", "Back-EMF"], parts: ["Tinkercad", "Optional: DRV8833 or L293D, small DC motor"],
       online: { mode: "mixed", parts: [4], note: `${F.tinkercad} has an L293D and DC motors. Step 4 uses a real driver board.` },

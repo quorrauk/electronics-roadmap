@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>See your own pulse · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-j1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 3 · Biomedical Electronics, unit 1</span></div>
+    <h1>See your own pulse</h1>
+    <p class="lede-left">Each beat pushes a little more blood into your finger, and a little less light comes back. Out of that tiny dip, you get the beat, the rate and more.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Finds each heartbeat in a noisy wave.</li><li>Follows a signal that wanders.</li><li>Works out how much the gaps between beats vary.</li></ul><p class="muted">Lab for <a href="degree.html#bio1">Biomedical Electronics, unit 1</a>. Time: an hour. Cost: about £3 if you have an Uno.</p></section>
+    <h2>💻 Part A: A pretend finger</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>The gap between two beats is 850 ms. What's the rate?</p><details class="sc-why"><summary>Check your answer</summary><p>60 ÷ 0.85 = <strong>71 a minute</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> 71.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run it in Wokwi</strong></label><div class="sc-body"><p>Open <a href="https://wokwi.com/projects/new/arduino-uno" target="_blank" rel="noopener">a new Uno project in Wokwi</a> and paste this.</p><details class="g-code" open><summary>⌨️ deg-j1.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Pulse wave from a light sensor: finds each beat, the rate, and how much the gaps between beats vary.
+// Board: Arduino Uno, running from a laptop that is NOT plugged into the mains. Pulse sensor: + to 5V, - to GND, S to A0
+
+const bool SIMULATE = true;               // true: it makes its own pulse. false: it reads A0
+
+float slow = 512, smooth = 0;             // the resting level, and the wave without fast noise
+float high = 20;                          // how tall recent beats were
+bool above = false;
+unsigned long lastBeat = 0;
+int gaps[8]; byte count = 0;
+
+float pretend(unsigned long ms) {         // a pulse wave: a steep rise, a slow fall, a small second bump
+  static unsigned long start = 0; static int length_ = 850;
+  if (ms - start &gt;= (unsigned long)length_) { start += length_; length_ = 850 + 40 * sin(ms / 1600.0) + random(-15, 16); }
+  float t = (ms - start) / 1000.0;
+  float wave = 60 * exp(-sq((t - 0.15) / 0.06)) + 18 * exp(-sq((t - 0.42) / 0.07));
+  return 512 + wave + 25 * sin(ms / 3000.0) + random(-3, 4);         // breathing, and noise
+}
+
+void setup() { Serial.begin(115200); }
+
+void loop() {
+  static unsigned long next = 0;
+  if (millis() &lt; next) return;
+  next += 10;                                                      // 100 samples a second
+  unsigned long now = millis();
+  float raw = SIMULATE ? pretend(now) : analogRead(A0);
+
+  slow += (raw - slow) * 0.02;                                     // high-pass at 0.3 Hz: takes away breathing
+  smooth += ((raw - slow) - smooth) * 0.3;                         // low-pass at 6 Hz: takes away noise
+  if (smooth &gt; high) high = smooth; else high -= high * 0.003;     // remembers the height for a few seconds
+  if (high &lt; 5) high = 5;
+
+  if (!above &amp;&amp; smooth &gt; 0.5 * high &amp;&amp; now - lastBeat &gt; 300) {     // a beat: up through half the height
+    above = true;
+    int gap = now - lastBeat; lastBeat = now;
+    if (gap &lt; 2000) {
+      gaps[count % 8] = gap; count++;
+      if (count &gt;= 8) {
+        long sum = 0; float jump = 0;
+        for (int i = 0; i &lt; 8; i++) sum += gaps[i];
+        for (int i = 0; i &lt; 7; i++) jump += sq((float)gaps[(count + i) % 8] - gaps[(count + i + 1) % 8]);
+        Serial.print(&quot;gap &quot;); Serial.print(gap); Serial.print(&quot; ms   rate &quot;); Serial.print(480000.0 / sum, 0);
+        Serial.print(&quot; a minute   beats vary by &quot;); Serial.print(sqrt(jump / 7), 0); Serial.println(&quot; ms&quot;);
+      }
+    }
+  }
+  if (above &amp;&amp; smooth &lt; 0.3 * high) above = false;
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> After about ten seconds: a gap, a rate near 70, and how much the beats vary, in ms.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Look at the wave</strong></label><div class="sc-body"><p>Add <code>Serial.println(smooth);</code> after the line that works out <code>smooth</code>, and take out the other prints. Open the Serial Plotter.</p><p class="check"><strong>✅ Done when:</strong> A steep rise, a slow fall and a small second bump. The bump is an echo of the pulse from your lower body.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Two filters</strong></label><div class="sc-body"><p>Which line removes the breathing, and which one the noise?</p><details class="sc-why"><summary>Check your answer</summary><p><code>slow</code> follows only what's slower than 0.3 Hz, and is subtracted. <code>smooth</code> takes out what's faster than about 6 Hz.</p></details><p class="check"><strong>✅ Done when:</strong> Two lines.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Break it</strong></label><div class="sc-body"><p>Change <code>0.5 * high</code> to <code>0.2 * high</code>.</p><p class="check"><strong>✅ Done when:</strong> Now the small bump may count as well, and the rate jumps. A threshold is always a choice between missing beats and inventing them.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>A dead time</strong></label><div class="sc-body"><p>No beat counts within 300 ms of the last one. Which is the highest rate that it can still see?</p><details class="sc-why"><summary>Check your answer</summary><p>60 ÷ 0.3 = <strong>200 a minute</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> 200.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>A threshold that follows</summary><pre class="snip"><code>high -= high * 0.003</code></pre><p>Everybody's wave has a different height, and it changes when you press harder. So the program compares with half of the recent height, not with a fixed number.</p></details><details class="sc-why"><summary>Beats aren't a clock</summary><pre class="snip"><code>jump += sq(</code></pre><p>A healthy heart speeds up a little when you breathe in. The mean square of the jumps shows it.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: you breathe slowly. Does the gap between beats stay the same? (No. It gets shorter as you breathe in.)</p></div></li></ol><h2>🛠️ Part B: Your finger</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>💚 Pulse sensor module</summary><p><strong>What it is:</strong> A round board, 16 mm, with a green LED in the middle and three wires.</p><p><strong>Why it's here:</strong> Shines into your finger and measures what comes back.</p></details><details class="sc-why"><summary>🔋 A laptop on its battery</summary><p><strong>What it is:</strong> Unplug its charger.</p><p><strong>Why it's here:</strong> Power without the mains.</p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Pulse sensor module</td><td>1</td><td>£3</td></tr><tr><td>A laptop on its battery</td><td>1</td><td>£0</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Set it up</strong></label><div class="sc-body"><p>While a sensor touches you, run everything from batteries: a laptop on its own battery, or a pack of AA cells. No mains charger, and nothing else that's plugged in.</p><p>Wire + to 5V, − to GND, S to A0. Cover the back of the module with tape, because its parts are bare.</p><p class="check"><strong>✅ Done when:</strong> The green LED is on.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Upload it</strong></label><div class="sc-body"><p>Set <code>SIMULATE</code> to <code>false</code> and upload.</p><p class="check"><strong>✅ Done when:</strong> After ten quiet beats, a rate.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Hold still</strong></label><div class="sc-body"><p>Rest your fingertip on it, without pressing.</p><p class="why">🤔 <strong>Nothing, or nonsense</strong> Press less. If you squeeze, you push the blood out. Cold fingers have little blood in them, so warm your hands.</p><p class="check"><strong>✅ Done when:</strong> Count the pulse at your wrist for 30 seconds and double it. Within 3 or 4 of the display.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Breathe with it</strong></label><div class="sc-body"><p>Breathe in for 5 seconds and out for 5, for a minute.</p><p class="check"><strong>✅ Done when:</strong> “beats vary by” grows.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Move your hand</strong></label><div class="sc-body"><p class="check"><strong>✅ Done when:</strong> Useless numbers. Movement is the great enemy of every fitness watch. That's why they have a motion sensor as well.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="15"><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>While a sensor touches you, run everything from batteries: a laptop on its own battery, or a pack of AA cells. No mains charger, and nothing else that's plugged in.</li><li>This is not a medical device. It can't tell you if you're healthy. If you feel unwell, ask a doctor, call 111, or 999 in an emergency.</li><li>Don't wear it for hours. The LED and the board can press on your skin.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Why green? Blood swallows green light far more than red, so the dip is larger.</li><li>Your heartbeat builds in the roadmap can use this program.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Save the gaps, and draw them against time while you breathe slowly.</li><li>Notice by yourself when the finger is gone, and say nothing then.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-j1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-j1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

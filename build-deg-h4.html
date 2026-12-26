@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Two ways to be fast · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-h4">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 3 · Analogue Integrated Circuits, unit 4</span></div>
+    <h1>Two ways to be fast</h1>
+    <p class="lede-left">With an ordinary op-amp, ten times the gain costs ten times the speed. With one other kind, it hardly costs anything. You build both from ideal parts and see why.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Compares two kinds of op-amp at two gains.</li><li>Finds the resistor that sets the speed.</li><li>Measures the bandwidth of a real op-amp.</li></ul><p class="muted">Lab for <a href="degree.html#aic4">Analogue Integrated Circuits, unit 4</a>. Time: an hour, and 40 minutes with parts. Cost: 50p.</p></section>
+    <h2>💻 Part A: Voltage or current?</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>An op-amp has a gain-bandwidth of 100 MHz. How fast is it at a gain of 2, and at 11?</p><details class="sc-why"><summary>Check your answer</summary><p><strong>50 MHz</strong> and <strong>9.1 MHz</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> Two frequencies.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run it</strong></label><div class="sc-body"><p>Open Notepad (Windows) or TextEdit in plain text mode (Mac). Paste this and save it as <code>speed.cir</code>. Choose <strong>All files</strong> as the type, so it isn't saved as .txt.</p><details class="g-code" open><summary>📄 speed.cir</summary><button type="button" class="copy">Copy</button><pre><code>* Two kinds of fast op-amp, each with a gain of 2 and a gain of 11. All feedback resistors are 1 k.
+VIN in 0 AC 1
+* voltage feedback, gain-bandwidth 100 MHz: 2 pF and 1.257 mA/V inside
+G1 0 x1 in n1 1.257m
+C1 x1 0 2p
+E1 v2 0 x1 0 1
+RF1 v2 n1 1k
+RG1 n1 0 1k
+G2 0 x2 in n2 1.257m
+C2 x2 0 2p
+E2 v11 0 x2 0 1
+RF2 v11 n2 1k
+RG2 n2 0 100
+* current feedback: a buffer drives the - input, and the current in it charges 2 pF
+E3 b3 0 in 0 1
+VS3 b3 s3 0
+RI3 s3 n3 30
+F3 0 x3 VS3 1
+C3 x3 0 2p
+E4 c2 0 x3 0 1
+RF3 c2 n3 1k
+RG3 n3 0 1k
+E5 b4 0 in 0 1
+VS4 b4 s4 0
+RI4 s4 n4 30
+F4 0 x4 VS4 1
+C4 x4 0 2p
+E6 c11 0 x4 0 1
+RF4 c11 n4 1k
+RG4 n4 0 100
+.ac dec 40 100k 1G
+.end</code></pre></details><p>In LTspice choose <strong>File → Open</strong>, set the file type to <strong>Netlists</strong>, open <code>speed.cir</code> and click <strong>Run</strong>.</p><p>An empty graph appears. Right-click it, choose <strong>Add Traces</strong> and pick what to plot.</p><p>Choose <strong>V(v2)</strong>, <strong>V(v11)</strong>, <strong>V(c2)</strong> and <strong>V(c11)</strong>.</p><p class="check"><strong>✅ Done when:</strong> Four curves: two start at 6 dB, two at 20.8 dB.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Where does each one fall?</strong></label><div class="sc-body"><p>Find where each curve has lost 3 dB.</p><p>To read a value, click the trace's name at the top of the graph. A cursor appears that you can drag.</p><details class="sc-why"><summary>Check your answer</summary><table class="sc-table"><tr><th></th><th>Gain 2</th><th>Gain 11</th></tr><tr><td>Voltage feedback</td><td>50 MHz</td><td>9.1 MHz</td></tr><tr><td>Current feedback</td><td>75 MHz</td><td>60 MHz</td></tr></table></details><p class="check"><strong>✅ Done when:</strong> Four frequencies. In the second row, more gain costs almost nothing.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Find the reason</strong></label><div class="sc-body"><p>Look at the second half of the netlist. Which current charges C3?</p><details class="sc-why"><summary>Check your answer</summary><p>The current in the − input. It comes through <strong>RF</strong>. So RF and C3 alone set the speed: 1 ÷ (2π × 1 kΩ × 2 pF) = 80 MHz. The gain is set by RG, which hardly matters here.</p></details><p class="check"><strong>✅ Done when:</strong> “RF sets the speed, RG sets the gain.”</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Choose RF wrongly</strong></label><div class="sc-body"><p>Change <strong>RF3</strong> and <strong>RG3</strong> to 500, then to 2k.</p><p class="check"><strong>✅ Done when:</strong> Twice as fast, then half as fast. In real chips too small an RF makes it oscillate. So the datasheet tells you which RF to use, and you never put a capacitor across it.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Choose for a job</strong></label><div class="sc-body"><p>Which kind for: a video line at 60 MHz, a thermometer with a gain of 500?</p><details class="sc-why"><summary>Check your answer</summary><p>Current feedback for the video line. Voltage feedback for the thermometer: it has a far smaller offset and two equal, quiet inputs.</p></details><p class="check"><strong>✅ Done when:</strong> Two choices with reasons.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>A buffer at the − input</summary><pre class="snip"><code>E3 b3 0 in 0 1</code></pre><p>In a current-feedback op-amp, the − input isn't an input at all. It's a small output that copies the + input.</p></details><details class="sc-why"><summary>The current does the work</summary><pre class="snip"><code>F3 0 x3 VS3 1</code></pre><p>It sends a copy of the − input's current into the capacitor. The larger the error, the larger the current, with no limit from a pair of transistors. So it slews fast too.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: a voltage-feedback op-amp with 10 MHz, at a gain of 20? (0.5 MHz.)</p></div></li></ol><h2>🛠️ Part B: A real one</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 LTspice on a computer</summary><p><strong>What it is:</strong> Free.</p><p><strong>Why it's here:</strong> Where the circuit runs.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>🔺 MCP6002 op-amp</summary><p><strong>What it is:</strong> Eight legs, the dot marks leg 1.</p><p><strong>Why it's here:</strong> You measure its gain-bandwidth: 1 MHz by the datasheet.</p></details><details class="sc-why"><summary>🔬 An oscilloscope and a signal source</summary><p><strong>What it is:</strong> A £25 pocket one will do. No scope? Skip part B.</p><p><strong>Why it's here:</strong> Shows how much gets through.</p></details><details class="sc-why"><summary>〰️ Resistors: 1 kΩ, 10 kΩ, 100 kΩ, two 10 kΩ</summary><p><strong>What it is:</strong> Any 5% ones.</p><p><strong>Why it's here:</strong> Set the gain.</p></details><details class="sc-why"><summary>🥫 1 µF and 100 nF capacitors</summary><p><strong>What it is:</strong> One each.</p><p><strong>Why it's here:</strong> Couple the signal, and quieten the supply.</p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>LTspice on a computer</td><td>1</td><td>£0</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>MCP6002 op-amp</td><td>1</td><td>50p</td></tr><tr><td>An oscilloscope and a signal source</td><td>1</td><td>£25</td></tr><tr><td>Resistors: 1 kΩ, 10 kΩ, 100 kΩ, two 10 kΩ</td><td>5</td><td>10p</td></tr><tr><td>1 µF and 100 nF capacitors</td><td>2</td><td>10p</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Build a gain of 11</strong></label><div class="sc-body"><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Leg 8</td><td>5 V, and 100 nF to GND</td></tr><tr><td>Leg 4</td><td>GND</td></tr><tr><td>5 V</td><td>10 kΩ, to leg 3, then 10 kΩ to GND</td></tr><tr><td>Signal source</td><td>1 µF, to leg 3</td></tr><tr><td>Leg 1</td><td>10 kΩ, to leg 2</td></tr><tr><td>Leg 2</td><td>1 kΩ, then 1 µF to GND</td></tr></table><p class="check"><strong>✅ Done when:</strong> Leg 1 rests at 2.5 V.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Find where it falls</strong></label><div class="sc-body"><p>Feed in 0.1 V at 1 kHz: 1.1 V come out. Raise the frequency until only 0.78 V are left.</p><p class="check"><strong>✅ Done when:</strong> Near 90 kHz: 1 MHz ÷ 11.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>A gain of 101</strong></label><div class="sc-body"><p>Put 100 kΩ in place of the 10 kΩ between legs 1 and 2, and feed in 10 mV.</p><p class="check"><strong>✅ Done when:</strong> Near 10 kHz. Gain times bandwidth stays the same.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Hit the other limit</strong></label><div class="sc-body"><p>Go back to a gain of 11. Set 50 kHz and raise the input to 0.3 V.</p><p class="check"><strong>✅ Done when:</strong> The sine turns into a triangle. That's the slew rate, 0.6 V/µs. It limits large signals long before the bandwidth does.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="14"><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Low voltage only: 5 V.</li><li>The scope's ground clip is joined to earth on many scopes. Clip it only to your circuit's ground.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Work out the slew rate that you need for 5 V at 20 kHz: 2π × f × V = 0.63 V/µs.</li><li>Read the first page of the AD8055 and the AD8001. Which is which kind?</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>You need a gain of 100 at 1 MHz, and your op-amp has 20 MHz. How many stages?</li><li>Add 10 pF across RF3. What happens to the current-feedback op-amp?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-h4">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-h4";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

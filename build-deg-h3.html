@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>An op-amp from seven transistors · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-h3">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 3 · Analogue Integrated Circuits, unit 3</span></div>
+    <h1>An op-amp from seven transistors</h1>
+    <p class="lede-left">You've used op-amps for two years. Now you make one, and find out why it needs a tiny capacitor that nobody asked for.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Simulates a two-stage CMOS op-amp.</li><li>Shows how its capacitor keeps it steady.</li><li>Trades speed for calm.</li></ul><p class="muted">Lab for <a href="degree.html#aic3">Analogue Integrated Circuits, unit 3</a>. Time: an hour and a half. Cost: nothing.</p></section>
+    <h2>💻 Build it, measure it, spoil it</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Know the seven</strong></label><div class="sc-body"><p>Find each group in the netlist below.</p><table class="sc-table"><tr><th>Transistors</th><th>Job</th></tr><tr><td>M8 and M5</td><td>Mirror: they set 20 µA for the first stage</td></tr><tr><td>M1, M2</td><td>The pair at the input</td></tr><tr><td>M3, M4</td><td>A mirror on top. It turns two outputs into one</td></tr><tr><td>M6</td><td>Second stage: more gain</td></tr><tr><td>M7</td><td>Its load: five times the current of M5</td></tr></table><p class="check"><strong>✅ Done when:</strong> You can point to each group.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run it</strong></label><div class="sc-body"><p>Open Notepad (Windows) or TextEdit in plain text mode (Mac). Paste this and save it as <code>opamp.cir</code>. Choose <strong>All files</strong> as the type, so it isn't saved as .txt.</p><details class="g-code" open><summary>📄 opamp.cir</summary><button type="button" class="copy">Copy</button><pre><code>* A two-stage CMOS op-amp from seven transistors (and one for the bias), 3.3 V, driving 5 pF
+.param CC=3p W6=100u
+VDD dd 0 3.3
+VP p 0 1.5 AC 1
+* the feedback: a huge coil sets the working point, but no signal gets through it
+LFB out n 1G
+CFB n 0 1
+* bias: 20 uA
+IB dd b 20u
+M8 b b 0 0 NX W=4.5u L=1u
+M5 t b 0 0 NX W=4.5u L=1u
+* first stage: a differential pair with a current mirror on top
+M1 x n t 0 NX W=4u L=1u
+M2 y p t 0 NX W=4u L=1u
+M3 x x dd dd PX W=10u L=1u
+M4 y x dd dd PX W=10u L=1u
+* second stage
+M6 out y dd dd PX W={W6} L=1u
+M7 out b 0 0 NX W=22.5u L=1u
+CCOMP y out {CC}
+CLOAD out 0 5p
+.model NX NMOS(VTO=0.7 KP=110u LAMBDA=0.06)
+.model PX PMOS(VTO=-0.7 KP=38u LAMBDA=0.1)
+.ac dec 40 1 1G
+.end</code></pre></details><p>In LTspice choose <strong>File → Open</strong>, set the file type to <strong>Netlists</strong>, open <code>opamp.cir</code> and click <strong>Run</strong>.</p><p>An empty graph appears. Right-click it, choose <strong>Add Traces</strong> and pick what to plot.</p><p>Choose <strong>V(out)</strong>.</p><p>To read a value, click the trace's name at the top of the graph. A cursor appears that you can drag.</p><p class="check"><strong>✅ Done when:</strong> Flat at 73 dB (about 4,500 times) at the left. It falls through 0 dB at 5.0 MHz.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>The phase</strong></label><div class="sc-body"><p>The dotted line is the phase. Read it where the gain is 0 dB. How far is that from −180°?</p><details class="sc-why"><summary>Check your answer</summary><p>−105°. So there are <strong>75°</strong> left. That's the phase margin, and more than 60° is calm.</p></details><p class="check"><strong>✅ Done when:</strong> 75°.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Less capacitor, more speed</strong></label><div class="sc-body"><p>Change <code>CC=3p</code> to <code>1p</code>, then to <code>0.3p</code>.</p><details class="sc-why"><summary>Check your answer</summary><table class="sc-table"><tr><th>C<sub>C</sub></th><th>Crosses 0 dB at</th><th>Phase margin</th></tr><tr><td>3 pF</td><td>5.0 MHz</td><td>75°</td></tr><tr><td>1 pF</td><td>13.8 MHz</td><td>61°</td></tr><tr><td>0.3 pF</td><td>34 MHz</td><td>39°</td></tr></table></details><p class="check"><strong>✅ Done when:</strong> Faster each time, and less and less margin.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>See what that means</strong></label><div class="sc-body"><p>Open Notepad (Windows) or TextEdit in plain text mode (Mac). Paste this and save it as <code>step.cir</code>. Choose <strong>All files</strong> as the type, so it isn't saved as .txt.</p><details class="g-code" open><summary>📄 step.cir</summary><button type="button" class="copy">Copy</button><pre><code>* The same op-amp as a follower: its output is joined to the - input. First a small step, then a large one.
+.param CC=3p W6=100u
+VDD dd 0 3.3
+VP p 0 PWL(0 1.4 1u 1.4 1.001u 1.5 2u 1.5 2.001u 0.9 3.5u 0.9 3.501u 1.9)
+IB dd b 20u
+M8 b b 0 0 NX W=4.5u L=1u
+M5 t b 0 0 NX W=4.5u L=1u
+M1 x out t 0 NX W=4u L=1u
+M2 y p t 0 NX W=4u L=1u
+M3 x x dd dd PX W=10u L=1u
+M4 y x dd dd PX W=10u L=1u
+M6 out y dd dd PX W={W6} L=1u
+M7 out b 0 0 NX W=22.5u L=1u
+CCOMP y out {CC}
+CLOAD out 0 5p
+.model NX NMOS(VTO=0.7 KP=110u LAMBDA=0.06)
+.model PX PMOS(VTO=-0.7 KP=38u LAMBDA=0.1)
+.tran 5n 5u
+.end</code></pre></details><p>In LTspice choose <strong>File → Open</strong>, set the file type to <strong>Netlists</strong>, open <code>step.cir</code> and click <strong>Run</strong>.</p><p>An empty graph appears. Right-click it, choose <strong>Add Traces</strong> and pick what to plot.</p><p>Choose <strong>V(p)</strong> and <strong>V(out)</strong>.</p><p class="check"><strong>✅ Done when:</strong> The output follows neatly. After the large jump it climbs in a straight line.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>How steep is that line?</strong></label><div class="sc-body"><p>Predict it: 20 µA has to fill 3 pF.</p><details class="sc-why"><summary>Check your answer</summary><p>20 µA ÷ 3 pF = 6.7 V/µs. In the simulation, 0.6 V take 92 ns, so <strong>6.5 V/µs</strong>. That's the slew rate in every datasheet.</p></details><p class="check"><strong>✅ Done when:</strong> 6 to 7 V/µs.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Make it ring</strong></label><div class="sc-body"><p>Set <code>CC=0.3p</code> in this file.</p><p class="check"><strong>✅ Done when:</strong> It overshoots to 1.98 V in place of 1.9, and swings before it settles. With 0.1p it reaches 2.05 V.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>The other way to calm it</strong></label><div class="sc-body"><p>Put 3p back, and make M6 weaker: <code>W6=30u</code>, in the first file.</p><details class="sc-why"><summary>Check your answer</summary><p>The phase margin falls from 75° to 64°. The second stage must be strong. That's why it gets five times the current.</p></details><p class="check"><strong>✅ Done when:</strong> A number, and a reason.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>A coil that isn't there</summary><pre class="snip"><code>LFB out n 1G</code></pre><p>A trick for the simulator. At 0 Hz the coil is a wire, so the op-amp finds its working point. For the signal it's an open end, so you see the gain without feedback.</p></details><details class="sc-why"><summary>The capacitor nobody asked for</summary><pre class="snip"><code>CCOMP y out {CC}</code></pre><p>It sits across the second stage and makes the first one slow. By the time the phase would turn, the gain is already below 1.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: C_C gets three times smaller. What happens to the slew rate? (It gets three times faster.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="10"><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 LTspice on a computer</summary><p><strong>What it is:</strong> Free.</p><p><strong>Why it's here:</strong> Where the circuit runs.</p></details></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>LTspice on a computer</td><td>1</td><td>£0</td></tr></table></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="12"><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Simulation only. Nothing here can hurt you.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Look up the gain, slew rate and bandwidth of the MCP6002 (1 MHz, 0.6 V/µs, 100 µA). Which of your numbers would you change to get there?</li><li>Real chip projects by students run at Tiny Tapeout, for about £100.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Add a resistor of 2 kΩ in series with C_C. What happens to the phase margin?</li><li>Reach 10 MHz with 70° and no more than 200 µA in total.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-h3">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-h3";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

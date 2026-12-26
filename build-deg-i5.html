@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>An echo in two kilobytes · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-i5">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 3 · Digital Signal Processing, unit 5</span></div>
+    <h1>An echo in two kilobytes</h1>
+    <p class="lede-left">An echo of a quarter of a second needs 3,900 bytes at full rate, and the Uno has 2,048. So you store it at a quarter of the rate. Do it carelessly, and the echo sounds broken.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Drops three samples in four without damage.</li><li>Makes them again, almost perfectly.</li><li>Plays a plucked string with an echo, on an Uno.</li></ul><p class="muted">Lab for <a href="degree.html#dsp5">Digital Signal Processing, unit 5</a>. Time: an hour and a half. Cost: under £2 for a speaker.</p></section>
+    <h2>🐍 Part A: Down and up</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>You keep one sample in four, so 4,000 a second are left. What becomes of a tone of 3,000 Hz?</p><details class="sc-why"><summary>Check your answer</summary><p>Half of 4,000 is 2,000. 3,000 Hz folds back to <strong>1,000 Hz</strong>. You'd hear a tone that was never there.</p></details><p class="check"><strong>✅ Done when:</strong> 1,000 Hz.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-i5-rate.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Change the sampling rate without wrecking the sound: keep one in four, then make three in four again.
+import math
+
+RATE, M = 16000, 4
+
+def lowpass(taps, cutoff):
+    mid = (taps - 1) / 2; h = []
+    for n in range(taps):
+        t = n - mid
+        v = 2 * cutoff if t == 0 else math.sin(2 * math.pi * cutoff * t) / (math.pi * t)
+        h.append(v * (0.54 - 0.46 * math.cos(2 * math.pi * n / (taps - 1))))
+    s = sum(h); return [v / s for v in h]
+
+H = lowpass(48, 1500 / RATE)
+work = 0
+
+def filt(h, x, n):
+    global work; work += len(h)
+    return sum(h[k] * x[n - k] for k in range(len(h)) if 0 &lt;= n - k &lt; len(x))
+
+def down(x, tidy=True):                                 # keep one in M
+    # TODO 1: filter first, but only work out the samples you keep
+    return x[::M]
+
+def up(x):                                              # M times as many again
+    global work
+    y = []
+    # TODO 2: put M-1 zeros after each sample, filter, and multiply by M. The zeros cost nothing: skip them
+    return [v for v in x for _ in range(M)]
+
+def tone(hz, n=4000): return [math.sin(2 * math.pi * hz * i / RATE) for i in range(n)]
+
+def loudest(x, rate):                                   # the strongest tone in x, and how strong
+    best = (0, 0)
+    n = min(len(x), 800); x = x[len(x) - n:]
+    for hz in range(0, rate // 2, 20):
+        a = sum(v * math.cos(2 * math.pi * hz * i / rate) for i, v in enumerate(x)); b = sum(v * math.sin(2 * math.pi * hz * i / rate) for i, v in enumerate(x))
+        best = max(best, (2 * math.hypot(a, b) / n, hz))
+    return best
+
+print(&quot;Keep one in four: from 16,000 to 4,000 samples a second&quot;)
+for hz in (400, 1000, 3000, 5000):
+    r, t = loudest(down(tone(hz), False), RATE // M), loudest(down(tone(hz)), RATE // M)
+    print(f&quot;  {hz} Hz in.  Just dropped: {r[1]:5} Hz at {r[0]:.2f}.   Filtered first: &quot; + (f&quot;{t[1]:5} Hz at {t[0]:.2f}&quot; if t[0] &gt; 0.02 else &quot;nothing left&quot;))
+
+x = tone(400); y = up(down(x))
+d = 47                                                  # 23.5 samples late in each filter
+print(f&quot;\nDown and up again, 400 Hz: the worst difference is {max(abs(y[n] - x[n - d]) for n in range(500, 3500)):.3f}&quot;)
+x = tone(400, 1600)
+work = 0; y = [filt(H, x, n) for n in range(len(x))]; print(f&quot;\nmultiplications for each sample that comes in\n  filter everything, then drop: {work / len(x):.0f}&quot;)
+work = 0; z = down(x); print(f&quot;  only what you keep:           {work / len(x):.0f}&quot;)
+work = 0; up(z); print(f&quot;  back up, without the zeros:   {work / len(x):.0f}&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> “Filtered first” is still the same as “Just dropped”: 3,000 and 5,000 Hz both turn into 1,000 Hz.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: tidy up first</strong></label><div class="sc-body"><p>Filter before you drop. But only work out the samples that you keep.</p><p class="check"><strong>✅ Done when:</strong> 3,000 and 5,000 Hz: nothing left. 400 Hz passes untouched.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: back up</strong></label><div class="sc-body"><p>Put three zeros after each sample and filter. That draws a smooth line through the points. Skip the sums with zeros.</p><p class="check"><strong>✅ Done when:</strong> 400 Hz went down and up again, and the worst difference is 0.002.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Count the work</strong></label><div class="sc-body"><p>Read the last table.</p><p class="check"><strong>✅ Done when:</strong> 48, 12, 12. By leaving out what you'd throw away anyway, you save three quarters. This is called a polyphase filter.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-i5.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># Change the sampling rate without wrecking the sound: keep one in four, then make three in four again.
+import math
+
+RATE, M = 16000, 4
+
+def lowpass(taps, cutoff):
+    mid = (taps - 1) / 2; h = []
+    for n in range(taps):
+        t = n - mid
+        v = 2 * cutoff if t == 0 else math.sin(2 * math.pi * cutoff * t) / (math.pi * t)
+        h.append(v * (0.54 - 0.46 * math.cos(2 * math.pi * n / (taps - 1))))
+    s = sum(h); return [v / s for v in h]
+
+H = lowpass(48, 1500 / RATE)
+work = 0
+
+def filt(h, x, n):
+    global work; work += len(h)
+    return sum(h[k] * x[n - k] for k in range(len(h)) if 0 &lt;= n - k &lt; len(x))
+
+def down(x, tidy=True):                                 # keep one in M
+    if not tidy: return x[::M]
+    return [filt(H, x, n) for n in range(0, len(x), M)]
+
+def up(x):                                              # M times as many again
+    global work
+    y = []
+    for n in range(len(x) * M):
+        s = 0.0
+        for k in range(n % M, len(H), M):               # only here the stretched signal isn&#x27;t zero
+            i = (n - k) // M
+            if i &gt;= 0: s += H[k] * x[i]
+            work += 1
+        y.append(M * s)
+    return y
+
+def tone(hz, n=4000): return [math.sin(2 * math.pi * hz * i / RATE) for i in range(n)]
+
+def loudest(x, rate):                                   # the strongest tone in x, and how strong
+    best = (0, 0)
+    n = min(len(x), 800); x = x[len(x) - n:]
+    for hz in range(0, rate // 2, 20):
+        a = sum(v * math.cos(2 * math.pi * hz * i / rate) for i, v in enumerate(x)); b = sum(v * math.sin(2 * math.pi * hz * i / rate) for i, v in enumerate(x))
+        best = max(best, (2 * math.hypot(a, b) / n, hz))
+    return best
+
+print(&quot;Keep one in four: from 16,000 to 4,000 samples a second&quot;)
+for hz in (400, 1000, 3000, 5000):
+    r, t = loudest(down(tone(hz), False), RATE // M), loudest(down(tone(hz)), RATE // M)
+    print(f&quot;  {hz} Hz in.  Just dropped: {r[1]:5} Hz at {r[0]:.2f}.   Filtered first: &quot; + (f&quot;{t[1]:5} Hz at {t[0]:.2f}&quot; if t[0] &gt; 0.02 else &quot;nothing left&quot;))
+
+x = tone(400); y = up(down(x))
+d = 47                                                  # 23.5 samples late in each filter
+print(f&quot;\nDown and up again, 400 Hz: the worst difference is {max(abs(y[n] - x[n - d]) for n in range(500, 3500)):.3f}&quot;)
+x = tone(400, 1600)
+work = 0; y = [filt(H, x, n) for n in range(len(x))]; print(f&quot;\nmultiplications for each sample that comes in\n  filter everything, then drop: {work / len(x):.0f}&quot;)
+work = 0; z = down(x); print(f&quot;  only what you keep:           {work / len(x):.0f}&quot;)
+work = 0; up(z); print(f&quot;  back up, without the zeros:   {work / len(x):.0f}&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Both functions are short. The saving is in the steps of the loops.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Only where it isn't zero</summary><pre class="snip"><code>for k in range(n % M, len(H), M):</code></pre><p>The stretched signal has a real sample only at every fourth place. This loop goes from one to the next.</p></details><details class="sc-why"><summary>A pluck is noise that gets round</summary><pre class="snip"><code>(mean - (mean &gt;&gt; 7) + (phase &amp; 1)) &gt;&gt; 1</code></pre><p>The string is a ring of 71 numbers. Each time round, neighbours are averaged. The noise turns into a tone within a few rounds, and fades. It's called Karplus-Strong.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: from 48,000 to 8,000 samples a second. Which tones must be filtered out first? (Everything above 4,000 Hz.)</p></div></li></ol><h2>🛠️ Part B: On the chip</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>🔈 Small amplifier with speaker, or a piezo disc</summary><p><strong>What it is:</strong> A PAM8403 module, or active computer speakers.</p><p><strong>Why it's here:</strong> So that you hear it.</p></details><details class="sc-why"><summary>〰️ 1 kΩ and 10 nF</summary><p><strong>What it is:</strong> Brown-black-red, and 103.</p><p><strong>Why it's here:</strong> Take the 62.5 kHz out.</p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Small amplifier with speaker, or a piezo disc</td><td>1</td><td>£1.50</td></tr><tr><td>1 kΩ and 10 nF</td><td>2</td><td>10p</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Wire it</strong></label><div class="sc-body"><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Uno 3</td><td>1 kΩ, to OUT</td></tr><tr><td>OUT</td><td>10 nF to GND</td></tr><tr><td>OUT</td><td>the amplifier's input through 1 µF, or the piezo disc</td></tr><tr><td>GND</td><td>the amplifier's GND</td></tr></table><p class="check"><strong>✅ Done when:</strong> Volume knob at the lowest setting.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-i5.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// A plucked string and an echo, on a chip with 2 KB of memory. The echo is stored at a quarter of the rate.
+// Board: Arduino Uno. Pin 3 -&gt; 1k -&gt; OUT, 10 nF from OUT to GND, small amplifier or piezo at OUT.
+// Type in the Serial Monitor: p = pluck, 0 = dry, 1 = echo, 2 = echo without the filters
+
+const int RATE = 15625, M = 4;
+const int ECHO = 1000;                       // at 3906 samples a second: 256 ms
+int8_t echo[ECHO];
+int8_t string_[128];
+volatile int length_ = 71;                   // 15625 / 71 = 220 Hz
+volatile byte effect = 1;
+volatile bool pluck = false;
+volatile byte busiest = 0;
+
+// a low-pass at 1.4 kHz with 24 taps, in 256ths
+const int8_t H[24] = {0, 0, -1, -1, -1, 1, 5, 11, 20, 28, 35, 39, 39, 35, 28, 20, 11, 5, 1, -1, -1, -1, 0, 0};
+int8_t in[32];                               // the last samples at the full rate
+int8_t low[8];                               // the last samples at the low rate
+byte inAt = 0, lowAt = 0, phase = 0;
+int echoAt = 0, stringAt = 0;
+
+ISR(TIMER2_OVF_vect) {                       // 62,500 times a second. Every 4th makes a sample
+  static byte skip = 0;
+  if (++skip &amp; 3) return;
+  byte start = TCNT1;
+
+  if (pluck) {                               // fill the string with noise: that&#x27;s the pluck
+    static unsigned int r = 1;
+    r = (r &gt;&gt; 1) ^ (-(r &amp; 1) &amp; 0xB400);
+    string_[stringAt] = (r &amp; 127) - 64;
+    if (stringAt == length_ - 1) pluck = false;
+  }
+  int next = stringAt + 1; if (next &gt;= length_) next = 0;
+  int dry = string_[stringAt];
+  int mean = dry + string_[next];
+  string_[stringAt] = (mean - (mean &gt;&gt; 7) + (phase &amp; 1)) &gt;&gt; 1;      // the mean of two neighbours, a little smaller
+  stringAt = next;
+
+  in[inAt] = dry;
+  if (phase == 0) {                          // once in four samples: DOWN, store, fetch
+    int sum = 0;
+    if (effect == 2) sum = dry * 256;
+    else for (byte k = 0; k &lt; 24; k++) sum += H[k] * in[(inAt - k) &amp; 31];
+    lowAt = (lowAt + 1) &amp; 7;
+    int old = echo[echoAt];
+    low[lowAt] = old;
+    echo[echoAt] = constrain((sum &gt;&gt; 8) + (old &gt;&gt; 1), -127, 127);
+    if (++echoAt &gt;= ECHO) echoAt = 0;
+  }
+  inAt = (inAt + 1) &amp; 31;
+
+  int wet = 0;                               // each sample: UP again, from 6 stored ones
+  if (effect == 2) wet = low[lowAt];
+  else if (effect == 1) {
+    for (byte k = phase, i = 0; k &lt; 24; k += M, i++) wet += H[k] * low[(lowAt - i) &amp; 7];
+    wet &gt;&gt;= 6;                               // divide by 256, then times M
+  }
+  phase = (phase + 1) &amp; 3;
+  OCR2B = 128 + constrain(dry + wet, -127, 127);
+  byte took = (byte)TCNT1 - start;
+  if (took &gt; busiest) busiest = took;
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(3, OUTPUT);
+  TCCR2A = bit(COM2B1) | bit(WGM21) | bit(WGM20);       // fast PWM on pin 3
+  TCCR2B = bit(CS20);                                   // 16 MHz / 256 = 62.5 kHz
+  TCCR1A = 0; TCCR1B = bit(CS11);                       // a stopwatch: half a microsecond a tick
+  TIMSK2 = bit(TOIE2);
+  Serial.println(&quot;p = pluck, 0 = dry, 1 = echo, 2 = echo without filters&quot;);
+}
+
+void loop() {
+  static const byte TUNE[] = {71, 60, 53, 47, 53, 60};  // A3 C4 D4 E4 D4 C4
+  static byte note = 0;
+  static unsigned long last = 0;
+  if (Serial.available()) {
+    char c = Serial.read();
+    if (c &gt;= &#x27;0&#x27; &amp;&amp; c &lt;= &#x27;2&#x27;) { effect = c - &#x27;0&#x27;; Serial.print(&quot;effect &quot;); Serial.println(effect); }
+    if (c == &#x27;p&#x27;) pluck = true;
+  }
+  if (millis() - last &gt; 900) {
+    last = millis();
+    length_ = TUNE[note]; note = (note + 1) % 6;
+    pluck = true;
+    Serial.print(&quot;one sample took at most &quot;); Serial.print(busiest / 2.0, 1); Serial.println(&quot; us of 64&quot;);
+    busiest = 0;
+  }
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> A slow tune, and “one sample took at most 53.0 us of 64”.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Compare three sounds</strong></label><div class="sc-body"><p>Send <code>0</code>, <code>1</code> and <code>2</code>. Listen to the start of each echo.</p><p class="why">🤔 <strong>They sound the same</strong> Use headphones on the amplifier, or a larger speaker. The difference is in the high tones.</p><p class="check"><strong>✅ Done when:</strong> 0 is dry. 1 has a soft, dark echo. 2 has a harsh one with tones that don't belong there.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>How near the edge is it?</strong></label><div class="sc-body"><p>64 µs are there for each sample, and 53 are used. What happens with 32 taps in place of 24?</p><details class="sc-why"><summary>Check your answer</summary><p>The sum grows by a third, and it no longer fits in the worst case. The next sample comes late, and the tone sinks.</p></details><p class="check"><strong>✅ Done when:</strong> An estimate.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Another room</strong></label><div class="sc-body"><p>Change <code>old &gt;&gt; 1</code> to <code>old - (old &gt;&gt; 2)</code>.</p><p class="check"><strong>✅ Done when:</strong> Each echo keeps three quarters, so they go on much longer. At 1 they'd never end.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="15"><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Start with the lowest volume, and not with headphones on your ears.</li><li>Never connect a loudspeaker straight to a pin. It needs far more current than the pin can give.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Move it to an ESP32 with an I2S amplifier: 16 bits, 44,100 samples a second, and seconds of echo.</li><li>A “bitcrusher” effect does on purpose what sound 2 does.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Let the echo length wander slowly: a chorus.</li><li>Get the taps from Python in 256ths, and find the best set that adds up to exactly 256.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-i5">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-i5";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

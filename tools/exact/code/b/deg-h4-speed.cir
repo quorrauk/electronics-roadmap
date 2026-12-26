@@ -1,0 +1,32 @@
+* Two kinds of fast op-amp, each with a gain of 2 and a gain of 11. All feedback resistors are 1 k.
+VIN in 0 AC 1
+* voltage feedback, gain-bandwidth 100 MHz: 2 pF and 1.257 mA/V inside
+G1 0 x1 in n1 1.257m
+C1 x1 0 2p
+E1 v2 0 x1 0 1
+RF1 v2 n1 1k
+RG1 n1 0 1k
+G2 0 x2 in n2 1.257m
+C2 x2 0 2p
+E2 v11 0 x2 0 1
+RF2 v11 n2 1k
+RG2 n2 0 100
+* current feedback: a buffer drives the - input, and the current in it charges 2 pF
+E3 b3 0 in 0 1
+VS3 b3 s3 0
+RI3 s3 n3 30
+F3 0 x3 VS3 1
+C3 x3 0 2p
+E4 c2 0 x3 0 1
+RF3 c2 n3 1k
+RG3 n3 0 1k
+E5 b4 0 in 0 1
+VS4 b4 s4 0
+RI4 s4 n4 30
+F4 0 x4 VS4 1
+C4 x4 0 2p
+E6 c11 0 x4 0 1
+RF4 c11 n4 1k
+RG4 n4 0 100
+.ac dec 40 100k 1G
+.end

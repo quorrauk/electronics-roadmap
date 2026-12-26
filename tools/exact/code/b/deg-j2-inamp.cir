@@ -1,0 +1,23 @@
+* An instrumentation amplifier from three op-amps, gain 101. A body gives 1 mV between its electrodes and picks up 1 V of hum on both.
+.param RG=1k MIS=1 SIG=1 HUM=0
+VS s1 s2 AC {SIG}
+VH s2 0 AC {HUM}
+* skin: 50 k on one electrode, 60 k on the other. The amplifier has 100 pF of cable on each input
+RE1 s1 p 50k
+RE2 s2 n 60k
+CP p 0 100p
+CN n 0 100p
+* two buffers that share one gain resistor
+E1 a 0 p a1 1e5
+R1 a a1 50k
+RGG a1 b1 {RG}
+R2 b b1 50k
+E2 b 0 n b1 1e5
+* a difference amplifier
+R3 b x 10k
+R4 x out 10k
+R5 a y 10k
+R6 y 0 {10k*MIS}
+E3 out 0 y x 1e5
+.ac dec 40 1 10k
+.end

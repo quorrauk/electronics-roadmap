@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A tuner for six strings · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-i4">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 3 · Digital Signal Processing, unit 4</span></div>
+    <h1>A tuner for six strings</h1>
+    <p class="lede-left">Your spectrum has a bar only every 8 Hz, but a tuner must hear a tenth of that. The answer is hidden in the part that everybody throws away: the phase.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Turns a DFT into an FFT, 64 times faster.</li><li>Finds a string's note to within a cent.</li><li>Runs as a real tuner on an Uno.</li></ul><p class="muted">Lab for <a href="degree.html#dsp4">Digital Signal Processing, unit 4</a>. Time: two hours. Cost: about £3 for a microphone.</p></section>
+    <h2>🐍 Part A: Fast, then exact</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>A DFT of 256 points does 256 multiplications for each of 256 tones. How many is that? And an FFT with 8 rounds of 128?</p><details class="sc-why"><summary>Check your answer</summary><p><strong>65,536</strong> against <strong>1,024</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> Two numbers.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-i4-fft.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># From the slow DFT to the fast FFT, and then to a tuner that&#x27;s far better than its own bins.
+import cmath, math
+
+mults = 0
+
+def dft(x):
+    global mults
+    N = len(x); out = []
+    for k in range(N):
+        s = 0
+        for n in range(N):
+            s += x[n] * cmath.exp(-2j * math.pi * k * n / N); mults += 1
+        out.append(s)
+    return out
+
+def fft(x):
+    global mults
+    N = len(x)
+    if N == 1: return x[:]
+    # TODO 1: E is the fft of x[0::2], O is the fft of x[1::2]. For k below N/2: t = turn * O[k], then out[k] = E[k] + t and out[k + N//2] = E[k] - t
+    return dft(x)
+
+test = [math.sin(0.3 * n) + 0.2 * math.cos(1.1 * n) for n in range(256)]
+for N in (16, 64, 256):
+    mults = 0; a = dft(test[:N]); slow = mults
+    mults = 0; b = fft(test[:N]); fast = mults
+    print(f&quot;{N:4} points: {slow:6} multiplications, then {fast:5}. Biggest difference {max(abs(p - q) for p, q in zip(a, b)):.1e}&quot;)
+
+RATE, N, HOP = 2000, 256, 64
+strings = {&quot;E2&quot;: 82.41, &quot;A2&quot;: 110.00, &quot;D3&quot;: 146.83, &quot;G3&quot;: 196.00, &quot;B3&quot;: 246.94, &quot;E4&quot;: 329.63}
+
+def pluck(hz):                    # a string: the 2nd overtone is louder than the note itself
+    return [0.5 * math.sin(2 * math.pi * hz * n / RATE) + 0.8 * math.sin(4 * math.pi * hz * n / RATE + 1) + 0.3 * math.sin(6 * math.pi * hz * n / RATE + 2) for n in range(N + HOP)]
+
+def hann(x): return [v * (0.5 - 0.5 * math.cos(2 * math.pi * n / N)) for n, v in enumerate(x)]
+
+def tune(x):
+    A, B = fft(hann(x[:N])), fft(hann(x[HOP:]))
+    size = [abs(v) for v in A[:N // 2]]
+    k = max(range(5, N // 2), key=lambda i: size[i])
+    half = max(range(max(5, k // 2 - 1), k // 2 + 2), key=lambda i: size[i])
+    if k &gt; 11 and size[half] &gt; 0.2 * size[k]: k = half           # the loudest was only the overtone
+    rough = k * RATE / N
+    # TODO 2: turn = the phase of B[k] / A[k]. Bin k itself would turn by 2 pi k HOP / N. What&#x27;s left over, brought to -pi ... pi, says how far the note is from the middle of the bin
+    return rough, rough
+
+print(&quot;\nstring   true      by the bin   with the phase&quot;)
+for name, hz in strings.items():
+    rough, fine = tune(pluck(hz * 2 ** (7 / 1200)))              # each string is 7 cents sharp
+    c = lambda f: 1200 * math.log2(f / hz)
+    print(f&quot;{name}   {hz * 2 ** (7 / 1200):7.2f}   {rough:7.2f} ({c(rough):+5.0f} cents)   {fine:7.2f} ({c(fine):+5.1f} cents)&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> Both columns show the same number of multiplications, and both tuner columns are the same. Two parts are missing.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: split in half</strong></label><div class="sc-body"><p>The even samples and the odd ones each make a half-size FFT. One turn joins them.</p><p class="check"><strong>✅ Done when:</strong> 256 points: 65,536 multiplications, then 1,024. The results agree to 12 digits.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Why isn't that a tuner?</strong></label><div class="sc-body"><p>Look at “by the bin”. E2 is +73 cents. How far apart are the bars?</p><details class="sc-why"><summary>Check your answer</summary><p>2,000 ÷ 256 = <strong>7.8 Hz</strong>. At 82 Hz, that's more than a semitone.</p></details><p class="check"><strong>✅ Done when:</strong> 7.8 Hz.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>TODO 2: listen twice</strong></label><div class="sc-body"><p>Do the FFT again, 64 samples later. A tone right on the bar has turned by an exact amount. If it's a bit higher, it has turned a bit further.</p><details class="sc-why"><summary>Stuck? A hint</summary><p><code>cmath.phase(B[k] / A[k])</code> is how far it turned. Take away 2π k × 64 ÷ 256, and bring the rest to −π … π.</p></details><p class="check"><strong>✅ Done when:</strong> +7.0 cents for all six strings, exactly as the program had detuned them.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>The trap</strong></label><div class="sc-body"><p>In <code>pluck</code>, the overtone is louder than the note. What does the line with <code>half</code> do?</p><p class="check"><strong>✅ Done when:</strong> Without it, the tuner would hear E3 in place of E2. It looks one octave lower and takes that if there's anything.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-i4.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># From the slow DFT to the fast FFT, and then to a tuner that&#x27;s far better than its own bins.
+import cmath, math
+
+mults = 0
+
+def dft(x):
+    global mults
+    N = len(x); out = []
+    for k in range(N):
+        s = 0
+        for n in range(N):
+            s += x[n] * cmath.exp(-2j * math.pi * k * n / N); mults += 1
+        out.append(s)
+    return out
+
+def fft(x):
+    global mults
+    N = len(x)
+    if N == 1: return x[:]
+    E, O = fft(x[0::2]), fft(x[1::2])
+    out = [0] * N
+    for k in range(N // 2):
+        t = cmath.exp(-2j * math.pi * k / N) * O[k]; mults += 1
+        out[k], out[k + N // 2] = E[k] + t, E[k] - t
+    return out
+
+test = [math.sin(0.3 * n) + 0.2 * math.cos(1.1 * n) for n in range(256)]
+for N in (16, 64, 256):
+    mults = 0; a = dft(test[:N]); slow = mults
+    mults = 0; b = fft(test[:N]); fast = mults
+    print(f&quot;{N:4} points: {slow:6} multiplications, then {fast:5}. Biggest difference {max(abs(p - q) for p, q in zip(a, b)):.1e}&quot;)
+
+RATE, N, HOP = 2000, 256, 64
+strings = {&quot;E2&quot;: 82.41, &quot;A2&quot;: 110.00, &quot;D3&quot;: 146.83, &quot;G3&quot;: 196.00, &quot;B3&quot;: 246.94, &quot;E4&quot;: 329.63}
+
+def pluck(hz):                    # a string: the 2nd overtone is louder than the note itself
+    return [0.5 * math.sin(2 * math.pi * hz * n / RATE) + 0.8 * math.sin(4 * math.pi * hz * n / RATE + 1) + 0.3 * math.sin(6 * math.pi * hz * n / RATE + 2) for n in range(N + HOP)]
+
+def hann(x): return [v * (0.5 - 0.5 * math.cos(2 * math.pi * n / N)) for n, v in enumerate(x)]
+
+def tune(x):
+    A, B = fft(hann(x[:N])), fft(hann(x[HOP:]))
+    size = [abs(v) for v in A[:N // 2]]
+    k = max(range(5, N // 2), key=lambda i: size[i])
+    half = max(range(max(5, k // 2 - 1), k // 2 + 2), key=lambda i: size[i])
+    if k &gt; 11 and size[half] &gt; 0.2 * size[k]: k = half           # the loudest was only the overtone
+    rough = k * RATE / N
+    turn = cmath.phase(B[k] / A[k]) - 2 * math.pi * k * HOP / N
+    turn = (turn + math.pi) % (2 * math.pi) - math.pi
+    return rough, rough + turn * RATE / (2 * math.pi * HOP)
+
+print(&quot;\nstring   true      by the bin   with the phase&quot;)
+for name, hz in strings.items():
+    rough, fine = tune(pluck(hz * 2 ** (7 / 1200)))              # each string is 7 cents sharp
+    c = lambda f: 1200 * math.log2(f / hz)
+    print(f&quot;{name}   {hz * 2 ** (7 / 1200):7.2f}   {rough:7.2f} ({c(rough):+5.0f} cents)   {fine:7.2f} ({c(fine):+5.1f} cents)&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Six lines for the FFT, three for the phase.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Rounds, not pairs</summary><pre class="snip"><code>E, O = fft(x[0::2]), fft(x[1::2])</code></pre><p>Each round halves the work that's left. 256 points need only 8 rounds.</p></details><details class="sc-why"><summary>One bit extra in each round</summary><pre class="snip"><code>&gt;&gt; 15</code></pre><p>On the Uno there are no decimals to spare. Each round halves the numbers, so they can never grow too large.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: you use 1,024 points in place of 256. How far apart are the bars? (2 Hz. But you wait four times as long.)</p></div></li></ol><h2>🛠️ Part B: The tuner</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🎤 MAX4466 microphone module</summary><p><strong>What it is:</strong> A round microphone with a small screw at the back.</p><p><strong>Why it's here:</strong> Hears the string.</p></details><details class="sc-why"><summary>🎸 A guitar, or a tuner app that plays notes</summary><p><strong>What it is:</strong> Any.</p><p><strong>Why it's here:</strong> Something to tune.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>MAX4466 microphone module</td><td>1</td><td>£3</td></tr><tr><td>A guitar, or a tuner app that plays notes</td><td>1</td><td>£0</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-i4.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Guitar tuner: an FFT finds the string, and the phase tells you how far off it is.
+// Board: Arduino Uno. Microphone module: VCC to 3.3V, GND to GND, OUT to A0. Also a wire from 3.3V to AREF.
+
+const bool SIMULATE = true;               // true: it makes its own note. false: it listens to A0
+const float PRETEND = 111.0;              // the pretend note (A2 should be 110.0)
+
+const int N = 256, HOP = 64;
+const float RATE = 2000;
+const char* NAMES[] = {&quot;E2&quot;, &quot;A2&quot;, &quot;D3&quot;, &quot;G3&quot;, &quot;B3&quot;, &quot;E4&quot;};
+const float NOTES[] = {82.41, 110.0, 146.83, 196.0, 246.94, 329.63};
+
+int8_t x[N + HOP];
+int re[N], im[N];
+int quarter[65];                          // a quarter of a sine wave, from 0 to 16384
+
+int sine(int i) {                         // i counts 256ths of a turn
+  i &amp;= 255;
+  if (i &lt; 64) return quarter[i];
+  if (i &lt; 128) return quarter[128 - i];
+  if (i &lt; 192) return -quarter[i - 128];
+  return -quarter[256 - i];
+}
+
+void record() {
+  long mean = 512;
+  unsigned long next = micros();
+  for (int n = 0; n &lt; N + HOP; n++) {
+    int sum = 0;
+    if (SIMULATE) {
+      float t = 6.283185 * PRETEND * n / RATE;
+      sum = 2048 + 200 * sin(t) + 320 * sin(2 * t + 1) + 120 * sin(3 * t + 2) + random(-20, 21);
+    } else {
+      for (int k = 0; k &lt; 4; k++) sum += analogRead(A0);       // four quick ones: a crude filter
+      while (micros() - next &lt; 500) { }
+      next += 500;
+    }
+    x[n] = constrain((sum - 2048) / 4, -127, 127);
+  }
+}
+
+int window(int n) { return 8192 - (sine(n + 64) &gt;&gt; 1); }       // Hann, from 0 to 16384
+
+void fft() {
+  for (int i = 0, j = 0; i &lt; N; i++) {                         // sort: the bits of the number read backwards
+    if (j &gt; i) { int t = re[i]; re[i] = re[j]; re[j] = t; }
+    int m = N / 2;
+    while (m &gt;= 1 &amp;&amp; (j &amp; m)) { j ^= m; m /= 2; }
+    j |= m;
+  }
+  for (int size = 2; size &lt;= N; size *= 2) {
+    int half = size / 2, step = N / size;
+    for (int k = 0; k &lt; half; k++) {
+      int c = sine(k * step + 64), s = -sine(k * step);
+      for (int i = k; i &lt; N; i += size) {
+        int j = i + half;
+        int tr = ((long)re[j] * c - (long)im[j] * s) &gt;&gt; 15;    // one bit extra: it halves in each round
+        int ti = ((long)re[j] * s + (long)im[j] * c) &gt;&gt; 15;
+        re[j] = (re[i] &gt;&gt; 1) - tr; im[j] = (im[i] &gt;&gt; 1) - ti;
+        re[i] = (re[i] &gt;&gt; 1) + tr; im[i] = (im[i] &gt;&gt; 1) + ti;
+      }
+    }
+  }
+}
+
+float phaseAt(int k, int from) {                               // the phase of one bin, without a full FFT
+  float a = 0, b = 0;
+  for (int n = 0; n &lt; N; n++) {
+    long v = (long)x[from + n] * window(n) &gt;&gt; 7;
+    a += v * (float)sine(k * n + 64); b -= v * (float)sine(k * n);
+  }
+  return atan2(b, a);
+}
+
+long sizeAt(int k) { return (long)re[k] * re[k] + (long)im[k] * im[k]; }
+
+void setup() {
+  Serial.begin(115200);
+  if (!SIMULATE) analogReference(EXTERNAL);                    // 3.3 V, the quiet pin
+  for (int i = 0; i &lt;= 64; i++) quarter[i] = round(16384 * sin(i * PI / 128));
+}
+
+void loop() {
+  record();
+  for (int n = 0; n &lt; N; n++) { re[n] = (long)x[n] * window(n) &gt;&gt; 7; im[n] = 0; }
+  unsigned long t0 = millis();
+  fft();
+  unsigned long took = millis() - t0;
+
+  int k = 10;                                                  // from 78 Hz up
+  for (int i = 10; i &lt; 90; i++) if (sizeAt(i) &gt; sizeAt(k)) k = i;
+  if (sizeAt(k) &lt; 400) { Serial.println(&quot;play a string&quot;); delay(300); return; }
+  if (k &gt; 19) {                                                // is the loudest one only an overtone?
+    int h = k / 2;
+    if (sizeAt(h + 1) &gt; sizeAt(h)) h++;
+    if (sizeAt(h - 1) &gt; sizeAt(h)) h--;
+    if (sizeAt(h) &gt; sizeAt(k) / 25) k = h;                     // a fifth of the height is enough
+  }
+  float turn = phaseAt(k, HOP) - phaseAt(k, 0) - TWO_PI * (long)k * HOP / N;
+  while (turn &gt; PI) turn -= TWO_PI;
+  while (turn &lt; -PI) turn += TWO_PI;
+  float hz = k * RATE / N + turn * RATE / (TWO_PI * HOP);
+
+  int best = 0;
+  for (int i = 1; i &lt; 6; i++) if (abs(log(hz / NOTES[i])) &lt; abs(log(hz / NOTES[best]))) best = i;
+  float cents = 1200 * log(hz / NOTES[best]) / log(2);
+  Serial.print(NAMES[best]); Serial.print(&quot;  &quot;); Serial.print(hz, 1); Serial.print(&quot; Hz  &quot;);
+  Serial.print(cents, 0); Serial.print(&quot; cents  &quot;);
+  Serial.print(abs(cents) &lt; 5 ? &quot;OK&quot; : cents &gt; 0 ? &quot;too high: loosen&quot; : &quot;too low: tighten&quot;);
+  Serial.print(&quot;   (FFT: &quot;); Serial.print(took); Serial.println(&quot; ms)&quot;);
+  delay(SIMULATE ? 1000 : 50);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> “A2 111.0 Hz 16 cents too high: loosen”. It plays itself a slightly wrong note.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Change the pretend note</strong></label><div class="sc-body"><p>Try <code>PRETEND = 82.0</code> and <code>PRETEND = 196.2</code>.</p><p class="check"><strong>✅ Done when:</strong> E2, 9 cents too low, and G3, OK.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Connect the microphone</strong></label><div class="sc-body"><p>First set <code>SIMULATE</code> to <code>false</code> and upload. <strong>Then</strong> unplug, and wire VCC to 3.3V, GND to GND, OUT to A0, and 3.3V to AREF.</p><p class="why">🤔 <strong>Why this order?</strong> With 3.3 V on AREF, the Uno must have been told to use it before it reads anything. Otherwise its own 5 V would work against your 3.3 V.</p><p class="check"><strong>✅ Done when:</strong> “play a string” when it's quiet.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Tune</strong></label><div class="sc-body"><p>Hold the microphone 10 cm from the sound hole, and pluck one string.</p><p class="why">🤔 <strong>It jumps between two notes</strong> Other strings hum along. Damp them with your hand.</p><p class="check"><strong>✅ Done when:</strong> The numbers settle within a second. Compare with a tuner app: within a few cents.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>How good can it be?</strong></label><div class="sc-body"><p>Pluck hard, then gently.</p><p class="check"><strong>✅ Done when:</strong> A hard pluck starts sharp and sinks by some cents. That isn't the tuner. The string really does that.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="16"><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Never connect 3.3V to AREF while a sketch runs that uses the normal reference. Upload first.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Count the milliseconds: the FFT takes 37 ms on an Uno. An ESP32-S3 does it in well under one.</li><li>Your spectrum display from Year 2 can use this FFT.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Make it show the note on eight LEDs, with the middle one for “in tune”.</li><li>Tune a ukulele: G4, C4, E4, A4. What must change?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-i4">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-i4";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

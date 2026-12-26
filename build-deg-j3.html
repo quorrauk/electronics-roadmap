@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How salty is it? · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-j3">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 3 · Biomedical Electronics, unit 3</span></div>
+    <h1>How salty is it?</h1>
+    <p class="lede-left">Salt water conducts because its charges can swim. Two pins, one resistor and a trick with the direction of the current, and you can tell tap water from tears.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Measures the conductivity of a liquid.</li><li>Calibrates with a mixture from your kitchen.</li><li>Shows why steady current spoils it.</li></ul><p class="muted">Lab for <a href="degree.html#bio3">Biomedical Electronics, unit 3</a>. Time: an hour. Cost: nearly nothing if you have an Uno.</p></section>
+    <h2>💻 Part A: Understand it</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>5 V, a 1 kΩ resistor, then the probes. 1.43 V are at the probes. What's the resistance of the water?</p><details class="sc-why"><summary>Check your answer</summary><p>3.57 mA flow. 1.43 V ÷ 3.57 mA = <strong>400 Ω</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> 400 Ω.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Read the program</strong></label><div class="sc-body"><details class="g-code" open><summary>⌨️ deg-j3.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Conductivity of salt water with two probes. The current changes direction all the time, so that no gas forms.
+// Board: Arduino Uno. Pin 8 -&gt; 1k -&gt; probe 1 and A0. Pin 9 -&gt; probe 2.
+
+const float R1 = 1000;                    // the known resistor
+float CELL = 1.0;                         // cell constant, in 1/cm. Yours comes out of the calibration
+
+float once(bool forwards) {               // one half swing: which part of the voltage is at the probes?
+  digitalWrite(8, forwards); digitalWrite(9, !forwards);
+  delayMicroseconds(200);
+  int v = analogRead(A0);
+  delayMicroseconds(88);                  // 400 us in all, the same in both directions
+  return (forwards ? v : 1023 - v) / 1023.0;
+}
+
+float ohms() {
+  float sum = 0;
+  for (int i = 0; i &lt; 200; i++) sum += once(true) + once(false);      // 1,250 swings a second
+  digitalWrite(8, LOW); digitalWrite(9, LOW);                         // rest at 0 V
+  float part = sum / 400;
+  return part &gt; 0.995 ? -1 : R1 * part / (1 - part);
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(8, OUTPUT); pinMode(9, OUTPUT);
+  Serial.println(&quot;Type the known value in mS/cm to calibrate, for example 17.6&quot;);
+}
+
+void loop() {
+  float r = ohms();
+  if (Serial.available()) {
+    float known = Serial.parseFloat();
+    if (known &gt; 0 &amp;&amp; r &gt; 0) { CELL = known / 1000 * r; Serial.print(&quot;cell constant is now &quot;); Serial.println(CELL, 3); }
+  }
+  if (r &lt; 0) Serial.println(&quot;open: the probes are dry&quot;);
+  else {
+    float mS = 1000 * CELL / r;
+    Serial.print(r, 0); Serial.print(&quot; ohm   &quot;); Serial.print(1000 / r, 2); Serial.print(&quot; mS   &quot;);
+    Serial.print(mS, 2); Serial.println(&quot; mS/cm&quot;);
+  }
+  delay(1000);
+}</code></pre></details><p>Why does it turn the current round after each reading?</p><details class="sc-why"><summary>Check your answer</summary><p>With steady current, the charges pile up at the pins, gas bubbles form, and the pins corrode. The reading would climb and climb. If the current turns round 1,250 times a second, everything goes back again.</p></details><p class="check"><strong>✅ Done when:</strong> A reason.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Test it in Wokwi</strong></label><div class="sc-body"><p>A new Uno project: 1 kΩ from pin 8 to A0, and a second resistor from A0 to pin 9. That one plays the water. Try 400 Ω and 100 Ω.</p><p class="check"><strong>✅ Done when:</strong> “400 ohm 2.50 mS” and “100 ohm 10.00 mS”.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>What's a cell constant?</strong></label><div class="sc-body"><p>Closer or larger pins give a smaller resistance for the same water. How do you get rid of that?</p><details class="sc-why"><summary>Check your answer</summary><p>You measure one liquid that you know, and remember the ratio. That number is the cell constant.</p></details><p class="check"><strong>✅ Done when:</strong> One sentence.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Both directions</summary><pre class="snip"><code>sum += once(true) + once(false)</code></pre><p>Two readings, one with each direction. The mean also cancels small voltages that the metal itself makes.</p></details><details class="sc-why"><summary>Rest at zero</summary><pre class="snip"><code>digitalWrite(8, LOW); digitalWrite(9, LOW)</code></pre><p>Between readings, no current flows at all.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: you put twice as much salt in. What happens to the resistance? (It nearly halves.)</p></div></li></ol><h2>🛠️ Part B: In the kitchen</h2><ol class="sc-steps" start="6"><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>📌 Two stainless steel screws or pins</summary><p><strong>What it is:</strong> About 3 cm long, all the same kind.</p><p><strong>Why it's here:</strong> The probes. Copper would turn green.</p></details><details class="sc-why"><summary>🧽 A piece of plastic or a wide cork</summary><p><strong>What it is:</strong> With two holes 1 cm apart.</p><p><strong>Why it's here:</strong> Holds the probes at a fixed distance.</p></details><details class="sc-why"><summary>〰️ 1 kΩ resistor</summary><p><strong>What it is:</strong> Brown-black-red.</p><p><strong>Why it's here:</strong> The known resistor.</p></details><details class="sc-why"><summary>🧂 Table salt, water, kitchen scales</summary><p><strong>What it is:</strong> Best: distilled water for ironing.</p><p><strong>Why it's here:</strong> Your test liquids.</p></details></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Two stainless steel screws or pins</td><td>2</td><td>20p</td></tr><tr><td>A piece of plastic or a wide cork</td><td>1</td><td>£0</td></tr><tr><td>1 kΩ resistor</td><td>1</td><td>5p</td></tr><tr><td>Table salt, water, kitchen scales</td><td>1</td><td>£1</td></tr></table></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Build the probe</strong></label><div class="sc-body"><p>Push both screws through the plastic, 1 cm apart, so that 1 cm sticks out below. Wire them: pin 8 → 1 kΩ → A0 and screw 1. Pin 9 → screw 2.</p><p class="check"><strong>✅ Done when:</strong> “open: the probes are dry”.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-j3.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Conductivity of salt water with two probes. The current changes direction all the time, so that no gas forms.
+// Board: Arduino Uno. Pin 8 -&gt; 1k -&gt; probe 1 and A0. Pin 9 -&gt; probe 2.
+
+const float R1 = 1000;                    // the known resistor
+float CELL = 1.0;                         // cell constant, in 1/cm. Yours comes out of the calibration
+
+float once(bool forwards) {               // one half swing: which part of the voltage is at the probes?
+  digitalWrite(8, forwards); digitalWrite(9, !forwards);
+  delayMicroseconds(200);
+  int v = analogRead(A0);
+  delayMicroseconds(88);                  // 400 us in all, the same in both directions
+  return (forwards ? v : 1023 - v) / 1023.0;
+}
+
+float ohms() {
+  float sum = 0;
+  for (int i = 0; i &lt; 200; i++) sum += once(true) + once(false);      // 1,250 swings a second
+  digitalWrite(8, LOW); digitalWrite(9, LOW);                         // rest at 0 V
+  float part = sum / 400;
+  return part &gt; 0.995 ? -1 : R1 * part / (1 - part);
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(8, OUTPUT); pinMode(9, OUTPUT);
+  Serial.println(&quot;Type the known value in mS/cm to calibrate, for example 17.6&quot;);
+}
+
+void loop() {
+  float r = ohms();
+  if (Serial.available()) {
+    float known = Serial.parseFloat();
+    if (known &gt; 0 &amp;&amp; r &gt; 0) { CELL = known / 1000 * r; Serial.print(&quot;cell constant is now &quot;); Serial.println(CELL, 3); }
+  }
+  if (r &lt; 0) Serial.println(&quot;open: the probes are dry&quot;);
+  else {
+    float mS = 1000 * CELL / r;
+    Serial.print(r, 0); Serial.print(&quot; ohm   &quot;); Serial.print(1000 / r, 2); Serial.print(&quot; mS   &quot;);
+    Serial.print(mS, 2); Serial.println(&quot; mS/cm&quot;);
+  }
+  delay(1000);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> A line each second.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Mix a known liquid</strong></label><div class="sc-body"><p>Dissolve <strong>10 g of salt in 1 litre</strong> of distilled water at about 25 °C. It has close to 17.6 mS/cm.</p><p class="check"><strong>✅ Done when:</strong> A glass of known salt water.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Calibrate</strong></label><div class="sc-body"><p>Dip the pins in, always to the same depth. Type <code>17.6</code> and press Enter.</p><p class="check"><strong>✅ Done when:</strong> “cell constant is now …”, something from 0.3 to 3. Now it shows about 17.6 mS/cm.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Measure</strong></label><div class="sc-body"><p>Tap water, 5 g and 2 g a litre, orange juice, milk. Rinse the pins in between.</p><p class="check"><strong>✅ Done when:</strong> Tap water: 0.1 to 0.8 mS/cm. 5 g a litre: close to 9. Blood would be about 12, and sweat 2 to 10, which is why sweat sensors work.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Warm it up</strong></label><div class="sc-body"><p>Measure the same glass cold from the fridge, then warm.</p><p class="check"><strong>✅ Done when:</strong> About 2% more for each degree. So a real instrument always measures the temperature too.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Try it the wrong way</strong></label><div class="sc-body"><p>Take out <code>+ once(false)</code>, divide by 200, and make both waits in <code>once</code> 5,000 µs.</p><p class="check"><strong>✅ Done when:</strong> The value drifts, and after a while you see tiny bubbles. Put it back.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="15"><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>5 V only. Keep the liquid away from the Uno and the laptop.</li><li>Throw the test liquids away. Don't drink them after the screws have been in.</li><li>Never put anything with mains near water.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Put it in a plant pot: a better moisture sensor than those that rust in a week.</li><li>Watch the salt of an aquarium or a pickling jar.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Add a temperature sensor and correct to 25 °C.</li><li>Make a sensor for one kind of charge only. What would a membrane have to do?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-j3">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-j3";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

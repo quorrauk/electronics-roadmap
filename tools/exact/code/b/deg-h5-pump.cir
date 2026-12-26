@@ -1,0 +1,24 @@
+* A charge pump: two switched capacitors turn 5 V into nearly 10 V, or into -5 V
+.param F=20k C=1u
+V1 in 0 5
+* doubler: C1 fills from the supply, then stands on top of it
+S1 in a p1 0 SW
+S2 b 0 p1 0 SW
+S3 a up p2 0 SW
+S4 in b p2 0 SW
+C1 a b {C}
+C2 up 0 10u IC=0
+RL up 0 1k
+* inverter: C3 fills, then its + side goes to ground
+S5 in c p1 0 SW
+S6 d 0 p1 0 SW
+S7 c 0 p2 0 SW
+S8 d dn p2 0 SW
+C3 c d {C}
+C4 dn 0 10u IC=0
+RN dn 0 1k
+VP1 p1 0 PULSE(0 5 0 100n 100n {0.45/F} {1/F})
+VP2 p2 0 PULSE(0 5 {0.5/F} 100n 100n {0.45/F} {1/F})
+.model SW SW(RON=1 ROFF=1G VT=2.5 VH=0.1)
+.tran 1u 20m 0 1u uic
+.end

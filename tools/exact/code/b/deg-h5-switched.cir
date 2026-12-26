@@ -1,0 +1,16 @@
+* A 10 nF capacitor swings between two sides 1,000 times a second. It passes current like a 100 k resistor.
+.param F=1k C1=10n
+V1 in 0 5
+S1 in a p1 0 SW
+S2 a out p2 0 SW
+C1 a 0 {C1}
+C2 out 0 1u IC=0
+* the same with a real resistor
+R1 in out2 {1/(F*C1)}
+C3 out2 0 1u IC=0
+* two clocks that are never on together
+VP1 p1 0 PULSE(0 5 0 1u 1u {0.45/F} {1/F})
+VP2 p2 0 PULSE(0 5 {0.5/F} 1u 1u {0.45/F} {1/F})
+.model SW SW(RON=100 ROFF=1G VT=2.5 VH=0.1)
+.tran 20u 0.5 0 20u uic
+.end

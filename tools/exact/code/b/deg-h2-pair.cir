@@ -1,0 +1,13 @@
+* A differential pair: two matched transistors share 1 mA. The left input goes from -150 to +150 mV.
+VCC cc 0 5
+VEE ee 0 -5
+VIN in 0 0
+VREF ref 0 0
+RC1 cc o1 4k
+RC2 cc o2 4k
+Q1 o1 in t Q3904
+Q2 o2 ref t Q3904
+IT t ee 1m
+.model Q3904 NPN(IS=6.7f BF=200 VAF=74)
+.dc VIN -0.15 0.15 0.001
+.end

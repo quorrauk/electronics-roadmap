@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Only the difference counts · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-h2">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 3 · Analogue Integrated Circuits, unit 2</span></div>
+    <h1>Only the difference counts</h1>
+    <p class="lede-left">Two equal transistors share one current. The slightest difference between their inputs tips the balance. This pair sits at the front of nearly every op-amp.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Draws how two transistors share a current.</li><li>Measures the gain, and where it ends.</li><li>Shows why matching counts.</li></ul><p class="muted">Lab for <a href="degree.html#aic2">Analogue Integrated Circuits, unit 2</a>. Time: an hour. Cost: under £1 for part B.</p></section>
+    <h2>💻 Part A: Tip the balance</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>1 mA flows in total. Both inputs are at 0 V. How much does each transistor take, and what's the voltage at each collector, with 4 kΩ from 5 V?</p><details class="sc-why"><summary>Check your answer</summary><p><strong>0.5 mA</strong> each. 5 − 0.5 mA × 4 kΩ = <strong>3 V</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> A current and a voltage.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run it</strong></label><div class="sc-body"><p>Open Notepad (Windows) or TextEdit in plain text mode (Mac). Paste this and save it as <code>pair.cir</code>. Choose <strong>All files</strong> as the type, so it isn't saved as .txt.</p><details class="g-code" open><summary>📄 pair.cir</summary><button type="button" class="copy">Copy</button><pre><code>* A differential pair: two matched transistors share 1 mA. The left input goes from -150 to +150 mV.
+VCC cc 0 5
+VEE ee 0 -5
+VIN in 0 0
+VREF ref 0 0
+RC1 cc o1 4k
+RC2 cc o2 4k
+Q1 o1 in t Q3904
+Q2 o2 ref t Q3904
+IT t ee 1m
+.model Q3904 NPN(IS=6.7f BF=200 VAF=74)
+.dc VIN -0.15 0.15 0.001
+.end</code></pre></details><p>In LTspice choose <strong>File → Open</strong>, set the file type to <strong>Netlists</strong>, open <code>pair.cir</code> and click <strong>Run</strong>.</p><p>An empty graph appears. Right-click it, choose <strong>Add Traces</strong> and pick what to plot.</p><p>Choose <strong>V(o1)</strong> and <strong>V(o2)</strong>.</p><p class="check"><strong>✅ Done when:</strong> Two curves that cross at 3 V, exactly where the inputs are equal.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Find the gain</strong></label><div class="sc-body"><p>Add the trace <code>V(o2)-V(o1)</code>. How much does it change from 0 to 5 mV?</p><p>To read a value, click the trace's name at the top of the graph. A cursor appears that you can drag.</p><details class="sc-why"><summary>Check your answer</summary><p>By 0.374 V. So the gain is 0.374 ÷ 0.005 = <strong>75</strong>. The sum: g<sub>m</sub> × R = (0.5 mA ÷ 26 mV) × 4 kΩ = 77.</p></details><p class="check"><strong>✅ Done when:</strong> About 75.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Where does it stop being straight?</strong></label><div class="sc-body"><p>Read the difference at 25, 60 and 100 mV.</p><details class="sc-why"><summary>Check your answer</summary><table class="sc-table"><tr><th>Input</th><th>Output</th><th>If it were straight</th></tr><tr><td>25 mV</td><td>1.75 V</td><td>1.87 V</td></tr><tr><td>60 mV</td><td>3.24 V</td><td>4.5 V</td></tr><tr><td>100 mV</td><td>3.81 V</td><td>7.5 V</td></tr></table></details><p class="check"><strong>✅ Done when:</strong> Straight for about 20 mV. Beyond 100 mV, one side has everything.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Move both inputs</strong></label><div class="sc-body"><p>Change <code>VREF ref 0 0</code> to <code>1</code>, and the sweep to <code>.dc VIN 0.85 1.15 0.001</code>.</p><p class="check"><strong>✅ Done when:</strong> The same curves, only shifted. The pair sees the difference, and not what both have in common. That's how it ignores hum.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Spoil the match</strong></label><div class="sc-body"><p>Go back to the first file. Add <code>.model QB NPN(IS=8.0f BF=200 VAF=74)</code> and use <code>QB</code> for Q2.</p><details class="sc-why"><summary>Check your answer</summary><p>The curves now cross at about <strong>4.6 mV</strong>: 26 mV × ln(8.0 ÷ 6.7). Real op-amps call this the input offset voltage.</p></details><p class="check"><strong>✅ Done when:</strong> The crossing has moved.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>One current for two</summary><pre class="snip"><code>IT t ee 1m</code></pre><p>What one side gains, the other loses. So nothing else in the circuit notices, and the supply current stays steady.</p></details><details class="sc-why"><summary>The sweep</summary><pre class="snip"><code>.dc VIN -0.15 0.15 0.001</code></pre><p>It steps the left input from −150 to +150 mV and solves the circuit for each step.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: how large may the difference be before the pair gets crooked? (About 20 mV.)</p></div></li></ol><h2>🛠️ Part B: On the breadboard</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 LTspice on a computer</summary><p><strong>What it is:</strong> Free.</p><p><strong>Why it's here:</strong> Where the circuit runs.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>📏 Multimeter</summary><p><strong>What it is:</strong> Measures voltage, current and resistance.</p><p><strong>Why it's here:</strong> Checks your prediction.</p></details><details class="sc-why"><summary>🔲 Two 2N3904 transistors from the same strip</summary><p><strong>What it is:</strong> Flat side with writing.</p><p><strong>Why it's here:</strong> The pair.</p></details><details class="sc-why"><summary>〰️ Resistors: two 4.7 kΩ, one 2.2 kΩ, two 10 kΩ</summary><p><strong>What it is:</strong> Any 5% ones.</p><p><strong>Why it's here:</strong> Loads, the shared current, the middle point.</p></details><details class="sc-why"><summary>🎛️ 10 kΩ potentiometer and 100 kΩ resistor</summary><p><strong>What it is:</strong> Three legs.</p><p><strong>Why it's here:</strong> A fine knob for one input.</p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>LTspice on a computer</td><td>1</td><td>£0</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Multimeter</td><td>1</td><td>£10–15</td></tr><tr><td>Two 2N3904 transistors from the same strip</td><td>2</td><td>10p</td></tr><tr><td>Resistors: two 4.7 kΩ, one 2.2 kΩ, two 10 kΩ</td><td>5</td><td>10p</td></tr><tr><td>10 kΩ potentiometer and 100 kΩ resistor</td><td>1</td><td>60p</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Build it</strong></label><div class="sc-body"><p>5 V supply. Both emitters go together, and through 2.2 kΩ to GND.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>5 V</td><td>4.7 kΩ to Q1 C, and 4.7 kΩ to Q2 C</td></tr><tr><td>5 V</td><td>10 kΩ, to M, then 10 kΩ to GND</td></tr><tr><td>M</td><td>Q2 B, and 1 kΩ to Q1 B</td></tr><tr><td>Potentiometer: outer legs</td><td>5 V and GND</td></tr><tr><td>Potentiometer: middle leg</td><td>100 kΩ, to Q1 B</td></tr></table><p class="check"><strong>✅ Done when:</strong> The potentiometer moves Q1's base by only about ±25 mV.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Balance it</strong></label><div class="sc-body"><p>Put the meter between both collectors. Turn until it shows 0.</p><p class="check"><strong>✅ Done when:</strong> 0 V somewhere near the middle.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Measure the gain</strong></label><div class="sc-body"><p>Now turn a little. Measure the voltage between both bases, then between both collectors.</p><p class="why">🤔 <strong>The base voltage is tiny</strong> Use the 200 mV range.</p><p class="check"><strong>✅ Done when:</strong> A few mV between the bases, and several hundred mV between the collectors. That's a gain of about 40 to 80.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Your own offset</strong></label><div class="sc-body"><p>Join both bases with a wire.</p><p class="check"><strong>✅ Done when:</strong> Not quite 0 V between the collectors. Divide by the gain: 1 to 5 mV of offset, from two transistors that aren't quite equal.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="14"><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Low voltage only: 5 V.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Pinch one transistor. The offset runs away by 2 mV for each degree.</li><li>Find the pair in the LM741's diagram.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Replace the 2.2 kΩ with a current mirror. What gets better?</li><li>Put a mirror on top in place of both loads, and get the full gain from one output.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-h2">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-h2";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

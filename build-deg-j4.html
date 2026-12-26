@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A risk file for something you wear · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-j4">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 3 · Biomedical Electronics, unit 4</span></div>
+    <h1>A risk file for something you wear</h1>
+    <p class="lede-left">Before anyone puts your band on, you should have thought of everything that could go wrong. A program can't think for you, but it can catch you when you cheat.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Rates dangers, before and after a fix.</li><li>Refuses fixes without a test.</li><li>Writes the file for one of your own wearables.</li></ul><p class="muted">Lab for <a href="degree.html#bio4">Biomedical Electronics, unit 4</a>. Time: an hour and a half. Cost: nothing.</p></section>
+    <h2>🐍 Part A: The rules</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>A cell could get hot: lasting harm (4), now and then (3). A strap could scratch: plaster (2), often (4). Which one do you fix first?</p><details class="sc-why"><summary>Check your answer</summary><p>12 against 8. The <strong>cell</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> One of them.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-j4-risk.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># A risk file that checks itself: each danger gets a number, each fix must be tested, and nothing slips through.
+SEVERITY = {1: &quot;a nuisance&quot;, 2: &quot;needs a plaster&quot;, 3: &quot;needs a doctor&quot;, 4: &quot;lasting harm&quot;, 5: &quot;could kill&quot;}
+CHANCE = {1: &quot;almost never&quot;, 2: &quot;rarely&quot;, 3: &quot;now and then&quot;, 4: &quot;often&quot;, 5: &quot;all the time&quot;}
+
+# name, severity, chance, then the fixes: (kind, what, severity after, chance after, test, passed?)
+# kinds, best first: &quot;design&quot; takes the danger away, &quot;guard&quot; stands in front of it, &quot;words&quot; only warns
+risks = [
+    (&quot;Cell gets hot in a short circuit&quot;,        4, 3, [(&quot;guard&quot;, &quot;holder with a fuse of 500 mA&quot;, 4, 1, &quot;short it on a tile, watch it go&quot;, True)]),
+    (&quot;Skin rash from the strap&quot;,                2, 3, [(&quot;words&quot;, &quot;take it off at night&quot;, 2, 2, &quot;&quot;, False)]),
+    (&quot;Current from the mains while charging&quot;,   5, 2, [(&quot;design&quot;, &quot;runs from AA cells, has no charger at all&quot;, 1, 1, &quot;look: no socket&quot;, True)]),
+    (&quot;Shows 70 when the pulse is 140&quot;,          3, 3, []),
+    (&quot;Sharp edge on the case&quot;,                  2, 4, [(&quot;design&quot;, &quot;2 mm radius on each edge&quot;, 1, 2, &quot;rub with a tissue&quot;, True)]),
+    (&quot;Someone skips a doctor&#x27;s visit&quot;,          4, 2, [(&quot;words&quot;, &quot;label: not a medical device&quot;, 4, 1, &quot;a stranger reads it aloud&quot;, True)]),
+]
+
+def level(severity, chance):
+    # TODO 1: multiply them. 12 or more is &quot;STOP&quot;, 6 or more is &quot;reduce&quot;, otherwise &quot;accept&quot;. But severity 5 is never better than &quot;reduce&quot;
+    return &quot;?&quot;
+
+def after(risk):                      # what&#x27;s left when every fix that passed its test counts
+    name, s, c, fixes = risk
+    # TODO 2: go through the fixes. If a fix has a test and passed it, take its severity and chance
+    pass
+    return s, c
+
+def gaps(risk):                       # what an inspector would ask about
+    name, s, c, fixes = risk
+    out = []
+    if level(s, c) != &quot;accept&quot; and not fixes: out.append(&quot;no fix&quot;)
+    for kind, what, s2, c2, test, passed in fixes:
+        if not test: out.append(f&quot;“{what}” has no test&quot;)
+        elif not passed: out.append(f&quot;“{what}” failed its test&quot;)
+        # TODO 3: a fix of the kind &quot;words&quot; can&#x27;t lower the severity. Report it if someone claims that
+        pass
+    if level(*after(risk)) != &quot;accept&quot;: out.append(&quot;still “&quot; + level(*after(risk)) + &quot;”&quot;)
+    return out
+
+print(f&quot;{&#x27;danger&#x27;:42}{&#x27;before&#x27;:&gt;13}{&#x27;after&#x27;:&gt;13}&quot;)
+for r in sorted(risks, key=lambda r: -r[1] * r[2]):
+    s, c = after(r)
+    print(f&quot;{r[0]:42}{r[1]*r[2]:4} {level(r[1], r[2]):8}{s*c:4} {level(s, c):8}&quot;)
+
+print(&quot;\nWhat an inspector would ask:&quot;)
+open_points = 0
+for r in risks:
+    for g in gaps(r):
+        open_points += 1; print(f&quot;  {r[0]}: {g}&quot;)
+print(&quot;  nothing&quot; if not open_points else f&quot;{open_points} open points. Don&#x27;t let anyone wear it yet.&quot;)
+
+print(&quot;\nHow the current through a body depends on the voltage (hand to hand, damp skin, about 2 kilohms):&quot;)
+for what, volts in ((&quot;two AA cells&quot;, 3), (&quot;USB&quot;, 5), (&quot;a scope&#x27;s 30 V&quot;, 30), (&quot;the mains&quot;, 230)):
+    mA = 1000 * volts / 2000
+    print(f&quot;  {what:16}{mA:7.1f} mA  &quot; + (&quot;most people feel nothing&quot; if mA &lt; 3 else &quot;can stop a heart&quot; if mA &gt; 30 else &quot;hurts, and the muscles cramp&quot;))</code></pre></details><p class="check"><strong>✅ Done when:</strong> A table full of question marks, and 8 open points.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: rate it</strong></label><div class="sc-body"><p>Multiply. 12 or more is “STOP”, 6 or more is “reduce”. A danger that could kill is never “accept”, however rare it is.</p><p class="check"><strong>✅ Done when:</strong> One STOP, five “reduce”.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: only tested fixes count</strong></label><div class="sc-body"><p>A fix that nobody has tested changes nothing.</p><p class="check"><strong>✅ Done when:</strong> The cell goes from 12 to 4. The rash stays at 6, since its fix has no test.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>TODO 3: a label is weak</strong></label><div class="sc-body"><p>A warning can make people more careful. But if it happens, it hurts just as much.</p><p class="check"><strong>✅ Done when:</strong> 4 open points. Try it: claim a severity of 1 for a “words” fix, and the program objects.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Close the points</strong></label><div class="sc-body"><p>Give the rash and the wrong pulse a real fix and a real test.</p><details class="sc-why"><summary>Check your answer</summary><p>Rash: a strap of medical silicone (“design”), tested by three people for a week. Wrong pulse: show nothing when the beats are too uneven (“design”), tested while walking on the spot. Your band in the next unit does just that.</p></details><p class="check"><strong>✅ Done when:</strong> “nothing” under “What an inspector would ask”.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Read the last table</strong></label><div class="sc-body"><p>Which of the four may touch a person?</p><p class="check"><strong>✅ Done when:</strong> Two AA cells and USB's 5 V by itself. But a USB charger hangs on the mains, and one broken part inside could put 230 V on it. So: batteries while you wear it.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-j4.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># A risk file that checks itself: each danger gets a number, each fix must be tested, and nothing slips through.
+SEVERITY = {1: &quot;a nuisance&quot;, 2: &quot;needs a plaster&quot;, 3: &quot;needs a doctor&quot;, 4: &quot;lasting harm&quot;, 5: &quot;could kill&quot;}
+CHANCE = {1: &quot;almost never&quot;, 2: &quot;rarely&quot;, 3: &quot;now and then&quot;, 4: &quot;often&quot;, 5: &quot;all the time&quot;}
+
+# name, severity, chance, then the fixes: (kind, what, severity after, chance after, test, passed?)
+# kinds, best first: &quot;design&quot; takes the danger away, &quot;guard&quot; stands in front of it, &quot;words&quot; only warns
+risks = [
+    (&quot;Cell gets hot in a short circuit&quot;,        4, 3, [(&quot;guard&quot;, &quot;holder with a fuse of 500 mA&quot;, 4, 1, &quot;short it on a tile, watch it go&quot;, True)]),
+    (&quot;Skin rash from the strap&quot;,                2, 3, [(&quot;words&quot;, &quot;take it off at night&quot;, 2, 2, &quot;&quot;, False)]),
+    (&quot;Current from the mains while charging&quot;,   5, 2, [(&quot;design&quot;, &quot;runs from AA cells, has no charger at all&quot;, 1, 1, &quot;look: no socket&quot;, True)]),
+    (&quot;Shows 70 when the pulse is 140&quot;,          3, 3, []),
+    (&quot;Sharp edge on the case&quot;,                  2, 4, [(&quot;design&quot;, &quot;2 mm radius on each edge&quot;, 1, 2, &quot;rub with a tissue&quot;, True)]),
+    (&quot;Someone skips a doctor&#x27;s visit&quot;,          4, 2, [(&quot;words&quot;, &quot;label: not a medical device&quot;, 4, 1, &quot;a stranger reads it aloud&quot;, True)]),
+]
+
+def level(severity, chance):
+    n = severity * chance
+    if n &gt;= 12: return &quot;STOP&quot;
+    if n &gt;= 6 or severity == 5: return &quot;reduce&quot;
+    return &quot;accept&quot;
+
+def after(risk):                      # what&#x27;s left when every fix that passed its test counts
+    name, s, c, fixes = risk
+    for kind, what, s2, c2, test, passed in fixes:
+        if test and passed: s, c = s2, c2
+    return s, c
+
+def gaps(risk):                       # what an inspector would ask about
+    name, s, c, fixes = risk
+    out = []
+    if level(s, c) != &quot;accept&quot; and not fixes: out.append(&quot;no fix&quot;)
+    for kind, what, s2, c2, test, passed in fixes:
+        if not test: out.append(f&quot;“{what}” has no test&quot;)
+        elif not passed: out.append(f&quot;“{what}” failed its test&quot;)
+        if kind == &quot;words&quot; and s2 &lt; s: out.append(&quot;a label can&#x27;t make an injury milder&quot;)
+    if level(*after(risk)) != &quot;accept&quot;: out.append(&quot;still “&quot; + level(*after(risk)) + &quot;”&quot;)
+    return out
+
+print(f&quot;{&#x27;danger&#x27;:42}{&#x27;before&#x27;:&gt;13}{&#x27;after&#x27;:&gt;13}&quot;)
+for r in sorted(risks, key=lambda r: -r[1] * r[2]):
+    s, c = after(r)
+    print(f&quot;{r[0]:42}{r[1]*r[2]:4} {level(r[1], r[2]):8}{s*c:4} {level(s, c):8}&quot;)
+
+print(&quot;\nWhat an inspector would ask:&quot;)
+open_points = 0
+for r in risks:
+    for g in gaps(r):
+        open_points += 1; print(f&quot;  {r[0]}: {g}&quot;)
+print(&quot;  nothing&quot; if not open_points else f&quot;{open_points} open points. Don&#x27;t let anyone wear it yet.&quot;)
+
+print(&quot;\nHow the current through a body depends on the voltage (hand to hand, damp skin, about 2 kilohms):&quot;)
+for what, volts in ((&quot;two AA cells&quot;, 3), (&quot;USB&quot;, 5), (&quot;a scope&#x27;s 30 V&quot;, 30), (&quot;the mains&quot;, 230)):
+    mA = 1000 * volts / 2000
+    print(f&quot;  {what:16}{mA:7.1f} mA  &quot; + (&quot;most people feel nothing&quot; if mA &lt; 3 else &quot;can stop a heart&quot; if mA &gt; 30 else &quot;hurts, and the muscles cramp&quot;))</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Short rules. The work is in the list.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Best first</summary><pre class="snip"><code>kinds, best first</code></pre><p>Take the danger away, or put a guard in front of it, or warn. In that order. It's the rule of ISO 14971, the standard for medical devices.</p></details><details class="sc-why"><summary>Tested, and passed</summary><pre class="snip"><code>if test and passed</code></pre><p>A fix that exists only on paper isn't a fix.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: severity 5, chance 1. Accept it? (Never.)</p></div></li></ol><h2>📝 Part B: Your own wearable</h2><ol class="sc-steps" start="10"><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr></table></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Choose one</strong></label><div class="sc-body"><p>Your badge, your smart glasses, a band, or another build that you've made.</p><p class="check"><strong>✅ Done when:</strong> One name.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Find ten dangers</strong></label><div class="sc-body"><p>Go through this list: heat, cells, sharp edges, skin, cables that catch, light into the eyes, sound, wrong information, water, children, what if it breaks?</p><p class="check"><strong>✅ Done when:</strong> Ten lines in <code>risks</code>, with honest numbers.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Fix the worst</strong></label><div class="sc-body"><p>Begin with “design”. Do the tests for real, and write down what you saw.</p><p class="check"><strong>✅ Done when:</strong> No STOP is left.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Who may do what?</strong></label><div class="sc-body"><p>Find out on <a href="https://www.gov.uk/guidance/medical-devices-software-applications-apps" target="_blank" rel="noopener">GOV.UK</a> when software or a device counts as medical.</p><details class="sc-why"><summary>Check your answer</summary><p>What you <strong>claim</strong> decides. “Shows your pulse for fun” isn't medical. “Warns you of a heart problem” is, and then it needs approval before anyone may get it.</p></details><p class="check"><strong>✅ Done when:</strong> A sentence that your product may say, and one that it may not.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Let someone else look</strong></label><div class="sc-body"><p>Ask a friend to find an eleventh danger.</p><p class="check"><strong>✅ Done when:</strong> They will.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="17"><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>The file is for learning. It doesn't replace an approval, and it doesn't make a device medical.</li><li>While a sensor touches you, run everything from batteries: a laptop on its own battery, or a pack of AA cells. No mains charger, and nothing else that's plugged in.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Keep the file with the project. It belongs in your portfolio.</li><li>Read a recall notice on GOV.UK's product safety pages. Which line in the file would have caught it?</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Add “can you notice it in time?” as a third number. Does the order change?</li><li>Write the file for a kettle.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-j4">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-j4";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>
