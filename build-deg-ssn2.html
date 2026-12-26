@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Say less · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-ssn2">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 4 · Sensor Systems and Networks, unit 2</span></div>
+    <h1>Say less</h1>
+    <p class="lede-left">8,640 readings a day, and nearly all say the same. Send a two-hundredth of it, know just as much, and let the sensor notice by itself when it's broken.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Packs a day into a sixtieth of the space.</li><li>Sends only what's new.</li><li>Finds nonsense readings without anybody's help.</li></ul><p class="muted">Lab for <a href="degree.html#ssn2">Sensor Systems and Networks, unit 2</a>. Time: an hour and a half. Cost: nothing in Wokwi.</p></section>
+    <h2>🐍 Part A: One day of temperatures</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>A sensor sends its temperature every ten seconds as a neat JSON text. How much is that in a day?</p><p class="check"><strong>✅ Done when:</strong> A guess.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-ssn2-less.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Send less, know the same. A day of temperatures from one sensor, one reading in ten seconds.
+import json, math, random, struct
+random.seed(7)
+DAY = []
+for k in range(8640):
+    h = k / 360; t = 19 + 2.5 * math.sin((h - 9) / 24 * 2 * math.pi) + (2 * (1 - math.exp(-(h - 18) / 0.8)) if h &gt; 18 else 0)      # the heating comes on at 18:00
+    DAY.append(round(t + random.gauss(0, 0.03), 2))
+for k in range(5000, 5012): DAY[k] = -127.0       # a loose wire: this sensor then says -127
+
+def on_air(n): return n + 42 if n else 0          # each packet carries addresses and check bytes as well
+def text(v, k): return len(json.dumps({&quot;sensor&quot;: &quot;bedroom&quot;, &quot;temperature&quot;: v, &quot;unit&quot;: &quot;C&quot;, &quot;time&quot;: 1767225600 + 10 * k}))
+
+A = sum(on_air(text(v, k)) for k, v in enumerate(DAY)); print(f&quot;Every reading as JSON:        {A / 1e6:6.2f} MB a day in {len(DAY)} packets&quot;)
+B = sum(on_air(6) for _ in DAY); print(f&quot;Every reading as 6 bytes:     {B / 1e6:6.2f} MB in {len(DAY)} packets&quot;)
+
+def pack(values):                                 # the first as it is, then only the steps, in hundredths, one byte each
+    out = struct.pack(&quot;&gt;h&quot;, round(values[0] * 100)); last = round(values[0] * 100)
+    for v in values[1:]:
+        # TODO 1: step = this one (in hundredths) minus the last. From -127 to 127 it fits into one byte: struct.pack(&quot;b&quot;, step). Otherwise the byte 0x80 and then the value as &quot;&gt;h&quot;
+        now = round(v * 100); out += b&quot;\x80&quot; + struct.pack(&quot;&gt;h&quot;, now); last = now
+    return out
+C = sum(on_air(len(pack(DAY[k:k + 60]))) for k in range(0, len(DAY), 60)); print(f&quot;60 at once, only the steps:   {C / 1e6:6.3f} MB in {len(DAY) // 60} packets&quot;)
+
+def only_news(values, limit=0.2, longest=360):    # send only if it differs, or after an hour as a sign of life
+    sent = [(0, values[0])]
+    for k, v in enumerate(values):
+        # TODO 2: append (k, v) if v differs from the last sent value by more than limit, or if longest readings have passed since then
+        pass
+    return sent
+s = only_news(DAY); D = sum(on_air(6) for _ in s); print(f&quot;Only what&#x27;s new (0.2 °C):     {D / 1e6:6.3f} MB in {len(s)} packets&quot;)
+def rebuilt(sent):
+    out, i = [], 0
+    for k in range(len(DAY)):
+        while i + 1 &lt; len(sent) and sent[i + 1][0] &lt;= k: i += 1
+        out.append(sent[i][1])
+    return out
+print(f&quot;   and the other side is never wrong by more than {max(abs(a - b) for a, b in zip(DAY, rebuilt(s))):.2f} °C&quot;)
+
+def strange(values, spread=6.0):                  # which readings don&#x27;t fit? A slow mean and a slow spread, kept by the sensor itself
+    mean, wide, found = values[0], 0.1, []
+    for k, v in enumerate(values):
+        # TODO 3: strange if abs(v - mean) &gt; spread * wide. Then note k and don&#x27;t learn from it. Otherwise continue below
+        pass
+        wide += 0.02 * (max(abs(v - mean), 0.05) - wide); mean += 0.1 * (v - mean)
+    return found
+f = strange(DAY); print(f&quot;\nStrange readings: {len(f)}&quot; + (f&quot;, from {f[0]} to {f[-1]}&quot; if f else &quot;&quot;) + &quot;. Really: 12, from 5000 to 5011&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> <strong>1.02 MB</strong> as JSON. Only the steps: 0.032 MB. “Never wrong by more than 144 °C”.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: only the steps</strong></label><div class="sc-body"><p>From one reading to the next, hardly anything changes. A single byte is enough for the step. If it doesn't fit, send a mark and the whole number.</p><p class="check"><strong>✅ Done when:</strong> <strong>0.015 MB</strong>, 70 times less. But now each packet is ten minutes old.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: only news</strong></label><div class="sc-body"><p>Send if it differs by more than 0.2 °C from what you <strong>last sent</strong>. And once an hour anyway.</p><p class="why">🤔 <strong>Why anyway?</strong> Otherwise nobody can tell “nothing new” from “dead”.</p><p class="check"><strong>✅ Done when:</strong> <strong>51</strong> packets instead of 8,640, and never wrong by more than 0.20 °C.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>What did it cost?</strong></label><div class="sc-body"><p>What can't you see any more?</p><details class="sc-why"><summary>Check your answer</summary><p>Anything smaller than 0.2 °C, such as how the heating breathes. Before you throw something away, ask who might need it.</p></details><p class="check"><strong>✅ Done when:</strong> One example.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>TODO 3: what doesn't fit</strong></label><div class="sc-body"><p>The sensor keeps a slow mean and a slow spread. What's more than six spreads away is strange, and mustn't change the mean.</p><p class="check"><strong>✅ Done when:</strong> 12 readings, from 5000 to 5011: exactly the loose wire.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-ssn2.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># Send less, know the same. A day of temperatures from one sensor, one reading in ten seconds.
+import json, math, random, struct
+random.seed(7)
+DAY = []
+for k in range(8640):
+    h = k / 360; t = 19 + 2.5 * math.sin((h - 9) / 24 * 2 * math.pi) + (2 * (1 - math.exp(-(h - 18) / 0.8)) if h &gt; 18 else 0)      # the heating comes on at 18:00
+    DAY.append(round(t + random.gauss(0, 0.03), 2))
+for k in range(5000, 5012): DAY[k] = -127.0       # a loose wire: this sensor then says -127
+
+def on_air(n): return n + 42 if n else 0          # each packet carries addresses and check bytes as well
+def text(v, k): return len(json.dumps({&quot;sensor&quot;: &quot;bedroom&quot;, &quot;temperature&quot;: v, &quot;unit&quot;: &quot;C&quot;, &quot;time&quot;: 1767225600 + 10 * k}))
+
+A = sum(on_air(text(v, k)) for k, v in enumerate(DAY)); print(f&quot;Every reading as JSON:        {A / 1e6:6.2f} MB a day in {len(DAY)} packets&quot;)
+B = sum(on_air(6) for _ in DAY); print(f&quot;Every reading as 6 bytes:     {B / 1e6:6.2f} MB in {len(DAY)} packets&quot;)
+
+def pack(values):                                 # the first as it is, then only the steps, in hundredths, one byte each
+    out = struct.pack(&quot;&gt;h&quot;, round(values[0] * 100)); last = round(values[0] * 100)
+    for v in values[1:]:
+        now = round(v * 100); step = now - last
+        out += struct.pack(&quot;b&quot;, step) if -127 &lt;= step &lt;= 127 else b&quot;\x80&quot; + struct.pack(&quot;&gt;h&quot;, now)
+        last = now
+    return out
+C = sum(on_air(len(pack(DAY[k:k + 60]))) for k in range(0, len(DAY), 60)); print(f&quot;60 at once, only the steps:   {C / 1e6:6.3f} MB in {len(DAY) // 60} packets&quot;)
+
+def only_news(values, limit=0.2, longest=360):    # send only if it differs, or after an hour as a sign of life
+    sent = [(0, values[0])]
+    for k, v in enumerate(values):
+        if abs(v - sent[-1][1]) &gt; limit or k - sent[-1][0] &gt;= longest: sent.append((k, v))
+    return sent
+s = only_news(DAY); D = sum(on_air(6) for _ in s); print(f&quot;Only what&#x27;s new (0.2 °C):     {D / 1e6:6.3f} MB in {len(s)} packets&quot;)
+def rebuilt(sent):
+    out, i = [], 0
+    for k in range(len(DAY)):
+        while i + 1 &lt; len(sent) and sent[i + 1][0] &lt;= k: i += 1
+        out.append(sent[i][1])
+    return out
+print(f&quot;   and the other side is never wrong by more than {max(abs(a - b) for a, b in zip(DAY, rebuilt(s))):.2f} °C&quot;)
+
+def strange(values, spread=6.0):                  # which readings don&#x27;t fit? A slow mean and a slow spread, kept by the sensor itself
+    mean, wide, found = values[0], 0.1, []
+    for k, v in enumerate(values):
+        if abs(v - mean) &gt; spread * wide: found.append(k); continue
+        wide += 0.02 * (max(abs(v - mean), 0.05) - wide); mean += 0.1 * (v - mean)
+    return found
+f = strange(DAY); print(f&quot;\nStrange readings: {len(f)}&quot; + (f&quot;, from {f[0]} to {f[-1]}&quot; if f else &quot;&quot;) + &quot;. Really: 12, from 5000 to 5011&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Six lines.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>The envelope is heavier than the letter</summary><pre class="snip"><code>n + 42</code></pre><p>Addresses and check bytes come with each packet. So one packet with 60 readings is far better than 60 with one.</p></details><details class="sc-why"><summary>From the last sent one</summary><pre class="snip"><code>abs(v - sent[-1][1])</code></pre><p>Not from the last reading! Otherwise a slow rise by 0.1 at a time would never be noticed.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: a packet holds 6 bytes and costs 42 more. Which part of it is useful? (An eighth.)</p></div></li></ol><h2>📡 Part B: In the sensor itself</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>📡 XIAO ESP32-S3 with its antenna</summary><p><strong>What it is:</strong> With pins soldered on.</p><p><strong>Why it's here:</strong> Runs the program.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>🌡️ 10 kΩ thermistor and 10 kΩ resistor</summary><p><strong>What it is:</strong> From the sensor lab.</p><p><strong>Why it's here:</strong> Something to report.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>XIAO ESP32-S3 with its antenna</td><td>1</td><td>£7</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>10 kΩ thermistor and 10 kΩ resistor</td><td>1</td><td>50p</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Run it in Wokwi</strong></label><div class="sc-body"><p>Open <a href='https://wokwi.com/projects/new/esp32-s3' target='_blank' rel='noopener'>a new ESP32-S3 project in Wokwi</a>. Replace what's in <code>diagram.json</code> with this:</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1, &quot;author&quot;: &quot;&quot;, &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;led&quot;, &quot;top&quot;: -60, &quot;left&quot;: 120, &quot;attrs&quot;: { &quot;color&quot;: &quot;green&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r&quot;, &quot;top&quot;: 40, &quot;left&quot;: 120, &quot;attrs&quot;: { &quot;value&quot;: &quot;330&quot; } }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;xiao:TX&quot;, &quot;$serialMonitor:RX&quot;, &quot;&quot;, [] ], [ &quot;xiao:RX&quot;, &quot;$serialMonitor:TX&quot;, &quot;&quot;, [] ],
+    [ &quot;xiao:D2&quot;, &quot;r:1&quot;, &quot;green&quot;, [] ], [ &quot;r:2&quot;, &quot;led:A&quot;, &quot;green&quot;, [] ], [ &quot;led:C&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ]
+}</code></pre></details><p>Then replace what's in <code>sketch.ino</code> with the program, and press ▶.</p><details class="g-code" open><summary>⌨️ deg-ssn2-start.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// A sensor that only speaks when it has something to say.
+// Board: XIAO ESP32-S3. Thermistor: 3V3 -&gt; 10k -&gt; D0 -&gt; thermistor (10k, B 3950) -&gt; GND.
+const bool PRETEND = true;                        // true: a pretend day, 2 minutes in each reading. false: the sensor
+const float LIMIT = 0.2;                          // °C
+const int LONGEST = 30;                           // readings without news, then a sign of life
+
+float look() {
+  if (PRETEND) {
+    static int k = 0; float h = k++ / 30.0;
+    if (k % 97 == 0) return -127;                 // a loose wire, now and then
+    return 19 + 2.5 * sin((h - 9) / 24 * 2 * PI) + random(-4, 5) / 100.0;
+  }
+  float r = 10.0 / (4095.0 / max((int)analogRead(D0), 1) - 1);
+  return 1 / (log(r / 10.0) / 3950 + 1 / 298.15) - 273.15;
+}
+
+void sendIt(const char* why, float t) { Serial.printf(&quot;SEND %s %.2f\n&quot;, why, t); }          // here goes your MQTT or ESP-NOW
+
+void setup() { Serial.begin(115200); delay(1000); }
+
+void loop() {
+  static float lastSent = -999, before[3] = { 19, 19, 19 }; static int quiet = 0, seen = 0, sent = 0, bad = 0;
+  before[0] = before[1]; before[1] = before[2]; before[2] = look(); seen++;
+  // TODO 1: t = the middle one of the three: max(min(a, b), min(max(a, b), c)). So a single wrong reading disappears
+  float t = before[2];
+  quiet++; if (before[2] &lt; -50) bad++;
+  // TODO 2: send &quot;new&quot; if t differs from lastSent by more than LIMIT, otherwise &quot;alive&quot; if quiet &gt;= LONGEST. Then set lastSent = t and quiet = 0, and count sent
+  sendIt(&quot;new&quot;, t); sent++;
+  if (seen % 180 == 0) Serial.printf(&quot;%d readings, %d sent, %d were nonsense\n&quot;, seen, sent, bad);
+  delay(PRETEND ? 50 : 10000);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> SEND, SEND, SEND. 180 readings, 180 sent.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>TODO 1: the middle of three</strong></label><div class="sc-body"><p>A single wrong reading should vanish before it does any harm.</p><p class="check"><strong>✅ Done when:</strong> No more −127 among the messages. The third column still counts them.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>TODO 2: only news</strong></label><div class="sc-body"><p>With a sign of life after 30 quiet readings.</p><details class="sc-why"><summary>Show me the finished sketch</summary><details class="g-code" open><summary>⌨️ deg-ssn2.ino (finished)</summary><button type="button" class="copy">Copy</button><pre><code>// A sensor that only speaks when it has something to say.
+// Board: XIAO ESP32-S3. Thermistor: 3V3 -&gt; 10k -&gt; D0 -&gt; thermistor (10k, B 3950) -&gt; GND.
+const bool PRETEND = true;                        // true: a pretend day, 2 minutes in each reading. false: the sensor
+const float LIMIT = 0.2;                          // °C
+const int LONGEST = 30;                           // readings without news, then a sign of life
+
+float look() {
+  if (PRETEND) {
+    static int k = 0; float h = k++ / 30.0;
+    if (k % 97 == 0) return -127;                 // a loose wire, now and then
+    return 19 + 2.5 * sin((h - 9) / 24 * 2 * PI) + random(-4, 5) / 100.0;
+  }
+  float r = 10.0 / (4095.0 / max((int)analogRead(D0), 1) - 1);
+  return 1 / (log(r / 10.0) / 3950 + 1 / 298.15) - 273.15;
+}
+
+void sendIt(const char* why, float t) { Serial.printf(&quot;SEND %s %.2f\n&quot;, why, t); }          // here goes your MQTT or ESP-NOW
+
+void setup() { Serial.begin(115200); delay(1000); }
+
+void loop() {
+  static float lastSent = -999, before[3] = { 19, 19, 19 }; static int quiet = 0, seen = 0, sent = 0, bad = 0;
+  before[0] = before[1]; before[1] = before[2]; before[2] = look(); seen++;
+  float a = before[0], b = before[1], c = before[2];
+  float t = max(min(a, b), min(max(a, b), c));
+  quiet++; if (before[2] &lt; -50) bad++;
+  bool news = fabs(t - lastSent) &gt; LIMIT;
+  if (news || quiet &gt;= LONGEST) { sendIt(news ? &quot;new&quot; : &quot;alive&quot;, t); lastSent = t; quiet = 0; sent++; }
+  if (seen % 180 == 0) Serial.printf(&quot;%d readings, %d sent, %d were nonsense\n&quot;, seen, sent, bad);
+  delay(PRETEND ? 50 : 10000);
+}</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> After 720 readings: about <strong>50</strong> sent.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Set up the Arduino IDE</strong></label><div class="sc-body"><p>In Arduino IDE: <strong>File → Preferences</strong>, add <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code> to the board manager URLs. In <strong>Tools → Board → Boards Manager</strong>, install <strong>esp32 by Espressif Systems</strong>. Choose the board <strong>XIAO_ESP32S3</strong>.</p><p class="check"><strong>✅ Done when:</strong> The board and its port are chosen.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>With a real sensor</strong></label><div class="sc-body"><p>3V3 to 10 kΩ, from there to D0 and to the thermistor, and on to GND. Set <code>PRETEND</code> to false.</p><p class="check"><strong>✅ Done when:</strong> Silence, until you touch it.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Pull the wire</strong></label><div class="sc-body"><p>Take out the thermistor's wire while it runs.</p><details class="sc-why"><summary>Check your answer</summary><p>Now <strong>all</strong> readings are nonsense, and the middle of three can't help. It should send “I'm broken”, once. Add that.</p></details><p class="check"><strong>✅ Done when:</strong> A third kind of message.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="17"><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>3.3 V only at the XIAO's pins.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Put it to sleep between readings: now a battery lasts for years.</li><li>Send it over MQTT, as in Embedded Systems.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Let the limit get smaller while something happens, and larger at night.</li><li>Which readings would a doctor want, and which ones an electricity company? Write a rule for each.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-ssn2">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-ssn2";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

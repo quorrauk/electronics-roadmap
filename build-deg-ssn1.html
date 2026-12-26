@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>One at a time, please · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-ssn1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 4 · Sensor Systems and Networks, unit 1</span></div>
+    <h1>One at a time, please</h1>
+    <p class="lede-left">Forty sensors share one radio channel. If all speak whenever they like, nobody's understood. Try three rules, then find out what listening costs your battery.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Compares “just send”, “in slots” and “listen first”.</li><li>Works out how long a battery lasts.</li><li>Lets you design a timetable for your own net.</li></ul><p class="muted">Lab for <a href="degree.html#ssn1">Sensor Systems and Networks, unit 1</a>. Time: an hour. Cost: nothing.</p></section>
+    <h2>🐍 Part A: Forty talkers</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>All forty together want to use half of the channel's time, and each just sends when it likes. Which part gets through?</p><p class="check"><strong>✅ Done when:</strong> A guess in percent.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-ssn1-mac.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Forty sensors, one radio channel. Who may speak, and when?
+import random
+
+def share(sensors, load, way, slots=60000, length=10, seed=3):
+    &quot;&quot;&quot;load: how much they&#x27;d like to send in all, in parts of the channel. Gives the part that arrives, and the listening each one needs.&quot;&quot;&quot;
+    rnd = random.Random(seed); wait = [0] * sensors; tries = [0] * sensors; busy_until = 0; talking = []; ok = 0; heard = 0
+    chance = load / (length * sensors)            # each sensor has something new with this chance in each tick
+    for t in range(slots):
+        talking = [m for m in talking if m[0] &gt; t]
+        for i in range(sensors):
+            if wait[i] == 0 and rnd.random() &lt; chance: wait[i] = t + 1                   # it wants to send from now on
+            if wait[i] and wait[i] &lt;= t + 1:
+                if way == &quot;slots&quot; and t % length: continue                                # only at the start of a slot
+                if way == &quot;listen&quot;:
+                    heard += 1
+                    # TODO 1: if somebody has been talking since before this tick, don&#x27;t send now. Try again after 1 to 2 * length ticks, by chance
+                    pass
+                message = [t + length, t, True]
+                if talking: message[2] = False
+                for m in talking: m[2] = False     # two at once: both are lost
+                talking.append(message); wait[i] = 0; share.all.append(message)
+    return sum(m[2] for m in share.all) * length / slots, heard / sensors
+share.all = []
+
+print(&quot;part of the channel&#x27;s time that carries something useful&quot;)
+print(&quot;wanted   just send   in slots   listen first&quot;)
+for load in (0.1, 0.3, 0.5, 1.0, 2.0):
+    row = []
+    for way in (&quot;send&quot;, &quot;slots&quot;, &quot;listen&quot;): share.all = []; row.append(share(40, load, way)[0])
+    print(f&quot;  {load:3}      {row[0]:.2f}        {row[1]:.2f}        {row[2]:.2f}&quot;)
+
+print(&quot;\nHow long does a battery of 1,000 mAh last? Sending: 120 mA for 5 ms, once a minute&quot;)
+def years(listen_ms, every_s, sleep_uA=8, listen_mA=80):       # wakes up every_s seconds to listen for listen_ms
+    # TODO 2: mean current in mA: sleep + sending (120 * 0.005 / 60) + listening (listen_mA * listen_ms / 1000 / every_s)
+    mean = 1.0
+    return 1000 / mean / 24 / 365
+for name, ms, s in ((&quot;listens all the time&quot;, 1000, 1), (&quot;10 ms in each second&quot;, 10, 1), (&quot;10 ms in each minute, by the clock&quot;, 10, 60), (&quot;never listens&quot;, 0, 1)):
+    y = years(ms, s); print(f&quot;  {name:36} {y * 365:6.1f} days&quot; if y &lt; 1 else f&quot;  {name:36} {y:6.1f} years&quot;)
+drift = 20e-6 * 60 * 2 * 1000
+print(f&quot;\nTwo clocks with 20 ppm each drift apart by up to {drift:.1f} ms in a minute. So the listening must begin {drift:.1f} ms early&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> “listen first” is as bad as “just send”.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Read the first two columns</strong></label><div class="sc-body"><p>“just send” is best at 0.5, and gets only <strong>0.19</strong> through. Why does it get worse if they want more?</p><details class="sc-why"><summary>Check your answer</summary><p>More talk means more collisions, and each one destroys <strong>two</strong> messages. In the end nearly everything is lost. That's how networks collapse.</p></details><p class="check"><strong>✅ Done when:</strong> One sentence.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Why do slots help?</strong></label><div class="sc-body"><details class="sc-why"><summary>Check your answer</summary><p>Two messages can only collide fully or not at all. Before, a message was in danger for twice its own length: from anything that began shortly before it, too. So slots get twice as much through: 0.38.</p></details><p class="check"><strong>✅ Done when:</strong> One word: halves.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>TODO 1: listen first</strong></label><div class="sc-body"><p>If somebody's speaking, wait for a <strong>random</strong> time, then look again.</p><p class="why">🤔 <strong>Why random?</strong> If all who wait begin right after the last word, they collide for certain.</p><p class="check"><strong>✅ Done when:</strong> Up to <strong>0.66</strong> gets through.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>TODO 2: the battery</strong></label><div class="sc-body"><p>Asleep it needs 8 µA. Sending once a minute adds little. And listening?</p><p class="check"><strong>✅ Done when:</strong> Listening all the time: <strong>0.5 days</strong>. 10 ms each second: 51 days. 10 ms each minute: 3.6 years.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>So what eats the battery?</strong></label><div class="sc-body"><details class="sc-why"><summary>Check your answer</summary><p>Not the sending: the <strong>listening</strong>. The whole art of small radio nets is that both sides wake up at the same moment.</p></details><p class="check"><strong>✅ Done when:</strong> One word.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-ssn1.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># Forty sensors, one radio channel. Who may speak, and when?
+import random
+
+def share(sensors, load, way, slots=60000, length=10, seed=3):
+    &quot;&quot;&quot;load: how much they&#x27;d like to send in all, in parts of the channel. Gives the part that arrives, and the listening each one needs.&quot;&quot;&quot;
+    rnd = random.Random(seed); wait = [0] * sensors; tries = [0] * sensors; busy_until = 0; talking = []; ok = 0; heard = 0
+    chance = load / (length * sensors)            # each sensor has something new with this chance in each tick
+    for t in range(slots):
+        talking = [m for m in talking if m[0] &gt; t]
+        for i in range(sensors):
+            if wait[i] == 0 and rnd.random() &lt; chance: wait[i] = t + 1                   # it wants to send from now on
+            if wait[i] and wait[i] &lt;= t + 1:
+                if way == &quot;slots&quot; and t % length: continue                                # only at the start of a slot
+                if way == &quot;listen&quot;:
+                    heard += 1
+                    if any(m[1] &lt; t for m in talking): wait[i] = t + 1 + rnd.randint(1, 2 * length); continue
+                message = [t + length, t, True]
+                if talking: message[2] = False
+                for m in talking: m[2] = False     # two at once: both are lost
+                talking.append(message); wait[i] = 0; share.all.append(message)
+    return sum(m[2] for m in share.all) * length / slots, heard / sensors
+share.all = []
+
+print(&quot;part of the channel&#x27;s time that carries something useful&quot;)
+print(&quot;wanted   just send   in slots   listen first&quot;)
+for load in (0.1, 0.3, 0.5, 1.0, 2.0):
+    row = []
+    for way in (&quot;send&quot;, &quot;slots&quot;, &quot;listen&quot;): share.all = []; row.append(share(40, load, way)[0])
+    print(f&quot;  {load:3}      {row[0]:.2f}        {row[1]:.2f}        {row[2]:.2f}&quot;)
+
+print(&quot;\nHow long does a battery of 1,000 mAh last? Sending: 120 mA for 5 ms, once a minute&quot;)
+def years(listen_ms, every_s, sleep_uA=8, listen_mA=80):       # wakes up every_s seconds to listen for listen_ms
+    mean = sleep_uA / 1000 + 120 * 0.005 / 60 + listen_mA * listen_ms / 1000 / every_s
+    return 1000 / mean / 24 / 365
+for name, ms, s in ((&quot;listens all the time&quot;, 1000, 1), (&quot;10 ms in each second&quot;, 10, 1), (&quot;10 ms in each minute, by the clock&quot;, 10, 60), (&quot;never listens&quot;, 0, 1)):
+    y = years(ms, s); print(f&quot;  {name:36} {y * 365:6.1f} days&quot; if y &lt; 1 else f&quot;  {name:36} {y:6.1f} years&quot;)
+drift = 20e-6 * 60 * 2 * 1000
+print(f&quot;\nTwo clocks with 20 ppm each drift apart by up to {drift:.1f} ms in a minute. So the listening must begin {drift:.1f} ms early&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Two lines.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Two at once, both lost</summary><pre class="snip"><code>message[2] = False</code></pre><p>In real life the stronger one sometimes survives. But don't build on it.</p></details><details class="sc-why"><summary>Drift</summary><pre class="snip"><code>20e-6 * 60 * 2</code></pre><p>Two crystals with 20 ppm each run apart by up to 2.4 ms in a minute. So wake up that much earlier.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: a sensor sends 5 ms in each minute. How large is its part of the channel? (0.008%.)</p></div></li></ol><h2>🗓️ Part B: Your timetable</h2><ol class="sc-steps" start="10"><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr></table></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>The task</strong></label><div class="sc-body"><p>Ten badges and one leader. Each badge must say something once a second (5 ms), the leader must be heard by all, and a badge's battery of 400 mAh should last a <strong>week</strong>. Design who speaks when. Draw a second as a line on paper.</p><p class="check"><strong>✅ Done when:</strong> A line with eleven marks.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>How often must they listen?</strong></label><div class="sc-body"><p>Work out the mean current: sleep 8 µA, sending 120 mA, listening 80 mA.</p><details class="sc-why"><summary>Check your answer</summary><p>400 mAh ÷ 168 h = 2.38 mA on average. Sending: 0.6 mA. So listening may take 1.77 mA: 22 ms in each second. The leader's 5 ms plus some reserve before and after fits in easily.</p></details><p class="check"><strong>✅ Done when:</strong> Your numbers, below 2.38 mA.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Somebody new comes</strong></label><div class="sc-body"><p>A badge is switched on and knows no timetable. How does it find in?</p><details class="sc-why"><summary>Check your answer</summary><p>It listens for one whole second until it hears the leader, then takes a free slot, and tells the leader. If two choose the same, both notice that there's no answer, and choose again.</p></details><p class="check"><strong>✅ Done when:</strong> Three sentences.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>The leader dies</strong></label><div class="sc-body"><p>And now?</p><details class="sc-why"><summary>Check your answer</summary><p>For example: if nobody hears it for three seconds, the badge with the lowest number takes over. That needs a rule for what happens when the old one comes back.</p></details><p class="check"><strong>✅ Done when:</strong> A rule without a gap.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Test it</strong></label><div class="sc-body"><p>Put your timetable into the program as a fourth way: <code>way == "table"</code>, where sensor i may only begin at the ticks <code>i * length</code> of each round.</p><p class="check"><strong>✅ Done when:</strong> Nothing collides any more. If they want 2.0, still <strong>0.85</strong> gets through, but each must wait for its turn.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="17"><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Nothing here has a voltage.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Bluetooth, Zigbee and the earbuds in your ears all live by such timetables.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>In 868 MHz bands, many devices may send only 1% of the time. How many ms in an hour is that?</li><li>Two badges can't hear each other, but both hear the leader. What does “listen first” do then?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-ssn1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-ssn1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

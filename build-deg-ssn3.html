@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Where am I? · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-ssn3">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 4 · Sensor Systems and Networks, unit 3</span></div>
+    <h1>Where am I?</h1>
+    <p class="lede-left">There's no GPS in a hall. Four beacons whisper how strong they are, your legs count steps, and both lie. Together they tell you where you are.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Turns signal strength into metres.</li><li>Finds the place that fits all distances best.</li><li>Joins two bad sources into a better one.</li></ul><p class="muted">Lab for <a href="degree.html#ssn3">Sensor Systems and Networks, unit 3</a>. Time: an hour and a half. Cost: nothing, or a XIAO board.</p></section>
+    <h2>🐍 Part A: A pretend room</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>One beacon says “3 m”. Where are you?</p><details class="sc-why"><summary>Check your answer</summary><p>Anywhere on a circle. With two there are two points left, and with three only one. A fourth helps against errors.</p></details><p class="check"><strong>✅ Done when:</strong> A drawing with circles.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-ssn3-where.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Where am I? Four beacons, a radio that lies, and steps that drift.
+import math, random
+BEACONS = [(0, 0), (8, 0), (8, 6), (0, 6)]        # metres: the corners of a room
+A, n = -45.0, 2.5                                 # dBm at 1 m, and how fast it falls
+
+def hears(p, b, rnd, spread): return A - 10 * n * math.log10(max(math.dist(p, b), 0.3)) + rnd.gauss(0, spread)
+def distance(rssi):
+    # TODO 1: turn it round: 10 to the power of (A - rssi) / (10 n)
+    return 3.0
+
+def locate(ds):                                   # the place that fits all distances best, step by step downhill
+    x, y = 4.0, 3.0
+    for _ in range(60):
+        a = b = c = u = v = 0.0
+        for (bx, by), d in zip(BEACONS, ds):
+            r = max(math.hypot(x - bx, y - by), 0.1); jx, jy = (x - bx) / r, (y - by) / r; w = 1 / max(d, 0.5) ** 2      # near ones count more
+            a += w * jx * jx; b += w * jx * jy; c += w * jy * jy; e = d - r; u += w * jx * e; v += w * jy * e
+        D = a * c - b * b + 1e-9
+        # TODO 2: solve the two equations: dx = (c u - b v) / D and dy = (a v - b u) / D, and move by half of that
+        dx = dy = 0.0
+        x += dx / 2; y += dy / 2; x = min(9, max(-1, x)); y = min(7, max(-1, y))
+    return x, y
+
+rnd = random.Random(1); spots = [(rnd.uniform(0.5, 7.5), rnd.uniform(0.5, 5.5)) for _ in range(300)]
+def middle(e): e = sorted(e); return e[len(e) // 2], e[len(e) * 9 // 10]
+print(&quot;How far off, in metres: half of the time less than ..., 9 of 10 times less than ...&quot;)
+for name, spread in ((&quot;RSSI, 4 dB of wobble&quot;, 4), (&quot;RSSI, mean of 16 (1 dB)&quot;, 1)):
+    print(f&quot;  {name:28} {&#x27;%.2f  %.2f&#x27; % middle([math.dist(p, locate([distance(hears(p, b, rnd, spread)) for b in BEACONS])) for p in spots])}&quot;)
+for name, spread in ((&quot;time of flight, Wi-Fi (1 m)&quot;, 1.0), (&quot;time of flight, UWB (10 cm)&quot;, 0.1)):
+    print(f&quot;  {name:28} {&#x27;%.2f  %.2f&#x27; % middle([math.dist(p, locate([max(0.1, math.dist(p, b) + rnd.gauss(0, spread)) for b in BEACONS])) for p in spots])}&quot;)
+
+print(&quot;\nA walk through the room. The step counter drifts, the radio jumps. Together?&quot;)
+def walk(seed):
+    rnd = random.Random(seed); p = [1.0, 1.0]; s = [1.0, 1.0]; both = [1.0, 1.0]; e = {&quot;steps only&quot;: [], &quot;radio only&quot;: [], &quot;both&quot;: []}; turn = 0.0; drift = rnd.uniform(-0.008, 0.008)
+    for k in range(120):
+        way = [(0.5, 0), (0, 0.4), (-0.5, 0), (0, -0.4)][(k // 11) % 4]; p = [p[0] + way[0], p[1] + way[1]]
+        turn += drift + rnd.gauss(0, 0.01); a = turn; m = 1.04; f = (m * (way[0] * math.cos(a) - way[1] * math.sin(a)), m * (way[0] * math.sin(a) + way[1] * math.cos(a)))     # the sense of direction drifts away, and the step is too long
+        s = [s[0] + f[0], s[1] + f[1]]
+        r = locate([distance(hears(p, b, rnd, 3)) for b in BEACONS])
+        # TODO 3: both: first add the step f, then go 15% of the way towards the radio&#x27;s place r
+        both = list(r)
+        for name, q in ((&quot;steps only&quot;, s), (&quot;radio only&quot;, r), (&quot;both&quot;, both)): e[name].append(math.dist(p, q))
+    return e
+walks = [walk(s) for s in range(20)]
+for name in (&quot;steps only&quot;, &quot;radio only&quot;, &quot;both&quot;):
+    print(f&quot;  {name:12} {sum(sum(w[name]) / 120 for w in walks) / 20:.2f} m off on average, {sum(w[name][-1] for w in walks) / 20:.2f} m at the end&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> Always 2.37 m off: it only guesses the middle of the room.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: metres</strong></label><div class="sc-body"><p>Each ten-fold distance costs 10 × n dB. Turn that round.</p><p class="check"><strong>✅ Done when:</strong> Still 2.37. The distances are right now, but nobody uses them.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: go downhill</strong></label><div class="sc-body"><p>Move a little so that all four distances fit better. 60 times.</p><p class="check"><strong>✅ Done when:</strong> RSSI with 4 dB of wobble: half of the time within <strong>1.33 m</strong>. UWB: <strong>9 cm</strong>.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>What does a mean bring?</strong></label><div class="sc-body"><p>Compare the first two lines.</p><details class="sc-why"><summary>Check your answer</summary><p>16 readings bring the wobble from 4 to 1 dB, and the error from 1.33 to 0.38 m. In a real hall you won't get that: there, the wobble comes from <strong>people and walls</strong>, and stays the same however often you ask.</p></details><p class="check"><strong>✅ Done when:</strong> What the simulation hides.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Why is time better than strength?</strong></label><div class="sc-body"><details class="sc-why"><summary>Check your answer</summary><p>A body in between takes away 10 dB: that looks like twice the distance or more. But it hardly delays the signal. 10 cm are 0.33 ns, so the chip needs an excellent clock.</p></details><p class="check"><strong>✅ Done when:</strong> One sentence.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>TODO 3: both together</strong></label><div class="sc-body"><p>First add your step. Then go 15% of the way to where the radio says you are.</p><p class="check"><strong>✅ Done when:</strong> Steps only: 0.75 m. Radio only: 1.21 m. Both: <strong>0.58 m</strong>.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-ssn3.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># Where am I? Four beacons, a radio that lies, and steps that drift.
+import math, random
+BEACONS = [(0, 0), (8, 0), (8, 6), (0, 6)]        # metres: the corners of a room
+A, n = -45.0, 2.5                                 # dBm at 1 m, and how fast it falls
+
+def hears(p, b, rnd, spread): return A - 10 * n * math.log10(max(math.dist(p, b), 0.3)) + rnd.gauss(0, spread)
+def distance(rssi):
+    return 10 ** ((A - rssi) / (10 * n))
+
+def locate(ds):                                   # the place that fits all distances best, step by step downhill
+    x, y = 4.0, 3.0
+    for _ in range(60):
+        a = b = c = u = v = 0.0
+        for (bx, by), d in zip(BEACONS, ds):
+            r = max(math.hypot(x - bx, y - by), 0.1); jx, jy = (x - bx) / r, (y - by) / r; w = 1 / max(d, 0.5) ** 2      # near ones count more
+            a += w * jx * jx; b += w * jx * jy; c += w * jy * jy; e = d - r; u += w * jx * e; v += w * jy * e
+        D = a * c - b * b + 1e-9
+        dx, dy = (c * u - b * v) / D, (a * v - b * u) / D
+        x += dx / 2; y += dy / 2; x = min(9, max(-1, x)); y = min(7, max(-1, y))
+    return x, y
+
+rnd = random.Random(1); spots = [(rnd.uniform(0.5, 7.5), rnd.uniform(0.5, 5.5)) for _ in range(300)]
+def middle(e): e = sorted(e); return e[len(e) // 2], e[len(e) * 9 // 10]
+print(&quot;How far off, in metres: half of the time less than ..., 9 of 10 times less than ...&quot;)
+for name, spread in ((&quot;RSSI, 4 dB of wobble&quot;, 4), (&quot;RSSI, mean of 16 (1 dB)&quot;, 1)):
+    print(f&quot;  {name:28} {&#x27;%.2f  %.2f&#x27; % middle([math.dist(p, locate([distance(hears(p, b, rnd, spread)) for b in BEACONS])) for p in spots])}&quot;)
+for name, spread in ((&quot;time of flight, Wi-Fi (1 m)&quot;, 1.0), (&quot;time of flight, UWB (10 cm)&quot;, 0.1)):
+    print(f&quot;  {name:28} {&#x27;%.2f  %.2f&#x27; % middle([math.dist(p, locate([max(0.1, math.dist(p, b) + rnd.gauss(0, spread)) for b in BEACONS])) for p in spots])}&quot;)
+
+print(&quot;\nA walk through the room. The step counter drifts, the radio jumps. Together?&quot;)
+def walk(seed):
+    rnd = random.Random(seed); p = [1.0, 1.0]; s = [1.0, 1.0]; both = [1.0, 1.0]; e = {&quot;steps only&quot;: [], &quot;radio only&quot;: [], &quot;both&quot;: []}; turn = 0.0; drift = rnd.uniform(-0.008, 0.008)
+    for k in range(120):
+        way = [(0.5, 0), (0, 0.4), (-0.5, 0), (0, -0.4)][(k // 11) % 4]; p = [p[0] + way[0], p[1] + way[1]]
+        turn += drift + rnd.gauss(0, 0.01); a = turn; m = 1.04; f = (m * (way[0] * math.cos(a) - way[1] * math.sin(a)), m * (way[0] * math.sin(a) + way[1] * math.cos(a)))     # the sense of direction drifts away, and the step is too long
+        s = [s[0] + f[0], s[1] + f[1]]
+        r = locate([distance(hears(p, b, rnd, 3)) for b in BEACONS])
+        both = [both[i] + f[i] for i in (0, 1)]
+        both = [both[i] + 0.15 * (r[i] - both[i]) for i in (0, 1)]
+        for name, q in ((&quot;steps only&quot;, s), (&quot;radio only&quot;, r), (&quot;both&quot;, both)): e[name].append(math.dist(p, q))
+    return e
+walks = [walk(s) for s in range(20)]
+for name in (&quot;steps only&quot;, &quot;radio only&quot;, &quot;both&quot;):
+    print(f&quot;  {name:12} {sum(sum(w[name]) / 120 for w in walks) / 20:.2f} m off on average, {sum(w[name][-1] for w in walks) / 20:.2f} m at the end&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Five lines.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Near ones count more</summary><pre class="snip"><code>w = 1 / max(d, 0.5) ** 2</code></pre><p>4 dB of error are 0.4 m at 1 m, but 4 m at 10 m. So trust the near beacon.</p></details><details class="sc-why"><summary>Quick and slow</summary><pre class="snip"><code>0.15 * (r[i] - both[i])</code></pre><p>Steps are exact for a moment and drift in the long run. Radio is the other way round. This takes the best of each.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: A is −45 dBm, n is 2, and you hear −65. How far? (10 m.)</p></div></li></ol><h2>📡 Part B: Metres from your router</h2><ol class="sc-steps" start="10"><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>📡 XIAO ESP32-S3 with its antenna</summary><p><strong>What it is:</strong> With pins soldered on.</p><p><strong>Why it's here:</strong> Runs the program.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>📏 Tape measure</summary><p><strong>What it is:</strong> 5 m.</p><p><strong>Why it's here:</strong> The truth.</p></details><details class="sc-why"><summary>🔘 Push button</summary><p><strong>What it is:</strong> Four legs.</p><p><strong>Why it's here:</strong> “I'm here now.”</p></details></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>XIAO ESP32-S3 with its antenna</td><td>1</td><td>£7</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Tape measure</td><td>1</td><td>£3</td></tr><tr><td>Push button</td><td>1</td><td>10p</td></tr></table></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Run it in Wokwi</strong></label><div class="sc-body"><p>Open <a href='https://wokwi.com/projects/new/esp32-s3' target='_blank' rel='noopener'>a new ESP32-S3 project in Wokwi</a>. Replace what's in <code>diagram.json</code> with this:</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1, &quot;author&quot;: &quot;&quot;, &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;led&quot;, &quot;top&quot;: -60, &quot;left&quot;: 120, &quot;attrs&quot;: { &quot;color&quot;: &quot;green&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r&quot;, &quot;top&quot;: 40, &quot;left&quot;: 120, &quot;attrs&quot;: { &quot;value&quot;: &quot;330&quot; } }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;xiao:TX&quot;, &quot;$serialMonitor:RX&quot;, &quot;&quot;, [] ], [ &quot;xiao:RX&quot;, &quot;$serialMonitor:TX&quot;, &quot;&quot;, [] ],
+    [ &quot;xiao:D2&quot;, &quot;r:1&quot;, &quot;green&quot;, [] ], [ &quot;r:2&quot;, &quot;led:A&quot;, &quot;green&quot;, [] ], [ &quot;led:C&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ]
+}</code></pre></details><p>Then replace what's in <code>sketch.ino</code> with the program, and press ▶.</p><details class="g-code" open><summary>⌨️ deg-ssn3-start.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// How far away is my router? Only listens to its strength. First calibrate at 1 m and at 4 m, then walk.
+// Board: XIAO ESP32-S3 with its antenna. Button from D1 to GND.
+#include &lt;WiFi.h&gt;
+const bool PRETEND = true;                        // true: a pretend walk. false: your own Wi-Fi, only listening
+const char* NAME = &quot;MyWiFi&quot;;
+float walkAt = 1;                                 // where the pretend walker really is
+
+float look() {                                    // the mean of 8 readings, in dBm
+  float sum = 0; int n = 0;
+  while (n &lt; 8) {
+    if (PRETEND) { sum += -45 - 27 * log10(walkAt) + random(-40, 41) / 10.0; n++; continue; }
+    int found = WiFi.scanNetworks(false, false, false, 120), best = 0;
+    for (int i = 0; i &lt; found; i++) if (WiFi.SSID(i) == NAME &amp;&amp; (best == 0 || WiFi.RSSI(i) &gt; best)) best = WiFi.RSSI(i);
+    WiFi.scanDelete(); if (best) { sum += best; n++; }
+  }
+  return sum / n;
+}
+void waitForButton() { if (PRETEND) { delay(500); return; } while (digitalRead(D1)) delay(10); delay(1500); }
+
+float A = -45, n = 2;                             // dBm at 1 m, and how fast it falls
+
+void setup() {
+  Serial.begin(115200); pinMode(D1, INPUT_PULLUP); delay(1500);
+  if (!PRETEND) WiFi.mode(WIFI_STA);
+  Serial.println(&quot;Stand 1 m away and press&quot;); waitForButton(); walkAt = 1; A = look();
+  Serial.println(&quot;Now 4 m away and press&quot;); waitForButton(); walkAt = 4; float far = look();
+  // TODO 1: n = (A - far) / (10 * log10(4))
+  Serial.printf(&quot;At 1 m: %.0f dBm. n = %.2f (2 in open space, 2.5 to 4 in houses)\n&quot;, A, n);
+}
+
+void loop() {
+  static int k = 0; const float WAY[] = { 1, 2, 3, 5, 8, 6, 4, 2 };
+  waitForButton(); walkAt = WAY[k++ % 8];
+  float r = look();
+  // TODO 2: d = 10 to the power of (A - r) / (10 n)
+  float d = 1;
+  Serial.printf(&quot;%.0f dBm  %.1f m&quot;, r, d);
+  if (PRETEND) Serial.printf(&quot;   really %.0f&quot;, walkAt);
+  Serial.println(); delay(1000);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> n = 2.00, and it always says 1.0 m.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>TODO 1 and 2</strong></label><div class="sc-body"><p>Find n from 1 m and 4 m. Then turn strength into metres.</p><details class="sc-why"><summary>Show me the finished sketch</summary><details class="g-code" open><summary>⌨️ deg-ssn3.ino (finished)</summary><button type="button" class="copy">Copy</button><pre><code>// How far away is my router? Only listens to its strength. First calibrate at 1 m and at 4 m, then walk.
+// Board: XIAO ESP32-S3 with its antenna. Button from D1 to GND.
+#include &lt;WiFi.h&gt;
+const bool PRETEND = true;                        // true: a pretend walk. false: your own Wi-Fi, only listening
+const char* NAME = &quot;MyWiFi&quot;;
+float walkAt = 1;                                 // where the pretend walker really is
+
+float look() {                                    // the mean of 8 readings, in dBm
+  float sum = 0; int n = 0;
+  while (n &lt; 8) {
+    if (PRETEND) { sum += -45 - 27 * log10(walkAt) + random(-40, 41) / 10.0; n++; continue; }
+    int found = WiFi.scanNetworks(false, false, false, 120), best = 0;
+    for (int i = 0; i &lt; found; i++) if (WiFi.SSID(i) == NAME &amp;&amp; (best == 0 || WiFi.RSSI(i) &gt; best)) best = WiFi.RSSI(i);
+    WiFi.scanDelete(); if (best) { sum += best; n++; }
+  }
+  return sum / n;
+}
+void waitForButton() { if (PRETEND) { delay(500); return; } while (digitalRead(D1)) delay(10); delay(1500); }
+
+float A = -45, n = 2;                             // dBm at 1 m, and how fast it falls
+
+void setup() {
+  Serial.begin(115200); pinMode(D1, INPUT_PULLUP); delay(1500);
+  if (!PRETEND) WiFi.mode(WIFI_STA);
+  Serial.println(&quot;Stand 1 m away and press&quot;); waitForButton(); walkAt = 1; A = look();
+  Serial.println(&quot;Now 4 m away and press&quot;); waitForButton(); walkAt = 4; float far = look();
+  n = (A - far) / (10 * log10(4));
+  Serial.printf(&quot;At 1 m: %.0f dBm. n = %.2f (2 in open space, 2.5 to 4 in houses)\n&quot;, A, n);
+}
+
+void loop() {
+  static int k = 0; const float WAY[] = { 1, 2, 3, 5, 8, 6, 4, 2 };
+  waitForButton(); walkAt = WAY[k++ % 8];
+  float r = look();
+  float d = pow(10, (A - r) / (10 * n));
+  Serial.printf(&quot;%.0f dBm  %.1f m&quot;, r, d);
+  if (PRETEND) Serial.printf(&quot;   really %.0f&quot;, walkAt);
+  Serial.println(); delay(1000);
+}</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> n is about 3, and most distances are right within 20%.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Set up the Arduino IDE</strong></label><div class="sc-body"><p>In Arduino IDE: <strong>File → Preferences</strong>, add <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code> to the board manager URLs. In <strong>Tools → Board → Boards Manager</strong>, install <strong>esp32 by Espressif Systems</strong>. Choose the board <strong>XIAO_ESP32S3</strong>.</p><p class="check"><strong>✅ Done when:</strong> The board and its port are chosen.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>At home</strong></label><div class="sc-body"><p>Put the name of <strong>your own</strong> Wi-Fi into <code>NAME</code>. It only listens. Follow the program: 1 m, then 4 m, with nothing in between.</p><p class="check"><strong>✅ Done when:</strong> An n between 2 and 4.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Walk</strong></label><div class="sc-body"><p>Measure at 2, 3 and 6 m, then through a wall, then with your body in between.</p><p class="check"><strong>✅ Done when:</strong> A table: real and claimed. With a wall it's far off.</p></div></li><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>What is it good for?</strong></label><div class="sc-body"><details class="sc-why"><summary>Check your answer</summary><p>For “near, middle, far”. Not for metres. So let your prop react to “near” only, with two limits, so that it doesn't flicker.</p></details><p class="check"><strong>✅ Done when:</strong> An honest line for your notebook.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="18"><li class="g-step" data-n="18"><label class="tick"><input type="checkbox" data-step="18"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Only locate your own things. Finding out where <strong>people</strong> are needs their yes, each time.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>A treasure hunt: the wand gets warmer the closer you come.</li><li>The bracelet and the necklace could notice that they're drifting apart.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Put one of the four beacons in the wrong place. How do you notice it?</li><li>Give the radio 50% instead of 15%. And then 2%. Which is best?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-ssn3">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-ssn3";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wake up a deaf antenna · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-rfs1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 4 · Radio Frequency Subsystems, unit 1</span></div>
+    <h1>Wake up a deaf antenna</h1>
+    <p class="lede-left">An antenna near your body reflects 38% of the power back to the radio. Two tiny parts cure it. Find them.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Works out how much of a wave comes back.</li><li>Finds the two parts that match any antenna.</li><li>Shows what a cable does, and what it can't do.</li></ul><p class="muted">Lab for <a href="degree.html#rfs1">Radio Frequency Subsystems, unit 1</a>. Time: an hour and a half. Cost: nothing, or £50 for a NanoVNA.</p></section>
+    <h2>🐍 Part A: Two parts</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>A wave runs along a cable with 50 Ω and meets an antenna with 18 Ω. What happens at the joint?</p><details class="sc-why"><summary>Check your answer</summary><p>A part turns round and comes back, like an echo at a wall.</p></details><p class="check"><strong>✅ Done when:</strong> One sentence.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-rfs1-match.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Match an antenna to 50 ohms with two parts, and see what&#x27;s left of it with parts from a real drawer.
+import cmath, math
+F0 = 868e6                                        # Hz. An antenna near your body: 18 ohms, and a bit of capacitor in series
+def antenna(f): return complex(18 + 6 * (f / F0 - 1), -35 * F0 / f + 25 * (f / F0 - 1))
+
+def reflected(Z):                                 # how much of the wave comes back, 0 to 1, with 50 ohms as the goal
+    # TODO 1: (Z - 50) / (Z + 50). Its size is abs()
+    return 1.0
+def side_by_side(a, b): return a * b / (a + b)
+
+def match(Z):                                     # first a part in series that leaves a chosen rest, then one to ground
+    R = Z.real; Q = math.sqrt(50 / R - 1)
+    # TODO 2: the series part must turn the reactance of Z into +Q * R. So: Q * R - Z.imag. The one to ground is -50 / Q
+    return 1.0, -1e6
+
+def together(f, L, C, quality=1e9):               # what the radio sees: C to ground, side by side with L in series with the antenna
+    w = 2 * math.pi * f; coil = complex(w * L / quality, w * L)
+    return side_by_side(1 / (1j * w * C), coil + antenna(f))
+def show(f, L, C, q=1e9):
+    G = reflected(together(f, L, C, q)); return f&quot;{100 * G * G:5.1f}% come back (S11 = {20 * math.log10(max(G, 1e-5)):6.1f} dB)&quot;
+
+Z = antenna(F0); G = reflected(Z)
+print(f&quot;The antenna: {Z.real:.0f} {Z.imag:+.0f}j ohms. {100 * G * G:.0f}% of the power comes back&quot;)
+Xs, Xp = match(Z); L, C = Xs / (2 * math.pi * F0), -1 / (2 * math.pi * F0 * Xp)
+print(f&quot;In series {L * 1e9:.2f} nH, and to ground {C * 1e12:.2f} pF&quot;)
+print(&quot;  exactly these:         &quot;, show(F0, L, C))
+L2, C2 = 10e-9, 4.7e-12
+print(f&quot;  from the drawer (10 nH, 4.7 pF):&quot;, show(F0, L2, C2))
+print(&quot;  coil 5% too large:     &quot;, show(F0, L2 * 1.05, C2)); print(&quot;  coil 5% too small:     &quot;, show(F0, L2 * 0.95, C2))
+
+print(&quot;\nOver the frequency, with the parts from the drawer:&quot;)
+for f in (780, 830, 868, 900, 950): print(f&quot;  {f} MHz: {show(f * 1e6, L2, C2)}&quot;)
+q = 40; w = 2 * math.pi * F0; lost = (w * L2 / q) / (w * L2 / q + Z.real)
+print(f&quot;\nA coil with a quality of {q} has {w * L2 / q:.1f} ohms of its own: {100 * lost:.0f}% of the power only makes it warm&quot;)
+
+print(&quot;\nWhat a cable does to it: the bare antenna, seen through 50-ohm cable (the wave runs at 0.66 of the speed of light)&quot;)
+for mm in (0, 20, 40, 57):
+    turn = 2 * 2 * math.pi * F0 / (0.66 * 299.792458e9) * mm; g = (Z - 50) / (Z + 50) * cmath.exp(-1j * turn); z = 50 * (1 + g) / (1 - g)
+    print(f&quot;  {mm:2} mm: {z.real:5.0f} {z.imag:+5.0f}j ohms, still {100 * abs(g) ** 2:.0f}% come back&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> 100% come back, whatever you do.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: the echo</strong></label><div class="sc-body"><p>(Z − 50) ÷ (Z + 50). Python can do this with complex numbers. Then take the size.</p><p class="check"><strong>✅ Done when:</strong> The bare antenna: <strong>38%</strong> of the power comes back.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: match it</strong></label><div class="sc-body"><p>First a part <strong>in series</strong>. It adds reactance until the rest has the right shape. Then a part <strong>to ground</strong>, which takes the reactance away and leaves 50 Ω.</p><p class="check"><strong>✅ Done when:</strong> <strong>10.82 nH and 4.89 pF</strong>, and 0% comes back.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>From the drawer</strong></label><div class="sc-body"><p>Nobody sells 10.82 nH. What do 10 nH and 4.7 pF do?</p><p class="check"><strong>✅ Done when:</strong> 1.7% come back. Good enough: anything below 10% (−10 dB) counts as matched.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>How wide is it?</strong></label><div class="sc-body"><p>Read the list over the frequency. Between which two is it better than −10 dB?</p><details class="sc-why"><summary>Check your answer</summary><p>From about 815 to 985 MHz. Add more frequencies to the list to find both edges.</p></details><p class="check"><strong>✅ Done when:</strong> A range.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>What doesn't help</strong></label><div class="sc-body"><p>Read the last part: a longer cable changes the numbers a lot. Does it get better?</p><details class="sc-why"><summary>Check your answer</summary><p>No. Still 38% come back. A cable only <strong>turns</strong> the echo. That's why you put the two parts right at the antenna.</p></details><p class="check"><strong>✅ Done when:</strong> One sentence.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-rfs1.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># Match an antenna to 50 ohms with two parts, and see what&#x27;s left of it with parts from a real drawer.
+import cmath, math
+F0 = 868e6                                        # Hz. An antenna near your body: 18 ohms, and a bit of capacitor in series
+def antenna(f): return complex(18 + 6 * (f / F0 - 1), -35 * F0 / f + 25 * (f / F0 - 1))
+
+def reflected(Z):                                 # how much of the wave comes back, 0 to 1, with 50 ohms as the goal
+    return abs((Z - 50) / (Z + 50))
+def side_by_side(a, b): return a * b / (a + b)
+
+def match(Z):                                     # first a part in series that leaves a chosen rest, then one to ground
+    R = Z.real; Q = math.sqrt(50 / R - 1)
+    return Q * R - Z.imag, -50 / Q
+
+def together(f, L, C, quality=1e9):               # what the radio sees: C to ground, side by side with L in series with the antenna
+    w = 2 * math.pi * f; coil = complex(w * L / quality, w * L)
+    return side_by_side(1 / (1j * w * C), coil + antenna(f))
+def show(f, L, C, q=1e9):
+    G = reflected(together(f, L, C, q)); return f&quot;{100 * G * G:5.1f}% come back (S11 = {20 * math.log10(max(G, 1e-5)):6.1f} dB)&quot;
+
+Z = antenna(F0); G = reflected(Z)
+print(f&quot;The antenna: {Z.real:.0f} {Z.imag:+.0f}j ohms. {100 * G * G:.0f}% of the power comes back&quot;)
+Xs, Xp = match(Z); L, C = Xs / (2 * math.pi * F0), -1 / (2 * math.pi * F0 * Xp)
+print(f&quot;In series {L * 1e9:.2f} nH, and to ground {C * 1e12:.2f} pF&quot;)
+print(&quot;  exactly these:         &quot;, show(F0, L, C))
+L2, C2 = 10e-9, 4.7e-12
+print(f&quot;  from the drawer (10 nH, 4.7 pF):&quot;, show(F0, L2, C2))
+print(&quot;  coil 5% too large:     &quot;, show(F0, L2 * 1.05, C2)); print(&quot;  coil 5% too small:     &quot;, show(F0, L2 * 0.95, C2))
+
+print(&quot;\nOver the frequency, with the parts from the drawer:&quot;)
+for f in (780, 830, 868, 900, 950): print(f&quot;  {f} MHz: {show(f * 1e6, L2, C2)}&quot;)
+q = 40; w = 2 * math.pi * F0; lost = (w * L2 / q) / (w * L2 / q + Z.real)
+print(f&quot;\nA coil with a quality of {q} has {w * L2 / q:.1f} ohms of its own: {100 * lost:.0f}% of the power only makes it warm&quot;)
+
+print(&quot;\nWhat a cable does to it: the bare antenna, seen through 50-ohm cable (the wave runs at 0.66 of the speed of light)&quot;)
+for mm in (0, 20, 40, 57):
+    turn = 2 * 2 * math.pi * F0 / (0.66 * 299.792458e9) * mm; g = (Z - 50) / (Z + 50) * cmath.exp(-1j * turn); z = 50 * (1 + g) / (1 - g)
+    print(f&quot;  {mm:2} mm: {z.real:5.0f} {z.imag:+5.0f}j ohms, still {100 * abs(g) ** 2:.0f}% come back&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Two lines.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>The shape of the rest</summary><pre class="snip"><code>Q = math.sqrt(50 / R - 1)</code></pre><p>A part to ground can only raise 18 Ω to 50 Ω if the rest leans by exactly this much.</p></details><details class="sc-why"><summary>Real coils get warm</summary><pre class="snip"><code>w * L2 / q</code></pre><p>At 868 MHz, a cheap 10 nH coil has 1.4 Ω of its own. That's 7% of the power. So buy good coils, and no larger than you need.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: Z is exactly 100 Ω. How much of the power comes back? (1/9, or 11%.)</p></div></li></ol><h2>📶 Part B: See it (optional)</h2><ol class="sc-steps" start="10"><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>📶 NanoVNA (optional)</summary><p><strong>What it is:</strong> A small device with a screen and two sockets.</p><p><strong>Why it's here:</strong> Shows the echo over the frequency.</p></details><details class="sc-why"><summary>🔌 SMA cable and its three calibration pieces</summary><p><strong>What it is:</strong> Open, short, 50 Ω. They come with it.</p><p><strong>Why it's here:</strong> So it knows where your cable ends.</p></details><details class="sc-why"><summary>📡 An antenna with an SMA plug, for 868 or 433 MHz</summary><p><strong>What it is:</strong> Any.</p><p><strong>Why it's here:</strong> What you look at.</p></details></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>NanoVNA (optional)</td><td>1</td><td>£50</td></tr><tr><td>SMA cable and its three calibration pieces</td><td>1</td><td>£0</td></tr><tr><td>An antenna with an SMA plug, for 868 or 433 MHz</td><td>1</td><td>£4</td></tr></table></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Without a NanoVNA</strong></label><div class="sc-body"><p>Do this part on paper: look at the S11 curve in an antenna's datasheet. Where is it lowest, and how wide is it below −10 dB?</p><p class="check"><strong>✅ Done when:</strong> Two numbers from a real datasheet.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Calibrate</strong></label><div class="sc-body"><p>Set the range to 700 to 1000 MHz. Follow <strong>Calibrate</strong> with open, short and load, at the <strong>end of the cable</strong>.</p><p class="check"><strong>✅ Done when:</strong> With the 50 Ω piece on it, it shows −40 dB or lower.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Look at the antenna</strong></label><div class="sc-body"><p>Screw it on, and look at S11.</p><p class="check"><strong>✅ Done when:</strong> A dip. Note its frequency and depth.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Now your body</strong></label><div class="sc-body"><p>Put your hand around it. Then hold it against your arm, then against a metal tin.</p><p class="check"><strong>✅ Done when:</strong> The dip moves, by dozens of MHz. That's what happens to each wearable.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>A length you can hear</strong></label><div class="sc-body"><p>Leave a piece of coax cable open at its end, and look at S11 on the Smith chart. Where it first crosses the line on the left, the cable is a quarter of a wave long.</p><p class="check"><strong>✅ Done when:</strong> Work out its length from that, with 0.66 of the speed of light. Compare with a ruler.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="17"><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>A NanoVNA sends far less than a phone, into the cable. Don't connect it to a transmitter: that would kill it.</li><li>Never open a device on the mains to get at its antenna.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Your band or badge works 1.5 times as far once its antenna is matched on the body.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Swap the order: the part to ground at the antenna's side. When does that work?</li><li>Match an antenna of 120 + 40j Ω. Why must you turn the circuit round?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-rfs1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-rfs1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

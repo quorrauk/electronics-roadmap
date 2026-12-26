@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How quiet, how loud? · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-rfs2">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 4 · Radio Frequency Subsystems, unit 2</span></div>
+    <h1>How quiet, how loud?</h1>
+    <p class="lede-left">A receiver has two enemies: its own hiss and a strong neighbour. What helps against one makes the other worse. Find the best order for four parts.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Adds up noise through a chain of stages.</li><li>Finds out who makes the most noise.</li><li>Works out the ghosts that two neighbours make.</li></ul><p class="muted">Lab for <a href="degree.html#rfs2">Radio Frequency Subsystems, unit 2</a>. Time: an hour. Cost: nothing.</p></section>
+    <h2>🐍 Part A: Four parts, four orders</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>Filter, amplifier, mixer, second amplifier. Where does the quiet, expensive amplifier belong?</p><p class="check"><strong>✅ Done when:</strong> A place in the row.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-rfs2-budget.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># How weak may a signal be, and how strong may a neighbour be? A receiver, stage by stage.
+import math, itertools
+def db(x): return 10 * math.log10(x)
+def times(d): return 10 ** (d / 10)
+
+# name: gain in dB, noise figure in dB, and the input power in dBm at which a neighbour begins to make ghosts (IIP3)
+PARTS = {&quot;filter&quot;: (-2.0, 2.0, 60.0), &quot;LNA&quot;: (18.0, 0.8, -2.0), &quot;mixer&quot;: (-6.0, 7.0, 12.0), &quot;IF amp&quot;: (30.0, 4.0, -10.0)}
+
+def chain(names):
+    gain, F, ghost = 1.0, 0.0, 0.0
+    for i, n in enumerate(names):
+        g, nf, ip = PARTS[n]
+        # TODO 1: Friis: the first stage adds times(nf). Each later one adds (times(nf) - 1) / gain, where gain is that of all before it
+        F = times(nf)
+        # TODO 2: ghosts add up the other way round: 1/IIP3 grows by gain / times(ip)
+        ghost = 1 / times(ip)
+        gain *= times(g)
+    return db(gain), db(F), -db(ghost)
+
+BAND, NEED = 125e3, 6.0                           # Hz, and how many dB the signal must stand above the noise
+print(&quot;order                               gain   noise figure   weakest signal   IIP3    range without ghosts&quot;)
+for names in ((&quot;filter&quot;, &quot;LNA&quot;, &quot;mixer&quot;, &quot;IF amp&quot;), (&quot;LNA&quot;, &quot;filter&quot;, &quot;mixer&quot;, &quot;IF amp&quot;), (&quot;filter&quot;, &quot;mixer&quot;, &quot;IF amp&quot;), (&quot;filter&quot;, &quot;mixer&quot;, &quot;LNA&quot;, &quot;IF amp&quot;)):
+    g, nf, ip = chain(names); floor = -174 + db(BAND) + nf
+    print(f&quot;{&#x27; &gt; &#x27;.join(names):34} {g:5.1f}   {nf:6.1f} dB     {floor + NEED:7.1f} dBm     {ip:5.1f}   {2 / 3 * (ip - floor):5.1f} dB&quot;)
+
+g, nf, ip = chain((&quot;filter&quot;, &quot;LNA&quot;, &quot;mixer&quot;, &quot;IF amp&quot;))
+print(&quot;\nWho makes the noise? Take each stage&#x27;s own noise away:&quot;)
+for n in (&quot;LNA&quot;, &quot;mixer&quot;, &quot;IF amp&quot;):
+    keep = PARTS[n]; PARTS[n] = (keep[0], 0.0, keep[2]); print(f&quot;  without that of the {n:7} {nf - chain((&#x27;filter&#x27;, &#x27;LNA&#x27;, &#x27;mixer&#x27;, &#x27;IF amp&#x27;))[1]:5.2f} dB better&quot;); PARTS[n] = keep
+
+print(&quot;\nTwo strong neighbours at 868.4 and 868.7 MHz make ghosts at&quot;, &quot;, &quot;.join(f&quot;{2 * a - b:.1f}&quot; for a, b in ((868.4, 868.7), (868.7, 868.4))), &quot;MHz&quot;)
+for p in (-60, -50, -40, -30):
+    ghost = 3 * p - 2 * ip; print(f&quot;  neighbours of {p} dBm: a ghost of {ghost:6.1f} dBm, &quot; + (&quot;below the noise&quot; if ghost &lt; -174 + db(BAND) + nf else &quot;it drowns the weakest signals&quot;))</code></pre></details><p class="check"><strong>✅ Done when:</strong> All four orders come out alike. That can't be.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: Friis</strong></label><div class="sc-body"><p>The first stage's noise counts fully. That of a later one is divided by all the gain before it.</p><p class="check"><strong>✅ Done when:</strong> Filter first: <strong>3.3 dB</strong>, and the weakest signal is −113.7 dBm. Without the amplifier: 12.4 dB.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: the ghosts</strong></label><div class="sc-body"><p>With loud signals it's the other way round: more gain in front makes it <strong>worse</strong> for the stages behind.</p><p class="check"><strong>✅ Done when:</strong> With amplifier −20.1 dBm, without −2.1.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Read the table</strong></label><div class="sc-body"><p>“LNA > filter” is quieter than “filter > LNA” by 1.6 dB. So why do most phones have a filter in front?</p><details class="sc-why"><summary>Check your answer</summary><p>Because of neighbours far away in frequency: a TV tower or your own transmitter. The filter holds them back. Without it, the amplifier would be full of them, however quiet it is.</p></details><p class="check"><strong>✅ Done when:</strong> A reason.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>The ghosts</strong></label><div class="sc-body"><p>Two neighbours at 868.4 and 868.7 MHz. Where do ghosts appear, and from which strength on do they hurt?</p><p class="check"><strong>✅ Done when:</strong> At <strong>868.1 and 869.0</strong> MHz. At −60 dBm no harm, at −50 they already drown weak signals.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Three times as fast</strong></label><div class="sc-body"><p>The neighbours get 10 dB stronger. And the ghost?</p><p class="check"><strong>✅ Done when:</strong> 30 dB. That's the sign of a ghost: turn the input down by 10, and it falls by 30.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-rfs2.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># How weak may a signal be, and how strong may a neighbour be? A receiver, stage by stage.
+import math, itertools
+def db(x): return 10 * math.log10(x)
+def times(d): return 10 ** (d / 10)
+
+# name: gain in dB, noise figure in dB, and the input power in dBm at which a neighbour begins to make ghosts (IIP3)
+PARTS = {&quot;filter&quot;: (-2.0, 2.0, 60.0), &quot;LNA&quot;: (18.0, 0.8, -2.0), &quot;mixer&quot;: (-6.0, 7.0, 12.0), &quot;IF amp&quot;: (30.0, 4.0, -10.0)}
+
+def chain(names):
+    gain, F, ghost = 1.0, 0.0, 0.0
+    for i, n in enumerate(names):
+        g, nf, ip = PARTS[n]
+        F += times(nf) if i == 0 else (times(nf) - 1) / gain
+        ghost += gain / times(ip)
+        gain *= times(g)
+    return db(gain), db(F), -db(ghost)
+
+BAND, NEED = 125e3, 6.0                           # Hz, and how many dB the signal must stand above the noise
+print(&quot;order                               gain   noise figure   weakest signal   IIP3    range without ghosts&quot;)
+for names in ((&quot;filter&quot;, &quot;LNA&quot;, &quot;mixer&quot;, &quot;IF amp&quot;), (&quot;LNA&quot;, &quot;filter&quot;, &quot;mixer&quot;, &quot;IF amp&quot;), (&quot;filter&quot;, &quot;mixer&quot;, &quot;IF amp&quot;), (&quot;filter&quot;, &quot;mixer&quot;, &quot;LNA&quot;, &quot;IF amp&quot;)):
+    g, nf, ip = chain(names); floor = -174 + db(BAND) + nf
+    print(f&quot;{&#x27; &gt; &#x27;.join(names):34} {g:5.1f}   {nf:6.1f} dB     {floor + NEED:7.1f} dBm     {ip:5.1f}   {2 / 3 * (ip - floor):5.1f} dB&quot;)
+
+g, nf, ip = chain((&quot;filter&quot;, &quot;LNA&quot;, &quot;mixer&quot;, &quot;IF amp&quot;))
+print(&quot;\nWho makes the noise? Take each stage&#x27;s own noise away:&quot;)
+for n in (&quot;LNA&quot;, &quot;mixer&quot;, &quot;IF amp&quot;):
+    keep = PARTS[n]; PARTS[n] = (keep[0], 0.0, keep[2]); print(f&quot;  without that of the {n:7} {nf - chain((&#x27;filter&#x27;, &#x27;LNA&#x27;, &#x27;mixer&#x27;, &#x27;IF amp&#x27;))[1]:5.2f} dB better&quot;); PARTS[n] = keep
+
+print(&quot;\nTwo strong neighbours at 868.4 and 868.7 MHz make ghosts at&quot;, &quot;, &quot;.join(f&quot;{2 * a - b:.1f}&quot; for a, b in ((868.4, 868.7), (868.7, 868.4))), &quot;MHz&quot;)
+for p in (-60, -50, -40, -30):
+    ghost = 3 * p - 2 * ip; print(f&quot;  neighbours of {p} dBm: a ghost of {ghost:6.1f} dBm, &quot; + (&quot;below the noise&quot; if ghost &lt; -174 + db(BAND) + nf else &quot;it drowns the weakest signals&quot;))</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Two lines.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Divided by the gain before</summary><pre class="snip"><code>(times(nf) - 1) / gain</code></pre><p>After 18 dB of gain, the mixer's hiss is 63 times less important. That's why the first amplifier decides.</p></details><details class="sc-why"><summary>174</summary><pre class="snip"><code>-174 + db(BAND) + nf</code></pre><p>Warmth itself makes noise: −174 dBm in each Hz at room temperature. Nobody gets below that without a freezer.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: the first stage has a gain of 20 dB, the second a noise figure of 10 dB. How much does the second add to F? (9 ÷ 100 = 0.09.)</p></div></li></ol><h2>📋 Part B: Choose real parts</h2><ol class="sc-steps" start="10"><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr></table></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Three datasheets</strong></label><div class="sc-body"><p>Search a shop such as Mouser or Digi-Key for “LNA 868 MHz”. Pick three. Note gain, noise figure, IIP3, current and price.</p><p class="why">🤔 <strong>It only gives OIP3</strong> IIP3 = OIP3 − gain.</p><p class="check"><strong>✅ Done when:</strong> A table with three rows.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Put them in</strong></label><div class="sc-body"><p>Replace LNA in <code>PARTS</code>, one after the other.</p><p class="check"><strong>✅ Done when:</strong> Three results for the weakest signal and for the range.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>For a badge at a fair</strong></label><div class="sc-body"><p>200 badges in one hall, all on 868 MHz. Which of the three do you take?</p><details class="sc-why"><summary>Check your answer</summary><p>Probably the one with the best IIP3, not the quietest: here neighbours are the problem, not distance. Perhaps none at all!</p></details><p class="check"><strong>✅ Done when:</strong> A choice with a number behind it.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>For a sensor on a hill</strong></label><div class="sc-body"><p>One sensor, 5 km away, nobody else around. And now?</p><p class="check"><strong>✅ Done when:</strong> Another choice.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="16"><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Nothing here has a voltage.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>With an SDR stick from the Year 2 lab: turn the gain up until ghosts appear. Then you've found its limit.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Add a second filter behind the LNA. What does it change for near and for far neighbours?</li><li>At which gain of the LNA is the range without ghosts the largest?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-rfs2">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-rfs2";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

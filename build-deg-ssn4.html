@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Can you trust it? · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-ssn4">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 4 · Sensor Systems and Networks, unit 4</span></div>
+    <h1>Can you trust it?</h1>
+    <p class="lede-left">A net that fails if one node dies, and a power meter that knows when you shower. Repair the first, tame the second.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Compares a tree with a mesh when nodes die.</li><li>Finds the truth among broken sensors.</li><li>Asks 20,000 people a secret, and learns only the sum.</li></ul><p class="muted">Lab for <a href="degree.html#ssn4">Sensor Systems and Networks, unit 4</a>. Time: an hour, then an hour at home. Cost: nothing.</p></section>
+    <h2>🐍 Part A: Failing and telling</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>25 sensors pass messages on to each other. Three die. How many of the others can no longer be heard?</p><p class="check"><strong>✅ Done when:</strong> A guess.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-ssn4-trust.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Two promises: it still works if something breaks, and it doesn&#x27;t tell more about you than it must.
+import math, random
+random.seed(11)
+
+print(&quot;1. Will the message get through? A net of 25 sensors, 5 by 5. Number 0 is the door to the internet&quot;)
+def net(links):                                   # who hears whom
+    near = {i: [] for i in range(25)}
+    for i in range(25):
+        for j in range(25):
+            dx, dy = abs(i % 5 - j % 5), abs(i // 5 - j // 5)
+            if i != j and ((links == &quot;tree&quot; and (dy == 0 and dx == 1 or dx == 0 and i % 5 == 0 and dy == 1)) or (links == &quot;mesh&quot; and dx + dy == 1)): near[i].append(j)
+    return near
+def reached(near, dead):                          # who can still get to number 0?
+    seen, todo = {0}, [0]
+    # TODO 1: while todo: take one out, and add all its neighbours that aren&#x27;t dead and not yet in seen to both
+    pass
+    return seen
+for links in (&quot;tree&quot;, &quot;mesh&quot;):
+    near = net(links); parts = []
+    for broken in (1, 3, 6):
+        parts.append(sum((len(reached(near, set(d))) - 1) / (24 - broken) for d in (random.sample(range(1, 25), broken) for _ in range(2000))) / 20)
+    print(f&quot;  {links}: with 1, 3 and 6 broken ones, {parts[0]:.0f}%, {parts[1]:.0f}% and {parts[2]:.0f}% of the others still get through&quot;)
+
+print(&quot;\n2. Whom do you believe? Five thermometers in one room&quot;)
+for values in ((21.1, 20.9, 21.0, 21.2, 20.8), (21.1, 20.9, 21.0, 85.0, 20.8), (21.1, 85.0, 21.0, 85.0, 20.8)):
+    # TODO 2: the middle one of the sorted values
+    middle = values[0]
+    print(f&quot;  {values}: mean {sum(values) / 5:.1f}, middle {middle}&quot;)
+
+print(&quot;\n3. What does a power meter say about you? One reading each minute&quot;)
+use = [random.gauss(120, 8) for _ in range(1440)]                             # watts: fridge and standby
+events = {&quot;kettle&quot;: (7 * 60 + 10, 3, 2800), &quot;shower&quot;: (7 * 60 + 25, 8, 7200), &quot;oven&quot;: (18 * 60 + 30, 35, 2100), &quot;kettle again&quot;: (22 * 60 + 5, 3, 2800)}
+for start, long, watts in events.values():
+    for k in range(start, start + long): use[k] += watts
+print(&quot;  jumps above 1,000 W at&quot;, &quot;, &quot;.join(f&quot;{k // 60}:{k % 60:02}&quot; for k in range(1, 1440) if use[k] - use[k - 1] &gt; 1000), &quot;- so when do you get up, and when are you away?&quot;)
+print(f&quot;  only the sum of the day: {sum(use) / 60000:.2f} kWh. Good enough for the bill&quot;)
+
+print(&quot;\n4. A town asks: how many of you are at home at noon? Nobody wants to say so&quot;)
+def noise(eps): u = random.random() - 0.5; return -math.copysign(math.log(1 - 2 * abs(u)), u) / eps
+def shy(truth):                                   # toss a coin. Heads: tell the truth. Tails: toss again, and say what the coin says
+    # TODO 3: as in the comment above. random.random() &lt; 0.5 is a coin
+    return truth
+for people in (20, 200, 20000):
+    home = [random.random() &lt; 0.3 for _ in range(people)]; yes = sum(shy(h) for h in home) / people
+    print(f&quot;  {people:6} people: really {100 * sum(home) / people:.1f}%, answers {100 * yes:.1f}% yes, so I conclude {100 * (2 * yes - 0.5):.1f}%&quot;)
+print(&quot;  or an honest office adds noise to the sum:&quot;, &quot;, &quot;.join(f&quot;{60 + noise(0.5):.1f}&quot; for _ in range(5)), &quot;(really 60)&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> 0% get through, everywhere.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: who gets there?</strong></label><div class="sc-body"><p>Begin at number 0. Go to all living neighbours, from there to theirs, and so on.</p><p class="check"><strong>✅ Done when:</strong> With three broken ones, <strong>65%</strong> get through in the tree and <strong>98%</strong> in the mesh.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>What does the mesh cost?</strong></label><div class="sc-body"><details class="sc-why"><summary>Check your answer</summary><p>Everybody must listen to more neighbours, and that costs battery, as you know from unit 1. You also need rules so that messages don't go round in circles.</p></details><p class="check"><strong>✅ Done when:</strong> One price.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>TODO 2: whom do you believe?</strong></label><div class="sc-body"><p>Sort the five, and take the middle one.</p><p class="check"><strong>✅ Done when:</strong> Even with <strong>two</strong> broken ones: 21.1. The mean says 46.6.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>The meter that talks</strong></label><div class="sc-body"><p>Read part 3. What do you know about this person?</p><details class="sc-why"><summary>Check your answer</summary><p>Up at 7, tea first, then a shower. Home and cooking at 18:30, in bed after 22:00. And if one day all of it is missing: on holiday. Nobody has asked for a name. The <strong>pattern</strong> is enough.</p></details><p class="check"><strong>✅ Done when:</strong> Three facts.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>What's the cure?</strong></label><div class="sc-body"><details class="sc-why"><summary>Check your answer</summary><p>Collect only what you need. For the bill, the sum of the day is enough. What was never sent can't be stolen.</p></details><p class="check"><strong>✅ Done when:</strong> One sentence that you could put on a wall.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>TODO 3: a shy answer</strong></label><div class="sc-body"><p>Toss a coin. Heads: the truth. Tails: toss again, and say what the coin says. Now each “yes” may be the coin.</p><p class="check"><strong>✅ Done when:</strong> Of 20,000 people it finds <strong>29.9%</strong>, really 29.7. Of 20 it can say nothing (50 instead of 30).</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-ssn4.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># Two promises: it still works if something breaks, and it doesn&#x27;t tell more about you than it must.
+import math, random
+random.seed(11)
+
+print(&quot;1. Will the message get through? A net of 25 sensors, 5 by 5. Number 0 is the door to the internet&quot;)
+def net(links):                                   # who hears whom
+    near = {i: [] for i in range(25)}
+    for i in range(25):
+        for j in range(25):
+            dx, dy = abs(i % 5 - j % 5), abs(i // 5 - j // 5)
+            if i != j and ((links == &quot;tree&quot; and (dy == 0 and dx == 1 or dx == 0 and i % 5 == 0 and dy == 1)) or (links == &quot;mesh&quot; and dx + dy == 1)): near[i].append(j)
+    return near
+def reached(near, dead):                          # who can still get to number 0?
+    seen, todo = {0}, [0]
+    while todo:
+        for j in near[todo.pop()]:
+            if j not in seen and j not in dead: seen.add(j); todo.append(j)
+    return seen
+for links in (&quot;tree&quot;, &quot;mesh&quot;):
+    near = net(links); parts = []
+    for broken in (1, 3, 6):
+        parts.append(sum((len(reached(near, set(d))) - 1) / (24 - broken) for d in (random.sample(range(1, 25), broken) for _ in range(2000))) / 20)
+    print(f&quot;  {links}: with 1, 3 and 6 broken ones, {parts[0]:.0f}%, {parts[1]:.0f}% and {parts[2]:.0f}% of the others still get through&quot;)
+
+print(&quot;\n2. Whom do you believe? Five thermometers in one room&quot;)
+for values in ((21.1, 20.9, 21.0, 21.2, 20.8), (21.1, 20.9, 21.0, 85.0, 20.8), (21.1, 85.0, 21.0, 85.0, 20.8)):
+    middle = sorted(values)[len(values) // 2]
+    print(f&quot;  {values}: mean {sum(values) / 5:.1f}, middle {middle}&quot;)
+
+print(&quot;\n3. What does a power meter say about you? One reading each minute&quot;)
+use = [random.gauss(120, 8) for _ in range(1440)]                             # watts: fridge and standby
+events = {&quot;kettle&quot;: (7 * 60 + 10, 3, 2800), &quot;shower&quot;: (7 * 60 + 25, 8, 7200), &quot;oven&quot;: (18 * 60 + 30, 35, 2100), &quot;kettle again&quot;: (22 * 60 + 5, 3, 2800)}
+for start, long, watts in events.values():
+    for k in range(start, start + long): use[k] += watts
+print(&quot;  jumps above 1,000 W at&quot;, &quot;, &quot;.join(f&quot;{k // 60}:{k % 60:02}&quot; for k in range(1, 1440) if use[k] - use[k - 1] &gt; 1000), &quot;- so when do you get up, and when are you away?&quot;)
+print(f&quot;  only the sum of the day: {sum(use) / 60000:.2f} kWh. Good enough for the bill&quot;)
+
+print(&quot;\n4. A town asks: how many of you are at home at noon? Nobody wants to say so&quot;)
+def noise(eps): u = random.random() - 0.5; return -math.copysign(math.log(1 - 2 * abs(u)), u) / eps
+def shy(truth):                                   # toss a coin. Heads: tell the truth. Tails: toss again, and say what the coin says
+    return truth if random.random() &lt; 0.5 else random.random() &lt; 0.5
+for people in (20, 200, 20000):
+    home = [random.random() &lt; 0.3 for _ in range(people)]; yes = sum(shy(h) for h in home) / people
+    print(f&quot;  {people:6} people: really {100 * sum(home) / people:.1f}%, answers {100 * yes:.1f}% yes, so I conclude {100 * (2 * yes - 0.5):.1f}%&quot;)
+print(&quot;  or an honest office adds noise to the sum:&quot;, &quot;, &quot;.join(f&quot;{60 + noise(0.5):.1f}&quot; for _ in range(5)), &quot;(really 60)&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Six lines.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Turn it back</summary><pre class="snip"><code>2 * yes - 0.5</code></pre><p>Half tell the truth, and a quarter say yes by coin. So yes = 0.5 × truth + 0.25. Solve it for the truth.</p></details><details class="sc-why"><summary>Only for many</summary><pre class="snip"><code>people in (20, 200, 20000)</code></pre><p>The coin's luck cancels out in a crowd, not in a family. So such numbers protect the single person and still tell the town something.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: five sensors, and you take the middle one. How many may be broken? (Two.)</p></div></li></ol><h2>🏠 Part B: Your own home</h2><ol class="sc-steps" start="11"><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr></table></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Make a list</strong></label><div class="sc-body"><p>Everything at home that sends something: phone, TV, lamps, doorbell, vacuum robot, your own builds.</p><p class="check"><strong>✅ Done when:</strong> Probably more than ten.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Four questions for each</strong></label><div class="sc-body"><p>What does it <strong>know</strong>? Where does it <strong>send</strong> it? Who can <strong>read</strong> it? What happens if it <strong>dies</strong>?</p><p class="check"><strong>✅ Done when:</strong> A table with four columns. Write “don't know” where you don't.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>One look at the router</strong></label><div class="sc-body"><p>Open its page and look at the list of devices.</p><p class="why">🤔 <strong>How do I get there?</strong> Its address and password are often on a label at the back.</p><p class="check"><strong>✅ Done when:</strong> One device that you'd forgotten.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Your own project</strong></label><div class="sc-body"><p>Do the same for the status bracelet or your last sensor. What does its message tell a stranger who listens for a week?</p><details class="sc-why"><summary>Check your answer</summary><p>When you're together, when somebody's asleep, when you're away. Even if the <strong>content</strong> is encrypted, the <strong>times</strong> aren't. A message at fixed times, whether there's news or not, hides that.</p></details><p class="check"><strong>✅ Done when:</strong> One thing that you'll change.</p></div></li><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>Change three things</strong></label><div class="sc-body"><p>For example: a new password, a device that no longer calls home, an old one that goes.</p><p class="check"><strong>✅ Done when:</strong> Three lines with a tick.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="18"><li class="g-step" data-n="18"><label class="tick"><input type="checkbox" data-step="18"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Only look at your own network and devices. Looking into those of others is a crime, also “just to see”.</li><li>Don't switch off anything that others rely on, such as an alarm, without asking.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Write a small label for your own builds: what it knows, where it sends it, how to switch it off.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>How much noise must a sum of 10 people get, so that nobody can tell if you were in it?</li><li>Two nodes in the mesh aren't dead but lie. What does your net need now?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-ssn4">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-ssn4";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

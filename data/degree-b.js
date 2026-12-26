@@ -926,6 +926,114 @@
       ],
       quiz: [Q("One fault can't be found by anything. What does it mean?", ["That gate does nothing useful", "The test is bad"], 0, "Leave the gate out.")],
       challenge: "Send your design through Tiny Tapeout's free tools." },
+    { id: "deg-cvp1", after: 18, title: "Measure with a photo", summary: "A slanted photo and a sheet of A4 tell you how long your pen is.",
+      skills: ["Pinhole camera", "Homography", "Measurement errors"], parts: ["Python (online or on your computer)", "A phone with a camera"],
+      online: { mode: "online", parts: [], note: "The first part needs only a browser. For the second, take one photo." },
+      steps: [
+        S("Predict", "<p>The far edge of a sheet looks shorter than the near one. Would a ruler on the screen do?</p>", "No, it's wrong by a quarter here.", "Farther means smaller."),
+        S("Prototype: your own photo", "<p>Measure a pen in your own photo.</p>", "Within 1 to 2 mm of a real ruler.", "Keep the same order of corners in both lists.", { why: "Smart glasses pin labels to walls with the same eight numbers." })
+      ],
+      quiz: [Q("A mug stands on the sheet. Is its rim measured correctly?", ["No, it's too large", "Yes"], 0, "It's closer to the camera than the table.")],
+      challenge: "Straighten the whole picture." },
+    { id: "deg-cvp2", after: 18, title: "Two eyes and a vote", summary: "Turn a jump between two pictures into metres, and find the floor by majority.",
+      skills: ["Stereo", "Depth", "RANSAC"], parts: ["Python (online or on your computer)", "Optional: a phone and a ruler"],
+      online: { mode: "online", parts: [], note: "Run it all in your browser." },
+      steps: [
+        S("Try it", "<p>Hold up a thumb and blink left, right. Then half as far away. What changes?</p>", "It jumps twice as much.", "The jump goes with 1 over the distance."),
+        S("Prototype: a depth map", "<p>Compare patches, turn shifts into metres, let points vote.</p>", "The floor, 0.48 m below.", "Three points make a plane.", { why: "A robot needs to know where the floor is, and what stands on it." })
+      ],
+      quiz: [Q("Half of the points are wrong. What finds the floor?", ["A vote", "A mean"], 0, "In a vote, a wild point has only one voice.")],
+      challenge: "Take the floor's points away and vote again." },
+    { id: "deg-cvp3", after: 18, title: "Many weak questions", summary: "Twenty simple questions together find faces. See whom they miss.",
+      skills: ["Features", "AdaBoost", "Fairness"], parts: ["Python (online or on your computer)", "Optional: a webcam"],
+      online: { mode: "online", parts: [], note: "Run it all in your browser." },
+      steps: [
+        S("Look", "<p>Half shut your eyes and look at a face. What's always darker than its neighbours?</p>", "The eyes, for example.", "Compare, don't measure."),
+        S("Prototype: a detector", "<p>Write the box sum, the learning from mistakes and the tidying up.</p>", "93.2% with 20 questions.", "The last corner was taken away twice.", { why: "An animatronic head that finds its audience." })
+      ],
+      quiz: [Q("What do you do with what a question got wrong?", ["It counts more next time", "Throw it away"], 0, "That's boosting.")],
+      challenge: "Let three questions throw out most windows first." },
+    { id: "deg-cvp4", after: 18, title: "Don't lose it", summary: "Follow two balls through ghosts, gaps and a box in the way.",
+      skills: ["Kalman filter", "Data association", "Tracking"], parts: ["Python (online or on your computer)", "Wokwi (free, in the browser)", "Optional: HC-SR04 echo sensor"],
+      online: { mode: "online", parts: [], note: "Python first, then the same idea on an Uno in Wokwi." },
+      steps: [
+        S("Predict", "<p>A ball rolls behind a box at 3 pixels a picture. Where is it after 8?</p>", "24 pixels further on.", "And you're less sure than before."),
+        S("Prototype: a tracker", "<p>Predict, correct, and decide who is who.</p>", "Lost in 5 of 100 films, not in 27.", "Measure distances in your own doubt.", { why: "Eyes and gimbals that don't twitch." })
+      ],
+      quiz: [Q("Nothing lies near enough. What do you do?", ["Only predict", "Take the nearest anyway"], 0, "The nearest may be a ghost.")],
+      challenge: "Let it say when it's lost." },
+    { id: "deg-rfs1", after: 18, title: "Wake up a deaf antenna", summary: "Two tiny parts, and 38% of echo becomes 1.7%.",
+      skills: ["Reflection", "Matching", "S11"], parts: ["Python (online or on your computer)", "Optional: NanoVNA"],
+      online: { mode: "online", parts: [], note: "Run it all in your browser." },
+      steps: [
+        S("Predict", "<p>A 50 Ω line ends in 100 Ω. How much of the power comes back?</p>", "11%.", "A third of the voltage, squared."),
+        S("Prototype: a match", "<p>Find the coil and the capacitor.</p>", "10.82 nH and 4.89 pF.", "First in series, then to ground.", { why: "A band on your wrist reaches further." })
+      ],
+      quiz: [Q("Does a longer cable cure an echo?", ["No, it only turns it", "Yes"], 0, "Put the parts at the antenna.")],
+      challenge: "Match an antenna with more than 50 Ω." },
+    { id: "deg-rfs2", after: 18, title: "How quiet, how loud?", summary: "Order four parts between a receiver's own hiss and its neighbours' ghosts.",
+      skills: ["Noise figure", "Friis", "Intermodulation"], parts: ["Python (online or on your computer)"],
+      online: { mode: "online", parts: [], note: "Run it all in your browser." },
+      steps: [
+        S("Predict", "<p>Where does the quiet amplifier go?</p>", "As far forward as possible.", "What's amplified can't get lost any more."),
+        S("Prototype: a budget", "<p>Write both sums.</p>", "3.3 dB with the amplifier, 12.4 without.", "Noise is divided by the gain before it, ghosts are multiplied.", { why: "Choose a radio for a hall full of badges." })
+      ],
+      quiz: [Q("Neighbours get 10 dB louder. And their ghost?", ["30 dB", "10 dB"], 0, "Three times as fast.")],
+      challenge: "Find the gain with the largest range." },
+    { id: "deg-rfs3", after: 18, title: "Lock on", summary: "See how a chip holds 868.3 MHz. Then let a lamp pick up a beat and keep it.",
+      skills: ["PLL", "Mixers", "Loop bandwidth"], parts: ["Python (online or on your computer)", "Wokwi (free, in the browser)", "Optional: LDR, LED"],
+      online: { mode: "online", parts: [], note: "Python first, then an Uno in Wokwi." },
+      steps: [
+        S("Clap along", "<p>You clap along with a band, a little late. What two things do you change?</p>", "The next clap, and your speed.", "Phase and frequency."),
+        S("Prototype: a lamp that keeps the beat", "<p>Correct phase and period at each flash.</p>", "From 1000 to about 800 ms, and locked.", "Half of the error at once, a tenth into the period.", { why: "Costumes that glow in step, without a radio." })
+      ],
+      quiz: [Q("Which loop is quicker?", ["The wide one", "The narrow one"], 0, "But it lets more noise through.")],
+      challenge: "Ten lamps and no leader: do they agree?" },
+    { id: "deg-rfs4", after: 18, title: "Out into the air", summary: "A filter for the harmonics, a link that holds, and the rose of your own antenna.",
+      skills: ["Low-pass filter", "Link budget", "Antenna pattern"], parts: ["Python (online or on your computer)", "Wokwi (free, in the browser)", "Optional: XIAO ESP32-S3"],
+      online: { mode: "online", parts: [], note: "Python first, then a XIAO ESP32-S3 in Wokwi, with pretend readings." },
+      steps: [
+        S("Predict", "<p>Twice as far in open space. How many dB less?</p>", "6 dB.", "A quarter of the power."),
+        S("Prototype: the rose", "<p>Measure your board's antenna in twelve directions.</p>", "Two lobes and two holes.", "Take the middle of nine readings.", { why: "So you know where to sew it in." })
+      ],
+      quiz: [Q("How many parts does the filter need here?", ["5", "3"], 0, "With 3 the second harmonic is still too strong.")],
+      challenge: "How much does a tilted antenna cost?" },
+    { id: "deg-ssn1", after: 18, title: "One at a time, please", summary: "Three rules for forty sensors on one channel, and what listening costs.",
+      skills: ["ALOHA and CSMA", "Duty cycle", "Clock drift"], parts: ["Python (online or on your computer)"],
+      online: { mode: "online", parts: [], note: "Run it all in your browser." },
+      steps: [
+        S("Predict", "<p>Forty sensors just send, and want half of the channel. How much gets through?</p>", "Less than a fifth.", "Each collision costs two messages."),
+        S("Prototype: a timetable", "<p>Ten badges, one leader, 400 mAh, one week.</p>", "Below 2.38 mA on average.", "Wake up a little early.", { why: "Badges that live through a whole convention." })
+      ],
+      quiz: [Q("What eats a sensor's battery?", ["Listening", "Sending once a minute"], 0, "It could be spoken to at any time.")],
+      challenge: "Solve the hidden node." },
+    { id: "deg-ssn2", after: 18, title: "Say less", summary: "A day of readings in 51 messages, and a sensor that finds its own faults.",
+      skills: ["Encoding", "Send on change", "Anomaly detection"], parts: ["Python (online or on your computer)", "Wokwi (free, in the browser)", "Optional: XIAO ESP32-S3, thermistor"],
+      online: { mode: "online", parts: [], note: "Python first, then a XIAO ESP32-S3 in Wokwi, with pretend readings." },
+      steps: [
+        S("Predict", "<p>A reading every ten seconds as JSON. How much is that in a day?</p>", "About 1 MB.", "Most of it is envelope."),
+        S("Prototype: a quiet sensor", "<p>Send only news, and a sign of life.</p>", "About 50 of 720 readings.", "Compare with the last sent value.", { why: "Less radio, longer life." })
+      ],
+      quiz: [Q("Why a sign of life?", ["To tell “nothing new” from “dead”", "To set the clock"], 0, "Both would be silence.")],
+      challenge: "Let it send “I'm broken”." },
+    { id: "deg-ssn3", after: 18, title: "Where am I?", summary: "Beacons that lie and steps that drift: together they find you.",
+      skills: ["Trilateration", "Time of flight", "Sensor fusion"], parts: ["Python (online or on your computer)", "Wokwi (free, in the browser)", "Optional: XIAO ESP32-S3"],
+      online: { mode: "online", parts: [], note: "Python first, then a XIAO ESP32-S3 in Wokwi, with pretend readings." },
+      steps: [
+        S("Draw", "<p>One beacon says 3 m. Where are you?</p>", "Somewhere on a circle.", "Three circles meet in one point."),
+        S("Prototype: how far is my router?", "<p>Calibrate at 1 m and 4 m, then walk.</p>", "n between 2 and 4.", "Your body counts as a wall.", { why: "A wand that gets warmer near the treasure." })
+      ],
+      quiz: [Q("Which drifts away with time?", ["Steps", "Radio"], 0, "Each error stays.")],
+      challenge: "Put one beacon in the wrong place, and find it." },
+    { id: "deg-ssn4", after: 18, title: "Can you trust it?", summary: "Break nodes, catch liars, and learn what a power meter gives away.",
+      skills: ["Mesh networks", "Voting", "Privacy"], parts: ["Python (online or on your computer)"],
+      online: { mode: "online", parts: [], note: "Run the Python part in your browser. Then look round your own home." },
+      steps: [
+        S("Predict", "<p>25 sensors in a tree. Three die. How many of the others get through?</p>", "About two thirds.", "A whole branch hangs on each."),
+        S("Prototype: your home on one page", "<p>For each device: what does it know, where does it send it, who can read it?</p>", "A table and three things you've changed.", "Only your own network.", { why: "Your own builds should be the best on that list." })
+      ],
+      quiz: [Q("Five sensors, take the middle one. How many may lie?", ["Two", "Four"], 0, "Three are still the majority.")],
+      challenge: "Hide when you send, not only what." },
     { id: "deg-p1", after: 8, title: "Motor drivers and H-bridges", summary: "Drive motors forwards and backwards and control their speed, first with a simulator, then with a real driver.",
       skills: ["H-bridges", "PWM speed control", "MOSFETs as switches", "Back-EMF"], parts: ["Tinkercad", "Optional: DRV8833 or L293D, small DC motor"],
       online: { mode: "mixed", parts: [4], note: `${F.tinkercad} has an L293D and DC motors. Step 4 uses a real driver board.` },

@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Many weak questions · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-cvp3">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 4 · Computer Vision and Pattern Recognition, unit 3</span></div>
+    <h1>Many weak questions</h1>
+    <p class="lede-left">“Is it darker here than there?” One such question finds hardly anything. Twenty of them together find faces. The first digital cameras worked like that.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Adds up any rectangle with four look-ups.</li><li>Lets a computer choose the twenty best questions out of 1,173.</li><li>Searches a picture, and shows the price of each setting.</li></ul><p class="muted">Lab for <a href="degree.html#cvp3">Computer Vision and Pattern Recognition, unit 3</a>. Time: an hour and a half. Cost: nothing.</p></section>
+    <h2>🐍 Part A: Teach it</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>Half shut your eyes and look at a face. Which parts are always darker than their neighbours?</p><p class="check"><strong>✅ Done when:</strong> At least two pairs.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-cvp3-boost.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Find faces like the first digital cameras did: many weak questions, one strong answer.
+import math, random
+random.seed(8)
+S = 12                                            # a small picture has 12 x 12 pixels
+
+def face():                                       # drawn: eyes darker than cheeks and nose, a dark mouth, light from any side
+    light, slope = random.uniform(90, 200), random.uniform(-4, 4); p = [[light + slope * (x - 6) for x in range(S)] for _ in range(S)]
+    dy, dx = random.choice((-1, 0, 0, 1)), random.choice((-1, 0, 0, 1)); deep = random.uniform(15, 80)
+    for y0, y1, x0, x1, k in ((3, 5, 2, 5, 1), (3, 5, 7, 10, 1), (8, 10, 4, 8, 0.7)):
+        for y in range(y0 + dy, y1 + dy):
+            for x in range(x0 + dx, x1 + dx): p[y][x] -= deep * k
+    return [[v + random.gauss(0, 10) for v in r] for r in p]
+def other():                                      # stripes, edges and blobs. Or only a part of a face, at the wrong place
+    if random.random() &lt; 0.35:
+        f, sx, sy = face(), random.choice((-7, -5, -4, 0, 4, 5, 7)), random.choice((-7, -5, -4, 4, 5, 7))
+        return [[f[y + sy][x + sx] if 0 &lt;= y + sy &lt; S and 0 &lt;= x + sx &lt; S else 130 + random.gauss(0, 10) for x in range(S)] for y in range(S)]
+    light = random.uniform(60, 200); p = [[light + random.gauss(0, 10) for _ in range(S)] for _ in range(S)]
+    for _ in range(random.randint(1, 4)):
+        x0, y0 = random.randrange(S - 2), random.randrange(S - 2); w, h, k = random.randint(2, S), random.randint(2, S), random.uniform(-80, 80)
+        for y in range(y0, min(S, y0 + h)):
+            for x in range(x0, min(S, x0 + w)): p[y][x] += k
+    return p
+
+def integral(p):                                  # each place holds the sum of all pixels above and to the left
+    I = [[0.0] * (len(p[0]) + 1) for _ in range(len(p) + 1)]
+    for y in range(len(p)):
+        for x in range(len(p[0])): I[y + 1][x + 1] = p[y][x] + I[y][x + 1] + I[y + 1][x] - I[y][x]
+    return I
+def box(I, x, y, w, h):
+    # TODO 1: the sum of a rectangle from only four corners of I
+    return 0.0
+
+QUESTIONS = [(kind, x, y, w, h) for kind in (&quot;over&quot;, &quot;beside&quot;, &quot;three&quot;) for w in (2, 3, 4) for h in (2, 3) for x in range(S) for y in range(S)
+             if (kind == &quot;over&quot; and x + w &lt;= S and y + 2 * h &lt;= S) or (kind == &quot;beside&quot; and x + 2 * w &lt;= S and y + h &lt;= S) or (kind == &quot;three&quot; and x + 3 * w &lt;= S and y + h &lt;= S)]
+def ask(I, q, ox=0, oy=0):                        # how much darker is one box than its neighbour?
+    kind, x, y, w, h = q; x += ox; y += oy
+    if kind == &quot;over&quot;: return (box(I, x, y + h, w, h) - box(I, x, y, w, h)) / (w * h)
+    if kind == &quot;beside&quot;: return (box(I, x + w, y, w, h) - box(I, x, y, w, h)) / (w * h)
+    return (2 * box(I, x + w, y, w, h) - box(I, x, y, w, h) - box(I, x + 2 * w, y, w, h)) / (w * h)
+
+train = [(integral(face()), 1) for _ in range(200)] + [(integral(other()), -1) for _ in range(200)]
+test = [(integral(face()), 1) for _ in range(300)] + [(integral(other()), -1) for _ in range(300)]
+answers = [[ask(I, q) for I, _ in train] for q in QUESTIONS]; label = [t for _, t in train]
+print(f&quot;{len(QUESTIONS)} questions, {len(train)} examples&quot;)
+
+weight = [1 / len(train)] * len(train); team = []
+for round_ in range(20):
+    best = (9, None)
+    for qi, row in enumerate(answers):            # the question that makes the smallest (weighted) mistake
+        for limit in (-30, -20, -12, -6, 6, 12, 20, 30):
+            e = sum(w for w, a, t in zip(weight, row, label) if (1 if a &gt; limit else -1) != t)
+            for sign, err in ((1, e), (-1, 1 - e)):
+                if err &lt; best[0]: best = (err, (qi, limit, sign))
+    err, (qi, limit, sign) = max(best[0], 1e-6), best[1]
+    say = 0.5 * math.log((1 - err) / err) if err &lt; 0.5 else 0.0
+    team.append((say, QUESTIONS[qi], limit, sign))
+    # TODO 2: AdaBoost: multiply each weight by e^(-say) if this question got it right, and by e^(say) if not. Then divide so they add up to 1
+    pass
+    if round_ in (0, 1, 4, 9, 19):
+        def score(I, ox=0, oy=0): return sum(s * g * (1 if ask(I, q, ox, oy) &gt; l else -1) for s, q, l, g in team)
+        print(f&quot;  {round_ + 1:2} question{&#x27;s&#x27; if round_ else &#x27; &#x27;}: right on new pictures {100 * sum((score(I) &gt; 0) == (t &gt; 0) for I, t in test) / len(test):.1f}%&quot;)
+print(&quot;The first question:&quot;, team[0][1], &quot;darker by at least&quot;, team[0][2])
+
+# Now a large picture with three faces in it
+big = [[130 + random.gauss(0, 10) for _ in range(60)] for _ in range(30)]; places = [(5, 4), (27, 13), (44, 7)]
+for px, py in places:
+    f = face()
+    for y in range(S):
+        for x in range(S): big[py + y][px + x] = f[y][x]
+I = integral(big); windows = sorted(((score(I, x, y), x, y) for y in range(30 - S + 1) for x in range(60 - S + 1)), reverse=True)
+print(f&quot;\nA large picture with {len(windows)} windows. Really: {places}&quot;)
+for limit in (0, 1.5, 3, 5):                      # how sure must it be?
+    kept = []; hits = [(x, y) for s, x, y in windows if s &gt; limit]
+    for x, y in hits:                             # the surest first. Of all that overlap, keep only the best
+        # TODO 3: keep (x, y) only if no kept one is closer than 8 in both directions
+        kept.append((x, y))
+    print(f&quot;  more than {limit:3}: {len(hits):3} say yes, {len(kept)} after tidying up: {sorted(kept)[:6]}&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> 50%, whatever you do. It takes a few seconds.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: any rectangle</strong></label><div class="sc-body"><p>In the new table, each place holds the sum of everything above and to its left. So four corners are enough for any rectangle, large or small.</p><details class="sc-why"><summary>Stuck? A hint</summary><p>Bottom right, minus top right, minus bottom left, plus top left. The last piece was taken away twice.</p></details><p class="check"><strong>✅ Done when:</strong> One question alone: <strong>81.3%</strong>. But more of them add nothing.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>What does it ask first?</strong></label><div class="sc-body"><p>Draw a 12 × 12 grid with the first question in it: two boxes side by side, 2 × 2 pixels each, from (0, 3).</p><details class="sc-why"><summary>Check your answer</summary><p>Is the eye darker than the temple beside it? Nobody told it that.</p></details><p class="check"><strong>✅ Done when:</strong> A small drawing.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>TODO 2: learn from mistakes</strong></label><div class="sc-body"><p>Whatever this question got wrong counts more from now on. So the next one has to look after the hard cases.</p><p class="check"><strong>✅ Done when:</strong> 5 questions: 87.5%. 10: 90.5%. 20: <strong>93.2%</strong>.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>TODO 3: tidy up</strong></label><div class="sc-body"><p>One face says yes in many windows that overlap. Keep only the surest of them.</p><p class="check"><strong>✅ Done when:</strong> With “more than 0”: 60 windows, <strong>7</strong> after tidying up. There are only three faces!</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Choose a limit</strong></label><div class="sc-body"><p>Read the four lines. Which limit would you take for a camera that focuses on faces? And which one for a door lock?</p><details class="sc-why"><summary>Check your answer</summary><p>Limit 0 or 1.5 finds all three faces, but also three or four ghosts. Limit 5 has no ghosts, but misses one face. For the camera, a ghost costs nothing: take the low one. For a lock, neither will do: it's the wrong tool.</p></details><p class="check"><strong>✅ Done when:</strong> Two answers with a reason.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-cvp3.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># Find faces like the first digital cameras did: many weak questions, one strong answer.
+import math, random
+random.seed(8)
+S = 12                                            # a small picture has 12 x 12 pixels
+
+def face():                                       # drawn: eyes darker than cheeks and nose, a dark mouth, light from any side
+    light, slope = random.uniform(90, 200), random.uniform(-4, 4); p = [[light + slope * (x - 6) for x in range(S)] for _ in range(S)]
+    dy, dx = random.choice((-1, 0, 0, 1)), random.choice((-1, 0, 0, 1)); deep = random.uniform(15, 80)
+    for y0, y1, x0, x1, k in ((3, 5, 2, 5, 1), (3, 5, 7, 10, 1), (8, 10, 4, 8, 0.7)):
+        for y in range(y0 + dy, y1 + dy):
+            for x in range(x0 + dx, x1 + dx): p[y][x] -= deep * k
+    return [[v + random.gauss(0, 10) for v in r] for r in p]
+def other():                                      # stripes, edges and blobs. Or only a part of a face, at the wrong place
+    if random.random() &lt; 0.35:
+        f, sx, sy = face(), random.choice((-7, -5, -4, 0, 4, 5, 7)), random.choice((-7, -5, -4, 4, 5, 7))
+        return [[f[y + sy][x + sx] if 0 &lt;= y + sy &lt; S and 0 &lt;= x + sx &lt; S else 130 + random.gauss(0, 10) for x in range(S)] for y in range(S)]
+    light = random.uniform(60, 200); p = [[light + random.gauss(0, 10) for _ in range(S)] for _ in range(S)]
+    for _ in range(random.randint(1, 4)):
+        x0, y0 = random.randrange(S - 2), random.randrange(S - 2); w, h, k = random.randint(2, S), random.randint(2, S), random.uniform(-80, 80)
+        for y in range(y0, min(S, y0 + h)):
+            for x in range(x0, min(S, x0 + w)): p[y][x] += k
+    return p
+
+def integral(p):                                  # each place holds the sum of all pixels above and to the left
+    I = [[0.0] * (len(p[0]) + 1) for _ in range(len(p) + 1)]
+    for y in range(len(p)):
+        for x in range(len(p[0])): I[y + 1][x + 1] = p[y][x] + I[y][x + 1] + I[y + 1][x] - I[y][x]
+    return I
+def box(I, x, y, w, h):
+    return I[y + h][x + w] - I[y][x + w] - I[y + h][x] + I[y][x]
+
+QUESTIONS = [(kind, x, y, w, h) for kind in (&quot;over&quot;, &quot;beside&quot;, &quot;three&quot;) for w in (2, 3, 4) for h in (2, 3) for x in range(S) for y in range(S)
+             if (kind == &quot;over&quot; and x + w &lt;= S and y + 2 * h &lt;= S) or (kind == &quot;beside&quot; and x + 2 * w &lt;= S and y + h &lt;= S) or (kind == &quot;three&quot; and x + 3 * w &lt;= S and y + h &lt;= S)]
+def ask(I, q, ox=0, oy=0):                        # how much darker is one box than its neighbour?
+    kind, x, y, w, h = q; x += ox; y += oy
+    if kind == &quot;over&quot;: return (box(I, x, y + h, w, h) - box(I, x, y, w, h)) / (w * h)
+    if kind == &quot;beside&quot;: return (box(I, x + w, y, w, h) - box(I, x, y, w, h)) / (w * h)
+    return (2 * box(I, x + w, y, w, h) - box(I, x, y, w, h) - box(I, x + 2 * w, y, w, h)) / (w * h)
+
+train = [(integral(face()), 1) for _ in range(200)] + [(integral(other()), -1) for _ in range(200)]
+test = [(integral(face()), 1) for _ in range(300)] + [(integral(other()), -1) for _ in range(300)]
+answers = [[ask(I, q) for I, _ in train] for q in QUESTIONS]; label = [t for _, t in train]
+print(f&quot;{len(QUESTIONS)} questions, {len(train)} examples&quot;)
+
+weight = [1 / len(train)] * len(train); team = []
+for round_ in range(20):
+    best = (9, None)
+    for qi, row in enumerate(answers):            # the question that makes the smallest (weighted) mistake
+        for limit in (-30, -20, -12, -6, 6, 12, 20, 30):
+            e = sum(w for w, a, t in zip(weight, row, label) if (1 if a &gt; limit else -1) != t)
+            for sign, err in ((1, e), (-1, 1 - e)):
+                if err &lt; best[0]: best = (err, (qi, limit, sign))
+    err, (qi, limit, sign) = max(best[0], 1e-6), best[1]
+    say = 0.5 * math.log((1 - err) / err) if err &lt; 0.5 else 0.0
+    team.append((say, QUESTIONS[qi], limit, sign))
+    weight = [w * math.exp(-say * t * sign * (1 if a &gt; limit else -1)) for w, a, t in zip(weight, answers[qi], label)]
+    total = sum(weight); weight = [w / total for w in weight]
+    if round_ in (0, 1, 4, 9, 19):
+        def score(I, ox=0, oy=0): return sum(s * g * (1 if ask(I, q, ox, oy) &gt; l else -1) for s, q, l, g in team)
+        print(f&quot;  {round_ + 1:2} question{&#x27;s&#x27; if round_ else &#x27; &#x27;}: right on new pictures {100 * sum((score(I) &gt; 0) == (t &gt; 0) for I, t in test) / len(test):.1f}%&quot;)
+print(&quot;The first question:&quot;, team[0][1], &quot;darker by at least&quot;, team[0][2])
+
+# Now a large picture with three faces in it
+big = [[130 + random.gauss(0, 10) for _ in range(60)] for _ in range(30)]; places = [(5, 4), (27, 13), (44, 7)]
+for px, py in places:
+    f = face()
+    for y in range(S):
+        for x in range(S): big[py + y][px + x] = f[y][x]
+I = integral(big); windows = sorted(((score(I, x, y), x, y) for y in range(30 - S + 1) for x in range(60 - S + 1)), reverse=True)
+print(f&quot;\nA large picture with {len(windows)} windows. Really: {places}&quot;)
+for limit in (0, 1.5, 3, 5):                      # how sure must it be?
+    kept = []; hits = [(x, y) for s, x, y in windows if s &gt; limit]
+    for x, y in hits:                             # the surest first. Of all that overlap, keep only the best
+        if not any(abs(x - a) &lt; 8 and abs(y - b) &lt; 8 for a, b in kept): kept.append((x, y))
+    print(f&quot;  more than {limit:3}: {len(hits):3} say yes, {len(kept)} after tidying up: {sorted(kept)[:6]}&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Five lines.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>The weight of a voice</summary><pre class="snip"><code>0.5 * math.log((1 - err) / err)</code></pre><p>A question that's right in 90% of cases gets a loud voice. One with 50% gets none.</p></details><details class="sc-why"><summary>93% isn't good</summary><pre class="snip"><code>931 windows</code></pre><p>In a single small picture it looks 931 times. If 7% of them were wrong, that would be 65 false alarms.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: a question is wrong in 20% of the cases. How loud is its voice? (0.5 × ln 4 = 0.69.)</p></div></li></ol><h2>⚖️ Part B: Who does it work for?</h2><ol class="sc-steps" start="10"><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details><details class="sc-why"><summary>📱 A phone with a camera</summary><p><strong>What it is:</strong> Any.</p><p><strong>Why it's here:</strong> Takes the pictures.</p></details></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr><tr><td>A phone with a camera</td><td>1</td><td>£0</td></tr></table></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Find a ready-made one</strong></label><div class="sc-body"><p>Search the web for “MediaPipe face detector demo” and open the one from Google. It runs in your browser. Read what it says about your camera picture before you allow it.</p><p class="check"><strong>✅ Done when:</strong> A box around your own face.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Make it hard</strong></label><div class="sc-body"><p>Try it with yourself only: light from behind, from below, a dark room, sunglasses, a mask, your head tilted, and from 4 m away. Ten times each.</p><p class="check"><strong>✅ Done when:</strong> A table: seen x times out of 10.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Read the model card</strong></label><div class="sc-body"><p>Such models have a page that says with which pictures they were tested, and for whom they work less well. Find it.</p><p class="check"><strong>✅ Done when:</strong> Two limits that the makers themselves name.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Think of those it misses</strong></label><div class="sc-body"><p>Your prop lights up when it sees a face. For whom would it stay dark?</p><details class="sc-why"><summary>Check your answer</summary><p>For whoever is missing in the training pictures, or stands in bad light. Those are often darker skin, children, wheelchair users (another height), and people with scars or masks. Test with <strong>them</strong>, and always add another way, such as a button.</p></details><p class="check"><strong>✅ Done when:</strong> Your prop has a second way to start it.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="16"><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Use your own face only, or ask first. Don't keep pictures of others.</li><li>Finding <strong>a</strong> face is one thing. Finding out <strong>whose</strong> it is, is another, with strict laws. Leave that alone.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>An animatronic head that turns to whoever stands in front of it.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Cascade: let 3 questions throw out most windows, and only ask the rest if they passed. How much time does it save?</li><li>Which of your 20 questions could you leave out?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-cvp3">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-cvp3";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>
