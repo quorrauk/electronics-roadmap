@@ -1,0 +1,15 @@
+* Buck converter: 12 V down to 5 V, 1 A, 100 kHz. Change D and L.
+.param D=0.44 L=47u
+V1 in 0 12
+VG g 0 PULSE(0 1 0 20n 20n {D*10u-20n} 10u)
+S1 in sw g 0 FET
+.model FET SW(RON=50m ROFF=1MEG VT=0.5 VH=0)
+D1 0 sw SCHOTTKY
+.model SCHOTTKY D(IS=5u N=1.05 RS=60m CJO=80p)
+L1 sw x {L}
+RL x out 40m
+C1 out e 220u IC=5
+RE e 0 40m
+RLOAD out 0 5
+.tran 50n 6m 5.9m 50n UIC
+.end

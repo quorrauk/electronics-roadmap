@@ -1,0 +1,10 @@
+* A 10:1 signal transformer: 1 k source, 8 ohm load. Change RLOAD, and K.
+V1 gen 0 SINE(0 1 1k) AC 1
+RS gen p 1k
+L1 p 0 1
+L2 s 0 10m
+K1 L1 L2 0.999
+R2 s q 0.1
+RLOAD q 0 8
+.ac dec 20 10 100k
+.end

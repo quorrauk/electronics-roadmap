@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wind a coil and predict it · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-f5">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 2 · Electromagnetism, unit 5</span></div>
+    <h1>Wind a coil and predict it</h1>
+    <p class="lede-left">Fifty turns on a cardboard tube. A formula from 1928 tells you its inductance within a few per cent, and a ringing circuit checks it.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Compares the school formula with one that works for short coils.</li><li>Kicks the coil and times its ring.</li><li>Shows in µH what an iron core does.</li></ul><p class="muted">Lab for <a href="degree.html#emf5">Electromagnetism, unit 5</a>. Time: 45 minutes on the computer, 45 with parts. Cost: about £5 if you have an Uno.</p></section>
+    <h2>💻 Part A: Predict</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-f5-coil.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Predict the inductance of a coil that you wind yourself.
+import math
+
+MU = 4e-7 * math.pi
+
+def simple(n, diameter, length):             # the textbook formula, all in metres. Good only for a long coil
+    return MU * n * n * math.pi * (diameter / 2)**2 / length
+
+def wheeler(n, diameter, length):            # Wheeler&#x27;s rule for a real, short coil. Within about 1%
+    r = diameter / 2
+    # TODO 1: like the simple formula, but the coil counts as 0.9 r longer than it is.
+    return 0.0
+
+def ring(l, c):                              # the frequency at which it rings with a capacitor
+    # TODO 2: f = 1 / (2 pi sqrt(L C))
+    return 0.0
+
+TUBE, WIRE = 0.032, 0.00035                  # a tube of 32 mm and wire of 0.3 mm (0.35 with its varnish)
+C = 100e-9
+
+print(&quot;turns  length    simple    Wheeler   wire     ohm    rings at&quot;)
+for n in (10, 20, 50, 100, 200):
+    length = n * WIRE
+    wire = n * math.pi * TUBE
+    ohm = 1.72e-8 * wire / (math.pi * 0.00015**2)
+    l = wheeler(n, TUBE, length)
+    f = ring(l, C) if l else 0
+    print(f&quot;{n:4} {length * 1000:6.1f} mm {simple(n, TUBE, length) * 1e6:7.1f} uH {l * 1e6:7.1f} uH {wire:5.1f} m {ohm:6.2f} {f / 1000:8.1f} kHz&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> Five coils with their simple values. The Wheeler column is empty.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>TODO 1: Wheeler's rule</strong></label><div class="sc-body"><p>A short coil's field spreads out at its ends. Harold Wheeler found that you can pretend the coil is <strong>0.9 r longer</strong> than it is.</p><p class="check"><strong>✅ Done when:</strong> 50 turns: 79 µH, where the simple formula says 144.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 2: the ring</strong></label><div class="sc-body"><p>f = 1 ÷ (2π√(LC)).</p><p class="check"><strong>✅ Done when:</strong> 56.6 kHz for 50 turns with 100 nF.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Read the table</strong></label><div class="sc-body"><p>From 50 to 100 turns: how much more L, how much more wire?</p><p class="check"><strong>✅ Done when:</strong> 2.6 times the L for twice the wire. In a coil that keeps its length it would be 4 times.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Look at a ring</strong></label><div class="sc-body"><p>Open Notepad (Windows) or TextEdit in plain text mode (Mac). Paste this and save it as <code>ring.cir</code>. Choose <strong>All files</strong> as the type, so it isn't saved as .txt.</p><details class="g-code" open><summary>📄 ring.cir</summary><button type="button" class="copy">Copy</button><pre><code>* A coil of 50 turns kicked by an Arduino pin, then left to ring with 100 nF
+V1 pin 0 PULSE(5 0 100u 50n 50n 5m 10m)
+R1 pin k 180
+D1 k top DX
+L1 top x 90u
+R2 x 0 1.2
+C1 top 0 100n
+.model DX D(IS=2.5n N=1.75 RS=0.5 CJO=4p)
+.tran 0 400u 0 50n
+.end</code></pre></details><p>In LTspice choose <strong>File → Open</strong>, set the file type to <strong>Netlists</strong>, open <code>ring.cir</code> and click <strong>Run</strong>.</p><p>An empty graph appears. Right-click it, choose <strong>Add Traces</strong> and pick what to plot.</p><p>Choose <strong>V(top)</strong> and zoom in on 100 to 200 µs.</p><p>To read a value, click the trace's name at the top of the graph. A cursor appears that you can drag.</p><p class="check"><strong>✅ Done when:</strong> A wave of about 0.6 V that dies away. Two whole swings take 38 µs: 53 kHz. This coil has 90 µH.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-f5.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># Predict the inductance of a coil that you wind yourself.
+import math
+
+MU = 4e-7 * math.pi
+
+def simple(n, diameter, length):             # the textbook formula, all in metres. Good only for a long coil
+    return MU * n * n * math.pi * (diameter / 2)**2 / length
+
+def wheeler(n, diameter, length):            # Wheeler&#x27;s rule for a real, short coil. Within about 1%
+    r = diameter / 2
+    return MU * n * n * math.pi * r * r / (length + 0.9 * r)
+
+def ring(l, c):                              # the frequency at which it rings with a capacitor
+    return 1 / (2 * math.pi * math.sqrt(l * c))
+
+TUBE, WIRE = 0.032, 0.00035                  # a tube of 32 mm and wire of 0.3 mm (0.35 with its varnish)
+C = 100e-9
+
+print(&quot;turns  length    simple    Wheeler   wire     ohm    rings at&quot;)
+for n in (10, 20, 50, 100, 200):
+    length = n * WIRE
+    wire = n * math.pi * TUBE
+    ohm = 1.72e-8 * wire / (math.pi * 0.00015**2)
+    l = wheeler(n, TUBE, length)
+    f = ring(l, C) if l else 0
+    print(f&quot;{n:4} {length * 1000:6.1f} mm {simple(n, TUBE, length) * 1e6:7.1f} uH {l * 1e6:7.1f} uH {wire:5.1f} m {ohm:6.2f} {f / 1000:8.1f} kHz&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Two formulas.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>The timer notes the moment itself</summary><pre class="snip"><code>stamp[i] = ICR1;</code></pre><p>The comparator's edge copies the timer into ICR1 with no help from the program. So it's exact to 1/16 of a microsecond.</p></details><details class="sc-why"><summary>Let go quickly</summary><pre class="snip"><code>PORTB &amp;= ~bit(5);</code></pre><p>The coil keeps its current going and draws it out of the capacitor. Then they pass the energy to and fro.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: 50 turns ring at about 57 kHz. And 100 turns: higher or lower? (Lower, 35 kHz.)</p></div></li></ol><h2>🛠️ Part B: Measure</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>🧵 Enamelled copper wire, 0.3 mm</summary><p><strong>What it is:</strong> A thin varnish insulates it. 25 m is plenty for all three coils.</p><p><strong>Why it's here:</strong> The coil.</p></details><details class="sc-why"><summary>🧻 Cardboard or plastic tube, about 32 mm</summary><p><strong>What it is:</strong> Measure yours, and put it into the program.</p><p><strong>Why it's here:</strong> The coil's former.</p></details><details class="sc-why"><summary>🔹 100 nF film capacitor, 5% or better</summary><p><strong>What it is:</strong> Marked 104J. Ceramic ones are often 20% off.</p><p><strong>Why it's here:</strong> Rings with the coil.</p></details><details class="sc-why"><summary>▶️ 1N4148 diode</summary><p><strong>What it is:</strong> The black stripe marks the cathode.</p><p><strong>Why it's here:</strong> Lets the coil ring freely.</p></details><details class="sc-why"><summary>〰️ 180 Ω and 1 kΩ resistors</summary><p><strong>What it is:</strong> Brown-grey-brown, and brown-black-red.</p><p><strong>Why it's here:</strong> Limit the currents.</p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Enamelled copper wire, 0.3 mm</td><td>1</td><td>£4</td></tr><tr><td>Cardboard or plastic tube, about 32 mm</td><td>1</td><td>£0</td></tr><tr><td>100 nF film capacitor, 5% or better</td><td>1</td><td>30p</td></tr><tr><td>1N4148 diode</td><td>1</td><td>5p</td></tr><tr><td>180 Ω and 1 kΩ resistors</td><td>2</td><td>10p</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Wind 50 turns</strong></label><div class="sc-body"><p>Side by side in one layer, tight. Measure the coil's length and the tube's diameter.</p><p class="why">🤔 <strong>How do I get the varnish off?</strong> Scrape the last 2 cm of each end all round with a blade held flat or with sandpaper, until it's bright copper. If the meter shows no connection, it's nearly always this.</p><p class="check"><strong>✅ Done when:</strong> About 18 mm long, and near 1.2 Ω.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Predict yours</strong></label><div class="sc-body"><p>Put your diameter and length into the program.</p><p class="check"><strong>✅ Done when:</strong> A number in µH, written down before you measure.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Wire it</strong></label><div class="sc-body"><p>Unplug the USB.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Uno 13</td><td>180 Ω, then the diode; its stripe to the coil's top</td></tr><tr><td>Coil's top</td><td>100 nF to GND, right at the coil</td></tr><tr><td>Coil's bottom</td><td>GND</td></tr><tr><td>Coil's top</td><td>1 kΩ, to Uno 6</td></tr><tr><td>Uno 7</td><td>GND</td></tr></table><p class="check"><strong>✅ Done when:</strong> Capacitor and coil sit side by side.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-f5.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Measures an inductance by its ring. Kick the coil, let it swing with a known capacitor, and time the swings.
+// Board: Arduino Uno
+// Pin 13 through 180 ohm and a 1N4148 (stripe to the coil) to the top of the coil. 100 nF across the coil.
+// Top of the coil through 1 k to pin 6. Bottom of the coil to GND, and pin 7 to GND.
+
+const float C = 100e-9;             // your capacitor, in farads. Its tolerance goes straight into the result.
+
+float period() {                    // in clock ticks of 62.5 ns. 0 if it doesn&#x27;t ring
+  unsigned int stamp[4];
+  TCCR1A = 0; TCCR1B = bit(ICES1) | bit(CS10);        // count every clock tick, note the time of a rising edge
+  ACSR = bit(ACIC);                                   // the comparator (pin 6 against 7) gives the signal
+  digitalWrite(13, HIGH); delay(2);                   // fill the coil with current
+  noInterrupts();
+  PORTB &amp;= ~bit(5);                                   // let go (pin 13, but fast)
+  bool ok = true;
+  for (int i = 0; i &lt; 4 &amp;&amp; ok; i++) {
+    TIFR1 = bit(ICF1);
+    unsigned int start = TCNT1;
+    while (!(TIFR1 &amp; bit(ICF1))) if (TCNT1 - start &gt; 40000) { ok = false; break; }
+    stamp[i] = ICR1;
+  }
+  interrupts();
+  return ok ? (unsigned int)(stamp[3] - stamp[1]) / 2.0 : 0;    // two whole swings, after the first bump
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(13, OUTPUT);
+}
+
+void loop() {
+  float sum = 0; int good = 0;
+  for (int i = 0; i &lt; 50; i++) { float p = period(); if (p &gt; 0) { sum += p; good++; } delay(5); }
+  if (good &lt; 40) Serial.println(&quot;It doesn&#x27;t ring. Check the coil&#x27;s ends: is the varnish off?&quot;);
+  else {
+    float t = sum / good / 16e6;
+    float l = t * t / (4 * PI * PI * C);
+    Serial.print(1 / t / 1000, 1); Serial.print(&quot; kHz, so L = &quot;); Serial.print(l * 1e6, 1); Serial.println(&quot; uH&quot;);
+  }
+  delay(700);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> A frequency and an inductance, about once a second.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Compare</strong></label><div class="sc-body"><p class="check"><strong>✅ Done when:</strong> Within 10% of your prediction. Your capacitor alone may be 5% off.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Put things into it</strong></label><div class="sc-body"><p>Try a steel bolt, a ferrite rod or bead, an aluminium can, your finger.</p><p class="why">🤔 <strong>Aluminium makes it smaller!</strong> Currents start to circle in the metal, and their field works against the coil's. Metal detectors tell gold from iron this way.</p><p class="check"><strong>✅ Done when:</strong> Steel and ferrite raise L, aluminium lowers it, a finger does nothing.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="16"><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>A coil that you switch off can give a high voltage. Here the capacitor and the diode keep it below 1 V. Don't take them out.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Make a flat coil and put it under a table top: a metal detector.</li><li>Wind 100 turns, and compare with the table.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Work out Q from how fast the ring dies. Does it fit the resistance of the wire?</li><li>Two coils near each other: measure how much they share.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-f5">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-f5";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

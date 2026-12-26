@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Echoes in a cable · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-f6">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 2 · Electromagnetism, unit 6</span></div>
+    <h1>Echoes in a cable</h1>
+    <p class="lede-left">A pulse doesn't know what's at the end of the cable until it gets there. If the end doesn't fit, it turns round and comes back.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Sends a pulse down 10 m of simulated cable.</li><li>Shows the echo from an open end, a short and a 75 Ω load.</li><li>Lets a logic signal ring to 7 V, and cures it.</li></ul><p class="muted">Lab for <a href="degree.html#emf6">Electromagnetism, unit 6</a>. Time: an hour. Cost: nothing, or the price of a rope.</p></section>
+    <h2>💻 Part A: Pulses</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>10 m of cable at 0.2 m a nanosecond. When does an echo come back? How large is it from an open end, a short circuit and 75 Ω on a 50 Ω cable?</p><details class="sc-why"><summary>Check your answer</summary><p>After <strong>100 ns</strong>. (Z − 50) ÷ (Z + 50) gives <strong>+1, −1 and +0.2</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> Four numbers.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-f6-cable.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># A pulse runs along a cable. What comes back depends only on what&#x27;s at the end.
+Z0 = 50.0                       # the cable
+SPEED = 0.2                     # metres per nanosecond: two thirds of light
+LENGTH = 10.0                   # metres
+SOURCE = 50.0                   # resistance inside the generator
+CELLS = 100                     # the cable, cut into pieces of 10 cm
+DT = LENGTH / CELLS / SPEED     # so that a wave moves one piece at each step, in ns
+
+def reflect(load):              # which part of a wave turns back at a resistor
+    # TODO: 0 for a perfect match, +1 for nothing connected, -1 for a short circuit.
+    return 0.0
+
+def run(load, pulse_ns=10, until_ns=250, source=SOURCE):
+    right, left = [0.0] * CELLS, [0.0] * CELLS     # waves going right and going left
+    at_start, at_end = [], []
+    for k in range(int(until_ns / DT)):
+        off_the_end, off_the_start = right[-1], left[0]
+        volts = 2.0 if k * DT &lt; pulse_ns else 0.0
+        right = [volts * Z0 / (source + Z0) + off_the_start * reflect(source)] + right[:-1]
+        left = left[1:] + [off_the_end * reflect(load)]
+        at_start.append(right[0] + left[0])
+        at_end.append(right[-1] + left[-1])
+    return at_start, at_end
+
+def draw(name, volts):
+    print(name)
+    for k in range(10, len(volts), 20):            # one line every 10 ns
+        if 20 &lt; k * DT &lt; 90: continue              # nothing happens while it&#x27;s on its way
+        v = volts[k]
+        print(f&quot;  {k * DT:4.0f} ns {v:6.2f} V  &quot; + &quot; &quot; * (13 + min(round(v * 12), 0)) + &quot;#&quot; * abs(round(v * 12)))
+
+for load, name in ((50, &quot;50 ohm, a perfect match&quot;), (1e9, &quot;nothing connected&quot;), (1e-9, &quot;a short circuit&quot;), (75, &quot;75 ohm, a TV cable&quot;)):
+    start, end = run(load, until_ns=150)
+    draw(f&quot;\nEnd of the cable: {name}. Reflected part: {reflect(load):+.2f}. Seen at the START:&quot;, start)
+
+print(&quot;\nA logic signal: 5 V step, 20 ohm driver, 10 m of cable, nothing at the end. Seen at the END:&quot;)
+start, end = run(1e9, pulse_ns=1e9, until_ns=700, source=20)
+for k in range(50, len(end), 100):
+    print(f&quot;  {k * DT:4.0f} ns {end[k] * 2.5:6.2f} V&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> One pulse at the start and no echo at all, whatever the load.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO: the reflection</strong></label><div class="sc-body"><p>Write the formula into <code>reflect()</code>.</p><p class="check"><strong>✅ Done when:</strong> At 105 ns: nothing for 50 Ω, 1.00 V open, −1.00 V short, 0.20 V for 75 Ω.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>A logic signal goes wrong</strong></label><div class="sc-body"><p>Look at the last table: 5 V from a strong driver into a long cable with nothing at the end.</p><p class="check"><strong>✅ Done when:</strong> 7.14 V, then 4.08, 5.39, 4.83 … It takes half a microsecond to calm down. A chip for 5 V may be damaged by 7.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Cure it</strong></label><div class="sc-body"><p>Which value for <code>source</code> gives a clean step?</p><details class="sc-why"><summary>Check your answer</summary><p>50. The step arrives at the end with 2.5 V, doubles to 5 V there, and the echo disappears in the 50 Ω at the start. Real boards put 33 Ω in series with a driver that has about 20 of its own.</p></details><p class="check"><strong>✅ Done when:</strong> 5.00 V from the first moment, with no ringing.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>The same in LTspice</strong></label><div class="sc-body"><p>Open Notepad (Windows) or TextEdit in plain text mode (Mac). Paste this and save it as <code>line.cir</code>. Choose <strong>All files</strong> as the type, so it isn't saved as .txt.</p><details class="g-code" open><summary>📄 line.cir</summary><button type="button" class="copy">Copy</button><pre><code>* 10 m of 50 ohm cable (50 ns), driven through 50 ohm. Change RL.
+V1 gen 0 PULSE(0 2 10n 1n 1n 10n 1u)
+RS gen near 50
+T1 near 0 far 0 Z0=50 TD=50n
+RL far 0 1G
+.tran 0 200n 0 0.1n
+.end</code></pre></details><p>In LTspice choose <strong>File → Open</strong>, set the file type to <strong>Netlists</strong>, open <code>line.cir</code> and click <strong>Run</strong>.</p><p>An empty graph appears. Right-click it, choose <strong>Add Traces</strong> and pick what to plot.</p><p>Choose <strong>V(near)</strong> and <strong>V(far)</strong>. Then change <code>1G</code> to <code>50</code>, and to <code>1m</code>.</p><p class="check"><strong>✅ Done when:</strong> At the far end 2 V, at the near end 1 V and its echo 100 ns later.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-f6.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># A pulse runs along a cable. What comes back depends only on what&#x27;s at the end.
+Z0 = 50.0                       # the cable
+SPEED = 0.2                     # metres per nanosecond: two thirds of light
+LENGTH = 10.0                   # metres
+SOURCE = 50.0                   # resistance inside the generator
+CELLS = 100                     # the cable, cut into pieces of 10 cm
+DT = LENGTH / CELLS / SPEED     # so that a wave moves one piece at each step, in ns
+
+def reflect(load):              # which part of a wave turns back at a resistor
+    return (load - Z0) / (load + Z0)
+
+def run(load, pulse_ns=10, until_ns=250, source=SOURCE):
+    right, left = [0.0] * CELLS, [0.0] * CELLS     # waves going right and going left
+    at_start, at_end = [], []
+    for k in range(int(until_ns / DT)):
+        off_the_end, off_the_start = right[-1], left[0]
+        volts = 2.0 if k * DT &lt; pulse_ns else 0.0
+        right = [volts * Z0 / (source + Z0) + off_the_start * reflect(source)] + right[:-1]
+        left = left[1:] + [off_the_end * reflect(load)]
+        at_start.append(right[0] + left[0])
+        at_end.append(right[-1] + left[-1])
+    return at_start, at_end
+
+def draw(name, volts):
+    print(name)
+    for k in range(10, len(volts), 20):            # one line every 10 ns
+        if 20 &lt; k * DT &lt; 90: continue              # nothing happens while it&#x27;s on its way
+        v = volts[k]
+        print(f&quot;  {k * DT:4.0f} ns {v:6.2f} V  &quot; + &quot; &quot; * (13 + min(round(v * 12), 0)) + &quot;#&quot; * abs(round(v * 12)))
+
+for load, name in ((50, &quot;50 ohm, a perfect match&quot;), (1e9, &quot;nothing connected&quot;), (1e-9, &quot;a short circuit&quot;), (75, &quot;75 ohm, a TV cable&quot;)):
+    start, end = run(load, until_ns=150)
+    draw(f&quot;\nEnd of the cable: {name}. Reflected part: {reflect(load):+.2f}. Seen at the START:&quot;, start)
+
+print(&quot;\nA logic signal: 5 V step, 20 ohm driver, 10 m of cable, nothing at the end. Seen at the END:&quot;)
+start, end = run(1e9, pulse_ns=1e9, until_ns=700, source=20)
+for k in range(50, len(end), 100):
+    print(f&quot;  {k * DT:4.0f} ns {end[k] * 2.5:6.2f} V&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> One line.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>One piece at each step</summary><pre class="snip"><code>right = [</code></pre><p>Two lists hold what's on its way right and left. At each step both move on by one place. Nothing else happens on a good cable.</p></details><details class="sc-why"><summary>What you measure is the sum</summary><pre class="snip"><code>right[0] + left[0]</code></pre><p>A meter can't tell a wave from its echo. It shows both together. A network analyser separates them, and that's S11.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: an echo comes back upside down. What's at the end of the cable? (Less than 50 Ω, perhaps a short circuit.)</p></div></li></ol><h2>🪢 Part B: The same with a rope</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details><details class="sc-why"><summary>🪢 A rope of 4 to 8 m, or a Slinky</summary><p><strong>What it is:</strong> Heavy and soft: a skipping rope, a washing line, a garden hose.</p><p><strong>Why it's here:</strong> A line that you can see.</p></details><details class="sc-why"><summary>🧵 2 m of thin string</summary><p><strong>What it is:</strong> Any.</p><p><strong>Why it's here:</strong> Makes a “free” end.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr><tr><td>A rope of 4 to 8 m, or a Slinky</td><td>1</td><td>£0–5</td></tr><tr><td>2 m of thin string</td><td>1</td><td>£0</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>A fixed end</strong></label><div class="sc-body"><p>Tie the rope to a door handle. Pull it lightly tight and give it one quick flick upwards.</p><p class="check"><strong>✅ Done when:</strong> The bump runs along, and comes back <strong>upside down</strong>. The end couldn't move: that's the short circuit.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>A free end</strong></label><div class="sc-body"><p>Tie the thin string between the rope and the handle. Flick again.</p><p class="check"><strong>✅ Done when:</strong> The bump comes back the <strong>right way up</strong>. The end can move freely: that's the open cable.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Something in between</strong></label><div class="sc-body"><p>Tie the rope to a much thicker or thinner one.</p><p class="check"><strong>✅ Done when:</strong> A part comes back, and a part goes on.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Measure the speed</strong></label><div class="sc-body"><p>Film it in slow motion. Time ten trips.</p><p class="why">🤔 <strong>What sets the speed?</strong> The pull and the weight of each metre: v = √(pull ÷ weight of a metre). In a cable it's v = 1 ÷ √(LC), with L and C for each metre.</p><p class="check"><strong>✅ Done when:</strong> Metres a second. Pull harder, and it gets faster.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="15"><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Look behind you before you swing a rope.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Cable testers find a break this way: the time of the echo gives the distance.</li><li>Look for zigzag tracks on a computer's main board. They make all lines equally long.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Add a loss of 1% for each piece of cable. How do the echoes change?</li><li>Put a 75 Ω piece in the middle of a 50 Ω cable. How many echoes do you get?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-f6">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-f6";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

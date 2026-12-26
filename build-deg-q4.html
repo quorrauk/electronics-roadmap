@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Three phases, and the point where they meet · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-q4">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 2 · Power, unit 4</span></div>
+    <h1>Three phases, and the point where they meet</h1>
+    <p class="lede-left">Three sines, a third of a turn apart. Their sum is nothing at all, which saves half of the copper in every pylon.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Works out neutral currents, line voltages and power.</li><li>Shows what a broken neutral does.</li><li>Makes three slow phases with an Uno, at 5 V.</li></ul><p class="muted">Lab for <a href="degree.html#pow4">Power Electronics and Power Systems, unit 4</a>. Time: an hour. Cost: about £1 if you have an Uno.</p></section>
+    <h2>🐍 Part A: At 230 V, in Python only</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>Three heaters of 23 Ω, each between one phase and the neutral. How much flows in each, and how much in the neutral?</p><details class="sc-why"><summary>Check your answer</summary><p>10 A in each. In the neutral: <strong>0</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> Two numbers.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-q4-phases.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Three phases: why three wires are enough, what a neutral does, and what star and delta change.
+import cmath, math
+
+def phase(volts, degrees):                      # a sine as an arrow
+    return cmath.rect(volts, math.radians(degrees))
+
+def show(z):
+    return f&quot;{abs(z):6.1f} at {math.degrees(cmath.phase(z)):6.1f} deg&quot;
+
+V = 230                                          # each phase against the middle (simulated only!)
+a, b, c = phase(V, 0), phase(V, -120), phase(V, 120)
+
+def neutral_current(ia, ib, ic):
+    # TODO 1: what flows back through the middle?
+    return 0
+
+def line_voltage(x, y):
+    # TODO 2: the voltage between two points.
+    return 0
+
+print(&quot;Phase voltages:&quot;, show(a), &quot;|&quot;, show(b), &quot;|&quot;, show(c))
+print(&quot;Between two lines:&quot;, show(line_voltage(a, b)))
+
+print(&quot;\nCurrent in the neutral:&quot;)
+for name, loads in ((&quot;all 23 ohm&quot;, (23, 23, 23)), (&quot;23, 23 and 46 ohm&quot;, (23, 23, 46)), (&quot;only one load&quot;, (23, 1e12, 1e12))):
+    currents = [v / r for v, r in zip((a, b, c), loads)]
+    print(f&quot;  {name:18} phases {&#x27;  &#x27;.join(f&#x27;{abs(i):4.1f}&#x27; for i in currents)} A   neutral {abs(neutral_current(*currents)):4.1f} A&quot;)
+
+print(&quot;\nTotal power at five moments (three loads of 23 ohm):&quot;)
+for ms in (0, 2, 4, 6, 8):
+    turn = cmath.exp(2j * math.pi * 50 * ms / 1000)
+    p = sum((math.sqrt(2) * (v * turn).real)**2 / 23 for v in (a, b, c))
+    print(f&quot;  {ms} ms: {p:6.0f} W&quot;)
+
+print(&quot;\nThe neutral breaks. Loads of 23, 23 and 230 ohm:&quot;)
+loads = (23, 23, 230)
+star = sum(v / r for v, r in zip((a, b, c), loads)) / sum(1 / r for r in loads)
+for name, v in zip(&quot;abc&quot;, (a, b, c)):
+    print(f&quot;  load {name} now gets {abs(v - star):5.0f} V&quot;)
+
+print(&quot;\nThe same three 23 ohm heaters:&quot;)
+star_w = 3 * V**2 / 23
+delta_w = 3 * abs(line_voltage(a, b))**2 / 23
+print(f&quot;  in star  {star_w:6.0f} W\n  in delta {delta_w:6.0f} W&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> 230 V for each phase. The neutral and the voltage between two lines are still 0.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: the neutral</strong></label><div class="sc-body"><p class="check"><strong>✅ Done when:</strong> 0 A with equal loads, 5 A with one half-size load, 10 A with only one load.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: between two lines</strong></label><div class="sc-body"><p class="check"><strong>✅ Done when:</strong> 398 V. That's the “400 V” on three-phase plugs: √3 × 230.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Look at the power</strong></label><div class="sc-body"><p class="check"><strong>✅ Done when:</strong> 6,900 W at each moment. One phase alone pulses 100 times a second. Three together push evenly, so big motors run smoothly.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>The neutral breaks</strong></label><div class="sc-body"><p>Read the next table.</p><p class="check"><strong>✅ Done when:</strong> The small load gets 329 V. A TV made for 230 V would burn out. This happens in real streets, and it's why the neutral never gets a fuse of its own.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Star or delta?</strong></label><div class="sc-body"><p class="check"><strong>✅ Done when:</strong> Three times the power in delta. Large motors start in star to be gentle on the grid, and then change to delta.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-q4.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># Three phases: why three wires are enough, what a neutral does, and what star and delta change.
+import cmath, math
+
+def phase(volts, degrees):                      # a sine as an arrow
+    return cmath.rect(volts, math.radians(degrees))
+
+def show(z):
+    return f&quot;{abs(z):6.1f} at {math.degrees(cmath.phase(z)):6.1f} deg&quot;
+
+V = 230                                          # each phase against the middle (simulated only!)
+a, b, c = phase(V, 0), phase(V, -120), phase(V, 120)
+
+def neutral_current(ia, ib, ic):
+    return ia + ib + ic
+
+def line_voltage(x, y):
+    return x - y
+
+print(&quot;Phase voltages:&quot;, show(a), &quot;|&quot;, show(b), &quot;|&quot;, show(c))
+print(&quot;Between two lines:&quot;, show(line_voltage(a, b)))
+
+print(&quot;\nCurrent in the neutral:&quot;)
+for name, loads in ((&quot;all 23 ohm&quot;, (23, 23, 23)), (&quot;23, 23 and 46 ohm&quot;, (23, 23, 46)), (&quot;only one load&quot;, (23, 1e12, 1e12))):
+    currents = [v / r for v, r in zip((a, b, c), loads)]
+    print(f&quot;  {name:18} phases {&#x27;  &#x27;.join(f&#x27;{abs(i):4.1f}&#x27; for i in currents)} A   neutral {abs(neutral_current(*currents)):4.1f} A&quot;)
+
+print(&quot;\nTotal power at five moments (three loads of 23 ohm):&quot;)
+for ms in (0, 2, 4, 6, 8):
+    turn = cmath.exp(2j * math.pi * 50 * ms / 1000)
+    p = sum((math.sqrt(2) * (v * turn).real)**2 / 23 for v in (a, b, c))
+    print(f&quot;  {ms} ms: {p:6.0f} W&quot;)
+
+print(&quot;\nThe neutral breaks. Loads of 23, 23 and 230 ohm:&quot;)
+loads = (23, 23, 230)
+star = sum(v / r for v, r in zip((a, b, c), loads)) / sum(1 / r for r in loads)
+for name, v in zip(&quot;abc&quot;, (a, b, c)):
+    print(f&quot;  load {name} now gets {abs(v - star):5.0f} V&quot;)
+
+print(&quot;\nThe same three 23 ohm heaters:&quot;)
+star_w = 3 * V**2 / 23
+delta_w = 3 * abs(line_voltage(a, b))**2 / 23
+print(f&quot;  in star  {star_w:6.0f} W\n  in delta {delta_w:6.0f} W&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Two very short lines.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>A sine is an arrow</summary><pre class="snip"><code>cmath.rect(volts, math.radians(degrees))</code></pre><p>You know this from the first year. Three arrows at 0, −120 and +120 degrees form a closed triangle, so they add up to zero.</p></details><details class="sc-why"><summary>A third of a turn</summary><pre class="snip"><code>turn - i / 3.0</code></pre><p>The same sine three times, with each one a third later.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: only two of three equal heaters are on. What flows in the neutral? (As much as in one phase.)</p></div></li></ol><h2>🛠️ Part B: Three phases at 5 V</h2><ol class="sc-steps" start="10"><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>📏 Multimeter</summary><p><strong>What it is:</strong> Measures voltage, current and resistance.</p><p><strong>Why it's here:</strong> Checks your prediction.</p></details><details class="sc-why"><summary>〰️ Three 1 kΩ and three 10 kΩ resistors</summary><p><strong>What it is:</strong> Brown-black-red and brown-black-orange.</p><p><strong>Why it's here:</strong> Smoothing, and the load in a star.</p></details><details class="sc-why"><summary>🥫 Three 10 µF capacitors</summary><p><strong>What it is:</strong> The stripe marks −.</p><p><strong>Why it's here:</strong> Turn fast pulses into slow waves.</p></details></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Multimeter</td><td>1</td><td>£10–15</td></tr><tr><td>Three 1 kΩ and three 10 kΩ resistors</td><td>6</td><td>30p</td></tr><tr><td>Three 10 µF capacitors</td><td>3</td><td>30p</td></tr></table></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Wire it</strong></label><div class="sc-body"><p>Unplug the USB. You can also do this in Tinkercad.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Uno 9</td><td>1 kΩ, to node a. Node a: 10 µF to GND, and A0</td></tr><tr><td>Uno 10</td><td>1 kΩ, to node b. Node b: 10 µF to GND, and A1</td></tr><tr><td>Uno 11</td><td>1 kΩ, to node c. Node c: 10 µF to GND, and A2</td></tr><tr><td>Nodes a, b and c</td><td>each through 10 kΩ to one common point, the star</td></tr><tr><td>Star</td><td>Uno A3</td></tr></table><p class="check"><strong>✅ Done when:</strong> The stripes of the capacitors go to GND.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-q4.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Three slow sine waves, a third of a turn apart, and the middle point where they meet.
+// Board: Arduino Uno
+// Pins 9, 10 and 11, each through 1 k to a node with 10 uF to GND. Nodes to A0, A1, A2.
+// From each node 10 k to one common point, the star. Star to A3.
+
+const int OUT[3] = {9, 10, 11};
+const float TURNS_PER_SECOND = 0.25;
+
+float volts(int pin) { analogRead(pin); return analogRead(pin) * 5.0 / 1024; }
+
+void setup() {
+  Serial.begin(115200);
+  for (int p : OUT) pinMode(p, OUTPUT);
+}
+
+void loop() {
+  float turn = millis() / 1000.0 * TURNS_PER_SECOND;
+  for (int i = 0; i &lt; 3; i++) analogWrite(OUT[i], 128 + 100 * sin(2 * PI * (turn - i / 3.0)));
+
+  static unsigned long next = 0;
+  if (millis() &lt; next) return;
+  next += 125;
+  float v[4];
+  char line[42];
+  memset(line, &#x27; &#x27;, 41); line[41] = 0;
+  for (int i = 0; i &lt; 4; i++) v[i] = volts(A0 + i);
+  for (int i = 0; i &lt; 4; i++) line[constrain((int)(v[i] * 8 + 0.5), 0, 40)] = &quot;abc*&quot;[i];
+  Serial.print(line);
+  Serial.print(&quot; star &quot;); Serial.print(v[3], 2); Serial.println(&quot; V&quot;);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> Three letters weave past each other, and a star that stands still in the middle.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Look at the star</strong></label><div class="sc-body"><p class="check"><strong>✅ Done when:</strong> It stays at 2.50 V, though everything around it moves. A wire from there to a 2.5 V “neutral” would carry nothing.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Take one load away</strong></label><div class="sc-body"><p>Pull out the 10 kΩ of phase c.</p><p class="check"><strong>✅ Done when:</strong> The star begins to swing: it's now half way between a and b.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Measure two lines</strong></label><div class="sc-body"><p>Put the meter between nodes a and b, on DC, and watch for half a minute.</p><details class="sc-why"><summary>What should you get?</summary><p>Each phase swings by ±1.96 V. Between two of them it's √3 times that: <strong>±3.4 V</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> The largest reading is near 3.4 V, a little less because of the resistors.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="17"><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Mains voltage stays in the simulation. Never connect any of this to a socket, and never open a mains power supply: its capacitors can hold a deadly charge.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Raise the speed to 5 turns a second. Why does the plot get flatter?</li><li>Look for the three wires on the next pylon. The thin fourth one on top is against lightning.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Add a third harmonic to each phase. What happens at the star?</li><li>Rebuild it in delta: 10 kΩ from a to b, b to c, c to a.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-q4">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-q4";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Catch a falling magnet · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-f3">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 2 · Electromagnetism, unit 3</span></div>
+    <h1>Catch a falling magnet</h1>
+    <p class="lede-left">No battery, no contact: a magnet falls through a coil, and nearly a volt appears. The two halves of the pulse look different, yet they hold exactly the same area.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Predicts the pulse with Faraday's law.</li><li>Winds a coil of 200 turns.</li><li>Records the pulse with an Uno and measures both areas.</li></ul><p class="muted">Lab for <a href="degree.html#emf3">Electromagnetism, unit 3</a>. Time: 30 minutes in Python, an hour with parts. Cost: about £5 if you have an Uno.</p></section>
+    <h2>🐍 Part A: Predict the pulse</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Sketch it</strong></label><div class="sc-body"><p>The magnet comes near, goes through the middle and leaves. Draw the voltage against time. Where is it zero?</p><details class="sc-why"><summary>Check your answer</summary><p>One hump up, one down (or the other way round). It's zero when the magnet is in the <strong>middle</strong>: there's the most flux, but for a moment it doesn't change. The second hump is taller and shorter, because the magnet falls faster.</p></details><p class="check"><strong>✅ Done when:</strong> A sketch with two humps.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-f3-drop.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># A magnet falls through a coil. What does a meter on the coil see?
+import math
+
+TURNS, RADIUS, LENGTH = 200, 0.8, 1.0    # the coil: turns, radius and length in cm
+STRENGTH = 90.0                          # field of the magnet 1 cm above its middle, in mT
+
+def flux_one_turn(z):                    # flux of a small magnet through one ring, z cm away. In µWb
+    # field on the axis falls as 1/z^3. Through a ring of radius a, a dipole sends  2 pi k a² / (a² + z²)^1.5
+    k = STRENGTH / 2
+    return 2 * math.pi * k * RADIUS**2 / (RADIUS**2 + z * z)**1.5 * 0.1   # mT cm² x 0.1 = µWb
+
+def linkage(z):                          # all turns together, spread over the coil&#x27;s length. In mWb
+    return sum(flux_one_turn(z - LENGTH / 2 + LENGTH * (i + 0.5) / 20) for i in range(20)) / 20 * TURNS / 1000
+
+def voltage(z, speed, dt=1e-5):          # Faraday. speed in cm/s, result in mV
+    # TODO: the flux now is linkage(z). A moment dt later the magnet is at z + speed * dt.
+    return 0.0
+
+DROP = 10                                # cm from where you let go to the middle of the coil
+t, z, v = 0.0, -DROP, 0.0
+top = bottom = area_up = area_down = 0.0
+rows = []
+while z &lt; 6:
+    u = voltage(z, v)
+    top, bottom = max(top, u), min(bottom, u)
+    if u &gt; 0: area_up += u * 1e-4
+    else: area_down += u * 1e-4
+    if z &gt; -3 and z &lt; 3: rows.append((t, u))
+    v += 981 * 1e-4; z += v * 1e-4; t += 1e-4
+
+for k in range(0, len(rows), max(1, len(rows) // 28)):
+    ms, u = rows[k][0] * 1000, rows[k][1]
+    bar = round(u / max(top, -bottom, 1) * 24)
+    print(f&quot;{ms:6.1f} ms {u:7.0f} mV  &quot; + (&quot; &quot; * (24 + min(bar, 0)) + &quot;#&quot; * abs(bar)).ljust(24) )
+print(f&quot;\nhighest {top:.0f} mV, lowest {bottom:.0f} mV&quot;)
+print(f&quot;area of the first pulse {area_up * 1000:.0f} µVs, of the second {area_down * 1000:.0f} µVs&quot;)
+print(f&quot;most flux in the coil: {linkage(0) * 1000:.0f} µWb (all turns together)&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> A flat line and 5,996 µWb. Faraday is missing.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO: Faraday</strong></label><div class="sc-body"><p>The voltage is minus the change of flux, divided by the time it took.</p><details class="sc-why"><summary>Stuck? A hint</summary><p>Work out <code>linkage()</code> now and a moment later. The magnet has moved by speed × dt.</p></details><p class="check"><strong>✅ Done when:</strong> Lowest −744 mV, highest 789 mV.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Look at the areas</strong></label><div class="sc-body"><p>Compare the two areas with the largest flux.</p><p class="check"><strong>✅ Done when:</strong> 5,977 and 5,990 µVs, and the flux was 5,996 µWb. A volt-second <strong>is</strong> a weber.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Drop it from higher up</strong></label><div class="sc-body"><p>Set <code>DROP = 40</code>. What happens to the heights, and what to the areas?</p><p class="check"><strong>✅ Done when:</strong> Twice the height of the pulse, half the length, the same areas.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-f3.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># A magnet falls through a coil. What does a meter on the coil see?
+import math
+
+TURNS, RADIUS, LENGTH = 200, 0.8, 1.0    # the coil: turns, radius and length in cm
+STRENGTH = 90.0                          # field of the magnet 1 cm above its middle, in mT
+
+def flux_one_turn(z):                    # flux of a small magnet through one ring, z cm away. In µWb
+    # field on the axis falls as 1/z^3. Through a ring of radius a, a dipole sends  2 pi k a² / (a² + z²)^1.5
+    k = STRENGTH / 2
+    return 2 * math.pi * k * RADIUS**2 / (RADIUS**2 + z * z)**1.5 * 0.1   # mT cm² x 0.1 = µWb
+
+def linkage(z):                          # all turns together, spread over the coil&#x27;s length. In mWb
+    return sum(flux_one_turn(z - LENGTH / 2 + LENGTH * (i + 0.5) / 20) for i in range(20)) / 20 * TURNS / 1000
+
+def voltage(z, speed, dt=1e-5):          # Faraday. speed in cm/s, result in mV
+    before, after = linkage(z), linkage(z + speed * dt)
+    return -(after - before) / dt
+
+DROP = 10                                # cm from where you let go to the middle of the coil
+t, z, v = 0.0, -DROP, 0.0
+top = bottom = area_up = area_down = 0.0
+rows = []
+while z &lt; 6:
+    u = voltage(z, v)
+    top, bottom = max(top, u), min(bottom, u)
+    if u &gt; 0: area_up += u * 1e-4
+    else: area_down += u * 1e-4
+    if z &gt; -3 and z &lt; 3: rows.append((t, u))
+    v += 981 * 1e-4; z += v * 1e-4; t += 1e-4
+
+for k in range(0, len(rows), max(1, len(rows) // 28)):
+    ms, u = rows[k][0] * 1000, rows[k][1]
+    bar = round(u / max(top, -bottom, 1) * 24)
+    print(f&quot;{ms:6.1f} ms {u:7.0f} mV  &quot; + (&quot; &quot; * (24 + min(bar, 0)) + &quot;#&quot; * abs(bar)).ljust(24) )
+print(f&quot;\nhighest {top:.0f} mV, lowest {bottom:.0f} mV&quot;)
+print(f&quot;area of the first pulse {area_up * 1000:.0f} µVs, of the second {area_down * 1000:.0f} µVs&quot;)
+print(f&quot;most flux in the coil: {linkage(0) * 1000:.0f} µWb (all turns together)&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Two lines.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Keep the past</summary><pre class="snip"><code>at = (at + 1) % N;</code></pre><p>The sketch always holds the last 400 readings. When the pulse begins, its start is already saved.</p></details><details class="sc-why"><summary>Millivolts times milliseconds</summary><pre class="snip"><code>plus += u * 0.2</code></pre><p>Each reading stands for 0.2 ms. Adding them up gives the area in µVs, which is the flux in µWb.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: you drop the magnet from four times the height. How much taller is the pulse? (Twice.)</p></div></li></ol><h2>🛠️ Part B: Catch the real one</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>📏 Multimeter</summary><p><strong>What it is:</strong> Measures voltage, current and resistance.</p><p><strong>Why it's here:</strong> Checks your prediction.</p></details><details class="sc-why"><summary>🧵 Enamelled copper wire, 0.3 mm</summary><p><strong>What it is:</strong> A thin varnish insulates it. 25 m is plenty for all three coils.</p><p><strong>Why it's here:</strong> The coil.</p></details><details class="sc-why"><summary>🧲 Rod or disc magnet, 8 mm</summary><p><strong>What it is:</strong> It must fall through the tube without tumbling. Glue a paper tail to a disc, or stack three.</p><p><strong>Why it's here:</strong> The moving field.</p></details><details class="sc-why"><summary>🥤 Plastic tube, about 12 mm inside</summary><p><strong>What it is:</strong> A thick bubble-tea straw or an empty pen. Not metal.</p><p><strong>Why it's here:</strong> Holds the coil and guides the magnet.</p></details><details class="sc-why"><summary>〰️ Two 10 kΩ resistors</summary><p><strong>What it is:</strong> Brown, black, orange.</p><p><strong>Why it's here:</strong> Lift the coil to 2.5 V, so the Uno can see both halves.</p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Multimeter</td><td>1</td><td>£10–15</td></tr><tr><td>Enamelled copper wire, 0.3 mm</td><td>1</td><td>£4</td></tr><tr><td>Rod or disc magnet, 8 mm</td><td>1</td><td>£2</td></tr><tr><td>Plastic tube, about 12 mm inside</td><td>1</td><td>£0</td></tr><tr><td>Two 10 kΩ resistors</td><td>2</td><td>10p</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Wind the coil</strong></label><div class="sc-body"><p>200 turns on 1 cm of the tube, all in the same direction. Layers on top of each other are fine. Leave 15 cm at both ends, and fix them with tape.</p><p class="why">🤔 <strong>How do I get the varnish off?</strong> Scrape the last 2 cm of each end all round with a blade held flat or with sandpaper, until it's bright copper. If the meter shows no connection, it's nearly always this.</p><p class="check"><strong>✅ Done when:</strong> The meter shows about 2 Ω between the ends.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Wire it</strong></label><div class="sc-body"><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Uno 5V</td><td>10 kΩ, to the middle point</td></tr><tr><td>Middle point</td><td>10 kΩ, to GND</td></tr><tr><td>Middle point</td><td>one end of the coil</td></tr><tr><td>Other end of the coil</td><td>Uno A0</td></tr></table><p class="check"><strong>✅ Done when:</strong> A0 reads about 2.5 V.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-f3.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Catches the pulse when a magnet falls through a coil, and adds up its two halves.
+// Board: Arduino Uno
+// Two 10 k resistors from 5V to GND, their middle to one end of the coil. The other end of the coil to A0.
+
+const int N = 400;                  // 400 readings, 200 us apart: 80 ms
+int wave[N];
+float middle;
+
+void setup() {
+  Serial.begin(115200);
+  long sum = 0;
+  for (int i = 0; i &lt; 1000; i++) sum += analogRead(A0);
+  middle = sum / 1000.0;
+  Serial.println(&quot;Drop a magnet through the coil.&quot;);
+}
+
+void loop() {
+  // Always keep the last 100 readings, so that the start of the pulse isn&#x27;t lost.
+  static int at = 0;
+  unsigned long next = micros();
+  int seen = 0;
+  while (true) {
+    while ((long)(micros() - next) &lt; 0) { }
+    next += 200;
+    wave[at] = analogRead(A0);
+    if (!seen &amp;&amp; abs(wave[at] - middle) &gt; 12) seen = 1;     // 60 mV: it&#x27;s coming
+    at = (at + 1) % N;
+    if (seen &amp;&amp; ++seen &gt; 300) break;                        // 300 more, then stop
+  }
+
+  float mv = 5000.0 / 1024, top = 0, bottom = 0, plus = 0, minus = 0;
+  for (int i = 0; i &lt; N; i++) {
+    float u = (wave[(at + i) % N] - middle) * mv;
+    if (i % 5 == 0 &amp;&amp; abs(u) &gt; 25) {                        // draw every fifth reading
+      Serial.print(i * 0.2, 1); Serial.print(&quot; ms &quot;);
+      int col = 24 + constrain(u / 50, -24, 24);
+      for (int c = 0; c &lt;= 48; c++) Serial.print(c == col ? &#x27;#&#x27; : c == 24 ? &#x27;|&#x27; : &#x27; &#x27;);
+      Serial.println();
+    }
+    if (abs(u) &lt; 8) continue;                               // less than two steps: only noise
+    top = max(top, u); bottom = min(bottom, u);
+    if (u &gt; 0) plus += u * 0.2; else minus += u * 0.2;      // mV x ms = uVs
+  }
+  Serial.print(&quot;highest &quot;); Serial.print(top, 0); Serial.print(&quot; mV, lowest &quot;); Serial.print(bottom, 0);
+  Serial.print(&quot; mV, areas &quot;); Serial.print(plus, 0); Serial.print(&quot; and &quot;); Serial.print(minus, 0); Serial.println(&quot; uVs&quot;);
+  delay(500);
+  for (int i = 0; i &lt; N; i++) wave[i] = middle;
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> “Drop a magnet through the coil.”</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Drop it</strong></label><div class="sc-body"><p>Hold the tube upright, with something soft below. Let the magnet go 10 cm above the coil.</p><p class="why">🤔 <strong>It triggers by itself</strong> The coil picks up hum from mains wiring. Move away from power supplies, or raise 12 in the sketch to 25.</p><p class="check"><strong>✅ Done when:</strong> A curve with two humps, and two areas with opposite signs.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Compare the areas</strong></label><div class="sc-body"><p>Drop it five times from different heights. Write down both areas each time.</p><p class="check"><strong>✅ Done when:</strong> The heights change. The areas stay the same, within about 5%.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Turn it round</strong></label><div class="sc-body"><p>Turn the magnet upside down and drop it again.</p><p class="check"><strong>✅ Done when:</strong> The curve is upside down too.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="16"><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Keep magnets away from pacemakers and other implants, and from bank cards. Strong ones snap together and pinch, and must never be swallowed: keep them away from small children and pets.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Put an LED across a coil of 1,000 turns and shake the magnet: a torch without a battery.</li><li>Drop the magnet through a copper or aluminium pipe. It takes several seconds. Why?</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>From the time between the two humps, work out the magnet's speed. Does it fit √(2gh)?</li><li>Two coils 10 cm apart give you g. How close to 9.81 do you get?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-f3">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-f3";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

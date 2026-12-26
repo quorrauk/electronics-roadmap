@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Build the balancing robot · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-y2">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 2 · Design project 2, stage 4</span></div>
+    <h1>Build the balancing robot</h1>
+    <p class="lede-left">The gains from your simulation, in a real loop, 200 times a second. It gets up when you hold it upright, and gives up politely when it falls.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Works out its lean from a gyro and gravity together.</li><li>Balances, comes back to its place, and moves 20 cm when asked.</li><li>Switches its motors off when it falls or a sensor goes silent.</li></ul><p class="muted">Lab for <a href="degree.html#dp24">Electronics Design Project 2, stage 4</a>. Time: an hour in Wokwi, then a weekend. Cost: about £40.</p></section>
+    <h2>💻 Part A: Run it with a pretend robot</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Run it in Wokwi</strong></label><div class="sc-body"><p>Open <a href='https://wokwi.com/projects/new/esp32-s3' target='_blank' rel='noopener'>a new ESP32-S3 project in Wokwi</a>. Replace what's in <code>diagram.json</code> with this:</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1, &quot;author&quot;: &quot;&quot;, &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;led&quot;, &quot;top&quot;: -60, &quot;left&quot;: 120, &quot;attrs&quot;: { &quot;color&quot;: &quot;green&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r&quot;, &quot;top&quot;: 40, &quot;left&quot;: 120, &quot;attrs&quot;: { &quot;value&quot;: &quot;330&quot; } }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;xiao:TX&quot;, &quot;$serialMonitor:RX&quot;, &quot;&quot;, [] ], [ &quot;xiao:RX&quot;, &quot;$serialMonitor:TX&quot;, &quot;&quot;, [] ],
+    [ &quot;xiao:D2&quot;, &quot;r:1&quot;, &quot;green&quot;, [] ], [ &quot;r:2&quot;, &quot;led:A&quot;, &quot;green&quot;, [] ], [ &quot;led:C&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ]
+}</code></pre></details><p>Then replace what's in <code>sketch.ino</code> with the program, and press ▶.</p><details class="g-code" open><summary>⌨️ deg-y2.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// A two-wheeled robot that balances. This version talks only to the serial monitor.
+// Board: XIAO ESP32-S3
+#include &lt;Wire.h&gt;
+
+#define SIMULATE 1                              // 1: a pretend robot, for Wokwi. 0: the real one.
+
+const float RATE = 200;                         // loops a second
+const float STEPS_PER_CM = 34;                  // encoder steps for 1 cm of floor. Measure yours.
+const float UPRIGHT = 0;                        // the lean, in degrees, at which it balances. Measure yours.
+float K_LEAN = 0.12, K_FALL = 0.009, K_PLACE = 0.04, K_SPEED = 0.035;
+
+const int LEFT1 = D0, LEFT2 = D1, RIGHT1 = D2, RIGHT2 = D3;                 // to the DRV8833
+const int LEFT_A = D6, LEFT_B = D7, RIGHT_A = D8, RIGHT_B = D9;             // from the encoders
+const uint8_t MPU = 0x68;
+
+float lean = 0, falling = 0, place = 0, speed = 0, power = 0, goal = 0;     // degrees, degrees/s, cm, cm/s, -1 to 1, cm
+bool running = false;
+const char *why = &quot;start&quot;;
+bool wasDown = true;                            // after a stop it must lie down first, before it may start again
+
+// ---------- the pretend robot ----------
+float simLean = 0.03, simFall = 0, simPlace = 0, simSpeed = 0;              // radians, cm
+void simulate(float dt) {
+  static float idle = 0;
+  idle = running ? 0 : idle + dt;
+  if (idle &gt; 2) { simLean = 0.03; simFall = simSpeed = 0; return; }         // a pretend hand holds it upright
+  for (int i = 0; i &lt; 5; i++) {
+    float h = dt / 5, push = (power * 80 - simSpeed) / 0.06;
+    simFall += (981 * sin(simLean) - push * cos(simLean)) / 10 * h;
+    simLean += simFall * h; simSpeed += push * h; simPlace += simSpeed * h;
+  }
+  if (abs(simLean) &gt; 1.2) { simLean = simLean &gt; 0 ? 1.2 : -1.2; simFall = 0; }      // it lies on the floor
+}
+
+// ---------- the real one ----------
+volatile long leftSteps = 0, rightSteps = 0;
+void IRAM_ATTR leftTick()  { leftSteps  += digitalRead(LEFT_B)  ? 1 : -1; }
+void IRAM_ATTR rightTick() { rightSteps += digitalRead(RIGHT_B) ? -1 : 1; }  // it&#x27;s mounted the other way round
+float gyroZero = 0;
+
+void mpuWrite(uint8_t reg, uint8_t value) { Wire.beginTransmission(MPU); Wire.write(reg); Wire.write(value); Wire.endTransmission(); }
+
+bool readMpu(float &amp;fromGravity, float &amp;turning) {
+  Wire.beginTransmission(MPU); Wire.write(0x3B);
+  if (Wire.endTransmission(false) != 0 || Wire.requestFrom(MPU, (uint8_t)14) != 14) return false;
+  int16_t v[7];
+  for (int i = 0; i &lt; 7; i++) { v[i] = Wire.read() &lt;&lt; 8; v[i] |= Wire.read(); }
+  fromGravity = atan2(v[0], v[2]) * 180 / PI;                // x points forward, z points up
+  turning = -v[5] / 65.5;                                    // y axis, 500 degrees/s range
+  return true;
+}
+
+void motor(int pin1, int pin2, float p) {
+  int duty = min(abs(p), 1.0f) * 255;
+  if (duty &gt; 0) duty = map(duty, 0, 255, 25, 255);           // skip the part where it only hums
+  analogWrite(pin1, p &gt; 0 ? duty : 0);
+  analogWrite(pin2, p &gt; 0 ? 0 : duty);
+}
+
+bool sense(float dt) {                                       // false: a sensor is silent
+  static float was = 0;
+  float now;
+  if (SIMULATE) {
+    simulate(dt);
+    lean = simLean * 180 / PI + random(-10, 11) / 100.0; falling = simFall * 180 / PI;
+    now = simPlace;
+  } else {
+    float gravity, turning;
+    if (!readMpu(gravity, turning)) return false;
+    falling = turning - gyroZero;
+    lean = 0.995 * (lean + falling * dt) + 0.005 * (gravity - UPRIGHT);
+    noInterrupts(); long steps = leftSteps + rightSteps; interrupts();
+    now = steps / 2.0 / STEPS_PER_CM;
+  }
+  speed += 0.3 * ((now - was) / dt - speed);
+  place = now; was = now;
+  return true;
+}
+
+void drive(float p) {
+  power = p;
+  if (!SIMULATE) { motor(LEFT1, LEFT2, p); motor(RIGHT1, RIGHT2, p); }
+}
+
+void stop(const char *reason) { running = false; wasDown = false; why = reason; drive(0); }
+
+void balance(float dt) {                                     // one turn of the loop
+  static float upFor = 0;
+  if (!sense(dt)) { stop(&quot;sensor is silent&quot;); return; }
+  if (running) {
+    if (abs(lean) &gt; 40) { stop(&quot;it fell&quot;); return; }
+    float away = constrain(place - goal, -15, 15);           // far away? Then go back gently.
+    float p = K_LEAN * lean + K_FALL * falling + K_PLACE * away + K_SPEED * speed;
+    drive(constrain(p, -1, 1));
+  } else {
+    if (abs(lean) &gt; 40) wasDown = true;
+    upFor = wasDown &amp;&amp; abs(lean) &lt; 4 ? upFor + dt : 0;                  // held upright for a second: go
+    if (upFor &gt; 1) { upFor = 0; goal = place; running = true; why = &quot;&quot;; }
+  }
+}
+
+void startRobot() {
+  Wire.begin(); Wire.setClock(400000);
+  for (int p : {LEFT1, LEFT2, RIGHT1, RIGHT2}) { pinMode(p, OUTPUT); analogWrite(p, 0); }
+  for (int p : {LEFT_A, LEFT_B, RIGHT_A, RIGHT_B}) pinMode(p, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(LEFT_A), leftTick, RISING);
+  attachInterrupt(digitalPinToInterrupt(RIGHT_A), rightTick, RISING);
+  if (SIMULATE) return;
+  mpuWrite(0x6B, 1); mpuWrite(0x1B, 0x08); mpuWrite(0x1A, 3);   // wake up, 500 degrees/s, 44 Hz filter
+  delay(200);
+  Serial.println(&quot;Keep it still...&quot;);
+  float sum = 0, g, t;
+  for (int i = 0; i &lt; 400; i++) { if (readMpu(g, t)) sum += t; delay(3); }
+  gyroZero = sum / 400; lean = g - UPRIGHT;
+}
+
+void setup() {
+  Serial.begin(115200);
+  delay(1000);
+  startRobot();
+  Serial.println(&quot;Hold it upright. Send k for a knock, s for stop.&quot;);
+}
+
+void loop() {
+  static unsigned long next = micros(), slowest = 0;
+  while ((long)(micros() - next) &lt; 0) { }
+  next += 1000000 / RATE;
+  unsigned long t = micros();
+  balance(1 / RATE);
+  slowest = max(slowest, micros() - t);
+
+  while (Serial.available()) {
+    char c = Serial.read();
+    if (c == &#x27;k&#x27; &amp;&amp; SIMULATE) simFall += 150 * PI / 180;
+    if (c == &#x27;g&#x27;) goal += 20;                                // 20 cm further
+    if (c == &#x27;s&#x27;) stop(&quot;you said so&quot;);
+  }
+  static int count = 0;
+  if (++count % 50 == 0) {                                   // four times a second
+    if (running) Serial.printf(&quot;lean %5.1f deg  place %6.1f cm  power %5.2f  loop took %lu us at most\n&quot;, lean, place, power, slowest);
+    else Serial.printf(&quot;off (%s), lean %.1f deg\n&quot;, why, lean);
+    slowest = 0;
+  }
+}</code></pre></details><p>The LED isn't used in this one.</p><p class="check"><strong>✅ Done when:</strong> For 2 s it lies on the floor (69 degrees). Then a pretend hand holds it up, and a second later it balances.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Knock it</strong></label><div class="sc-body"><p>Type <code>k</code> into the serial monitor and press Enter. Then <code>g</code>. Then <code>kkk</code>.</p><p class="check"><strong>✅ Done when:</strong> It leans, runs, and returns within a second or two. With g it moves 20 cm. With three knocks at once it falls, and says so.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Read the loop</strong></label><div class="sc-body"><p>Find in <code>balance()</code>: where it senses, where it decides, where it acts. What happens if a sensor is silent?</p><p class="check"><strong>✅ Done when:</strong> It stops the motors. A robot that doesn't know which way is up mustn't move.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Why must it lie down first?</strong></label><div class="sc-body"><p>Send <code>s</code>. Why doesn't it start again at once, though it's still upright?</p><details class="sc-why"><summary>Check your answer</summary><p>“Stop” has to mean stop. It first wants to have been on the floor, and then upright for a second. So it never starts up in your hand because of a moment's doubt.</p></details><p class="check"><strong>✅ Done when:</strong> You can explain wasDown.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Break it on purpose</strong></label><div class="sc-body"><p>Set <code>K_FALL = 0</code>. Then put it back and try <code>RATE = 15</code>. (It now reports only every 3 s.)</p><p class="check"><strong>✅ Done when:</strong> Both fall within a second. A loop that looks too seldom acts on old news.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Two sensors, one truth</summary><pre class="snip"><code>0.995 * (lean + falling * dt) + 0.005 * (gravity - UPRIGHT)</code></pre><p>The gyro is quick but drifts. Gravity is right on average, but each jolt disturbs it. So: 99.5% of the first and 0.5% of the second, 200 times a second. It's called a complementary filter.</p></details><details class="sc-why"><summary>Not too eager</summary><pre class="snip"><code>constrain(place - goal, -15, 15)</code></pre><p>If it's 2 m away, it shouldn't want to go back with full force. It would fall.</p></details><details class="sc-why"><summary>Skip the humming</summary><pre class="snip"><code>map(duty, 0, 255, 25, 255)</code></pre><p>Below about 10% a gear motor only hums. The robot needs small pushes, so small numbers must also move it.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: why not use only the accelerometer to find “down”? (While the wheels speed up, it feels that too, and reports the wrong lean.)</p></div></li></ol><h2>🛠️ Part B: The real robot</h2><ol class="sc-steps" start="7"><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>📡 XIAO ESP32-S3 with its antenna</summary><p><strong>What it is:</strong> With pins soldered on.</p><p><strong>Why it's here:</strong> The brain, and later the web page.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>📏 Multimeter</summary><p><strong>What it is:</strong> Measures voltage, current and resistance.</p><p><strong>Why it's here:</strong> Checks your prediction.</p></details><details class="sc-why"><summary>🧭 MPU6050 board (GY-521)</summary><p><strong>What it is:</strong> Gyro and accelerometer.</p><p><strong>Why it's here:</strong> Feels lean and falling.</p></details><details class="sc-why"><summary>⚙️ Two gear motors with encoders, 6 V, 200 to 350 rpm</summary><p><strong>What it is:</strong> The 25 mm type with six wires. With brackets.</p><p><strong>Why it's here:</strong> Motion, and place.</p></details><details class="sc-why"><summary>🛞 Two 65 mm wheels</summary><p><strong>What it is:</strong> They must fit the shafts (usually 4 mm).</p><p><strong>Why it's here:</strong> Rubber grips better than plastic.</p></details><details class="sc-why"><summary>🎛️ DRV8833 motor driver</summary><p><strong>What it is:</strong> With pins.</p><p><strong>Why it's here:</strong> Two motors, both ways, from four signals.</p></details><details class="sc-why"><summary>🔋 4×AA holder with switch</summary><p><strong>What it is:</strong> Fresh alkaline cells, or five rechargeable ones.</p><p><strong>Why it's here:</strong> Feeds the motors only.</p></details><details class="sc-why"><summary>🔌 Small USB power bank</summary><p><strong>What it is:</strong> It goes on top. Its weight up there helps.</p><p><strong>Why it's here:</strong> Feeds the XIAO.</p></details><details class="sc-why"><summary>🪵 Two plates and four spacers</summary><p><strong>What it is:</strong> Plywood or thick plastic of 8 × 12 cm, about 8 cm apart.</p><p><strong>Why it's here:</strong> The body.</p></details></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>XIAO ESP32-S3 with its antenna</td><td>1</td><td>£7</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Multimeter</td><td>1</td><td>£10–15</td></tr><tr><td>MPU6050 board (GY-521)</td><td>1</td><td>£3</td></tr><tr><td>Two gear motors with encoders, 6 V, 200 to 350 rpm</td><td>2</td><td>£16</td></tr><tr><td>Two 65 mm wheels</td><td>2</td><td>£4</td></tr><tr><td>DRV8833 motor driver</td><td>1</td><td>£3</td></tr><tr><td>4×AA holder with switch</td><td>1</td><td>£4</td></tr><tr><td>Small USB power bank</td><td>1</td><td>£5</td></tr><tr><td>Two plates and four spacers</td><td>1</td><td>£4</td></tr></table></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Draw yours first</strong></label><div class="sc-body"><p>Block diagram, wiring, a side view with the centre of weight. Then compare with the reference below.</p><p class="check"><strong>✅ Done when:</strong> A drawing with every wire.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Build the body</strong></label><div class="sc-body"><p>Motors side by side under the lower plate, wheels outside. The MPU6050 sits firmly in the middle, flat, with its X arrow pointing <strong>forward</strong>. The power bank goes on top.</p><p class="check"><strong>✅ Done when:</strong> Nothing wobbles. A loose sensor makes it shake.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Wire it</strong></label><div class="sc-body"><p>Batteries out.</p><details class="sc-why"><summary>Show the reference wiring</summary><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>XIAO D0, D1</td><td>driver AIN1, AIN2 (left motor)</td></tr><tr><td>XIAO D2, D3</td><td>driver BIN1, BIN2 (right motor)</td></tr><tr><td>XIAO D4, D5</td><td>MPU6050 SDA, SCL</td></tr><tr><td>XIAO D6, D7</td><td>left encoder A, B</td></tr><tr><td>XIAO D8, D9</td><td>right encoder A, B</td></tr><tr><td>XIAO 3V3</td><td>MPU6050 VCC, both encoders' +, driver nSLEEP (or EEP)</td></tr><tr><td>4×AA +</td><td>driver VM (or VCC)</td></tr><tr><td>4×AA −, XIAO GND</td><td>driver GND, encoder −, MPU6050 GND: <strong>all joined</strong></td></tr><tr><td>Driver AO1, AO2 and BO1, BO2</td><td>left and right motor</td></tr></table><p>The AA + goes only to the driver.</p></details><p class="why">🤔 <strong>Why 3.3 V for the encoders?</strong> Their signals go up to their own supply. The XIAO's pins take no more than 3.3 V.</p><p class="check"><strong>✅ Done when:</strong> With the meter: no connection between 3V3 and GND.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Set up the Arduino IDE</strong></label><div class="sc-body"><p>In Arduino IDE: <strong>File → Preferences</strong>, add <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code> to the board manager URLs. In <strong>Tools → Board → Boards Manager</strong>, install <strong>esp32 by Espressif Systems</strong>. Choose the board <strong>XIAO_ESP32S3</strong>.</p><p class="check"><strong>✅ Done when:</strong> The board and its port are chosen.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Upload it, wheels up</strong></label><div class="sc-body"><p>Set <code>SIMULATE</code> to 0. Lay the robot down, still, and upload.</p><p class="check"><strong>✅ Done when:</strong> “Keep it still…”, and then a lean of about ±90 when it lies, near 0 when you hold it up.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Check four signs</strong></label><div class="sc-body"><p>Do this before you ever let it run. Set <code>K_LEAN = 0.03</code> and the other three to 0. Hold it up in the air.</p><table class="sc-table"><tr><th>Do this</th><th>You must see</th><th>If not</th></tr><tr><td>Tip it forward</td><td>lean goes up</td><td>turn the sensor round, or change the sign of both sensor lines</td></tr><tr><td>Tip it forward quickly</td><td>lean follows at once and doesn't jump back</td><td>change the sign of <code>turning</code></td></tr><tr><td>Hold it tipped forward</td><td>both wheels turn <strong>forward</strong></td><td>swap the two wires of that motor</td></tr><tr><td>Roll it forward by hand</td><td>place goes up</td><td>swap A and B of that encoder</td></tr></table><p class="check"><strong>✅ Done when:</strong> Four times yes. Nine out of ten robots that won't balance fail here.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Measure two numbers</strong></label><div class="sc-body"><p><strong>STEPS_PER_CM:</strong> roll it exactly 50 cm. If place says 62, multiply by 62 ÷ 50. <strong>UPRIGHT:</strong> find the lean at which it nearly stays up between two fingers.</p><p class="check"><strong>✅ Done when:</strong> Two numbers of your own.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Let it stand</strong></label><div class="sc-body"><p>Put the four gains back. Hold it upright on the floor, and when the wheels start, let go slowly.</p><p class="why">🤔 <strong>It shakes quickly</strong> K_FALL is too high, or the sensor is loose.</p><p class="why">🤔 <strong>It rolls slowly to and fro</strong> Raise K_LEAN and K_FALL by a fifth. Check for play in the gears.</p><p class="why">🤔 <strong>It runs off</strong> UPRIGHT is wrong, or an encoder's sign.</p><p class="check"><strong>✅ Done when:</strong> Ten seconds. Then a minute.</p></div></li><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>Run your tests</strong></label><div class="sc-body"><p>All the tests from your plan, in order, each result written down.</p><p class="check"><strong>✅ Done when:</strong> A pass or a fail for each requirement.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="18"><li class="g-step" data-n="18"><label class="tick"><input type="checkbox" data-step="18"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Hold the robot by its body when you switch it on, with the wheels in the air. It starts to run as soon as it thinks it's falling.</li><li>Test on the floor and never on a table.</li><li>Batteries out before you change any wiring. Use AA cells here, and no bare lithium cells.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Drive a curve: give one wheel a little more than the other.</li><li>Log lean and power, and compare them with the simulation.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Balance on a slope without rolling down.</li><li>Let it stand up by itself from lying on its front.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-y2">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-y2";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

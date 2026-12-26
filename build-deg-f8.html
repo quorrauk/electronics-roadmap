@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A radar that knows when you're there · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-f8">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 2 · Electromagnetism, unit 8</span></div>
+    <h1>A radar that knows when you're there</h1>
+    <p class="lede-left">It sees you through a cardboard box, in the dark, even when you sit still. First work out how a chirp measures distance, then read a real module.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Finds two people in a simulated echo.</li><li>Decodes a radar module's reports, one byte at a time.</li><li>Lights an LED while someone's there.</li></ul><p class="muted">Lab for <a href="degree.html#emf8">Electromagnetism, unit 8</a>. Time: 90 minutes online, 45 with parts. Cost: about £5 for the module.</p></section>
+    <h2>💻 Part A: Chirps and frames</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-f8-chirp.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Radar with a chirp: the later the echo, the higher the tone. Find two people in a room.
+import math, random
+random.seed(4)
+
+LIGHT = 3e8
+START, SWEEP, TIME = 24.0e9, 250e6, 1e-3       # the tone climbs by 250 MHz in 1 ms, from 24 GHz
+N = 128                                        # samples per chirp
+targets = [(1.8, 1.0, 0.0), (4.2, 0.25, 0.5)]  # distance in m, strength, speed in m/s (towards you is plus)
+
+def beat(chirp):                               # what&#x27;s left when you mix the echo with what you&#x27;re sending now
+    out = []
+    for k in range(N):
+        t = k / N * TIME
+        s = random.gauss(0, 0.15)
+        for d, a, v in targets:
+            r = d - v * chirp * 2e-3           # a new chirp every 2 ms
+            s += a * math.cos(2 * math.pi * (SWEEP / TIME * 2 * r / LIGHT * t + START * 2 * r / LIGHT))
+        out.append(s)
+    return out
+
+def metres(bin_number):                        # how far away is an echo with this many turns per chirp?
+    # TODO: one more turn means the echo is LIGHT / (2 x SWEEP) further away.
+    return 0.0
+
+def spectrum(x):                               # strength and angle of each whole number of turns
+    out = []
+    for b in range(16):
+        w = [(1 - math.cos(2 * math.pi * k / N)) * x[k] for k in range(N)]
+        out.append(sum(w[k] * complex(math.cos(2 * math.pi * b * k / N), -math.sin(2 * math.pi * b * k / N)) for k in range(N)) / N)
+    return out
+
+first = spectrum(beat(0))
+print(&quot;  turns  metres  strength&quot;)
+for b, z in enumerate(first):
+    print(f&quot;{b:6} {metres(b):7.2f} m {abs(z):6.2f}  {&#x27;#&#x27; * round(abs(z) * 40)}&quot;)
+
+print(&quot;\nWho moves? The change of angle between two chirps, 2 ms apart:&quot;)
+second = spectrum(beat(1))
+for b in (3, 7):
+    turn = (second[b] * first[b].conjugate())
+    angle = math.atan2(turn.imag, turn.real)
+    speed = -angle / (2 * math.pi) * (LIGHT / START) / 2 / 2e-3
+    print(f&quot;  echo at {metres(b):.1f} m: {math.degrees(angle):6.1f} degrees, {speed:5.2f} m/s&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> Two bumps, at 3 and at 7 turns. All distances say 0.00 m.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>TODO: turns into metres</strong></label><div class="sc-body"><p>The echo is late by 2d ÷ c. In that time the tone has climbed further. So the mix of the two has a tone that depends on d. How many metres is one more turn in each chirp?</p><details class="sc-why"><summary>Check your answer</summary><p>c ÷ (2 × sweep) = 3 × 10⁸ ÷ (2 × 250 MHz) = <strong>0.6 m</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> Echoes at 1.80 m and 4.20 m, and 0.60 m from one line to the next.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Who moves?</strong></label><div class="sc-body"><p>Look at the last two lines.</p><p class="why">🤔 <strong>How can it see half a metre a second?</strong> In 2 ms you move by 1 mm. That's too little for the distance, but the wave is only 12.5 mm long. So its angle turns by 57°.</p><p class="check"><strong>✅ Done when:</strong> One stands still, and one comes closer at about 0.5 m/s.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>See the difference that bandwidth makes</strong></label><div class="sc-body"><p>In the line with <code>SWEEP</code>, change 250e6 to 500e6. How far apart may two people be now?</p><p class="check"><strong>✅ Done when:</strong> 0.3 m for each line. More bandwidth shows finer detail. The strength of the transmitter has nothing to do with it.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-f8.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># Radar with a chirp: the later the echo, the higher the tone. Find two people in a room.
+import math, random
+random.seed(4)
+
+LIGHT = 3e8
+START, SWEEP, TIME = 24.0e9, 250e6, 1e-3       # the tone climbs by 250 MHz in 1 ms, from 24 GHz
+N = 128                                        # samples per chirp
+targets = [(1.8, 1.0, 0.0), (4.2, 0.25, 0.5)]  # distance in m, strength, speed in m/s (towards you is plus)
+
+def beat(chirp):                               # what&#x27;s left when you mix the echo with what you&#x27;re sending now
+    out = []
+    for k in range(N):
+        t = k / N * TIME
+        s = random.gauss(0, 0.15)
+        for d, a, v in targets:
+            r = d - v * chirp * 2e-3           # a new chirp every 2 ms
+            s += a * math.cos(2 * math.pi * (SWEEP / TIME * 2 * r / LIGHT * t + START * 2 * r / LIGHT))
+        out.append(s)
+    return out
+
+def metres(bin_number):                        # how far away is an echo with this many turns per chirp?
+    return bin_number * LIGHT / (2 * SWEEP)
+
+def spectrum(x):                               # strength and angle of each whole number of turns
+    out = []
+    for b in range(16):
+        w = [(1 - math.cos(2 * math.pi * k / N)) * x[k] for k in range(N)]
+        out.append(sum(w[k] * complex(math.cos(2 * math.pi * b * k / N), -math.sin(2 * math.pi * b * k / N)) for k in range(N)) / N)
+    return out
+
+first = spectrum(beat(0))
+print(&quot;  turns  metres  strength&quot;)
+for b, z in enumerate(first):
+    print(f&quot;{b:6} {metres(b):7.2f} m {abs(z):6.2f}  {&#x27;#&#x27; * round(abs(z) * 40)}&quot;)
+
+print(&quot;\nWho moves? The change of angle between two chirps, 2 ms apart:&quot;)
+second = spectrum(beat(1))
+for b in (3, 7):
+    turn = (second[b] * first[b].conjugate())
+    angle = math.atan2(turn.imag, turn.real)
+    speed = -angle / (2 * math.pi) * (LIGHT / START) / 2 / 2e-3
+    print(f&quot;  echo at {metres(b):.1f} m: {math.degrees(angle):6.1f} degrees, {speed:5.2f} m/s&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> One line.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Read a radar module, in Wokwi</strong></label><div class="sc-body"><p>Open <a href='https://wokwi.com/projects/new/esp32-s3' target='_blank' rel='noopener'>a new ESP32-S3 project in Wokwi</a>. Replace what's in <code>diagram.json</code> with this:</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1, &quot;author&quot;: &quot;&quot;, &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;led&quot;, &quot;top&quot;: -60, &quot;left&quot;: 120, &quot;attrs&quot;: { &quot;color&quot;: &quot;green&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r&quot;, &quot;top&quot;: 40, &quot;left&quot;: 120, &quot;attrs&quot;: { &quot;value&quot;: &quot;330&quot; } }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;xiao:TX&quot;, &quot;$serialMonitor:RX&quot;, &quot;&quot;, [] ], [ &quot;xiao:RX&quot;, &quot;$serialMonitor:TX&quot;, &quot;&quot;, [] ],
+    [ &quot;xiao:D2&quot;, &quot;r:1&quot;, &quot;green&quot;, [] ], [ &quot;r:2&quot;, &quot;led:A&quot;, &quot;green&quot;, [] ], [ &quot;led:C&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ]
+}</code></pre></details><p>Then replace what's in <code>sketch.ino</code> with the program, and press ▶.</p><details class="g-code" open><summary>⌨️ deg-f8.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Reads a 24 GHz radar module: is somebody there, moving or still, and how far away?
+// Board: XIAO ESP32-S3. LD2410C: VCC to 5V, GND to GND, TX to D7, RX to D6.
+
+#define SIMULATE 1                          // 1: pretend reports, for Wokwi. 0: the real module.
+
+const int LAMP = D2;                        // an LED with 330 ohm
+struct Report { bool moving, still; int cmMoving, strengthMoving, cmStill, strengthStill; };
+
+const uint8_t HEAD[4] = {0xF4, 0xF3, 0xF2, 0xF1};
+const uint8_t TAIL[4] = {0xF8, 0xF7, 0xF6, 0xF5};
+uint8_t frame[64];
+int have = 0;
+
+// Feed it one byte at a time. It returns true when a whole, undamaged report has arrived.
+bool feed(uint8_t b, Report &amp;r) {
+  if (have &lt; 4 &amp;&amp; b != HEAD[have]) { have = b == HEAD[0] ? 1 : 0; frame[0] = b; return false; }
+  frame[have++] = b;
+  if (have &lt; 6) return false;
+  int length = frame[4] | frame[5] &lt;&lt; 8;
+  if (length &gt; 50) { have = 0; return false; }         // nonsense: start again
+  if (have &lt; 6 + length + 4) return false;
+  have = 0;
+  for (int i = 0; i &lt; 4; i++) if (frame[6 + length + i] != TAIL[i]) return false;
+  const uint8_t *d = frame + 6;
+  if (length &lt; 11 || d[1] != 0xAA) return false;
+  r.moving = d[2] &amp; 1; r.still = d[2] &amp; 2;
+  r.cmMoving = d[3] | d[4] &lt;&lt; 8; r.strengthMoving = d[5];
+  r.cmStill = d[6] | d[7] &lt;&lt; 8;  r.strengthStill = d[8];
+  return true;
+}
+
+// A pretend module: someone walks from 4 m to 1 m, stands still, and leaves.
+int pretend() {
+  static uint8_t out[23];
+  static int at = 23;
+  static unsigned long next = 0;
+  if (at == 23) {
+    if (millis() &lt; next) return -1;
+    next = millis() + 100;
+    float t = millis() % 15000 / 1000.0;
+    int state = t &lt; 6 ? 1 : t &lt; 11 ? 2 : 0;
+    int cm = t &lt; 6 ? 400 - 50 * t : 100;
+    uint8_t f[23] = {0xF4, 0xF3, 0xF2, 0xF1, 13, 0, 0x02, 0xAA, (uint8_t)state, (uint8_t)cm, (uint8_t)(cm &gt;&gt; 8), 70, (uint8_t)cm, (uint8_t)(cm &gt;&gt; 8), 45, (uint8_t)cm, (uint8_t)(cm &gt;&gt; 8), 0x55, 0, 0xF8, 0xF7, 0xF6, 0xF5};
+    if (random(10) == 0) f[random(23)] ^= 0x40;        // and one report in ten is damaged
+    memcpy(out, f, 23);
+    at = 0;
+  }
+  return out[at++];
+}
+
+int nextByte() { return SIMULATE ? pretend() : Serial1.read(); }     // -1: nothing there
+
+void setup() {
+  Serial.begin(115200);
+  Serial1.begin(256000, SERIAL_8N1, D7, D6);
+  pinMode(LAMP, OUTPUT);
+}
+
+void loop() {
+  static Report r = {};
+  static unsigned long lastReport = 0, lastSeen = 0, lastPrint = 0;
+  for (int b; (b = nextByte()) &gt;= 0;) if (feed(b, r)) {
+    lastReport = millis();
+    if (r.moving || r.still) lastSeen = millis();
+  }
+  bool there = lastSeen &amp;&amp; millis() - lastSeen &lt; 2000;                // hold for 2 s: no flicker
+  digitalWrite(LAMP, there);
+  if (millis() - lastPrint &lt; 500) return;
+  lastPrint = millis();
+  if (millis() - lastReport &gt; 1000) Serial.println(&quot;no reports: check the wires and the speed&quot;);
+  else if (r.moving) Serial.printf(&quot;moving at %d cm (strength %d)\n&quot;, r.cmMoving, r.strengthMoving);
+  else if (r.still)  Serial.printf(&quot;still at %d cm (strength %d)\n&quot;, r.cmStill, r.strengthStill);
+  else Serial.println(there ? &quot;just gone&quot; : &quot;nobody&quot;);
+}</code></pre></details><p>The sketch makes up the reports of a radar module. One in ten is damaged on purpose.</p><p class="check"><strong>✅ Done when:</strong> Someone walks from 4 m to 1 m, stands still, and leaves. The LED goes out two seconds later.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Find the liar</strong></label><div class="sc-body"><p>Watch it for a while. Sooner or later it says something like <code>moving at 16709 cm</code>. How did that get through?</p><details class="sc-why"><summary>Check your answer</summary><p>The frame has a head, a length and a tail, but <strong>no checksum</strong>. If a byte in the middle is damaged, nobody notices. Add a rule of your own: refuse anything beyond 600 cm.</p></details><p class="check"><strong>✅ Done when:</strong> Your own check in <code>feed()</code>, and no more walkers at 167 m.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>One byte at a time</summary><pre class="snip"><code>bool feed(uint8_t b, Report &amp;r)</code></pre><p>Bytes arrive when they like. The function remembers how far it got, and says “true” only for a whole report.</p></details><details class="sc-why"><summary>Low byte first</summary><pre class="snip"><code>d[3] | d[4] &lt;&lt; 8</code></pre><p>Numbers above 255 come in two bytes. The datasheet says which comes first.</p></details><details class="sc-why"><summary>Hold it for a moment</summary><pre class="snip"><code>millis() - lastSeen &lt; 2000</code></pre><p>Radar misses you now and then. A lamp that flickers would be worse than one that stays on a little too long.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: a radar sweeps over 150 MHz. How close can two people stand and still be seen as two? (1 m.)</p></div></li></ol><h2>🛠️ Part B: The real module</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details><details class="sc-why"><summary>📡 XIAO ESP32-S3 with its antenna</summary><p><strong>What it is:</strong> A tiny board with Wi-Fi.</p><p><strong>Why it's here:</strong> Runs the program.</p></details><details class="sc-why"><summary>📡 LD2410C radar module, 24 GHz</summary><p><strong>What it is:</strong> It sends about a milliwatt in a band that's free for such devices. Avoid the cheap RCWL-0516: it works near 3.2 GHz, which isn't a free band in the UK.</p><p><strong>Why it's here:</strong> Sends chirps and works out the echoes.</p></details><details class="sc-why"><summary>💡 LED and 330 Ω resistor</summary><p><strong>What it is:</strong> Orange-orange-brown.</p><p><strong>Why it's here:</strong> Shows that someone's there.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr><tr><td>XIAO ESP32-S3 with its antenna</td><td>1</td><td>£7</td></tr><tr><td>LD2410C radar module, 24 GHz</td><td>1</td><td>£4</td></tr><tr><td>LED and 330 Ω resistor</td><td>1</td><td>10p</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Set up the Arduino IDE</strong></label><div class="sc-body"><p>In Arduino IDE: <strong>File → Preferences</strong>, add <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code> to the board manager URLs. In <strong>Tools → Board → Boards Manager</strong>, install <strong>esp32 by Espressif Systems</strong>. Choose the board <strong>XIAO_ESP32S3</strong>.</p><p class="check"><strong>✅ Done when:</strong> The board and its port are chosen.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Wire it</strong></label><div class="sc-body"><p>Unplug the USB.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Module VCC</td><td>XIAO 5V</td></tr><tr><td>Module GND</td><td>XIAO GND</td></tr><tr><td>Module TX</td><td>XIAO D7</td></tr><tr><td>Module RX</td><td>XIAO D6</td></tr><tr><td>XIAO D2</td><td>330 Ω, LED's long leg; short leg to GND</td></tr></table><p class="why">🤔 <strong>Is 5 V safe for the XIAO?</strong> The module takes 5 V as its supply, but its signals are 3.3 V. Check the text on your module.</p><p class="check"><strong>✅ Done when:</strong> TX goes to RX and RX to TX.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Upload it</strong></label><div class="sc-body"><p>Set <code>SIMULATE</code> to 0 and upload.</p><p class="check"><strong>✅ Done when:</strong> “moving at …” when you wave. If it says “no reports”, swap D6 and D7.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Measure</strong></label><div class="sc-body"><p>Lay a tape measure on the floor. Compare at 1, 2, 3 and 4 m. Then sit perfectly still for a minute.</p><p class="check"><strong>✅ Done when:</strong> Within about 50 cm. And it still sees you sitting: your chest moves by a few millimetres as you breathe.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>What can it see through?</strong></label><div class="sc-body"><p>Try cardboard, a curtain, plastic, a book, foil.</p><p class="check"><strong>✅ Done when:</strong> All except the foil. So you can hide it in a plastic case, but not in a metal one.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="16"><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Only for your own home and with the agreement of those who live there. A radar sees people who don't know about it.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Use it to switch off a screen when you leave the desk.</li><li>Compare it with a PIR sensor, which only sees movement.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Count how often you breathe in a minute. The numbers for strength wobble with it.</li><li>Use an ESP-NOW message, so that the radar in one room lights a lamp in another.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-f8">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-f8";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

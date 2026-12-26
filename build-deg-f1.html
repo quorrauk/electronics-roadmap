@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Draw the field of a magnet · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-f1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 2 · Electromagnetism, unit 1</span></div>
+    <h1>Draw the field of a magnet</h1>
+    <p class="lede-left">A field has a size and a direction at every point of space. Work out both, then walk through a real one with a sensor that costs a pound.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Draws a magnet's field as arrows.</li><li>Works out divergence and curl from tiny steps.</li><li>Turns an Uno and a Hall sensor into a field meter.</li></ul><p class="muted">Lab for <a href="degree.html#emf1">Electromagnetism, unit 1</a>. Time: 45 minutes in Python, 45 with parts. Cost: about £3 if you have an Uno.</p></section>
+    <h2>🐍 Part A: Arrows, div and curl</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Guess</strong></label><div class="sc-body"><p>A magnet gives 25 mT at 2 cm. How much is left at 4 cm: half, a quarter or an eighth?</p><details class="sc-why"><summary>Check your answer</summary><p>An <strong>eighth</strong>: about 3 mT. A magnet's field falls with the cube of the distance.</p></details><p class="check"><strong>✅ Done when:</strong> A guess on paper.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-f1-field.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># The field of a small magnet, and the two questions you can ask at any point of a field:
+# does it spread out here (divergence)? does it turn here (curl)?
+import math
+
+def magnet(x, y, z):                     # a small magnet at 0, 0, 0 that points up (z). Result in mT, places in cm
+    r = math.sqrt(x * x + y * y + z * z)
+    return (100 * 3 * z * x / r**5, 100 * 3 * z * y / r**5, 100 * (3 * z * z - r * r) / r**5)
+
+def charge(x, y, z):                     # the electric field of a charge spread evenly in a ball of 1 cm
+    r = math.sqrt(x * x + y * y + z * z)
+    s = 1 if r &lt; 1 else 1 / r**3
+    return (s * x, s * y, s * z)
+
+def whirl(x, y, z):                      # the field round a thick wire (radius 1 cm) that runs along z
+    r2 = x * x + y * y
+    s = 1 if r2 &lt; 1 else 1 / r2
+    return (-s * y, s * x, 0)
+
+H = 0.001
+def slope(field, which, along, at):      # how fast one component changes as you walk along one axis
+    a, b = list(at), list(at)
+    a[along] += H; b[along] -= H
+    return (field(*a)[which] - field(*b)[which]) / (2 * H)
+
+def div(field, at):
+    # TODO 1: add three slopes: x along x, y along y, z along z. (x is 0, y is 1, z is 2.)
+    return 0.0
+
+def curl_z(field, at):                   # the part of the curl that points along z
+    # TODO 2: how fast y grows along x, minus how fast x grows along y.
+    return 0.0
+
+print(&quot;Straight above the magnet:&quot;)
+for z in (1, 2, 3, 4, 6, 8):
+    print(f&quot;  {z} cm: {magnet(0, 0, z)[2]:7.2f} mT&quot;)
+
+print(&quot;\nWhich way does it point? The magnet is in the middle, seen from the side.&quot;)
+names = &quot;→↗↑↖←↙↓↘&quot;
+for row in range(4, -5, -1):
+    line = &quot;&quot;
+    for col in range(-8, 9, 2):
+        if row == 0 and col == 0: line += &quot; ■ &quot;; continue
+        bx, _, bz = magnet(col / 2, 0, row / 2 + 1e-9)
+        line += f&quot; {names[round(math.atan2(bz, bx) / (math.pi / 4)) % 8]} &quot;
+    print(line)
+
+print(&quot;\nfield    place              div     curl z&quot;)
+for name, f, places in ((&quot;magnet&quot;, magnet, [(1, 1, 2), (0.5, 0, 3)]), (&quot;charge&quot;, charge, [(0.3, 0.2, 0.1), (2, 1, 1)]), (&quot;whirl&quot;, whirl, [(0.3, 0.2, 0), (2, 1, 0)])):
+    for at in places:
+        print(f&quot;{name:8} {str(at):16} {div(f, at):7.3f} {curl_z(f, at):8.3f}&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> A table, a map of arrows, and a last table where div and curl are all 0. That part is yours.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Read the map</strong></label><div class="sc-body"><p>Follow the arrows from the top of the magnet. Where do they lead?</p><p class="check"><strong>✅ Done when:</strong> Up, round the outside, and back in at the bottom. They're closed loops.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 1: the divergence</strong></label><div class="sc-body"><p>Add three slopes: how x grows along x, y along y, z along z.</p><details class="sc-why"><summary>Stuck? A hint</summary><p><code>slope(field, 0, 0, at)</code> is the first one.</p></details><p class="check"><strong>✅ Done when:</strong> The magnet has 0 everywhere. The charge has 3 inside the ball and 0 outside.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>TODO 2: the curl</strong></label><div class="sc-body"><p>How y grows along x, minus how x grows along y.</p><p class="check"><strong>✅ Done when:</strong> The whirl has 2 inside the wire and 0 outside.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>What does it mean?</strong></label><div class="sc-body"><p>The field round the wire clearly goes round in circles. Why is its curl 0 outside?</p><details class="sc-why"><summary>Check your answer</summary><p>Curl asks if a tiny paddle wheel would <strong>spin</strong> at that point. Outside, the field is stronger on the side near the wire, but it also bends. Both effects cancel exactly. Only where current flows is there any curl.</p></details><p class="check"><strong>✅ Done when:</strong> You could explain it to a friend.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-f1.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># The field of a small magnet, and the two questions you can ask at any point of a field:
+# does it spread out here (divergence)? does it turn here (curl)?
+import math
+
+def magnet(x, y, z):                     # a small magnet at 0, 0, 0 that points up (z). Result in mT, places in cm
+    r = math.sqrt(x * x + y * y + z * z)
+    return (100 * 3 * z * x / r**5, 100 * 3 * z * y / r**5, 100 * (3 * z * z - r * r) / r**5)
+
+def charge(x, y, z):                     # the electric field of a charge spread evenly in a ball of 1 cm
+    r = math.sqrt(x * x + y * y + z * z)
+    s = 1 if r &lt; 1 else 1 / r**3
+    return (s * x, s * y, s * z)
+
+def whirl(x, y, z):                      # the field round a thick wire (radius 1 cm) that runs along z
+    r2 = x * x + y * y
+    s = 1 if r2 &lt; 1 else 1 / r2
+    return (-s * y, s * x, 0)
+
+H = 0.001
+def slope(field, which, along, at):      # how fast one component changes as you walk along one axis
+    a, b = list(at), list(at)
+    a[along] += H; b[along] -= H
+    return (field(*a)[which] - field(*b)[which]) / (2 * H)
+
+def div(field, at):
+    return slope(field, 0, 0, at) + slope(field, 1, 1, at) + slope(field, 2, 2, at)
+
+def curl_z(field, at):                   # the part of the curl that points along z
+    return slope(field, 1, 0, at) - slope(field, 0, 1, at)
+
+print(&quot;Straight above the magnet:&quot;)
+for z in (1, 2, 3, 4, 6, 8):
+    print(f&quot;  {z} cm: {magnet(0, 0, z)[2]:7.2f} mT&quot;)
+
+print(&quot;\nWhich way does it point? The magnet is in the middle, seen from the side.&quot;)
+names = &quot;→↗↑↖←↙↓↘&quot;
+for row in range(4, -5, -1):
+    line = &quot;&quot;
+    for col in range(-8, 9, 2):
+        if row == 0 and col == 0: line += &quot; ■ &quot;; continue
+        bx, _, bz = magnet(col / 2, 0, row / 2 + 1e-9)
+        line += f&quot; {names[round(math.atan2(bz, bx) / (math.pi / 4)) % 8]} &quot;
+    print(line)
+
+print(&quot;\nfield    place              div     curl z&quot;)
+for name, f, places in ((&quot;magnet&quot;, magnet, [(1, 1, 2), (0.5, 0, 3)]), (&quot;charge&quot;, charge, [(0.3, 0.2, 0.1), (2, 1, 1)]), (&quot;whirl&quot;, whirl, [(0.3, 0.2, 0), (2, 1, 0)])):
+    for at in places:
+        print(f&quot;{name:8} {str(at):16} {div(f, at):7.3f} {curl_z(f, at):8.3f}&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Two short formulas.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>A slope from two points</summary><pre class="snip"><code>/ (2 * H)</code></pre><p>One step forward, one step back, divide by the distance. It's a derivative, and it works for any field.</p></details><details class="sc-why"><summary>Take away the zero</summary><pre class="snip"><code>(mv - zero) / MV_PER_MT</code></pre><p>With no field the sensor gives half of its supply. Only the difference counts, and its sign tells you which pole you're looking at.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: how much weaker is a magnet at three times the distance? (27 times.)</p></div></li></ol><h2>🛠️ Part B: Map a real one</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>🧲 49E linear Hall sensor</summary><p><strong>What it is:</strong> SS49E or OH49E. Not a “switch” type such as A3144.</p><p><strong>Why it's here:</strong> Turns the field into a voltage.</p></details><details class="sc-why"><summary>🧲 Small magnet</summary><p><strong>What it is:</strong> A neodymium disc or rod of 8 to 10 mm.</p><p><strong>Why it's here:</strong> The field you map.</p></details><details class="sc-why"><summary>📏 Ruler and paper</summary><p><strong>What it is:</strong> A plastic or wooden ruler.</p><p><strong>Why it's here:</strong> For places.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>49E linear Hall sensor</td><td>1</td><td>£1</td></tr><tr><td>Small magnet</td><td>1</td><td>£1</td></tr><tr><td>Ruler and paper</td><td>1</td><td>£0</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Wire it</strong></label><div class="sc-body"><p>Unplug the USB. Hold the sensor so that you can read the writing, legs down.</p><table class="sc-table"><tr><th>Sensor leg</th><th>To</th></tr><tr><td>left</td><td>Uno 5V</td></tr><tr><td>middle</td><td>GND</td></tr><tr><td>right</td><td>Uno A0</td></tr></table><p class="check"><strong>✅ Done when:</strong> Three wires. Leave the sensor on long legs, so that you can get close to it.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-f1.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// A magnetic field meter with one Hall sensor.
+// Board: Arduino Uno
+// 49E sensor (SS49E or OH49E), flat side with the writing towards you: left leg 5V, middle leg GND, right leg A0.
+
+const float MV_PER_MT = 16.0;   // from the datasheet: 1.6 mV per gauss. 1 mT = 10 gauss.
+float zero = 0;
+
+float millivolts() {            // the average of 500 readings
+  long sum = 0;
+  for (int i = 0; i &lt; 500; i++) sum += analogRead(A0);
+  return sum / 500.0 * 5000 / 1024;
+}
+
+void setup() {
+  Serial.begin(115200);
+  Serial.println(&quot;Keep magnets away for two seconds...&quot;);
+  delay(2000);
+  zero = millivolts();
+  Serial.print(&quot;With no field: &quot;); Serial.print(zero, 0); Serial.println(&quot; mV&quot;);
+}
+
+void loop() {
+  float mv = millivolts();
+  float field = (mv - zero) / MV_PER_MT;
+  Serial.print(field, 2); Serial.print(&quot; mT &quot;);
+  if (mv &lt; 900 || mv &gt; zero * 2 - 900) Serial.print(&quot;(too strong for this sensor)&quot;);
+  else for (int i = 1; i &lt;= abs(field) + 0.5; i++) Serial.print(field &gt; 0 ? &#x27;+&#x27; : &#x27;-&#x27;);
+  Serial.println();
+  delay(300);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> About 2,500 mV with no field, then readings near 0 mT.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Which way does it look?</strong></label><div class="sc-body"><p>Bring one side of the magnet near the flat face with the writing, then the other. Then hold the magnet beside the sensor.</p><p class="check"><strong>✅ Done when:</strong> Plus for one side, minus for the other, and little from the side: it measures only the part of the field that goes straight through its face.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Measure the distances</strong></label><div class="sc-body"><p>Lay the magnet on the ruler, pointing at the sensor. Measure from the <strong>middle</strong> of the magnet at 2, 3, 4, 6 and 8 cm.</p><p class="check"><strong>✅ Done when:</strong> Five pairs of numbers.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Check the law</strong></label><div class="sc-body"><p>Work out field × distance³ for each pair.</p><p class="why">🤔 <strong>The nearest one doesn't fit</strong> Close by, the magnet isn't “small” any more. The law holds from about three times its length.</p><p class="check"><strong>✅ Done when:</strong> The numbers are about equal from 3 cm on.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Draw a map</strong></label><div class="sc-body"><p>Put the magnet on paper. At twelve places around it, turn the sensor until the reading is largest, and draw an arrow that way.</p><p class="check"><strong>✅ Done when:</strong> Your drawing looks like the one from Python.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="17"><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Keep magnets away from pacemakers and other implants, and from bank cards. Strong ones snap together and pinch, and must never be swallowed: keep them away from small children and pets.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Your phone has a three-axis version of this sensor. Compare them with the app phyphox.</li><li>Find the magnets hidden in your headphones, laptop lid and fridge door.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Three sensors at right angles measure the whole arrow at once. Build that.</li><li>Print the numbers for two magnets side by side. Where do their fields cancel?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-f1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-f1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

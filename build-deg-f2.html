@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Test Gauss's law with 21,600 little squares · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-f2">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 2 · Electromagnetism, unit 2</span></div>
+    <h1>Test Gauss's law with 21,600 little squares</h1>
+    <p class="lede-left">However you place a box around a charge, the field through its walls adds up to the same number. Don't believe it: count.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Adds up the field through the six sides of a box.</li><li>Walks once round a wire and adds up the field on the way.</li><li>Checks the same idea with light and a phone.</li></ul><p class="muted">Lab for <a href="degree.html#emf2">Electromagnetism, unit 2</a>. Time: an hour. Cost: nothing.</p></section>
+    <h2>🐍 Part A: Add up the pieces</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>A charge of 1 nC sits in the middle of a box. Work out Q ÷ ε<sub>0</sub> (ε<sub>0</sub> = 8.854 × 10⁻¹²). Then: what changes if the charge moves into a corner of the box? And outside it?</p><details class="sc-why"><summary>Check your answer</summary><p><strong>113 V·m</strong>. In a corner: still 113. Outside: <strong>0</strong>, because what goes in on one side comes out on the other.</p></details><p class="check"><strong>✅ Done when:</strong> Three predictions.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-f2-gauss.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Gauss and Stokes, checked by adding up thousands of little pieces.
+import math
+
+EPS = 8.854e-12
+Q = 1e-9                                 # one nanocoulomb
+
+def e_field(x, y, z):                    # field of a point charge at 0, 0, 0 (metres, V/m)
+    r = math.sqrt(x * x + y * y + z * z)
+    s = Q / (4 * math.pi * EPS * r**3)
+    return (s * x, s * y, s * z)
+
+def flux_out_of_box(field, middle, half, n=60):
+    &quot;&quot;&quot;Add up field x area over the six sides. Outwards counts as plus.&quot;&quot;&quot;
+    step = 2 * half / n
+    total = 0.0
+    for axis in range(3):
+        for side in (-1, 1):
+            for i in range(n):
+                for j in range(n):
+                    p = [0, 0, 0]
+                    p[axis] = side * half
+                    p[(axis + 1) % 3] = -half + (i + 0.5) * step
+                    p[(axis + 2) % 3] = -half + (j + 0.5) * step
+                    f = field(p[0] + middle[0], p[1] + middle[1], p[2] + middle[2])
+                    # TODO 1: this little square is step wide and step high. Only the part of the
+                    #         field straight through it counts: f[axis]. Outwards is plus: use side.
+                    total += 0
+    return total
+
+print(f&quot;Q / eps0 = {Q / EPS:.1f} V m\n&quot;)
+print(&quot;A box of 10 cm around a charge of 1 nC:&quot;)
+for name, middle in ((&quot;charge in the middle&quot;, (0, 0, 0)), (&quot;charge near a corner&quot;, (0.04, 0.04, 0.04)), (&quot;charge outside&quot;, (0.08, 0, 0)), (&quot;charge far outside&quot;, (0.3, 0.1, 0))):
+    print(f&quot;  {name:22} flux {flux_out_of_box(e_field, middle, 0.05):8.1f} V m&quot;)
+print(&quot;\nThe same charge, in the middle of larger boxes:&quot;)
+for half in (0.05, 0.1, 0.5):
+    print(f&quot;  {200 * half:4.0f} cm: {flux_out_of_box(e_field, (0, 0, 0), half):8.1f} V m&quot;)
+
+MU = 4e-7 * math.pi
+def b_field(x, y):                       # field round a long wire with 10 A at 0, 0 (tesla)
+    s = MU * 10 / (2 * math.pi * (x * x + y * y))
+    return (-s * y, s * x)
+
+def walk_round(field, middle, half, n=4000):
+    &quot;&quot;&quot;Walk once round a square, anticlockwise. Add up field x step, but only the part along your way.&quot;&quot;&quot;
+    step = 2 * half / n
+    total = 0.0
+    for i in range(n):
+        t = -half + (i + 0.5) * step
+        # TODO 2: four sides, four lines. Bottom: go right, so use the x part [0] at (middle x + t, middle y - half).
+        # Then the right side going up, the top going left (minus!), and the left side going down (minus!).
+        total += 0
+    return total
+
+print(f&quot;\nmu0 x 10 A = {MU * 10 * 1e6:.2f} uT m&quot;)
+for name, middle in ((&quot;wire inside&quot;, (0, 0)), (&quot;wire near the edge&quot;, (0.045, 0)), (&quot;wire outside&quot;, (0.08, 0))):
+    print(f&quot;  {name:22} round trip {walk_round(b_field, middle, 0.05) * 1e6:6.2f} uT m&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> Q ÷ eps0 = 112.9, and zeros below. The sums are yours.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: one little square</strong></label><div class="sc-body"><p>Each side is cut into 60 × 60 squares. Add field × area for each, with plus for outwards.</p><details class="sc-why"><summary>Stuck? A hint</summary><p><code>f[axis]</code> is the part that goes straight through. <code>side</code> is +1 or −1.</p></details><p class="check"><strong>✅ Done when:</strong> 113.0, 113.0, 0.0, 0.0. And 113.0 for boxes of 10, 20 and 100 cm.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: the walk</strong></label><div class="sc-body"><p>Now add up field × step along a square path round a wire with 10 A. Four sides, and mind the signs.</p><p class="check"><strong>✅ Done when:</strong> 12.57 with the wire inside, wherever it is. 0.00 with the wire outside.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Break it</strong></label><div class="sc-body"><p>Change <code>r**3</code> to <code>r**3.2</code> in <code>e_field</code>, as if the law were 1 ÷ r<sup>2.2</sup>.</p><p class="check"><strong>✅ Done when:</strong> Now each box gives another number. Gauss's law works only because the field falls with exactly the square.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-f2.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># Gauss and Stokes, checked by adding up thousands of little pieces.
+import math
+
+EPS = 8.854e-12
+Q = 1e-9                                 # one nanocoulomb
+
+def e_field(x, y, z):                    # field of a point charge at 0, 0, 0 (metres, V/m)
+    r = math.sqrt(x * x + y * y + z * z)
+    s = Q / (4 * math.pi * EPS * r**3)
+    return (s * x, s * y, s * z)
+
+def flux_out_of_box(field, middle, half, n=60):
+    &quot;&quot;&quot;Add up field x area over the six sides. Outwards counts as plus.&quot;&quot;&quot;
+    step = 2 * half / n
+    total = 0.0
+    for axis in range(3):
+        for side in (-1, 1):
+            for i in range(n):
+                for j in range(n):
+                    p = [0, 0, 0]
+                    p[axis] = side * half
+                    p[(axis + 1) % 3] = -half + (i + 0.5) * step
+                    p[(axis + 2) % 3] = -half + (j + 0.5) * step
+                    f = field(p[0] + middle[0], p[1] + middle[1], p[2] + middle[2])
+                    total += side * f[axis] * step * step
+    return total
+
+print(f&quot;Q / eps0 = {Q / EPS:.1f} V m\n&quot;)
+print(&quot;A box of 10 cm around a charge of 1 nC:&quot;)
+for name, middle in ((&quot;charge in the middle&quot;, (0, 0, 0)), (&quot;charge near a corner&quot;, (0.04, 0.04, 0.04)), (&quot;charge outside&quot;, (0.08, 0, 0)), (&quot;charge far outside&quot;, (0.3, 0.1, 0))):
+    print(f&quot;  {name:22} flux {flux_out_of_box(e_field, middle, 0.05):8.1f} V m&quot;)
+print(&quot;\nThe same charge, in the middle of larger boxes:&quot;)
+for half in (0.05, 0.1, 0.5):
+    print(f&quot;  {200 * half:4.0f} cm: {flux_out_of_box(e_field, (0, 0, 0), half):8.1f} V m&quot;)
+
+MU = 4e-7 * math.pi
+def b_field(x, y):                       # field round a long wire with 10 A at 0, 0 (tesla)
+    s = MU * 10 / (2 * math.pi * (x * x + y * y))
+    return (-s * y, s * x)
+
+def walk_round(field, middle, half, n=4000):
+    &quot;&quot;&quot;Walk once round a square, anticlockwise. Add up field x step, but only the part along your way.&quot;&quot;&quot;
+    step = 2 * half / n
+    total = 0.0
+    for i in range(n):
+        t = -half + (i + 0.5) * step
+        total += field(middle[0] + t, middle[1] - half)[0] * step    # bottom, going right
+        total += field(middle[0] + half, middle[1] + t)[1] * step    # right side, going up
+        total -= field(middle[0] + t, middle[1] + half)[0] * step    # top, going left
+        total -= field(middle[0] - half, middle[1] + t)[1] * step    # left side, going down
+    return total
+
+print(f&quot;\nmu0 x 10 A = {MU * 10 * 1e6:.2f} uT m&quot;)
+for name, middle in ((&quot;wire inside&quot;, (0, 0)), (&quot;wire near the edge&quot;, (0.045, 0)), (&quot;wire outside&quot;, (0.08, 0))):
+    print(f&quot;  {name:22} round trip {walk_round(b_field, middle, 0.05) * 1e6:6.2f} uT m&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> You added up pieces. That's all an integral is.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Straight through counts</summary><pre class="snip"><code>side * f[axis] * step * step</code></pre><p>Field along the wall doesn't go through it. Only the part at right angles does.</p></details><details class="sc-why"><summary>In the middle of each piece</summary><pre class="snip"><code>(i + 0.5) * step</code></pre><p>The field changes a little across each square. Its middle is the fairest place to read it.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: how much flux leaves a box with +2 nC and −1 nC inside? (As for +1 nC: 113 V·m.)</p></div></li></ol><h2>💡 Part B: Gauss with a lamp</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details><details class="sc-why"><summary>📱 A phone with a light sensor</summary><p><strong>What it is:</strong> Android: any light-meter app, or phyphox. An iPhone doesn't let apps read it directly: use a light-meter app that works with the camera.</p><p><strong>Why it's here:</strong> Measures light in lux.</p></details><details class="sc-why"><summary>💡 One small bright lamp</summary><p><strong>What it is:</strong> An LED bulb without a shade, or a second phone's torch.</p><p><strong>Why it's here:</strong> Light spreads as field lines do.</p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr><tr><td>A phone with a light sensor</td><td>1</td><td>£0</td></tr><tr><td>One small bright lamp</td><td>1</td><td>£0</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Make a dark room</strong></label><div class="sc-body"><p>Use only one lamp, far from white walls. Read the lux at 50 cm, with the phone facing the lamp.</p><p class="check"><strong>✅ Done when:</strong> One number.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Predict, then measure</strong></label><div class="sc-body"><p>What do you expect at 100 cm and at 150 cm? Then measure.</p><details class="sc-why"><summary>Check your answer</summary><p>The same light spreads over a ball with 4 and 9 times the area: a <strong>quarter</strong> and a <strong>ninth</strong>.</p></details><p class="why">🤔 <strong>I get more than that</strong> Light comes back from walls and the ceiling. Take a reading with the lamp hidden behind your hand, and subtract it.</p><p class="check"><strong>✅ Done when:</strong> Within about 20% of the prediction.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Work out the total</strong></label><div class="sc-body"><p>If the lamp shone equally in all directions, its total would be lux × 4πr² (r in metres). Work it out at all three distances.</p><p class="check"><strong>✅ Done when:</strong> About the same number three times, in lumens. That's Gauss's law for light. Compare it with the lamp's box.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="13"><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Don't look into a bright LED from close up.</li><li>Don't take a mains lamp apart. Use it as it is.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Tilt the phone by 60°. The reading halves, because only the part straight through counts.</li><li>Do the box with two charges, +1 and −1 nC.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Replace the box by a ball. You need sines for the areas.</li><li>Use the law to find the field near a large charged plate, without adding anything up.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-f2">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-f2";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

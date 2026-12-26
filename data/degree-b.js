@@ -377,6 +377,150 @@
       ],
       quiz: [Q("You pack a JPEG again. What happens?", ["It halves", "Hardly anything"], 1, "There's no surprise left to save.")],
       challenge: "Send the code table along too." },
+    { id: "deg-f1", after: 15, title: "Draw the field of a magnet", summary: "Work out divergence and curl from tiny steps, then map a real magnet with a Hall sensor.",
+      skills: ["Vector fields", "Divergence and curl", "Hall sensors"], parts: ["Python (online or on your computer)", "Optional: Uno, 49E Hall sensor, magnet"],
+      online: { mode: "online", parts: [], note: "Run the Python part in your browser. The parts are optional." },
+      steps: [
+        S("Guess", "<p>A small magnet gives 25 mT at 2 cm. What does it give at 4 cm?</p>", "About 3 mT.", "It falls with the cube of the distance."),
+        S("Prototype: a field meter", "<p>Measure at five distances, and multiply each by the distance cubed.</p>", "The products are about equal from 3 cm on.", "Measure from the middle of the magnet.", { why: "Compasses, motor sensors and lid switches all use it." })
+      ],
+      quiz: [Q("Where does a magnetic field begin?", ["At the north pole", "Nowhere"], 1, "Its lines are closed loops.")],
+      challenge: "Three sensors at right angles measure the whole arrow." },
+    { id: "deg-f2", after: 15, title: "Test Gauss's law", summary: "Add up the field through the walls of a box, wherever you put the charge.",
+      skills: ["Flux", "Gauss's law", "Ampère's law"], parts: ["Python (online or on your computer)", "Optional: a phone with a light sensor"],
+      online: { mode: "online", parts: [], note: "Run the Python part in your browser. The parts are optional." },
+      steps: [
+        S("Predict", "<p>1 nC in a box: how much flux comes out? And with the charge outside?</p>", "113 V·m, and 0.", "Q ÷ ε₀."),
+        S("Prototype: 21,600 squares", "<p>Write the sum over six sides, then a walk round a wire.</p>", "113 for each box, and 12.57 µT·m for each path round the wire.", "Outwards counts as plus.", { why: "It's how field simulators check themselves." })
+      ],
+      quiz: [Q("The box gets twice as large. What happens to the flux?", ["Nothing", "It falls to a quarter"], 0, "More area, less field.")],
+      challenge: "Do it with a ball in place of a box." },
+    { id: "deg-f3", after: 15, title: "Catch a falling magnet", summary: "Predict the pulse from a coil with Faraday's law, then record a real one.",
+      skills: ["Induction", "Lenz's law", "Flux from an area"], parts: ["Python (online or on your computer)", "Optional: Uno, enamelled wire, magnet"],
+      online: { mode: "online", parts: [], note: "Run the Python part in your browser. The parts are optional." },
+      steps: [
+        S("Sketch it", "<p>A magnet falls through a coil. Draw the voltage.</p>", "One hump up, one down, and zero in the middle.", "It's the change that counts."),
+        S("Prototype: a coil on a straw", "<p>Wind 200 turns, drop a magnet through, and compare the two areas.</p>", "Different heights, the same area.", "Scrape the varnish off the wire's ends.", { why: "Generators, pickups and card readers work like this." })
+      ],
+      quiz: [Q("Why is the second pulse taller?", ["The magnet is faster by then", "The coil is stronger on that side"], 0, "Faster change, more voltage.")],
+      challenge: "Get g from two coils." },
+    { id: "deg-f4", after: 15, title: "A touch key from foil", summary: "Notice a finger with one resistor and a stopwatch, then measure ε₀ with paper and foil.",
+      skills: ["Capacitance", "Permittivity", "RC timing"], parts: ["Wokwi (Uno)", "Optional: 1 MΩ, foil, paper"],
+      online: { mode: "online", parts: [], note: "The sketch has a pretend finger inside." },
+      steps: [
+        S("Paper and foil", "<p>A5 foil on both sides of 0.1 mm of paper. What's the capacitance?</p>", "About 8 nF.", "ε₀ × 3 × area ÷ gap."),
+        S("Prototype: touch it through paper", "<p>Measure picofarads and light an LED at a touch.</p>", "5 to 20 pF for a finger through paper.", "Average 200 measurements.", { why: "Every phone screen does this." })
+      ],
+      quiz: [Q("The gap doubles. What happens to C?", ["It halves", "It doubles"], 0, "C = εA ÷ d.")],
+      challenge: "Use it as a water level meter." },
+    { id: "deg-f5", after: 15, title: "Wind a coil and predict it", summary: "Work out a coil's inductance before you wind it, then time its ring.",
+      skills: ["Inductance", "Wheeler's rule", "Resonance"], parts: ["Python (online or on your computer)", "LTspice", "Optional: Uno, enamelled wire, 100 nF"],
+      online: { mode: "online", parts: [], note: "Run the Python part in your browser. The parts are optional." },
+      steps: [
+        S("Three times the turns", "<p>A coil has 90 µH. Three times the turns on the same length?</p>", "810 µH.", "The square of the turns."),
+        S("Prototype: 50 turns", "<p>Predict, wind, measure. Then put a bolt inside.</p>", "Within 10% of your prediction.", "A short coil counts as 0.9 r longer than it is.", { why: "You'll need coils in radios, chargers and metal detectors." })
+      ],
+      quiz: [Q("An aluminium rod goes into the coil. What does L do?", ["Rises", "Falls"], 1, "Eddy currents work against the field.")],
+      challenge: "Work out Q from the ring." },
+    { id: "deg-f6", after: 15, title: "Echoes in a cable", summary: "Watch a pulse come back from an open end, a short circuit and a bad match.",
+      skills: ["Characteristic impedance", "Reflections", "Termination"], parts: ["Python (online or on your computer)", "LTspice", "Optional: a rope"],
+      online: { mode: "online", parts: [], note: "Run the Python part in your browser. The parts are optional." },
+      steps: [
+        S("Three ends", "<p>50 Ω cable. How large is the echo from an open end, a short circuit and 75 Ω?</p>", "+1, −1 and +0.2.", "(Z − 50) ÷ (Z + 50)."),
+        S("Prototype: cure the ringing", "<p>A 5 V signal reaches 7.14 V at the end of a cable. Fix it with one resistor.</p>", "5.00 V from the first moment.", "The source should match the cable.", { why: "Fast boards and long LED strips need this." })
+      ],
+      quiz: [Q("The echo is upside down. What's at the end?", ["Something above 50 Ω", "Something below 50 Ω"], 1, "A negative reflection.")],
+      challenge: "Find a break in a cable by the time of its echo." },
+    { id: "deg-f8", after: 15, title: "A radar that knows you're there", summary: "Find echoes with a chirp and an FFT, then read a real presence sensor.",
+      skills: ["FMCW radar", "Doppler", "Parsing serial frames"], parts: ["Wokwi (XIAO ESP32-S3)", "Python (online or on your computer)", "Optional: LD2410C radar module"],
+      online: { mode: "online", parts: [], note: "The sketch makes up the radar's reports by itself." },
+      steps: [
+        S("Detail", "<p>A radar sweeps over 250 MHz. How close may two people stand?</p>", "0.6 m.", "c ÷ (2 × bandwidth)."),
+        S("Prototype: a presence light", "<p>Decode the module's reports byte by byte, and refuse the damaged ones.</p>", "The LED follows you, without flicker.", "Low byte first.", { why: "Smart lamps, cars and alarm systems use it." })
+      ],
+      quiz: [Q("What gives finer detail?", ["More power", "More bandwidth"], 1, "Power gives range.")],
+      challenge: "Count your breaths." },
+    { id: "deg-q1", after: 15, title: "Design a 12 V to 5 V converter", summary: "Choose duty, coil and capacitor for a buck converter, then measure a real one.",
+      skills: ["Buck converters", "Ripple", "Efficiency"], parts: ["LTspice", "Optional: MP1584 module, 7805, multimeter"],
+      online: { mode: "online", parts: [], note: "Simulate it in LTspice. The parts are optional." },
+      steps: [
+        S("Ripple", "<p>12 V to 5 V, 100 kHz, 47 µH. How much does the coil's current swing?</p>", "0.62 A.", "(12 − 5) × 0.417 ÷ (f × L)."),
+        S("Prototype: starve the coil", "<p>Simulate it, then use a coil of 10 µH and a light load.</p>", "The output climbs well above 5 V.", "Look at the coil's current.", { why: "Every gadget with a battery has one of these." })
+      ],
+      quiz: [Q("How much heat does a 7805 make from 12 V at 1 A?", ["0.5 W", "7 W"], 1, "7 V × 1 A.")],
+      challenge: "Redesign it for 500 kHz." },
+    { id: "deg-q2", after: 15, title: "5 V from two AA cells", summary: "Boost 3 V to 5 V, and find out why more duty isn't always more.",
+      skills: ["Boost converters", "Efficiency curves", "Battery resistance"], parts: ["LTspice", "Optional: MT3608 module, AA cells, multimeter"],
+      online: { mode: "online", parts: [], note: "Simulate it in LTspice. The parts are optional." },
+      steps: [
+        S("Predict", "<p>3 V in, 5 V and 0.2 A out, 90%. What do the cells give?</p>", "0.37 A.", "Power in = power out ÷ 0.9."),
+        S("Prototype: turn it up", "<p>Try duties up to 0.95, then measure a module at four loads.</p>", "15.5 V at 0.9, and less at 0.95.", "Watch the battery's current.", { why: "Torches, badges and power banks need it." })
+      ],
+      quiz: [Q("A booster has no load and no feedback. What happens?", ["Nothing", "Its voltage climbs"], 1, "Each pulse adds energy.")],
+      challenge: "Build a controller that never goes past the peak." },
+    { id: "deg-q3", after: 15, title: "Test a small transformer", summary: "See how a transformer trades volts for amps and disguises a load.",
+      skills: ["Turns ratio", "Reflected impedance", "Magnetising current"], parts: ["LTspice", "Optional: Uno, 600:600 Ω audio transformer"],
+      online: { mode: "online", parts: [], note: "Simulate it in LTspice. The parts are optional." },
+      steps: [
+        S("Disguise", "<p>8 Ω behind a 10:1 transformer. What does the source see?</p>", "800 Ω.", "The square of the ratio."),
+        S("Prototype: 50 to 2,000 Hz", "<p>Measure both sides of a real one, with and without load.</p>", "It works well above 200 Hz and fades at 50.", "Never put DC on a winding for long.", { why: "Audio gear, chargers and Ethernet sockets have them." })
+      ],
+      quiz: [Q("Does a transformer pass DC?", ["Yes", "No"], 1, "No change, no voltage.")],
+      challenge: "Work out its inductance from the drop at 50 Hz." },
+    { id: "deg-q4", after: 15, title: "Three phases", summary: "Why three wires are enough, and what a broken neutral does.",
+      skills: ["Three-phase supplies", "Star and delta", "Phasors"], parts: ["Python (online or on your computer)", "Optional: Uno, resistors, capacitors"],
+      online: { mode: "online", parts: [], note: "Run the Python part in your browser. The parts are optional." },
+      steps: [
+        S("Neutral", "<p>Three equal heaters with 10 A each. How much flows in the neutral?</p>", "0 A.", "Three arrows at 120° cancel."),
+        S("Prototype: a star that stands still", "<p>Make three slow phases at 5 V, and measure the common point.</p>", "It stays at 2.5 V until you remove a load.", "A third of a turn between them.", { why: "It's how all large machines and wall boxes are fed." })
+      ],
+      quiz: [Q("The neutral breaks. Which load gets too much?", ["The largest", "The smallest"], 1, "The common point moves towards the strong loads.")],
+      challenge: "Add a third harmonic to each phase." },
+    { id: "deg-q5", after: 15, title: "A field that turns", summary: "Add three coils' fields, then spin a compass with coils that don't move.",
+      skills: ["Rotating fields", "Slip", "Torque curves"], parts: ["Python (online or on your computer)", "Optional: Uno, L293D, wire, bolts, compass"],
+      online: { mode: "online", parts: [], note: "Run the Python part in your browser. The parts are optional." },
+      steps: [
+        S("Slip", "<p>The field turns at 1,500 rpm and the rotor at 1,440. How much slip is that?</p>", "4%.", "60 ÷ 1,500."),
+        S("Prototype: three coils", "<p>Wind three coils and let a needle follow the field.</p>", "It follows in both directions.", "If it only trembles, one coil is the wrong way round.", { why: "Lifts, pumps, trains and electric cars." })
+      ],
+      quiz: [Q("Swap two of the three wires. What happens?", ["It stops", "It turns the other way"], 1, "The order of the phases is reversed.")],
+      challenge: "Switch the coils by a Hall sensor." },
+    { id: "deg-q6", after: 15, title: "Run a power grid", summary: "Keep a town supplied when the voltage sags and a line fails.",
+      skills: ["Load flow", "Reactive power", "N − 1"], parts: ["Python (online or on your computer)", "Optional: resistors, AA cells, multimeter"],
+      online: { mode: "online", parts: [], note: "Run the Python part in your browser. The parts are optional." },
+      steps: [
+        S("MVA", "<p>80 MW and 60 MVAr. What must the line carry?</p>", "100 MVA.", "Pythagoras."),
+        S("Prototype: save the town", "<p>Lift its voltage with capacitors, then lose a line and stay below 100%.</p>", "Voltage at 0.98, line at 98%.", "No generator can get 120 MW through a line for 100.", { why: "Batteries and solar roofs change this right now." })
+      ],
+      quiz: [Q("The town's voltage is low. What helps most?", ["More power from far away", "Capacitors in the town"], 1, "Reactive power doesn't travel well.")],
+      challenge: "Add a fourth node." },
+    { id: "deg-y1", after: 15, title: "Balance it in a simulation", summary: "Find four gains that keep a two-wheeled robot up through a hundred knocks.",
+      skills: ["State feedback", "Inverted pendulum", "Choosing parts from a model"], parts: ["Python (online or on your computer)"],
+      online: { mode: "online", parts: [], note: "Everything runs in your browser." },
+      steps: [
+        S("Which way?", "<p>The robot leans to the right. Where do the wheels go?</p>", "To the right, under it.", "Balance a broom on your hand."),
+        S("Prototype: four gains", "<p>Add one gain at a time, and note what each one cures.</p>", "25 of 25 stand after a knock of 150 degrees/s.", "The sign for speed feels wrong. Try both.", { why: "Rockets and self-balancing scooters do the same." })
+      ],
+      quiz: [Q("It stands, but wanders off. Which gain is missing?", ["Lean", "Place"], 1, "Nothing tells it where it belongs.")],
+      challenge: "Make it twice as tall." },
+    { id: "deg-y2", after: 15, title: "Build the balancing robot", summary: "The same gains in a real loop, 200 times a second.",
+      skills: ["Sensor fusion", "Real-time loops", "Encoders"], parts: ["Wokwi (XIAO ESP32-S3)", "Optional: motors with encoders, DRV8833, MPU6050"],
+      online: { mode: "online", parts: [], note: "The sketch has a pretend robot inside." },
+      steps: [
+        S("Two sensors", "<p>Why isn't an accelerometer enough to find “down”?</p>", "It also feels the push of the wheels.", "Think of a bus that brakes."),
+        S("Prototype: let go of it", "<p>Check four signs, measure two numbers, and put in your gains.</p>", "It stands for a minute.", "Most robots that fall have a wrong sign.", { why: "It's the heart of this year's project." })
+      ],
+      quiz: [Q("A sensor goes silent. What must the motors do?", ["Go on", "Stop"], 1, "It no longer knows which way is up.")],
+      challenge: "Let it stand up by itself." },
+    { id: "deg-y3", after: 15, title: "A live page, and who may use it", summary: "Show the robot's lean on your phone, then try to break in.",
+      skills: ["Web server on a chip", "Threat models", "Rate limits"], parts: ["XIAO ESP32-S3 (real)"],
+      online: { mode: "online", parts: [], note: "You need a bare board and a phone, and no robot." },
+      steps: [
+        S("Arrows from outside", "<p>List four ways in which a stranger could disturb the robot.</p>", "Join its Wi-Fi, guess the PIN, send wild numbers, flood it.", "Look at each arrow that comes from outside."),
+        S("Prototype: attack it", "<p>Send nonsense, guess the PIN, flood the page.</p>", "It refuses, pauses for 30 s, and keeps balancing.", "Only ever attack your own devices.", { why: "Anything with a radio needs this review." })
+      ],
+      quiz: [Q("Who may press STOP?", ["Whoever has the PIN", "Everybody"], 1, "Safety first.")],
+      challenge: "Replace the PIN by a token." },
     { id: "deg-p1", after: 8, title: "Motor drivers and H-bridges", summary: "Drive motors forwards and backwards and control their speed, first with a simulator, then with a real driver.",
       skills: ["H-bridges", "PWM speed control", "MOSFETs as switches", "Back-EMF"], parts: ["Tinkercad", "Optional: DRV8833 or L293D, small DC motor"],
       online: { mode: "mixed", parts: [4], note: `${F.tinkercad} has an L293D and DC motors. Step 4 uses a real driver board.` },

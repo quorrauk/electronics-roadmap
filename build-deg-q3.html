@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Put a small transformer through its paces · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-q3">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 2 · Power, unit 3</span></div>
+    <h1>Put a small transformer through its paces</h1>
+    <p class="lede-left">Two coils that never touch. One hands the other its voltage, its load, and nothing at all that stands still.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Simulates a 10:1 transformer.</li><li>Shows how a load looks from the other side.</li><li>Tests a real audio transformer from 50 to 2,000 Hz.</li></ul><p class="muted">Lab for <a href="degree.html#pow3">Power Electronics and Power Systems, unit 3</a>. Time: 45 minutes in LTspice, 45 with parts. Cost: about £2 if you have an Uno.</p></section>
+    <h2>💻 Part A: Simulate one</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>10:1, with 8 Ω on the secondary. What does the source see? With 1 V behind 1 kΩ, what's the voltage at the primary and at the secondary?</p><details class="sc-why"><summary>Check your answer</summary><p>8 × 10² = <strong>800 Ω</strong>. Primary: 800 ÷ 1,800 = <strong>0.44 V</strong>. Secondary: a tenth, <strong>44 mV</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> Three numbers.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run it</strong></label><div class="sc-body"><p>Open Notepad (Windows) or TextEdit in plain text mode (Mac). Paste this and save it as <code>transformer.cir</code>. Choose <strong>All files</strong> as the type, so it isn't saved as .txt.</p><details class="g-code" open><summary>📄 transformer.cir</summary><button type="button" class="copy">Copy</button><pre><code>* A 10:1 signal transformer: 1 k source, 8 ohm load. Change RLOAD, and K.
+V1 gen 0 SINE(0 1 1k) AC 1
+RS gen p 1k
+L1 p 0 1
+L2 s 0 10m
+K1 L1 L2 0.999
+R2 s q 0.1
+RLOAD q 0 8
+.ac dec 20 10 100k
+.end</code></pre></details><p>In LTspice choose <strong>File → Open</strong>, set the file type to <strong>Netlists</strong>, open <code>transformer.cir</code> and click <strong>Run</strong>.</p><p>An empty graph appears. Right-click it, choose <strong>Add Traces</strong> and pick what to plot.</p><p>Choose <strong>V(p)</strong> and <strong>V(q)</strong>. The scale is in dB: 0.44 V is −7 dB, and 44 mV is −27 dB.</p><p>To read a value, click the trace's name at the top of the graph. A cursor appears that you can drag.</p><p class="check"><strong>✅ Done when:</strong> Flat in the middle, falling below about 100 Hz.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Take the load off</strong></label><div class="sc-body"><p>Change <code>RLOAD q 0 8</code> to <code>1MEG</code>.</p><p class="check"><strong>✅ Done when:</strong> The primary goes up to nearly 1 V, or 0 dB, and the secondary to 0.1 V, or −20 dB. Now the source sees almost nothing.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Why does it fail at low frequencies?</strong></label><div class="sc-body"><details class="sc-why"><summary>Check your answer</summary><p>The primary is a coil of 1 H. At 50 Hz it has 2πfL = 314 Ω, which sits beside the load and shorts the signal. At 0 Hz it's only a wire. That's why a transformer never passes a steady voltage.</p></details><p class="check"><strong>✅ Done when:</strong> A reason with a number.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>A bad coupling</strong></label><div class="sc-body"><p>Put 8 back and change 0.999 to 0.95.</p><p class="check"><strong>✅ Done when:</strong> Now the top end falls as well: at 100 kHz hardly anything is left. The field that misses the second coil acts like a coil in series. It's called leakage.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Two coils become one part</summary><pre class="snip"><code>K1 L1 L2 0.999</code></pre><p>99.9% of each coil's field also goes through the other. The ratio of turns is √(L1 ÷ L2) = √100 = 10.</p></details><details class="sc-why"><summary>Uneven sampling again</summary><pre class="snip"><code>delayMicroseconds(random(150));</code></pre><p>You met this trick with the filter: uneven gaps give the true RMS at any frequency.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: 600 Ω hang on a 1:1 transformer. What does the source see? (600 Ω plus the resistance of the windings.)</p></div></li></ol><h2>🛠️ Part B: A real one</h2><ol class="sc-steps" start="7"><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 LTspice on a computer</summary><p><strong>What it is:</strong> Free.</p><p><strong>Why it's here:</strong> Where the circuit runs.</p></details><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>📏 Multimeter</summary><p><strong>What it is:</strong> Measures voltage, current and resistance.</p><p><strong>Why it's here:</strong> Checks your prediction.</p></details><details class="sc-why"><summary>🔁 Audio transformer 600 Ω : 600 Ω</summary><p><strong>What it is:</strong> A 2 cm cube with 4 or 6 legs, often called “EI14 600:600”. Not a mains transformer!</p><p><strong>Why it's here:</strong> The thing you test.</p></details><details class="sc-why"><summary>〰️ Two 1 kΩ, one 470 Ω, one 560 Ω or 620 Ω</summary><p><strong>What it is:</strong> Any 5% ones.</p><p><strong>Why it's here:</strong> Middle point, source and load.</p></details><details class="sc-why"><summary>🥫 100 µF capacitor</summary><p><strong>What it is:</strong> The stripe marks −.</p><p><strong>Why it's here:</strong> Holds the middle point steady.</p></details></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>LTspice on a computer</td><td>1</td><td>£0</td></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Multimeter</td><td>1</td><td>£10–15</td></tr><tr><td>Audio transformer 600 Ω : 600 Ω</td><td>1</td><td>£1.50</td></tr><tr><td>Two 1 kΩ, one 470 Ω, one 560 Ω or 620 Ω</td><td>4</td><td>20p</td></tr><tr><td>100 µF capacitor</td><td>1</td><td>15p</td></tr></table></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Find the windings</strong></label><div class="sc-body"><p>Measure the resistance between the legs.</p><p class="why">🤔 <strong>Six legs?</strong> Then each side has a leg in the middle of its winding, with half of the resistance to each end. Leave it free for now.</p><p class="check"><strong>✅ Done when:</strong> Two groups of legs with about 30 to 100 Ω inside a group, and no connection between the groups.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Wire it</strong></label><div class="sc-body"><p>Unplug the USB. M is the middle point.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Uno 5V</td><td>1 kΩ, to M</td></tr><tr><td>M</td><td>1 kΩ to GND, and 100 µF to GND (stripe to GND)</td></tr><tr><td>Uno 9</td><td>470 Ω, to the primary's first end and to A0</td></tr><tr><td>Primary's other end</td><td>M</td></tr><tr><td>Secondary's first end</td><td>Uno A1</td></tr><tr><td>Secondary's other end</td><td>M</td></tr></table><p class="check"><strong>✅ Done when:</strong> A0 and A1 rest near 2.5 V.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-q3.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Tests a small audio transformer: how much gets through at each frequency?
+// Board: Arduino Uno
+// Middle point M: two 1 k from 5V to GND, with 100 uF from M to GND.
+// Pin 9 through 470 ohm to the primary&#x27;s start. Primary&#x27;s end to M. Secondary&#x27;s end to M.
+// Primary&#x27;s start to A0, secondary&#x27;s start to A1. A load resistor goes across the secondary.
+
+const int TONES[] = {50, 100, 200, 500, 1000, 2000};
+
+float rms(int pin) {                       // volts, without the steady part
+  float sum = 0, squares = 0;
+  const int N = 600;
+  analogRead(pin);
+  for (int i = 0; i &lt; N; i++) {
+    float v = analogRead(pin) * 5.0 / 1024;
+    sum += v; squares += v * v;
+    delayMicroseconds(random(150));        // uneven on purpose, so it can&#x27;t fall in step with the tone
+  }
+  float mean = sum / N;
+  return sqrt(max(squares / N - mean * mean, 0.0));
+}
+
+void setup() { Serial.begin(115200); }
+
+void loop() {
+  Serial.println(&quot;  Hz    primary  secondary  ratio&quot;);
+  for (int f : TONES) {
+    tone(9, f);
+    delay(300);
+    float p = rms(A0), s = rms(A1);
+    if (f &lt; 1000) Serial.print(&#x27; &#x27;);
+    if (f &lt; 100) Serial.print(&#x27; &#x27;);
+    Serial.print(f); Serial.print(&quot;    &quot;); Serial.print(p, 2); Serial.print(&quot; V   &quot;);
+    Serial.print(s, 2); Serial.print(&quot; V     &quot;); Serial.println(s / p, 2);
+  }
+  noTone(9);
+  Serial.println();
+  delay(3000);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> A table with six frequencies, again and again.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Read it</strong></label><div class="sc-body"><p class="check"><strong>✅ Done when:</strong> The ratio is close to 1 above 200 Hz. At 50 Hz both voltages drop, since the primary now shorts the source.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Put a load on it</strong></label><div class="sc-body"><p>560 Ω or 620 Ω across the secondary.</p><p class="check"><strong>✅ Done when:</strong> Both voltages drop, and the ratio goes to about 0.8: the windings' own resistance takes a share.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Work backwards</strong></label><div class="sc-body"><p>From the primary's voltage with and without load, work out what the source sees.</p><details class="sc-why"><summary>Check your answer</summary><p>With 2.4 V behind 495 Ω (the resistor and the Uno's pin) and 1.42 V at the primary, 0.98 V stay on the resistor. So 2.0 mA flow, and 1.42 V ÷ 2.0 mA = <strong>720 Ω</strong>. That's 600 Ω for the load and about 120 Ω for the two windings.</p></details><p class="check"><strong>✅ Done when:</strong> A number a bit above your load resistor.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Try the middle leg</strong></label><div class="sc-body"><p>If you have six legs, move A1 to the middle leg of the secondary.</p><p class="check"><strong>✅ Done when:</strong> Half of the voltage.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="16"><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Mains voltage stays in the simulation. Never connect any of this to a socket, and never open a mains power supply: its capacitors can hold a deadly charge.</li><li>Don't put a steady voltage on a winding for long. It's only a thin wire, and it gets hot.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Send music through it. The bass is missing on a cheap one.</li><li>Find out why a phone charger can be so small: at 100 kHz, a transformer needs a tiny core.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Work out L1 from the drop at 50 Hz.</li><li>Use it to break a ground loop between a laptop and a loudspeaker.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-q3">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-q3";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

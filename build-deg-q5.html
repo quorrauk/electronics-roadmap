@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A field that turns · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-q5">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 2 · Power, unit 5</span></div>
+    <h1>A field that turns</h1>
+    <p class="lede-left">Three coils that stand still make a magnet that spins. A compass needle follows it, and so does every washing machine and lift.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Adds three coils' fields into one turning arrow.</li><li>Works out how a motor's torque depends on its slip.</li><li>Turns a compass needle with three hand-wound coils.</li></ul><p class="muted">Lab for <a href="degree.html#pow5">Power Electronics and Power Systems, unit 5</a>. Time: 45 minutes in Python, two hours with parts. Cost: about £10 if you have an Uno.</p></section>
+    <h2>🐍 Part A: Field and slip</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Draw it</strong></label><div class="sc-body"><p>Three coils at 0°, 120° and 240°. The currents are 1, −0.5 and −0.5. Draw the three arrows and add them.</p><details class="sc-why"><summary>Check your answer</summary><p>An arrow of length <strong>1.5</strong> at 0°. A negative current turns its coil's arrow round.</p></details><p class="check"><strong>✅ Done when:</strong> One arrow.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-q5-field.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Three fixed coils make a field that turns. A squirrel cage runs after it.
+import cmath, math
+
+def field(ia, ib, ic):
+    &quot;&quot;&quot;Each coil pushes along its own direction: 0, 120 and 240 degrees. Add the three arrows.&quot;&quot;&quot;
+    turn = cmath.exp(2j * math.pi / 3)
+    # TODO 1: ia along 1, ib along turn, ic along turn squared.
+    return 0j
+
+print(&quot;  time   ia     ib     ic     field&quot;)
+for step in range(0, 360, 45):
+    w = math.radians(step)
+    ia, ib, ic = math.cos(w), math.cos(w - 2 * math.pi / 3), math.cos(w + 2 * math.pi / 3)
+    b = field(ia, ib, ic)
+    print(f&quot;{step:5} {ia:6.2f} {ib:6.2f} {ic:6.2f}   {abs(b):4.2f} at {round(math.degrees(cmath.phase(b))) % 360:5} deg&quot;)
+
+w = math.radians(45)
+b = field(math.cos(w), math.cos(w + 2 * math.pi / 3), math.cos(w - 2 * math.pi / 3))
+print(f&quot;b and c swapped, at 45: field at {round(math.degrees(cmath.phase(b))) % 360} deg&quot;)
+
+# A small induction motor, one phase of its equivalent circuit (24 V, 50 Hz, 4 poles)
+V, F, POLES = 24.0, 50.0, 4
+R1, X1, R2, X2 = 1.0, 2.0, 1.2, 2.0             # ohms: stator, its leakage, rotor, its leakage
+
+def slip(rpm):
+    sync = 120 * F / POLES
+    # TODO 2: how far does the rotor lag behind the field, as a part of the field&#x27;s speed?
+    return 0.0
+
+def torque(rpm):                                 # newton metres, all three phases
+    s = slip(rpm)
+    if abs(s) &lt; 1e-9: return 0.0
+    i = V / complex(R1 + R2 / s, X1 + X2)
+    return 3 * abs(i)**2 * R2 / s / (2 * math.pi * 120 * F / POLES / 60)
+
+print(&quot;\n  rpm   slip   rotor sees   torque&quot;)
+for rpm in (0, 300, 600, 900, 1050, 1200, 1350, 1425, 1500, 1600):
+    t = torque(rpm)
+    print(f&quot;{rpm:5} {slip(rpm):6.2f} {abs(slip(rpm)) * F:8.1f} Hz {t:8.2f} Nm {&#x27;#&#x27; * max(0, round(t * 25))}&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> The currents are there. The field and the slip are 0.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: add the arrows</strong></label><div class="sc-body"><p>Each coil pushes along its own direction.</p><p class="check"><strong>✅ Done when:</strong> Always 1.50 long, and its angle follows the time: 0, 45, 90 …</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Swap two wires</strong></label><div class="sc-body"><p class="check"><strong>✅ Done when:</strong> With b and c swapped, the field turns backwards (315° in place of 45°). That's how an electrician reverses a big motor.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>TODO 2: the slip</strong></label><div class="sc-body"><p>How far the rotor falls behind the field, as a part of the field's speed.</p><p class="check"><strong>✅ Done when:</strong> 1.00 at standstill, 0.05 at 1,425 rpm, and 0.00 at 1,500.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Read the torque</strong></label><div class="sc-body"><p>Why is it zero at 1,500 rpm? And why does it turn negative above?</p><details class="sc-why"><summary>Check your answer</summary><p>If the rotor runs as fast as the field, no flux changes in its bars, so there's no current and no force. Driven faster than the field, it brakes and sends power back: many wind turbines work like that.</p></details><p class="check"><strong>✅ Done when:</strong> The peak is near 1,050 rpm, with 1.07 Nm. It starts with 0.63.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-q5.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># Three fixed coils make a field that turns. A squirrel cage runs after it.
+import cmath, math
+
+def field(ia, ib, ic):
+    &quot;&quot;&quot;Each coil pushes along its own direction: 0, 120 and 240 degrees. Add the three arrows.&quot;&quot;&quot;
+    turn = cmath.exp(2j * math.pi / 3)
+    return ia + ib * turn + ic * turn**2
+
+print(&quot;  time   ia     ib     ic     field&quot;)
+for step in range(0, 360, 45):
+    w = math.radians(step)
+    ia, ib, ic = math.cos(w), math.cos(w - 2 * math.pi / 3), math.cos(w + 2 * math.pi / 3)
+    b = field(ia, ib, ic)
+    print(f&quot;{step:5} {ia:6.2f} {ib:6.2f} {ic:6.2f}   {abs(b):4.2f} at {round(math.degrees(cmath.phase(b))) % 360:5} deg&quot;)
+
+w = math.radians(45)
+b = field(math.cos(w), math.cos(w + 2 * math.pi / 3), math.cos(w - 2 * math.pi / 3))
+print(f&quot;b and c swapped, at 45: field at {round(math.degrees(cmath.phase(b))) % 360} deg&quot;)
+
+# A small induction motor, one phase of its equivalent circuit (24 V, 50 Hz, 4 poles)
+V, F, POLES = 24.0, 50.0, 4
+R1, X1, R2, X2 = 1.0, 2.0, 1.2, 2.0             # ohms: stator, its leakage, rotor, its leakage
+
+def slip(rpm):
+    sync = 120 * F / POLES
+    return (sync - rpm) / sync
+
+def torque(rpm):                                 # newton metres, all three phases
+    s = slip(rpm)
+    if abs(s) &lt; 1e-9: return 0.0
+    i = V / complex(R1 + R2 / s, X1 + X2)
+    return 3 * abs(i)**2 * R2 / s / (2 * math.pi * 120 * F / POLES / 60)
+
+print(&quot;\n  rpm   slip   rotor sees   torque&quot;)
+for rpm in (0, 300, 600, 900, 1050, 1200, 1350, 1425, 1500, 1600):
+    t = torque(rpm)
+    print(f&quot;{rpm:5} {slip(rpm):6.2f} {abs(slip(rpm)) * F:8.1f} Hz {t:8.2f} Nm {&#x27;#&#x27; * max(0, round(t * 25))}&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Two lines.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Three currents from one angle</summary><pre class="snip"><code>turn - place / 3.0</code></pre><p>All three pins play the same sine, a third of a turn apart.</p></details><details class="sc-why"><summary>Which way round?</summary><pre class="snip"><code>(3 - i) % 3</code></pre><p>0, 1, 2 becomes 0, 2, 1. Two phases swap places, and the field turns the other way.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: a motor for 50 Hz with 4 poles: what's written on its plate, 1,500 rpm or 1,430? (About 1,430. The difference is the slip.)</p></div></li></ol><h2>🛠️ Part B: Turn a needle</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>🔲 L293D motor driver</summary><p><strong>What it is:</strong> 16 legs, notch at leg 1.</p><p><strong>Why it's here:</strong> Three of its four halves drive the coils.</p></details><details class="sc-why"><summary>🧵 Enamelled copper wire, 0.3 mm</summary><p><strong>What it is:</strong> About 15 m.</p><p><strong>Why it's here:</strong> The coils.</p></details><details class="sc-why"><summary>🔩 Three steel bolts, M6 × 40</summary><p><strong>What it is:</strong> With nuts.</p><p><strong>Why it's here:</strong> Iron cores make the field much stronger.</p></details><details class="sc-why"><summary>〰️ Three 47 Ω resistors, ½ W, and a 10 kΩ potentiometer</summary><p><strong>What it is:</strong> Yellow-violet-black.</p><p><strong>Why it's here:</strong> Limit the current; the knob sets the speed.</p></details><details class="sc-why"><summary>🔋 4×AA holder with batteries</summary><p><strong>What it is:</strong> 6 V.</p><p><strong>Why it's here:</strong> Feeds the coils.</p></details><details class="sc-why"><summary>🧭 Small compass</summary><p><strong>What it is:</strong> Any cheap one with a needle.</p><p><strong>Why it's here:</strong> The rotor.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>L293D motor driver</td><td>1</td><td>£2</td></tr><tr><td>Enamelled copper wire, 0.3 mm</td><td>1</td><td>£4</td></tr><tr><td>Three steel bolts, M6 × 40</td><td>3</td><td>£1</td></tr><tr><td>Three 47 Ω resistors, ½ W, and a 10 kΩ potentiometer</td><td>4</td><td>£1</td></tr><tr><td>4×AA holder with batteries</td><td>1</td><td>£3</td></tr><tr><td>Small compass</td><td>1</td><td>£2</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Wind three coils</strong></label><div class="sc-body"><p>100 turns of wire on each bolt, all in the <strong>same</strong> direction. Mark each start with tape. Scrape the varnish off the ends.</p><p class="check"><strong>✅ Done when:</strong> Three coils with about 1 Ω each.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Set them up</strong></label><div class="sc-body"><p>Stand the bolts at the corners of a triangle on cardboard, lying flat with their heads towards the middle, 120° apart. The compass goes in the middle, about 2 cm from each head.</p><p class="check"><strong>✅ Done when:</strong> It looks like a Mercedes star with a compass in it.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Wire it</strong></label><div class="sc-body"><p>Batteries out, USB unplugged. L293D with the notch on the left: legs 1 to 8 at the bottom, 16 to 9 on top.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Uno 9, 10, 11</td><td>legs 2, 7, 10 (inputs 1, 2, 3)</td></tr><tr><td>Legs 3, 6, 11 (outputs 1, 2, 3)</td><td>each through 47 Ω to the start of one coil</td></tr><tr><td>The three ends of the coils</td><td>joined together, and to nothing else</td></tr><tr><td>Legs 1, 9, 16</td><td>Uno 5V (both enables, and the chip's supply)</td></tr><tr><td>Leg 8</td><td>battery +</td></tr><tr><td>Legs 4, 5, 12, 13</td><td>battery − and Uno GND</td></tr><tr><td>Potentiometer</td><td>ends to 5V and GND, middle to A0</td></tr></table><p class="check"><strong>✅ Done when:</strong> The star point of the coils floats. It needs no fourth wire: you know why.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-q5.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Three coils, three sine currents, one field that turns. A compass needle follows it.
+// Board: Arduino Uno, with an L293D
+// Pins 9, 10 and 11 to inputs 1A, 2A and 3A. Each output through 47 ohm to a coil. The coils&#x27; other ends meet.
+// Potentiometer on A0: turns per second, and direction. Pin 7 to GND: swaps two phases.
+
+const int OUT[3] = {9, 10, 11};
+const int SWAP = 7;
+float turn = 0;
+unsigned long last = 0;
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(SWAP, INPUT_PULLUP);
+  for (int p : OUT) pinMode(p, OUTPUT);
+}
+
+void loop() {
+  unsigned long now = micros();
+  float dt = (now - last) / 1e6; last = now;
+  float speed = (analogRead(A0) - 512) / 512.0 * 10;            // -10 to +10 turns a second
+  if (abs(speed) &lt; 0.2) speed = 0;
+  turn += speed * dt;
+  turn -= floor(turn);
+
+  bool swapped = !digitalRead(SWAP);
+  for (int i = 0; i &lt; 3; i++) {
+    int place = swapped ? (3 - i) % 3 : i;                      // 0 1 2, or 0 2 1
+    analogWrite(OUT[i], 128 + 127 * sin(2 * PI * (turn - place / 3.0)));
+  }
+
+  static unsigned long next = 0;
+  if (millis() &gt;= next) {
+    next = millis() + 430;
+    Serial.print(speed, 1); Serial.print(&quot; turns/s, field &quot;);
+    Serial.print(swapped ? &quot;backwards&quot; : &quot;forwards&quot;); Serial.print(&quot;, now at &quot;);
+    Serial.print(turn * 360, 0); Serial.println(&quot; deg&quot;);
+  }
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> Turns a second and the angle of the field.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Start slowly</strong></label><div class="sc-body"><p>Turn the knob a little away from the middle.</p><p class="why">🤔 <strong>It only trembles</strong> One coil is probably the wrong way round. Swap its two ends, one coil at a time, until the needle runs smoothly.</p><p class="check"><strong>✅ Done when:</strong> The needle turns evenly with the field.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>How fast can it go?</strong></label><div class="sc-body"><p>Turn up slowly. Then try to start at full speed.</p><p class="check"><strong>✅ Done when:</strong> At some speed it loses the field and only shakes. It has weight and can't jump to full speed. A real synchronous motor has the same problem.</p></div></li><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>Reverse it</strong></label><div class="sc-body"><p>Join pin 7 to GND.</p><p class="check"><strong>✅ Done when:</strong> It turns the other way.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="18"><li class="g-step" data-n="18"><label class="tick"><input type="checkbox" data-step="18"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>The resistors get warm. Stop after a few minutes to let them cool.</li><li>Mains voltage stays in the simulation. Never connect any of this to a socket, and never open a mains power supply: its capacitors can hold a deadly charge.</li><li>A compass may keep a wrong direction after this. Don't use it on a walk.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Replace the compass by a small magnet on a thread.</li><li>Look at a brushless fan or a drone motor: three wires, and the same idea.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Put a light aluminium cup on a needle point in the middle. Will it start to turn? (That would be a true induction motor. It needs much more current than this.)</li><li>Measure the position with a Hall sensor, and switch the coils by it. Now it can't fall out of step.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-q5">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-q5";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

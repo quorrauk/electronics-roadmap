@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Design a 12 V to 5 V converter · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-q1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 2 · Power, unit 1</span></div>
+    <h1>Design a 12 V to 5 V converter</h1>
+    <p class="lede-left">A linear regulator would burn 7 W to give you 5. A switch, a coil and a diode waste about a quarter of a watt.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Chooses duty, coil and capacitor from a specification.</li><li>Checks them in LTspice.</li><li>Measures a real module against a 7805.</li></ul><p class="muted">Lab for <a href="degree.html#pow1">Power Electronics and Power Systems, unit 1</a>. Time: an hour in LTspice, 45 minutes with a module. Cost: about £2 for a module.</p></section>
+    <h2>💻 Part A: Design and simulate</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Install LTspice</strong></label><div class="sc-body"><p>Download <a href="https://www.analog.com/en/resources/design-tools-and-calculators/ltspice-simulator.html" target="_blank" rel="noopener">LTspice</a> (free, for Windows and Mac) and install it. On a phone or a Chromebook, read along and do this lab later on a computer.</p><p class="check"><strong>✅ Done when:</strong> LTspice opens with an empty grey window.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>The specification</strong></label><div class="sc-body"><p>12 V in, 5 V out, 1 A, 100 kHz. The coil's current may rise and fall by 0.65 A. The output may ripple by 30 mV.</p><p>Find the duty, the coil and the capacitor.</p><details class="sc-why"><summary>Check your answer</summary><p>Ideal duty: 5 ÷ 12 = 0.417. Coil: (12 − 5) × 0.417 × 10 µs ÷ 0.65 = <strong>45 µH</strong>, so 47 µH. Capacitor: 0.65 ÷ (8 × 100 kHz × 0.03) = 27 µF, if it were ideal. A real one's own resistance (ESR) decides: 40 mΩ × 0.65 A = 26 mV. Take <strong>220 µF</strong> with a low ESR.</p></details><p class="check"><strong>✅ Done when:</strong> Three values.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Run it</strong></label><div class="sc-body"><p>Open Notepad (Windows) or TextEdit in plain text mode (Mac). Paste this and save it as <code>buck.cir</code>. Choose <strong>All files</strong> as the type, so it isn't saved as .txt.</p><details class="g-code" open><summary>📄 buck.cir</summary><button type="button" class="copy">Copy</button><pre><code>* Buck converter: 12 V down to 5 V, 1 A, 100 kHz. Change D and L.
+.param D=0.44 L=47u
+V1 in 0 12
+VG g 0 PULSE(0 1 0 20n 20n {D*10u-20n} 10u)
+S1 in sw g 0 FET
+.model FET SW(RON=50m ROFF=1MEG VT=0.5 VH=0)
+D1 0 sw SCHOTTKY
+.model SCHOTTKY D(IS=5u N=1.05 RS=60m CJO=80p)
+L1 sw x {L}
+RL x out 40m
+C1 out e 220u IC=5
+RE e 0 40m
+RLOAD out 0 5
+.tran 50n 6m 5.9m 50n UIC
+.end</code></pre></details><p>In LTspice choose <strong>File → Open</strong>, set the file type to <strong>Netlists</strong>, open <code>buck.cir</code> and click <strong>Run</strong>.</p><p>An empty graph appears. Right-click it, choose <strong>Add Traces</strong> and pick what to plot.</p><p>Choose <strong>V(out)</strong>. Then add <strong>I(L1)</strong>.</p><p>To read a value, click the trace's name at the top of the graph. A cursor appears that you can drag.</p><p class="check"><strong>✅ Done when:</strong> 5.00 V with about 26 mV of ripple. The coil's current runs between 0.68 and 1.32 A.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Why 0.44 and not 0.417?</strong></label><div class="sc-body"><details class="sc-why"><summary>Check your answer</summary><p>While the switch is off, the current flows through the diode, which takes about 0.4 V. A little is lost in the switch and the coil too. The controller in a real chip finds the right duty by itself: it's a control loop.</p></details><p class="check"><strong>✅ Done when:</strong> A reason.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>How good is it?</strong></label><div class="sc-body"><p>The battery gives 0.440 A on average. Work out the efficiency.</p><details class="sc-why"><summary>Check your answer</summary><p>5 W ÷ (12 × 0.440) = <strong>95%</strong>. A 7805 would manage 5 ÷ 12 = 42%, and get very hot.</p></details><p class="check"><strong>✅ Done when:</strong> Two percentages.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>A coil that's too small</strong></label><div class="sc-body"><p>Change <code>L=47u</code> to <code>L=10u</code>.</p><p class="check"><strong>✅ Done when:</strong> The current swings up to 2.7 A and falls to <strong>zero</strong> in each cycle, and the output rises to 5.8 V. When the coil runs dry, V<sub>out</sub> = D × V<sub>in</sub> no longer holds.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Hardly any load</strong></label><div class="sc-body"><p>Put 47u back, and change the load from 5 to 500.</p><p class="check"><strong>✅ Done when:</strong> Nearly 9 V! Again the coil runs dry. That's why a converter with a fixed duty is dangerous, and why each real one has feedback.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>The duty in one place</summary><pre class="snip"><code>.param D=0.44 L=47u</code></pre><p>Change it once at the top, and every line that uses it follows.</p></details><details class="sc-why"><summary>The way round when the switch is open</summary><pre class="snip"><code>D1 0 sw SCHOTTKY</code></pre><p>The coil's current can't stop at once. The diode gives it a path. Without it, the switch would be destroyed.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: how much heat does a 7805 make at 12 V in, 5 V and 1 A out? (7 W.)</p></div></li></ol><h2>🛠️ Part B: Measure a real one</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 LTspice on a computer</summary><p><strong>What it is:</strong> Free.</p><p><strong>Why it's here:</strong> Where the circuit runs.</p></details><details class="sc-why"><summary>📏 Multimeter</summary><p><strong>What it is:</strong> Measures voltage, current and resistance.</p><p><strong>Why it's here:</strong> Checks your prediction.</p></details><details class="sc-why"><summary>🔻 Buck module with a knob, MP1584 or LM2596</summary><p><strong>What it is:</strong> About 2 × 4 cm, with a small screw to set the voltage.</p><p><strong>Why it's here:</strong> A finished converter.</p></details><details class="sc-why"><summary>🔲 7805 regulator</summary><p><strong>What it is:</strong> Three legs: in, ground, out.</p><p><strong>Why it's here:</strong> For comparison.</p></details><details class="sc-why"><summary>🔋 9 to 12 V supply</summary><p><strong>What it is:</strong> A 12 V plug-in adapter with a barrel socket, or a 9 V block battery.</p><p><strong>Why it's here:</strong> The input.</p></details><details class="sc-why"><summary>〰️ 47 Ω resistor, 1 W or more</summary><p><strong>What it is:</strong> Yellow, violet, black.</p><p><strong>Why it's here:</strong> Takes about 0.1 A at 5 V.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>LTspice on a computer</td><td>1</td><td>£0</td></tr><tr><td>Multimeter</td><td>1</td><td>£10–15</td></tr><tr><td>Buck module with a knob, MP1584 or LM2596</td><td>1</td><td>£2</td></tr><tr><td>7805 regulator</td><td>1</td><td>50p</td></tr><tr><td>9 to 12 V supply</td><td>1</td><td>£5</td></tr><tr><td>47 Ω resistor, 1 W or more</td><td>1</td><td>20p</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Set 5 V first</strong></label><div class="sc-body"><p>Supply to IN+ and IN−, and no load yet. Turn the screw until the output is 5.0 V.</p><p class="why">🤔 <strong>Nothing happens when I turn it</strong> These screws have up to 25 turns. Keep going.</p><p class="check"><strong>✅ Done when:</strong> 5.0 V at the output.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Measure four numbers</strong></label><div class="sc-body"><p>Connect the 47 Ω. Measure input voltage, input current, output voltage and output current.</p><p class="why">🤔 <strong>How do I measure current?</strong> Move the red lead to the 10 A socket and put the meter <strong>in line</strong>, so that the current flows through it. Move the lead back afterwards. A meter in its current socket is a short circuit if you put it across a battery.</p><p class="check"><strong>✅ Done when:</strong> Four numbers.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Work out the efficiency</strong></label><div class="sc-body"><p class="check"><strong>✅ Done when:</strong> Output power ÷ input power: usually 80 to 90%. At this small load the chip's own appetite counts.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>The same with the 7805</strong></label><div class="sc-body"><p>Legs, with the writing towards you: in, ground, out.</p><p class="check"><strong>✅ Done when:</strong> Input and output current are nearly equal. About 40% at 12 V. It gets warm: 0.7 W.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Compare</strong></label><div class="sc-body"><p>Which one do you take for a badge that runs from a 9 V battery? And for a microphone amplifier?</p><details class="sc-why"><summary>Check your answer</summary><p>The buck for the badge, since it runs about twice as long. The 7805 for the microphone: it's quiet, while each switching converter leaves ripple.</p></details><p class="check"><strong>✅ Done when:</strong> Two choices with reasons.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="16"><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Mains voltage stays in the simulation. Never connect any of this to a socket, and never open a mains power supply: its capacitors can hold a deadly charge.</li><li>Check + and − before you connect a module. Most of them die at once if they're reversed.</li><li>The resistor and the 7805 can get hot.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Look at the output with your Uno as a scope. Can you see ripple?</li><li>Open a dead USB car charger, unplugged: find the coil, the chip and the diode.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Design it for 500 kHz. How small may the coil get?</li><li>Replace the diode with a second switch. How much efficiency do you gain, and what must never happen?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-q1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-q1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>
