@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Three filters in one · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-asp1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Extras · Analogue Signal Processing, unit 2</span></div>
+    <h1>Three filters in one</h1>
+    <p class="lede-left">One circuit with three op-amps gives high, band and low at the same time. Two knobs, and neither disturbs the other. Then a slow op-amp spoils it all.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Simulates the filter that sits in every old synthesizer.</li><li>Shows how a slow op-amp makes it nearly whistle.</li><li>Compares the three famous filter shapes.</li></ul><p class="muted">Lab for <a href="degree.html#asp2">Analogue Signal Processing, unit 2</a>. Time: an hour and a half. Cost: nothing.</p></section>
+    <h2>💻 Two knobs and three shapes</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>R = 10 kΩ, C = 1.5 nF. Where's the corner?</p><details class="sc-why"><summary>Check your answer</summary><p>1 ÷ (2π × 10⁴ × 1.5 × 10⁻⁹) = <strong>10.6 kHz</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> A frequency.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run it</strong></label><div class="sc-body"><p>Open Notepad (Windows) or TextEdit in plain text mode (Mac). Paste this and save it as <code>three.cir</code>. Choose <strong>All files</strong> as the type, so it isn't saved as .txt.</p><details class="g-code" open><summary>📄 three.cir</summary><button type="button" class="copy">Copy</button><pre><code>* One circuit, three filters: high-pass, band-pass and low-pass at once. Two knobs that don&#x27;t disturb each other
+.param R=10k C=1.5n Q=5 GBW=1000Meg
+V1 in 0 AC 1
+* A: adds up. B and C: integrators. The band-pass goes back through the divider that sets Q
+R1 in a 10k
+R2 lp a 10k
+R3 hp a 10k
+R4 bp q {10k*(3*Q-1)}
+R5 q 0 10k
+X1 q a hp opamp
+R6 hp b {R}
+C1 b bp {C}
+X2 0 b bp opamp
+R7 bp c {R}
+C2 c lp {C}
+X3 0 c lp opamp
+* an op-amp with a gain-bandwidth of GBW
+.subckt opamp p n out
+G1 0 x p n 1
+R1 x 0 100k
+C1 x 0 {1/(6.2832*GBW)}
+E1 out 0 x 0 1
+.ends
+.ac dec 200 100 1Meg
+.end</code></pre></details><p>In LTspice choose <strong>File → Open</strong>, set the file type to <strong>Netlists</strong>, open <code>three.cir</code> and click <strong>Run</strong>.</p><p>An empty graph appears. Right-click it, choose <strong>Add Traces</strong> and pick what to plot.</p><p>Choose <strong>V(hp)</strong>, <strong>V(bp)</strong> and <strong>V(lp)</strong>.</p><p>To read a value, click the trace's name at the top of the graph. A cursor appears that you can drag.</p><p class="check"><strong>✅ Done when:</strong> Three curves with a peak at about <strong>10.6 kHz</strong>. The band-pass reaches <strong>14.0 dB</strong>, which is a factor of 5: your Q.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Turn the first knob</strong></label><div class="sc-body"><p>Change <code>R=10k</code> to <code>5k</code>.</p><p class="check"><strong>✅ Done when:</strong> The peak moves to about <strong>21.1 kHz</strong> and stays at 14.0 dB.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Turn the second</strong></label><div class="sc-body"><p>Back to 10k. Change <code>Q=5</code> to <code>20</code>.</p><p class="check"><strong>✅ Done when:</strong> 26.0 dB, at the same frequency.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>A slow op-amp</strong></label><div class="sc-body"><p>Back to Q = 5. Now set <code>GBW=1000Meg</code> to <code>1Meg</code>, like an LM358.</p><p class="check"><strong>✅ Done when:</strong> <strong>16.6 dB</strong> instead of 14.0. Nobody has touched the Q.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Nearly whistling</strong></label><div class="sc-body"><p>Predict it, then set Q to 20 as well.</p><details class="sc-why"><summary>Check your answer</summary><p><strong>44.7 dB</strong> instead of 26. A little more, and it's an oscillator. With 10 MHz and Q = 5 you'd have 14.2 dB: fine.</p></details><p class="check"><strong>✅ Done when:</strong> You'd look up the GBW before you order.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Three shapes</strong></label><div class="sc-body"><p>Open Notepad (Windows) or TextEdit in plain text mode (Mac). Paste this and save it as <code>shapes.cir</code>. Choose <strong>All files</strong> as the type, so it isn't saved as .txt.</p><details class="g-code" open><summary>📄 shapes.cir</summary><button type="button" class="copy">Copy</button><pre><code>* Three filters of order 4, all with their corner at 1 kHz: Butterworth (b), Chebyshev with 1 dB of ripple (c), Bessel (d)
+.param C=10n R=15.915k
+V1 in 0 AC 1 PULSE(0 1 0.1m 1u 1u 5m 10m)
+Xb1 in b1 lp2 f=1 Q=0.5412
+Xb2 b1 b lp2 f=1 Q=1.3066
+Xc1 in c1 lp2 f=0.5286 Q=0.7845
+Xc2 c1 c lp2 f=0.9932 Q=3.5590
+Xd1 in d1 lp2 f=1.4302 Q=0.5219
+Xd2 d1 d lp2 f=1.6034 Q=0.8055
+* a low-pass of order 2: a coil, a capacitor and a resistor would do the same
+.subckt lp2 in out f=1 Q=1
+E1 x 0 in 0 1
+R1 x y {R/Q}
+L1 y z {R*R*C/f}
+C1 z 0 {C/f}
+E2 out 0 z 0 1
+.ends
+.ac dec 200 10 10k
+.end</code></pre></details><p>In LTspice choose <strong>File → Open</strong>, set the file type to <strong>Netlists</strong>, open <code>shapes.cir</code> and click <strong>Run</strong>.</p><p>An empty graph appears. Right-click it, choose <strong>Add Traces</strong> and pick what to plot.</p><p>Choose <strong>V(b)</strong>, <strong>V(c)</strong> and <strong>V(d)</strong>.</p><p>To read a value, click the trace's name at the top of the graph. A cursor appears that you can drag.</p><p class="check"><strong>✅ Done when:</strong> <table class="sc-table"><tr><th></th><th>at 1 kHz</th><th>at 2 kHz</th></tr><tr><td>b, Butterworth</td><td>−3.0 dB</td><td>−24.1 dB</td></tr><tr><td>c, Chebyshev</td><td>0.0 dB</td><td>−32.9 dB</td></tr><tr><td>d, Bessel</td><td>−3.0 dB</td><td>−13.4 dB</td></tr></table></p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>What do they do to a step?</strong></label><div class="sc-body"><p>Replace the line that begins with <code>.ac</code> by <code>.tran 2u 5m</code>, and look at the same three.</p><p class="check"><strong>✅ Done when:</strong> Butterworth shoots over by 11%, Chebyshev by <strong>22%</strong>, and rings for long. Bessel by less than 1%.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Choose</strong></label><div class="sc-body"><p>Which one for: a heartbeat, a radio channel, “don't know”?</p><details class="sc-why"><summary>Check your answer</summary><p>Bessel, Chebyshev, Butterworth.</p></details><p class="check"><strong>✅ Done when:</strong> Three choices, with reasons.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>The knob for Q</summary><pre class="snip"><code>R4 bp q {10k*(3*Q-1)}</code></pre><p>It feeds the band-pass back, which works like friction. The less comes back, the longer it swings.</p></details><details class="sc-why"><summary>An op-amp with a speed limit</summary><pre class="snip"><code>C1 x 0 {1/(6.2832*GBW)}</code></pre><p>One capacitor turns the endless gain into one that falls with the frequency. That's all that “GBW” means.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: C is doubled. Where does the peak go? (To half the frequency.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="11"><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 LTspice on a computer</summary><p><strong>What it is:</strong> Free.</p><p><strong>Why it's here:</strong> Where the circuit runs.</p></details></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>LTspice on a computer</td><td>1</td><td>£0</td></tr></table></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="13"><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Simulation only. Nothing here can hurt you.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Put a voltage in place of the knob, with an OTA such as the LM13700, and you have the filter of a synthesizer.</li><li>Active filter chips such as the MAX7400 do the same with switched capacitors.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Add HP and LP with two equal resistors. What have you made?</li><li>What Q can you reach with 1 MHz at 1 kHz instead of 10.6?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-asp1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-asp1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

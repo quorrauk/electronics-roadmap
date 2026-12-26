@@ -2,6 +2,15 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
+## Degree: Year 4 is complete, and the first extras (Sparkbench 1.35.0)
+
+- **All four years are written.** The last two modules are Ethics, Sustainability and Professional Portfolio, and your Individual Project.
+- Every degree level now has its own exact step-by-step page, including the capstone, the UK safety and rules level, algebra and datasheets.
+- What does it really cost: a new lab that works out a gadget's year in energy, money and CO₂, and what helps most.
+- **Extras**, a new group after Year 4 that doesn't count for your mark: Speech Processing, DSP and Digital Filters, Analogue Signal Processing, and Full-Custom Chip Design, with six labs.
+- The module list in the app is tidier on a phone.
+- The offline cache name is `sparkbench-v58`.
+
 ## Degree Year 4, part 2 (Sparkbench 1.34.0)
 
 - Computer Vision and Pattern Recognition, Radio Frequency Subsystems, and Sensor Systems and Networks, with 12 units and a lab for each.

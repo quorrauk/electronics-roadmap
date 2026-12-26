@@ -817,7 +817,7 @@ table.mini td, table.mini th { border-bottom: 1px solid var(--line); padding: .3
 .ds-sheet th, .ds-sheet td { border: 1px solid #d6d0c2; padding: .25rem .4rem; text-align: left; white-space: nowrap; }
 .ds-sheet th { background: #e6e0d2; }
 svg.iv { width: 100%; max-width: 360px; display: block; margin: .4rem auto; color: var(--muted); }
-.mrow { display: flex; gap: .8rem; align-items: center; text-decoration: none; color: inherit; }
+.mrow { display: flex; flex-direction: row; gap: .8rem; align-items: center; text-decoration: none; color: inherit; }
 .mrow > div { flex: 1; }
 .mrow.done { border-color: var(--ok); }
 .mrow.locked { opacity: .55; }

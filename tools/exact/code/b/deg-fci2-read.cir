@@ -1,0 +1,20 @@
+* One bit of memory: six transistors. Reading it, without spoiling it. Node q holds a 0, qb a 1
+.param WD=2u WP=1u WU=0.5u
+VDD dd 0 1.8
+* two inverters in a ring
+MD1 q qb 0 0 NX W={WD} L=0.18u
+MU1 q qb dd dd PX W={WU} L=0.18u
+MD2 qb q 0 0 NX W={WD} L=0.18u
+MU2 qb q dd dd PX W={WU} L=0.18u
+* two doors to the bit lines
+MP1 bl wl q 0 NX W={WP} L=0.18u
+MP2 blb wl qb 0 NX W={WP} L=0.18u
+VWL wl 0 PULSE(0 1.8 1n 50p 50p 3n 20n)
+* the bit lines: long wires, charged to 1.8 V beforehand
+CBL bl 0 200f
+CBLB blb 0 200f
+.ic V(q)=0 V(qb)=1.8 V(bl)=1.8 V(blb)=1.8
+.model NX NMOS(VTO=0.45 KP=300u LAMBDA=0.1 GAMMA=0.4 PHI=0.8)
+.model PX PMOS(VTO=-0.45 KP=70u LAMBDA=0.1 GAMMA=0.4 PHI=0.8)
+.tran 5p 6n uic
+.end

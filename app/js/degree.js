@@ -32,37 +32,38 @@
     const next = G.UNITS.find((u) => !EB.mathsDone(u.id));
     const total = G.MODULES.reduce((a, m) => a + m.units.length, 0), fin = G.UNITS.filter((u) => EB.mathsDone(u.id)).length;
     root.innerHTML = `<h1>🎓 Degree syllabus</h1>
-      <p class="lead">Four years of electronic engineering, in the order a university teaches it. Every unit has short lessons, a problem sheet and a lab you build.</p>
+      <p class="lead">Four years of electronic engineering, in the order a university teaches it. Every unit has short lessons and a problem sheet, and most have a lab you build.</p>
       ${next ? `<a class="card nextstep sb-card--hero" href="#degree/u/${next.id}"><small>${EB.mathsState(next.id).i ? "Carry on" : "Next unit"} · ${esc(next.module.title)}</small><b>${next.icon} ${esc(next.code)}: ${esc(next.title)}</b><span class="hint">${esc(next.summary)}</span><span class="btn">${EB.mathsState(next.id).i ? "Continue" : "Start"} →</span></a>` : ""}
-      <div class="card"><p><span class="sb-mono">${fin}</span> of <span class="sb-mono">${G.UNITS.length}</span> written units done. The full syllabus has <span class="sb-mono">${total}</span>, and new modules arrive in updates.</p>
+      <div class="card"><p><span class="sb-mono">${fin}</span> of <span class="sb-mono">${G.UNITS.length}</span> units done, across four years and the extras.</p>
         <p class="hint">The structure and topic order follow the published <a href="https://www.imperial.ac.uk/study/courses/undergraduate/electrical-electronic-engineering-meng/" data-ext>MEng in Electrical and Electronic Engineering at Imperial College London</a>. The lessons, problems and labs here are our own. This isn't an Imperial course, Imperial has no part in it, and it doesn't award a qualification.</p></div>
       <details class="card group"><summary>Before Year 1: the foundation</summary><p>Be comfortable with the <a href="#maths">maths and logic track</a> up to M13. These two builds help too.</p><div class="row">${G.FOUNDATION.map((id) => oldLink(id)).join("")}</div></details>
       ${G.YEARS.map((y) => {
         const ym = yearMark(y), here = y.modules.some((m) => written(m).length);
-        return `<h2>${esc(y.title)} ${ym ? `<small>${Math.round(ym.pct)}% over ${ym.credits} of ${ym.of} credits · ${classOf(ym.pct)}</small>` : ""}</h2><p class="hint">${esc(y.blurb)} Counts for ${y.weight}% of the degree.</p>
+        return `<h2>${esc(y.title)} ${ym && !y.extra ? `<small>${Math.round(ym.pct)}% over ${ym.credits} of ${ym.of} credits · ${classOf(ym.pct)}</small>` : ""}</h2><p class="hint">${esc(y.blurb)}${y.extra ? "" : ` Counts for ${y.weight}% of the degree.`}</p>
           ${here ? modules(y) : `<details class="group"><summary>See the ${y.modules.length} modules</summary>${modules(y)}</details>`}`;
       }).join("")}`;
   }
+  const size = (m) => (m.from ? `theme from ${esc(m.from)}` : `${m.credits} credits · ${esc(m.term)}`);
   function modules(y) {
     return y.modules.map((m) => {
       const w = written(m).length, mk = mark(m), d = doneIn(m), full = w && d === m.units.length;
-      return `<a href="#degree/${m.id}" class="card mrow${full ? " done" : ""}${w ? "" : " planned"}"><div><b>${esc(m.title)}</b><br><span class="hint">${m.credits} credits · ${esc(m.term)} · ${m.units.length} units</span></div><span class="m-st">${mk != null ? `${mk}%` : w ? `${d}/${m.units.length}` : "Planned"}</span></a>`;
+      return `<a href="#degree/${m.id}" class="card mrow${full ? " done" : ""}${w ? "" : " planned"}"><div><b>${esc(m.title)}</b><br><span class="hint">${size(m)} · ${m.units.length} units</span></div><span class="m-st">${mk != null ? `${mk}%` : w ? `${d}/${m.units.length}` : "Planned"}</span></a>`;
     }).join("");
   }
 
   function modulePage(root, m) {
     const w = written(m).length, d = doneIn(m), mk = mark(m);
     root.innerHTML = `<a class="btn small ghost" href="#degree">← Degree syllabus</a><h1>${esc(m.title)}</h1>
-      <p class="lead">${esc(m.year.title)} · ${m.credits} credits · ${esc(m.term)}</p>${m.note ? `<p>${esc(m.note)}</p>` : ""}
+      <p class="lead">${esc(m.year.title)} · ${size(m)}</p>${m.note ? `<p>${esc(m.note)}</p>` : ""}
       ${w ? "" : `<div class="card"><p>This module's lessons aren't written yet. Here's what it will cover. Where a unit already has a build, you can do that now.</p></div>`}
       ${m.units.map((u) => {
         const l = u.lesson, b = u.old ? oldLink(u.old, l && EB.hasBuild(u.old) ? "Lab build" : "") : "";
         if (!l) return `<div class="card mrow planned"><span class="m-code">${u.n}</span><div><b>${esc(u.title)}</b>${u.lab ? `<br><span class="hint">Lab: ${esc(u.lab)}</span>` : ""}${b ? `<div class="row">${b}</div>` : ""}</div><span class="m-st">Planned</span></div>`;
         const s = EB.mathsState(l.id), done = EB.mathsDone(l.id), op = open(l);
-        return `<div class="card mrow${done ? " done" : ""}"><span class="m-code">${u.n}</span><div><b>${l.icon} ${esc(u.title)}</b><br><span class="hint">${esc(l.summary)}</span><br><span class="hint">Lab: ${esc(u.lab)}</span>
+        return `<div class="card mrow${done ? " done" : ""}"><span class="m-code">${u.n}</span><div><b>${l.icon} ${esc(u.title)}</b><br><span class="hint">${esc(l.summary)}</span>${u.lab ? `<br><span class="hint">Lab: ${esc(u.lab)}</span>` : ""}
           <div class="row">${op ? `<a class="btn small" href="#degree/u/${l.id}">${done ? "Look again" : s.i ? "Continue" : "Start"} →</a>` : `<button type="button" class="btn small ghost" data-any="${l.id}">Open anyway</button>`}${b}</div></div><span class="m-st">${done ? "✅" : !op ? "🔒" : s.i ? `${s.i}/${l.steps.length}` : ""}</span></div>`;
       }).join("")}
-      ${complete(m) ? `<div class="card"><h2>📝 Module exam</h2><p>${EXAM_N} questions from every unit, one go each. You need ${m.year.pass}% to pass and 70% for a First. Your best mark counts, and it's weighted by the module's ${m.credits} credits.</p>
+      ${complete(m) ? `<div class="card"><h2>📝 Module exam</h2><p>${EXAM_N} questions from every unit, one go each. You need ${m.year.pass}% to pass and 70% for a First. Your best mark counts${m.from ? ", but not towards the degree" : `, and it's weighted by the module's ${m.credits} credits`}.</p>
         ${mk != null ? `<p>Best so far: <b>${mk}%</b> · ${classOf(mk)}</p>` : d < m.units.length ? `<p class="hint">You've finished ${d} of ${m.units.length} units. You can sit it now to see where you stand.</p>` : ""}
         <a class="btn" href="#degree/exam/${m.id}">${mk != null ? "Sit it again" : "Start the exam"} →</a></div>` : ""}`;
     $$("[data-any]", root).forEach((b) => b.onclick = () => {

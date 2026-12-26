@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your own calculator · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-m1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Before Year 1 · Maths</span></div>
+    <h1>Your own calculator</h1>
+    <p class="lede-left">Rearrange three formulas once, put them into a spreadsheet, and never work out an LED resistor by hand again.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Turns any prefix into plain units.</li><li>Rearranges formulas and checks the result.</li><li>Gives you three calculators and proves them in a simulator.</li></ul><p class="muted">Helps with <a href="degree.html">Year 1 of the degree</a>. Time: an hour and a half. Cost: nothing.</p></section>
+    <h2>🧮 Part A: Paper, then a spreadsheet</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Prefixes</strong></label><div class="sc-body"><p>Write as plain numbers: 4.7 kΩ, 220 nF, 15 mA.</p><details class="sc-why"><summary>Check your answer</summary><p>4,700 Ω. 0.00000022 F, which is 220 × 10⁻⁹. 0.015 A.</p></details><p class="check"><strong>✅ Done when:</strong> Three right ones.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Rearrange Ohm's law</strong></label><div class="sc-body"><p>V = I × R. Find I, and then R.</p><details class="sc-why"><summary>Check your answer</summary><p>Divide both sides by R: <strong>I = V ÷ R</strong>. Divide both by I: <strong>R = V ÷ I</strong>. Check with 5 V, 10 mA and 500 Ω.</p></details><p class="check"><strong>✅ Done when:</strong> All three fit the same numbers.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>The 555 formula</strong></label><div class="sc-body"><p>f = 1.44 ÷ ((R1 + 2 × R2) × C). Find C.</p><details class="sc-why"><summary>Check your answer</summary><p>Multiply both sides by C, divide both by f: <strong>C = 1.44 ÷ ((R1 + 2 × R2) × f)</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> Your formula for C.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Tab 1: LED</strong></label><div class="sc-body"><p>Open <a href="https://sheets.new" target="_blank" rel="noopener">a new Google Sheet</a> or any other spreadsheet. Fill in rows 1 and 2:</p><div style="overflow-x:auto"><table class="sc-table"><tr><th></th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th></tr><tr><td>1</td><td>Supply V</td><td>LED V</td><td>mA</td><td>R in Ω</td><td>Power in W</td></tr><tr><td>2</td><td>9</td><td>2</td><td>15</td><td><code>=(A2-B2)/(C2/1000)</code></td><td><code>=(A2-B2)*C2/1000</code></td></tr></table></div><p class="check"><strong>✅ Done when:</strong> <strong>466.67</strong> Ω and <strong>0.105</strong> W. So take 470 Ω, a quarter-watt type.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Tab 2: Divider</strong></label><div class="sc-body"><div style="overflow-x:auto"><table class="sc-table"><tr><th></th><th>A</th><th>B</th><th>C</th><th>D</th></tr><tr><td>1</td><td>Vin</td><td>R1</td><td>R2</td><td>Vout</td></tr><tr><td>2</td><td>9</td><td>10000</td><td>4700</td><td><code>=A2*C2/(B2+C2)</code></td></tr></table></div><p class="check"><strong>✅ Done when:</strong> <strong>2.878</strong> V.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Tab 3: 555</strong></label><div class="sc-body"><div style="overflow-x:auto"><table class="sc-table"><tr><th></th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>F</th></tr><tr><td>1</td><td>R1</td><td>R2</td><td>C in µF</td><td>f in Hz</td><td>wanted Hz</td><td>C for that, in µF</td></tr><tr><td>2</td><td>1000</td><td>10000</td><td>10</td><td><code>=1.44/((A2+2*B2)*C2/1000000)</code></td><td>2</td><td><code>=1.44/((A2+2*B2)*E2)*1000000</code></td></tr></table></div><p class="check"><strong>✅ Done when:</strong> <strong>6.857</strong> Hz, and <strong>34.29</strong> µF for 2 Hz.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Make it hard to break</strong></label><div class="sc-body"><p>Color the cells that you type into yellow. Leave the formulas white.</p><p class="why">🤔 <strong>It shows #DIV/0!</strong> One of the yellow cells is empty or 0.</p><p class="check"><strong>✅ Done when:</strong> A friend can use it without asking.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Milli means divided by a thousand</summary><pre class="snip"><code>C2/1000</code></pre><p>You type 15, since that's what you have in your head. The sheet makes amps out of it.</p></details><details class="sc-why"><summary>Does it make sense?</summary><pre class="snip"><code>2.878 of 9</code></pre><p>R2 is about a third of both, so the output should be about a third. A quick guess finds most typing mistakes.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: supply 5 V, LED 3 V, 10 mA. Which R? (200 Ω. Take 220.)</p></div></li></ol><h2>🔬 Part B: Prove it in a simulator</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A spreadsheet</summary><p><strong>What it is:</strong> Google Sheets, Excel or LibreOffice.</p><p><strong>Why it's here:</strong> Works it out.</p></details><details class="sc-why"><summary>📝 Pen and paper, or a document</summary><p><strong>What it is:</strong> Anything you'll find again.</p><p><strong>Why it's here:</strong> Keeps your answers.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A spreadsheet</td><td>1</td><td>£0</td></tr><tr><td>Pen and paper, or a document</td><td>1</td><td>£0</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Open Falstad</strong></label><div class="sc-body"><p>Open <a href="https://www.falstad.com/circuit/" target="_blank" rel="noopener">the circuit simulator</a>. Choose <strong>Circuits → Blank Circuit</strong>.</p><p class="check"><strong>✅ Done when:</strong> A black, empty screen.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Build the divider</strong></label><div class="sc-body"><p>With <strong>Draw</strong>, or a right click: a DC voltage source, 9 V, two resistors in a row, 10k at the top and 4.7k below, back to the source. A double click changes a value.</p><p class="check"><strong>✅ Done when:</strong> Yellow dots run round.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Read it</strong></label><div class="sc-body"><p>Point at the wire between the two resistors.</p><p class="check"><strong>✅ Done when:</strong> <strong>2.878 V</strong> against the minus side: the same as in your sheet.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Load it</strong></label><div class="sc-body"><p>Put 10k beside the lower resistor. Guess first.</p><details class="sc-why"><summary>Check your answer</summary><p>4.7k beside 10k are 3.2k. So 9 × 3.2 ÷ 13.2 = <strong>2.18 V</strong>. Your tab 2 doesn't know about loads!</p></details><p class="check"><strong>✅ Done when:</strong> You know the limit of your calculator, and have written it into the sheet.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="15"><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Nothing here has a voltage.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Add a tab each time you use a new formula. In a year it's your best tool.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Nearest E12 value: add <code>=ROUND(10^(ROUND( 12*LOG10(D2), 0)/12), 0)</code>. It gives the ideal step, and you take the printed value next to it. For which values is the rounded one not a real E12 value?</li><li>Work backwards: which R1 and R2 give 3.3 V from 5?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-m1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-m1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

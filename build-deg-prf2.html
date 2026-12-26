@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What does it really cost? · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-prf2">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 4 · Professional Portfolio, unit 2</span></div>
+    <h1>What does it really cost?</h1>
+    <p class="lede-left">A lamp that uses little power may still harm the planet more by being made than by being used. Work it out, then do the same with something of yours.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Adds up energy, money and CO₂ for one gadget.</li><li>Finds out what helps most: thriftier, sleepier, or longer-lived.</li><li>Checks how easily one of your builds can be repaired.</li></ul><p class="muted">Lab for <a href="degree.html#prf2">Professional Portfolio, unit 2</a>. Time: an hour, then an hour with your own build. Cost: nothing.</p></section>
+    <h2>🐍 Part A: A lamp with Wi-Fi</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>A lamp takes 6 W while it's lit, 3 hours a day. The rest of the time it's dark and listens to the Wi-Fi with 0.6 W. Which part uses more?</p><p class="check"><strong>✅ Done when:</strong> A guess in percent.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-prf2-audit.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># What does your gadget really cost the planet, and your purse? Change the numbers in capitals to those of your own.
+PRICE = 0.33                                      # £ for each kWh. Look at your bill
+GRID = 0.15                                       # kg of CO2 for each kWh from the socket. A rough British figure
+SUPPLY = 0.75                                     # how much of the socket&#x27;s power gets through the plug-in supply
+
+# a lamp with Wi-Fi: (what it&#x27;s doing, watts, hours a day)
+MODES = [(&quot;lit&quot;, 6.0, 3.0), (&quot;dark, but on the Wi-Fi&quot;, 0.6, 21.0)]
+# what making it cost, in kg of CO2. Rough guesses, good to a factor of two
+MADE = {&quot;chips and board&quot;: 3.0, &quot;plastic case, 300 g&quot;: 1.2, &quot;plug-in supply&quot;: 2.0, &quot;LEDs and heat sink&quot;: 1.5, &quot;shipping and packing&quot;: 0.6}
+YEARS = 3                                         # until it breaks or bores you
+
+def kwh_a_year(modes):
+    # TODO 1: for each mode watts * hours * 365 / 1000, added up. Then divide by SUPPLY
+    return 1.0
+def each_year(made, use, years):                  # kg of CO2 for each year that it serves
+    # TODO 2: the making spread over the years, plus the use of one year
+    return 0.0
+
+E = kwh_a_year(MODES); made = sum(MADE.values())
+print(f&quot;Uses {E:.1f} kWh a year: £{E * PRICE:.2f} and {E * GRID:.1f} kg of CO2&quot;)
+for name, w, h in MODES: print(f&quot;  {name:24} {100 * w * h / sum(a * b for _, a, b in MODES):3.0f}% of it&quot;)
+print(f&quot;Making it: {made:.1f} kg of CO2&quot;)
+print(f&quot;Over {YEARS} years, that&#x27;s {each_year(made, E * GRID, YEARS):.1f} kg for each year&quot;)
+
+print(&quot;\nWhat helps most?&quot;)
+sleepy = [MODES[0], (&quot;asleep, wakes each second&quot;, 0.05, 21.0)]; bright = [(&quot;lit&quot;, 4.5, 3.0), MODES[1]]
+for name, m, mod, y in ((&quot;as it is&quot;, made, MODES, YEARS), (&quot;better LEDs (4.5 W)&quot;, made, bright, YEARS), (&quot;sleeps when dark (0.05 W)&quot;, made, sleepy, YEARS),
+                        (&quot;lasts 9 years, with one repair&quot;, made + 0.8, MODES, 9), (&quot;both of the last two&quot;, made + 0.8, sleepy, 9)):
+    print(f&quot;  {name:32} {each_year(m, kwh_a_year(mod) * GRID, y):4.1f} kg a year, £{kwh_a_year(mod) * PRICE:.2f} a year&quot;)
+
+print(&quot;\nThe old one still works. Is a new, thriftier one better for the planet?&quot;)
+# TODO 3: after how many years has the new one saved as much as its making cost? made / (what it saves in a year)
+wait = 0.0
+print(f&quot;  Only after {wait:.0f} years. So keep the old one, and teach it to sleep with a new program&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> 1.0 kWh and 0.0 kg everywhere.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: a year of energy</strong></label><div class="sc-body"><p>Watts × hours × 365, for each mode. Then divide by what the plug-in supply lets through.</p><p class="check"><strong>✅ Done when:</strong> <strong>14.9 kWh</strong>, about £4.90 at 33p. And <strong>41%</strong> of it while it's dark.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: spread the making</strong></label><div class="sc-body"><p>Making it cost 8.3 kg of CO₂. Divide that by the years it serves, and add one year of use.</p><p class="check"><strong>✅ Done when:</strong> 5.0 kg a year. More than half of that is the <strong>making</strong>.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>What helps most?</strong></label><div class="sc-body"><p>Read the five lines. Put them in order before you look.</p><details class="sc-why"><summary>Check your answer</summary><p>Lasting 9 years instead of 3 brings the most (3.2). Then sleeping (4.2). Better LEDs, which everybody thinks of first, bring the least (4.7).</p></details><p class="check"><strong>✅ Done when:</strong> An order, and one surprise.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>TODO 3: buy a new one?</strong></label><div class="sc-body"><p class="check"><strong>✅ Done when:</strong> Only after <strong>10 years</strong> has a thriftier one paid for its own making. Keep the old one.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>How sure is all that?</strong></label><div class="sc-body"><p>The numbers for the making are good to a factor of two. Double them. Then halve them. Does the order change?</p><details class="sc-why"><summary>Check your answer</summary><p>Doubled, the order stays. Halved, sleeping and lasting longer come close together, but better LEDs remain last. An answer that survives such a test may be used.</p></details><p class="check"><strong>✅ Done when:</strong> You know which conclusion is solid.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-prf2.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># What does your gadget really cost the planet, and your purse? Change the numbers in capitals to those of your own.
+PRICE = 0.33                                      # £ for each kWh. Look at your bill
+GRID = 0.15                                       # kg of CO2 for each kWh from the socket. A rough British figure
+SUPPLY = 0.75                                     # how much of the socket&#x27;s power gets through the plug-in supply
+
+# a lamp with Wi-Fi: (what it&#x27;s doing, watts, hours a day)
+MODES = [(&quot;lit&quot;, 6.0, 3.0), (&quot;dark, but on the Wi-Fi&quot;, 0.6, 21.0)]
+# what making it cost, in kg of CO2. Rough guesses, good to a factor of two
+MADE = {&quot;chips and board&quot;: 3.0, &quot;plastic case, 300 g&quot;: 1.2, &quot;plug-in supply&quot;: 2.0, &quot;LEDs and heat sink&quot;: 1.5, &quot;shipping and packing&quot;: 0.6}
+YEARS = 3                                         # until it breaks or bores you
+
+def kwh_a_year(modes):
+    return sum(w * h * 365 / 1000 for _, w, h in modes) / SUPPLY
+def each_year(made, use, years):                  # kg of CO2 for each year that it serves
+    return made / years + use
+
+E = kwh_a_year(MODES); made = sum(MADE.values())
+print(f&quot;Uses {E:.1f} kWh a year: £{E * PRICE:.2f} and {E * GRID:.1f} kg of CO2&quot;)
+for name, w, h in MODES: print(f&quot;  {name:24} {100 * w * h / sum(a * b for _, a, b in MODES):3.0f}% of it&quot;)
+print(f&quot;Making it: {made:.1f} kg of CO2&quot;)
+print(f&quot;Over {YEARS} years, that&#x27;s {each_year(made, E * GRID, YEARS):.1f} kg for each year&quot;)
+
+print(&quot;\nWhat helps most?&quot;)
+sleepy = [MODES[0], (&quot;asleep, wakes each second&quot;, 0.05, 21.0)]; bright = [(&quot;lit&quot;, 4.5, 3.0), MODES[1]]
+for name, m, mod, y in ((&quot;as it is&quot;, made, MODES, YEARS), (&quot;better LEDs (4.5 W)&quot;, made, bright, YEARS), (&quot;sleeps when dark (0.05 W)&quot;, made, sleepy, YEARS),
+                        (&quot;lasts 9 years, with one repair&quot;, made + 0.8, MODES, 9), (&quot;both of the last two&quot;, made + 0.8, sleepy, 9)):
+    print(f&quot;  {name:32} {each_year(m, kwh_a_year(mod) * GRID, y):4.1f} kg a year, £{kwh_a_year(mod) * PRICE:.2f} a year&quot;)
+
+print(&quot;\nThe old one still works. Is a new, thriftier one better for the planet?&quot;)
+wait = made / ((E - kwh_a_year(sleepy)) * GRID)
+print(f&quot;  Only after {wait:.0f} years. So keep the old one, and teach it to sleep with a new program&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Three lines.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Through the supply</summary><pre class="snip"><code>/ SUPPLY</code></pre><p>A quarter gets warm in the plug. Your meter at the socket counts that, too.</p></details><details class="sc-why"><summary>Spread over the years</summary><pre class="snip"><code>made / years</code></pre><p>The only number that you can improve without buying anything: how long you keep it.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: something takes 1 W all year. How many kWh is that? (8.8.)</p></div></li></ol><h2>🔧 Part B: One of your own builds</h2><ol class="sc-steps" start="10"><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details><details class="sc-why"><summary>📝 Pen and paper, or a document</summary><p><strong>What it is:</strong> Anything you'll find again.</p><p><strong>Why it's here:</strong> Keeps your answers.</p></details></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr><tr><td>Pen and paper, or a document</td><td>1</td><td>£0</td></tr></table></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Measure or look up</strong></label><div class="sc-body"><p>Current in each mode, from a USB meter or your multimeter. Hours a day, honestly.</p><p class="check"><strong>✅ Done when:</strong> Your own MODES.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>What's in it?</strong></label><div class="sc-body"><p>Weigh the case and count the boards. Take the numbers of the example as a start.</p><p class="check"><strong>✅ Done when:</strong> Your own MADE.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Open it</strong></label><div class="sc-body"><p>Take a stopwatch. How long does it take to change the <strong>battery</strong>? What gets broken?</p><p class="check"><strong>✅ Done when:</strong> Minutes, and tools needed.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Six questions</strong></label><div class="sc-body"><p>For each, yes or no: (1) Screws, not glue? (2) Battery on a plug? (3) Each part has a number that can be ordered? (4) Files and program kept in a safe place? (5) Can a stranger tell which wire goes where? (6) Does it still work if its server is gone?</p><p class="check"><strong>✅ Done when:</strong> A score out of 6.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Change one thing</strong></label><div class="sc-body"><p>The one that gives the most years.</p><p class="check"><strong>✅ Done when:</strong> Done, with a photo before and after for your portfolio.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="17"><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Measure only on the low-voltage side. Never open a plug-in supply.</li><li>Old lithium cells go to a collection point, with tape over their contacts. Never into the bin.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Do the same for your phone: how many years until a new one pays for its making?</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Add the CO₂ of a flight or a parcel by air to MADE. What does that change?</li><li>At which hours of the day is the power in your grid cleanest? Let the lamp know.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-prf2">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-prf2";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

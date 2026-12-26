@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A filter that teaches itself · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-ddf1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Extras · DSP and Digital Filters, unit 2</span></div>
+    <h1>A filter that teaches itself</h1>
+    <p class="lede-left">A heartbeat drowns in hum. A notch works, until the hum moves. So write a filter that listens and learns, in two lines.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Compares a fixed notch with a learning filter.</li><li>Finds the largest step before it runs away.</li><li>Removes the hum of your room, live, on an Uno.</li></ul><p class="muted">Lab for <a href="degree.html#ddf2">DSP and Digital Filters, unit 2</a>. Time: an hour, then half an hour with the Uno. Cost: nothing.</p></section>
+    <h2>🐍 Part A: Learn to subtract</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>The filter knows nothing at the start. It changes itself only by what's left over. What does it do when nothing is left?</p><details class="sc-why"><summary>Check your answer</summary><p>Nothing. It has learned all there is.</p></details><p class="check"><strong>✅ Done when:</strong> One sentence.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-ddf1-hum.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># A filter that teaches itself: it learns what the hum looks like, and takes it away. The wanted signal stays.
+import math, random
+random.seed(5); RATE = 1000; N = 6000              # six seconds
+
+wanted = [0.0] * N                                # a pulse wave: a bump, about once a second
+beat = 200
+while beat &lt; N:
+    for i in range(beat, min(N, beat + 150)): wanted[i] += math.exp(-((i - beat - 60) / 22) ** 2)
+    beat += random.randint(780, 900)
+def hum(t, f): return math.sin(2 * math.pi * f * t) + 0.35 * math.sin(2 * math.pi * 3 * f * t + 1)
+def record(f=50.0, jump=None):                    # after `jump` samples, somebody moves the cable
+    ref = [hum(i / RATE, f) + random.gauss(0, 0.02) for i in range(N)]      # a second wire hears only the hum
+    dirty = []
+    for i in range(N):
+        path = (0.9, -0.5, 0.3) if jump is None or i &lt; jump else (-0.4, 0.8, 0.2)
+        dirty.append(wanted[i] + sum(p * ref[i - k] for k, p in enumerate(path) if i &gt;= k) + random.gauss(0, 0.02))
+    return ref, dirty
+
+def notch(x, f=50.0, r=0.95):                     # the fixed way: forbid 50 and 150 Hz
+    for g in (f, 3 * f):
+        c = 2 * math.cos(2 * math.pi * g / RATE); y = []; x1 = x2 = y1 = y2 = 0.0; k = (1 - c * r + r * r) / (2 - c)
+        for v in x:
+            o = k * (v - c * x1 + x2) + c * r * y1 - r * r * y2
+            x2, x1, y2, y1 = x1, v, y1, o; y.append(o)
+        x = y
+    return x
+
+def learn(ref, dirty, taps=8, step=0.01):
+    w = [0.0] * taps; out = []
+    for i in range(N):
+        x = [ref[i - k] if i &gt;= k else 0.0 for k in range(taps)]
+        # TODO 1: what the filter believes the hum to be: add up w[k] * x[k]
+        guess = 0.0
+        left = dirty[i] - guess                   # whatever is left over
+        # TODO 2: change each w[k] by step * left * x[k]
+        pass
+        out.append(left)
+        if abs(left) &gt; 1e6: return out + [1e6] * (N - len(out)), w
+    return out, w
+
+def rest(y, a, b):                                # what&#x27;s still wrong, in % of the height of a beat
+    m = sum(y[a:b]) / (b - a) - sum(wanted[a:b]) / (b - a)
+    return 100 * math.sqrt(sum((y[i] - m - wanted[i]) ** 2 for i in range(a, b)) / (b - a))
+
+def row(name, y): print(f&quot;  {name:34} {rest(y, 0, 500):6.1f} {rest(y, 1000, 3000):8.1f} {rest(y, 3000, 3500):9.1f} {rest(y, 4000, 6000):8.1f}&quot;)
+print(&quot;What&#x27;s still wrong, in % of a beat:  first 0.5 s   1-3 s   3-3.5 s   4-6 s&quot;)
+ref, dirty = record(); row(&quot;nothing done&quot;, dirty); row(&quot;fixed notch&quot;, notch(dirty))
+for s in (0.001, 0.01, 0.05): row(f&quot;learns, step {s}&quot;, learn(ref, dirty, step=s)[0])
+print(&quot;A motor hums at 53 Hz instead, and the cable moves after 3 s&quot;)
+ref, dirty = record(53.0, 3000); row(&quot;fixed notch&quot;, notch(dirty)); row(&quot;learns, step 0.01&quot;, learn(ref, dirty)[0])
+# TODO 3: how large may the step be? About 2 / (taps * mean of x * x). Print it, and try a little more and less
+limit = 1.0
+print(f&quot;\nLargest step that should work: {limit:.2f}&quot;)
+for s in (0.3 * limit, 1.5 * limit): y = learn(ref, dirty, step=s)[0]; print(f&quot;  step {s:.2f}: &quot; + (&quot;runs away&quot; if max(map(abs, y)) &gt; 1e5 else f&quot;holds, {rest(y, 4000, 6000):.1f}% left&quot;))
+print(&quot;Weights found:&quot;, &quot; &quot;.join(f&quot;{v:.2f}&quot; for v in learn(*record())[1]))</code></pre></details><p class="check"><strong>✅ Done when:</strong> The learning rows are no better than “nothing done”: 49% of a beat is wrong.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1 and 2: guess, then learn</strong></label><div class="sc-body"><p>The guess is a sum of weight × input. Then each weight moves by step × left over × its input.</p><p class="check"><strong>✅ Done when:</strong> With a step of 0.01: <strong>3.2%</strong> left. The notch: 3.1%. So far, no winner.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Another hum</strong></label><div class="sc-body"><p>Now it comes from a motor at 53 Hz.</p><p class="check"><strong>✅ Done when:</strong> The notch leaves <strong>19.6%</strong>, the learning one <strong>3.1%</strong>.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Someone moves the cable</strong></label><div class="sc-body"><p>Look at the column “3-3.5 s”.</p><p class="check"><strong>✅ Done when:</strong> 22.6% wrong for a moment, then 3.4% again. It has learned the new path by itself.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Slow or quick?</strong></label><div class="sc-body"><p>Compare the steps 0.001, 0.01 and 0.05, at the beginning and later.</p><details class="sc-why"><summary>Check your answer</summary><p>Small: slow, still at 8% after 4 s. Large: quick, but it trembles and stays at 4 to 5%.</p></details><p class="check"><strong>✅ Done when:</strong> You could choose one for headphones, and say why.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>TODO 3: the limit</strong></label><div class="sc-body"><p>2 ÷ (taps × mean power).</p><p class="check"><strong>✅ Done when:</strong> <strong>0.45</strong>. At 0.13 it holds, at 0.67 it runs away.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-ddf1.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># A filter that teaches itself: it learns what the hum looks like, and takes it away. The wanted signal stays.
+import math, random
+random.seed(5); RATE = 1000; N = 6000              # six seconds
+
+wanted = [0.0] * N                                # a pulse wave: a bump, about once a second
+beat = 200
+while beat &lt; N:
+    for i in range(beat, min(N, beat + 150)): wanted[i] += math.exp(-((i - beat - 60) / 22) ** 2)
+    beat += random.randint(780, 900)
+def hum(t, f): return math.sin(2 * math.pi * f * t) + 0.35 * math.sin(2 * math.pi * 3 * f * t + 1)
+def record(f=50.0, jump=None):                    # after `jump` samples, somebody moves the cable
+    ref = [hum(i / RATE, f) + random.gauss(0, 0.02) for i in range(N)]      # a second wire hears only the hum
+    dirty = []
+    for i in range(N):
+        path = (0.9, -0.5, 0.3) if jump is None or i &lt; jump else (-0.4, 0.8, 0.2)
+        dirty.append(wanted[i] + sum(p * ref[i - k] for k, p in enumerate(path) if i &gt;= k) + random.gauss(0, 0.02))
+    return ref, dirty
+
+def notch(x, f=50.0, r=0.95):                     # the fixed way: forbid 50 and 150 Hz
+    for g in (f, 3 * f):
+        c = 2 * math.cos(2 * math.pi * g / RATE); y = []; x1 = x2 = y1 = y2 = 0.0; k = (1 - c * r + r * r) / (2 - c)
+        for v in x:
+            o = k * (v - c * x1 + x2) + c * r * y1 - r * r * y2
+            x2, x1, y2, y1 = x1, v, y1, o; y.append(o)
+        x = y
+    return x
+
+def learn(ref, dirty, taps=8, step=0.01):
+    w = [0.0] * taps; out = []
+    for i in range(N):
+        x = [ref[i - k] if i &gt;= k else 0.0 for k in range(taps)]
+        guess = sum(a * b for a, b in zip(w, x))
+        left = dirty[i] - guess                   # whatever is left over
+        for k in range(taps): w[k] += step * left * x[k]
+        out.append(left)
+        if abs(left) &gt; 1e6: return out + [1e6] * (N - len(out)), w
+    return out, w
+
+def rest(y, a, b):                                # what&#x27;s still wrong, in % of the height of a beat
+    m = sum(y[a:b]) / (b - a) - sum(wanted[a:b]) / (b - a)
+    return 100 * math.sqrt(sum((y[i] - m - wanted[i]) ** 2 for i in range(a, b)) / (b - a))
+
+def row(name, y): print(f&quot;  {name:34} {rest(y, 0, 500):6.1f} {rest(y, 1000, 3000):8.1f} {rest(y, 3000, 3500):9.1f} {rest(y, 4000, 6000):8.1f}&quot;)
+print(&quot;What&#x27;s still wrong, in % of a beat:  first 0.5 s   1-3 s   3-3.5 s   4-6 s&quot;)
+ref, dirty = record(); row(&quot;nothing done&quot;, dirty); row(&quot;fixed notch&quot;, notch(dirty))
+for s in (0.001, 0.01, 0.05): row(f&quot;learns, step {s}&quot;, learn(ref, dirty, step=s)[0])
+print(&quot;A motor hums at 53 Hz instead, and the cable moves after 3 s&quot;)
+ref, dirty = record(53.0, 3000); row(&quot;fixed notch&quot;, notch(dirty)); row(&quot;learns, step 0.01&quot;, learn(ref, dirty)[0])
+power = sum(v * v for v in ref) / N; limit = 2 / (8 * power)
+print(f&quot;\nLargest step that should work: {limit:.2f}&quot;)
+for s in (0.3 * limit, 1.5 * limit): y = learn(ref, dirty, step=s)[0]; print(f&quot;  step {s:.2f}: &quot; + (&quot;runs away&quot; if max(map(abs, y)) &gt; 1e5 else f&quot;holds, {rest(y, 4000, 6000):.1f}% left&quot;))
+print(&quot;Weights found:&quot;, &quot; &quot;.join(f&quot;{v:.2f}&quot; for v in learn(*record())[1]))</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Three places.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>What's left over</summary><pre class="snip"><code>left = dirty[i] - guess</code></pre><p>This is the clean signal and the teacher at once.</p></details><details class="sc-why"><summary>Learn</summary><pre class="snip"><code>w[k] += step * left * x[k]</code></pre><p>If the two rise together, this weight was too small.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: the input gets twice as loud, so four times the power. What happens to the limit? (It falls to a quarter.)</p></div></li></ol><h2>🔧 Part B: The hum of your room</h2><ol class="sc-steps" start="10"><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🧵 A loose wire, 20 cm</summary><p><strong>What it is:</strong> Any jumper wire.</p><p><strong>Why it's here:</strong> An aerial for the hum of your room.</p></details></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>A loose wire, 20 cm</td><td>1</td><td>1p</td></tr></table></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Run it in Wokwi</strong></label><div class="sc-body"><p>Open <a href="https://wokwi.com/projects/new/arduino-uno" target="_blank" rel="noopener">a new Uno project in Wokwi</a>, replace what's in <code>sketch.ino</code> with this, and press ▶.</p><details class="g-code" open><summary>⌨️ deg-ddf1-start.ino (yours to finish)</summary><button type="button" class="copy">Copy</button><pre><code>// A filter that teaches itself. Board: Arduino Uno. For real: a loose 20 cm wire on A0. It picks up the hum of your room, all by itself.
+// Tools &gt; Serial Plotter shows two curves: raw and clean. Send + or - to change how fast it learns.
+const bool PRETEND = true;                        // true: a pretend signal, for Wokwi. false: read A0
+const float HUM = 50.0;                           // Hz. 60 in America
+const unsigned long STEP_US = 2000;               // 500 readings a second
+float mu = 0.02;                                  // how fast it learns
+float w0 = 0, w1 = 0, mean = 0;                   // how much sine and cosine there is in the hum
+unsigned long next, n = 0; float left2 = 0, raw2 = 0;
+
+float reading(float t) {
+  if (!PRETEND) return analogRead(A0) - 512.0;
+  float beat = fmod(t, 0.85) - 0.3;               // a pulse wave, and a hum that&#x27;s three times as large
+  return 40 * exp(-beat * beat * 2000) + 120 * sin(2 * PI * 50.1 * t + 0.7) + random(-3, 4);
+}
+
+void setup() { Serial.begin(115200); next = micros(); }
+
+void loop() {
+  if ((long)(micros() - next) &lt; 0) return;
+  next += STEP_US; float t = n * (STEP_US / 1e6);
+  float x = reading(t); mean += 0.002 * (x - mean); x -= mean;
+  float turn = 2 * PI * fmod(HUM * t, 1.0), s = sin(turn), c = cos(turn);
+  // TODO 1: the filter&#x27;s idea of the hum: w0 of the sine and w1 of the cosine
+  float guess = 0;
+  float left = x - guess;
+  // TODO 2: learn from what&#x27;s left: change w0 by mu * left * s, and w1 by mu * left * c
+  raw2 += 0.005 * (x * x - raw2); left2 += 0.005 * (left * left - left2);
+  if (n % 5 == 0) { Serial.print(&quot;raw:&quot;); Serial.print(x, 0); Serial.print(&quot; clean:&quot;); Serial.println(left - 200, 0); }
+  if (++n % 2500 == 0) {                          // every 5 seconds
+    // TODO 3: how many dB of hum are gone? 10 * log10(raw2 / left2)
+    float dB = 0;
+    Serial.print(&quot;# size of the hum: &quot;); Serial.print(sqrt(w0 * w0 + w1 * w1), 0); Serial.print(&quot;, quieter by dB: &quot;); Serial.println(dB, 1);
+  }
+  if (Serial.available()) { char k = Serial.read(); if (k == &#x27;+&#x27;) mu *= 2; if (k == &#x27;-&#x27;) mu /= 2; mu = constrain(mu, 0.001, 0.5); }
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> Open the Serial Plotter, or read the lines with a #: “quieter by dB: 0.0”.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>TODO 1 and 2</strong></label><div class="sc-body"><p>The Uno has no second wire. But it knows the frequency, so it makes a sine and a cosine of 50 Hz itself, and learns how much of each is in the hum.</p><p class="check"><strong>✅ Done when:</strong> Within a second, only the beats are left.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>TODO 3: how many dB?</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished sketch</summary><details class="g-code" open><summary>⌨️ deg-ddf1.ino (finished)</summary><button type="button" class="copy">Copy</button><pre><code>// A filter that teaches itself. Board: Arduino Uno. For real: a loose 20 cm wire on A0. It picks up the hum of your room, all by itself.
+// Tools &gt; Serial Plotter shows two curves: raw and clean. Send + or - to change how fast it learns.
+const bool PRETEND = true;                        // true: a pretend signal, for Wokwi. false: read A0
+const float HUM = 50.0;                           // Hz. 60 in America
+const unsigned long STEP_US = 2000;               // 500 readings a second
+float mu = 0.02;                                  // how fast it learns
+float w0 = 0, w1 = 0, mean = 0;                   // how much sine and cosine there is in the hum
+unsigned long next, n = 0; float left2 = 0, raw2 = 0;
+
+float reading(float t) {
+  if (!PRETEND) return analogRead(A0) - 512.0;
+  float beat = fmod(t, 0.85) - 0.3;               // a pulse wave, and a hum that&#x27;s three times as large
+  return 40 * exp(-beat * beat * 2000) + 120 * sin(2 * PI * 50.1 * t + 0.7) + random(-3, 4);
+}
+
+void setup() { Serial.begin(115200); next = micros(); }
+
+void loop() {
+  if ((long)(micros() - next) &lt; 0) return;
+  next += STEP_US; float t = n * (STEP_US / 1e6);
+  float x = reading(t); mean += 0.002 * (x - mean); x -= mean;
+  float turn = 2 * PI * fmod(HUM * t, 1.0), s = sin(turn), c = cos(turn);
+  float guess = w0 * s + w1 * c;
+  float left = x - guess;
+  w0 += mu * left * s; w1 += mu * left * c;
+  raw2 += 0.005 * (x * x - raw2); left2 += 0.005 * (left * left - left2);
+  if (n % 5 == 0) { Serial.print(&quot;raw:&quot;); Serial.print(x, 0); Serial.print(&quot; clean:&quot;); Serial.println(left - 200, 0); }
+  if (++n % 2500 == 0) {                          // every 5 seconds
+    float dB = 10 * log10(raw2 / left2);
+    Serial.print(&quot;# size of the hum: &quot;); Serial.print(sqrt(w0 * w0 + w1 * w1), 0); Serial.print(&quot;, quieter by dB: &quot;); Serial.println(dB, 1);
+  }
+  if (Serial.available()) { char k = Serial.read(); if (k == &#x27;+&#x27;) mu *= 2; if (k == &#x27;-&#x27;) mu /= 2; mu = constrain(mu, 0.001, 0.5); }
+}</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> A hum of about 119, and it's about <strong>16 dB</strong> quieter. What's left is mostly the beat itself.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Listen to your room</strong></label><div class="sc-body"><p>Set <code>PRETEND</code> to false and upload it to a real Uno. Put one end of the wire into A0. The other end hangs free, <strong>away from any plug or mains cable</strong>.</p><p class="why">🤔 <strong>It's flat at the top and bottom</strong> The hum is too strong. Use a shorter wire.</p><p class="check"><strong>✅ Done when:</strong> A wave in the plotter, 50 times a second. It comes from the cables in your walls, through the air.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Quieter</strong></label><div class="sc-body"><p>Touch the plastic of the wire, then let go.</p><p class="check"><strong>✅ Done when:</strong> The hum grows and shrinks, and the filter follows within a second.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="17"><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>The wire only hangs in the air. Never put it near a socket, into one, or round a mains cable.</li><li>No electrodes on your body: this is not a heart monitor.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Pulse bands do this with an accelerometer as the second “ear”.</li><li>Headphones do it 50,000 times a second, with a microphone in each cup.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Divide the step by the present power (normalised LMS). Is it still upset when the hum doubles?</li><li>Remove 150 Hz as well, with two more weights.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-ddf1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-ddf1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

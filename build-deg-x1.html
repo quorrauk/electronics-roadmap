@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Only the datasheet · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-x1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Before Year 1 · Reading datasheets</span></div>
+    <h1>Only the datasheet</h1>
+    <p class="lede-left">No tutorial, no library, no forum. Everything you need to know about a chip is in its datasheet. Learn to find it, then prove it by waking up a sensor.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Finds eight facts in a datasheet of many pages.</li><li>Tells “never exceed” from “works well”.</li><li>Reads a motion sensor with nothing but its register map.</li></ul><p class="muted">Helps with <a href="degree.html">every year of the degree</a>. Time: an hour and a half. Cost: nothing in Wokwi.</p></section>
+    <h2>📄 Part A: A hunt in 20 pages</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Open it</strong></label><div class="sc-body"><p>Open <a href="https://cdn.sparkfun.com/assets/d/5/f/d/6/SHT40_Datasheet.pdf" target="_blank" rel="noopener">the datasheet of the SHT40</a>, a sensor for warmth and humidity. Read only the first page.</p><p class="check"><strong>✅ Done when:</strong> You can say in one sentence what it does, and how exact it is.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Eight facts</strong></label><div class="sc-body"><p>Find them, with the page: (1) supply voltage from … to …, (2) current while it sleeps, (3) current while it measures, (4) address on the bus, (5) the command for a careful measurement, (6) how long that takes at most, (7) the formula for °C, (8) typical error in °C.</p><details class="sc-why"><summary>Check your answer</summary><p>(1) 1.08 to 3.6 V. (2) 0.08 µA. (3) about 0.35 mA. (4) 0x44 for the AD1B type. (5) 0xFD. (6) about 8 ms. (7) −45 + 175 × S ÷ 65535. (8) ±0.2 °C. In another edition of the sheet, small details may differ. That's why you always write down its version.</p></details><p class="check"><strong>✅ Done when:</strong> Eight answers, each with a page number.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>May I use 5 V?</strong></label><div class="sc-body"><p>Your Uno gives 5 V. What does the datasheet say about it?</p><details class="sc-why"><summary>Check your answer</summary><p>No. 3.6 V is the highest supply. The small boards that you can buy have a regulator and level shifters on them for this reason. The bare chip doesn't.</p></details><p class="check"><strong>✅ Done when:</strong> No, with the line that says so.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Never, or normal?</strong></label><div class="sc-body"><p>Find the table “Absolute maximum ratings”. What's the difference from the supply voltage in the table before?</p><details class="sc-why"><summary>Check your answer</summary><p>Up to the absolute maximum it doesn't break <strong>at once</strong>. It needn't work there, and may age. Design with the operating range, and stay away from its edges.</p></details><p class="check"><strong>✅ Done when:</strong> One sentence.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Typical, or at most?</strong></label><div class="sc-body"><p>A battery should last a year. Do you calculate with “typ” or with “max”?</p><details class="sc-why"><summary>Check your answer</summary><p>With max, if there is one. “typ” holds for an average chip at 25 °C. Half of them are worse.</p></details><p class="check"><strong>✅ Done when:</strong> Max, or a reserve that you add yourself.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Work one out</strong></label><div class="sc-body"><p>The sensor sends 0x66 0x66. How warm is it?</p><details class="sc-why"><summary>Check your answer</summary><p>0x6666 = 26,214. −45 + 175 × 26,214 ÷ 65,535 = <strong>25.0 °C</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> 25.0.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>The order of a datasheet</summary><pre class="snip"><code>summary → limits → timing → commands → example circuit</code></pre><p>Nearly all are built like this. So you never read it from front to back, you jump.</p></details><details class="sc-why"><summary>Address and read bit</summary><pre class="snip"><code>0x44 or 0x88?</code></pre><p>Some sheets give the seven bits of the address, others add the read/write bit. If nobody answers, try half of it.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: a chip has an absolute maximum of 4 V and an operating range up to 3.6. May you run it at 3.8? (No.)</p></div></li></ol><h2>🛠️ Part B: Wake up a chip</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>🧭 MPU6050 motion sensor</summary><p><strong>What it is:</strong> A small blue board with eight pins.</p><p><strong>Why it's here:</strong> The chip that you wake up.</p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>MPU6050 motion sensor</td><td>1</td><td>£3</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the register map</strong></label><div class="sc-body"><p>Search for “MPU-6050 register map PDF”, by InvenSense (now TDK). It's a second document, besides the datasheet. Look up <strong>PWR_MGMT_1</strong>, <strong>TEMP_OUT_H</strong>, <strong>ACCEL_ZOUT_H</strong> and <strong>WHO_AM_I</strong>.</p><p class="check"><strong>✅ Done when:</strong> Four numbers: 6B, 41, 3F and 75 (hexadecimal).</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Run the start</strong></label><div class="sc-body"><p>Open <a href="https://wokwi.com/projects/new/arduino-uno" target="_blank" rel="noopener">a new Uno project in Wokwi</a>. Add an MPU6050: VCC to 5V, GND to GND, SDA to A4, SCL to A5. Replace the sketch:</p><details class="g-code" open><summary>⌨️ deg-x1-start.ino (yours to finish)</summary><button type="button" class="copy">Copy</button><pre><code>// Straight from the datasheet: temperature and tilt from an MPU6050, without any library.
+// Board: Arduino Uno. MPU6050: VCC to 5V, GND to GND, SDA to A4, SCL to A5. All numbers come from its register map.
+#include &lt;Wire.h&gt;
+const byte ADDRESS = 0x68;                        // when the pin AD0 is at 0
+
+void writeRegister(byte r, byte v) { Wire.beginTransmission(ADDRESS); Wire.write(r); Wire.write(v); Wire.endTransmission(); }
+int readTwo(byte r) {                             // two bytes, the high one first
+  Wire.beginTransmission(ADDRESS); Wire.write(r); Wire.endTransmission(false);
+  Wire.requestFrom(ADDRESS, (byte)2);
+  int high = Wire.read(), low = Wire.read();
+  return (high &lt;&lt; 8) | low;
+}
+
+void setup() {
+  Serial.begin(9600); Wire.begin();
+  Serial.print(&quot;Who am I (register 0x75): 0x&quot;); Serial.println(readTwo(0x75) &gt;&gt; 8 &amp; 0xFF, HEX);
+  // TODO 1: after switching on, it sleeps. Wake it: find the register PWR_MGMT_1 and write 0 to it
+  delay(100);
+}
+
+void loop() {
+  int t = readTwo(0x41), z = readTwo(0x3F);
+  // TODO 2: the formula from the page about TEMP_OUT: degrees = t / 340 + 36.53
+  float celsius = t;
+  // TODO 3: at the range of 2 g, one g is 16384
+  float g = z;
+  Serial.print(celsius, 1); Serial.print(&quot; C   up and down: &quot;); Serial.print(g, 2); Serial.println(&quot; g&quot;);
+  delay(500);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> “Who am I: 0x68”. The other numbers are nonsense or stand still: it's asleep.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>TODO 1: wake it</strong></label><div class="sc-body"><p>What does bit 6 of PWR_MGMT_1 do, and what's its value after switching on?</p><details class="sc-why"><summary>Check your answer</summary><p>It's called SLEEP, and it's 1 after switching on. So write 0 into the register.</p></details><p class="check"><strong>✅ Done when:</strong> The numbers move when you change the sensor's sliders in Wokwi.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>TODO 2: warmth</strong></label><div class="sc-body"><p>Find the formula under TEMP_OUT.</p><p class="check"><strong>✅ Done when:</strong> Room temperature, or what the slider says.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>TODO 3: which way is down?</strong></label><div class="sc-body"><p>Find the table “AFS_SEL”. With 0, the range is ±2 g.</p><details class="sc-why"><summary>Show me the finished sketch</summary><details class="g-code" open><summary>⌨️ deg-x1.ino (finished)</summary><button type="button" class="copy">Copy</button><pre><code>// Straight from the datasheet: temperature and tilt from an MPU6050, without any library.
+// Board: Arduino Uno. MPU6050: VCC to 5V, GND to GND, SDA to A4, SCL to A5. All numbers come from its register map.
+#include &lt;Wire.h&gt;
+const byte ADDRESS = 0x68;                        // when the pin AD0 is at 0
+
+void writeRegister(byte r, byte v) { Wire.beginTransmission(ADDRESS); Wire.write(r); Wire.write(v); Wire.endTransmission(); }
+int readTwo(byte r) {                             // two bytes, the high one first
+  Wire.beginTransmission(ADDRESS); Wire.write(r); Wire.endTransmission(false);
+  Wire.requestFrom(ADDRESS, (byte)2);
+  int high = Wire.read(), low = Wire.read();
+  return (high &lt;&lt; 8) | low;
+}
+
+void setup() {
+  Serial.begin(9600); Wire.begin();
+  Serial.print(&quot;Who am I (register 0x75): 0x&quot;); Serial.println(readTwo(0x75) &gt;&gt; 8 &amp; 0xFF, HEX);
+  writeRegister(0x6B, 0);
+  delay(100);
+}
+
+void loop() {
+  int t = readTwo(0x41), z = readTwo(0x3F);
+  float celsius = t / 340.0 + 36.53;
+  float g = z / 16384.0;
+  Serial.print(celsius, 1); Serial.print(&quot; C   up and down: &quot;); Serial.print(g, 2); Serial.println(&quot; g&quot;);
+  delay(500);
+}</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Lying flat: about <strong>1.00 g</strong>. Upside down: −1.00.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>For real</strong></label><div class="sc-body"><p>Join the same four wires on a real Uno, paste your own finished version into the Arduino IDE, choose <strong>Arduino Uno</strong> and its port, upload it, and open the Serial Monitor at 9600.</p><p class="check"><strong>✅ Done when:</strong> It works with your board as well. If it shows another number than 0x68, you probably have a relative or a copy of the chip: look up which one.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="16"><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>5 V from the Uno goes to VCC of the small <strong>board</strong>, which has a regulator. Never to a bare chip that allows only 3.6 V.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>From now on, begin each new part with a page like that: eight facts and their page numbers.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Write such a page for the part that you use most.</li><li>Read the gyro as well. Which register, and how many steps for one degree a second?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-x1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-x1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>
