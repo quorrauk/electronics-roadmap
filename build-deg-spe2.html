@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Which word was that? · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-spe2">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Extras · Speech Processing, unit 2</span></div>
+    <h1>Which word was that?</h1>
+    <p class="lede-left">Five words, each heard just once. Then they come faster, higher and in a noisy hall. Will it still know them?</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Turns a sound into a small picture, as an ear would.</li><li>Lets time stretch while it compares.</li><li>Admits when it doesn't know a word.</li></ul><p class="muted">Lab for <a href="degree.html#spe2">Speech Processing, unit 2</a>. Time: an hour. Cost: nothing.</p></section>
+    <h2>🐍 A small ear</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>You say “hello” twice, once quickly, once slowly. You compare slice 1 with slice 1, 2 with 2, and so on. Where does it go wrong?</p><details class="sc-why"><summary>Check your answer</summary><p>Everywhere after the first sound: the slow one is still at “he” when the quick one is at “lo”.</p></details><p class="check"><strong>✅ Done when:</strong> An answer.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-spe2-words.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Which word was that? Compare a spoken word with one example of each, though it&#x27;s faster, slower, higher or noisier.
+import math, random
+random.seed(11); RATE = 8000; FRAME = 160          # 20 ms for each picture of the sound
+F = {&quot;a&quot;: (730, 1090, 2440), &quot;e&quot;: (530, 1840, 2480), &quot;i&quot;: (270, 2290, 3010), &quot;o&quot;: (570, 840, 2410), &quot;u&quot;: (300, 870, 2240)}
+WORDS = {&quot;lamp on&quot;: &quot;aio&quot;, &quot;lamp off&quot;: &quot;aoi&quot;, &quot;open&quot;: &quot;oei&quot;, &quot;close&quot;: &quot;uoi&quot;, &quot;help&quot;: &quot;eoi&quot;}   # pretend words, made of vowels
+UNKNOWN = [&quot;iu&quot;, &quot;iuiu&quot;, &quot;aua&quot;]                   # sounds that are none of them
+
+def say(vowels, pitch, speed, noise, size=1.0):   # size: a small head has higher echoes
+    out, st, phase = [], [[0.0, 0.0] for _ in range(3)], 0.0
+    for k, v in enumerate(vowels):
+        n = int(RATE * 0.16 / speed * (random.uniform(0.5, 2.0) if noise &gt; 0.03 else 1.0))      # nobody says it twice the same way
+        nxt = vowels[min(k + 1, len(vowels) - 1)]
+        for i in range(n):
+            phase += pitch / RATE; hit = phase &gt;= 1; phase -= hit; x = 1.0 if hit else 0.0
+            slide = max(0.0, (i / n - 0.6) / 0.4)
+            for j, w in enumerate((80, 100, 150)):
+                f = (F[v][j] * (1 - slide) + F[nxt][j] * slide) * size
+                r = math.exp(-math.pi * w / RATE); y = x * (1 - r) + 2 * r * math.cos(2 * math.pi * f / RATE) * st[j][0] - r * r * st[j][1]
+                st[j][1] = st[j][0]; st[j][0] = y; x = y
+            out.append(x)
+    rms = math.sqrt(sum(v * v for v in out) / len(out))
+    return [v / rms + random.gauss(0, noise) for v in out]
+
+def mel(f):                                       # how high it seems to the ear
+    # TODO 1: 2595 * log10(1 + f / 700). The ear hears steps, not Hz
+    return f
+def back(m):                                      # the way back, found by halving
+    lo, hi = 0.0, 8000.0
+    for _ in range(40):
+        mid = (lo + hi) / 2; lo, hi = (mid, hi) if mel(mid) &lt; m else (lo, mid)
+    return lo
+BANDS = [back(mel(200) + (mel(3400) - mel(200)) * i / 13) for i in range(14)]
+TURN = [(2 * math.pi * f / RATE) for f in BANDS]
+WIN = [0.5 - 0.5 * math.cos(2 * math.pi * i / FRAME) for i in range(FRAME)]
+
+def pictures(x):                                  # 14 loudnesses for each 20 ms, in dB, without the volume
+    out = []
+    for s in range(0, len(x) - FRAME + 1, FRAME):
+        row = []
+        for w in TURN:                            # Goertzel: one frequency at a time
+            c = 2 * math.cos(w); a = b = 0.0
+            for i in range(FRAME): a, b = x[s + i] * WIN[i] + c * a - b, a
+            row.append(10 * math.log10(a * a + b * b - c * a * b + 1.0))
+        m = sum(row) / len(row); out.append([v - m for v in row])
+    return out
+
+def apart(p, q): return math.sqrt(sum((a - b) ** 2 for a, b in zip(p, q)) / len(p))
+
+def rigid(A, B):                                  # picture 1 with picture 1, 2 with 2 …
+    n = min(len(A), len(B)); return sum(apart(A[i], B[i]) for i in range(n)) / n + abs(len(A) - len(B)) * 0.1
+def stretch(A, B):                                # let the time run faster or slower
+    big = 1e9; D = [[big] * (len(B) + 1) for _ in range(len(A) + 1)]; D[0][0] = 0.0
+    for i in range(1, len(A) + 1):
+        for j in range(1, len(B) + 1):
+            # TODO 2: the cheapest way to get here: from the left, from below, or from both. Plus how far these two are apart
+            D[i][j] = D[i - 1][j - 1] + apart(A[i - 1], B[j - 1])
+    return min(D[len(A)][len(B)], big) / (len(A) + len(B))
+
+KNOWN = {w: pictures(say(v, 120, 1.0, 0.02)) for w, v in WORDS.items()}
+LIMIT = 2.9                                       # worse than this: I don&#x27;t know that word
+def guess(x, how, limit=None):
+    A = pictures(x); d = sorted((how(A, B), w) for w, B in KNOWN.items())
+    # TODO 3: if there&#x27;s a limit and even the best is worse, return &quot;?&quot;
+    pass
+    return d[0][1]
+
+def test(how, noise, sizes=(1.0,), n=10, limit=None):
+    good = 0
+    for w, v in WORDS.items():
+        for _ in range(n): good += guess(say(v, random.uniform(90, 160), random.uniform(0.7, 1.4), noise, random.choice(sizes)), how, limit) == w
+    return f&quot;{good:2} of {n * len(WORDS)}&quot;
+
+print(&quot;                                  rigid       stretched&quot;)
+for label, noise, sizes in ((&quot;quiet, same person&quot;, 0.05, (1.0,)), (&quot;noisy hall&quot;, 0.6, (1.0,)), (&quot;other people, quiet&quot;, 0.05, (0.88, 1.15))):
+    print(f&quot;  {label:28} {test(rigid, noise, sizes):&gt;10}  {test(stretch, noise, sizes):&gt;10}&quot;)
+if &quot;-v&quot; in __import__(&quot;sys&quot;).argv:
+    for v in list(WORDS.values()) + UNKNOWN:
+        print(v, sorted(round(min(stretch(pictures(say(v, random.uniform(90, 160), random.uniform(.7,1.4), 0.05)), B) for B in KNOWN.values()), 2) for _ in range(8)))
+wrong = sum(guess(say(v, random.uniform(90, 160), 1.0, 0.05), stretch, LIMIT) != &quot;?&quot; for v in UNKNOWN for _ in range(5))
+print(f&quot;\nUnknown sounds taken for a word: {wrong} of 15. And with the limit, known ones: {test(stretch, 0.05, limit=LIMIT)}&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> The “stretched” column is bad: only about 1 in 5. And each unknown sound is taken for a word. It takes some seconds.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: like an ear</strong></label><div class="sc-body"><p>Turn Hz into mel.</p><p class="check"><strong>✅ Done when:</strong> It hardly changes the numbers here. In real speech it helps, since the important hills lie close together at the bottom.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: stretch</strong></label><div class="sc-body"><p>Three ways lead into each cell. Take the cheapest.</p><details class="sc-why"><summary>Stuck? A hint</summary><p><code>min(D[i-1][j], D[i][j-1], D[i-1][j-1])</code>, plus how far the two slices are apart.</p></details><p class="check"><strong>✅ Done when:</strong> <strong>50 of 50</strong> in quiet, <strong>49</strong> in the hall. Rigid: 44 and 41.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Other people</strong></label><div class="sc-body"><p>Look at the third row: heads 12% smaller and 15% larger.</p><p class="check"><strong>✅ Done when:</strong> Stretched 50, rigid 34.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>TODO 3: “I don't know”</strong></label><div class="sc-body"><p>What should it do with a sound that isn't a word?</p><p class="check"><strong>✅ Done when:</strong> <strong>0 of 15</strong> unknown sounds slip through, and all known words still pass.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Turn the limit</strong></label><div class="sc-body"><p>Set LIMIT to 1.5 and then to 4.5.</p><details class="sc-why"><summary>Check your answer</summary><p>At 1.5 it often refuses real words. At 4.5 it lets strangers in. For a door that opens on stage, which mistake is worse?</p></details><p class="check"><strong>✅ Done when:</strong> You've seen both mistakes.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Make it hard</strong></label><div class="sc-body"><p>Add a sixth word, “aoe”. Which one does it get mixed up with?</p><p class="check"><strong>✅ Done when:</strong> Two words that are too much alike. Choose command words that sound <strong>different</strong>.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-spe2.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># Which word was that? Compare a spoken word with one example of each, though it&#x27;s faster, slower, higher or noisier.
+import math, random
+random.seed(11); RATE = 8000; FRAME = 160          # 20 ms for each picture of the sound
+F = {&quot;a&quot;: (730, 1090, 2440), &quot;e&quot;: (530, 1840, 2480), &quot;i&quot;: (270, 2290, 3010), &quot;o&quot;: (570, 840, 2410), &quot;u&quot;: (300, 870, 2240)}
+WORDS = {&quot;lamp on&quot;: &quot;aio&quot;, &quot;lamp off&quot;: &quot;aoi&quot;, &quot;open&quot;: &quot;oei&quot;, &quot;close&quot;: &quot;uoi&quot;, &quot;help&quot;: &quot;eoi&quot;}   # pretend words, made of vowels
+UNKNOWN = [&quot;iu&quot;, &quot;iuiu&quot;, &quot;aua&quot;]                   # sounds that are none of them
+
+def say(vowels, pitch, speed, noise, size=1.0):   # size: a small head has higher echoes
+    out, st, phase = [], [[0.0, 0.0] for _ in range(3)], 0.0
+    for k, v in enumerate(vowels):
+        n = int(RATE * 0.16 / speed * (random.uniform(0.5, 2.0) if noise &gt; 0.03 else 1.0))      # nobody says it twice the same way
+        nxt = vowels[min(k + 1, len(vowels) - 1)]
+        for i in range(n):
+            phase += pitch / RATE; hit = phase &gt;= 1; phase -= hit; x = 1.0 if hit else 0.0
+            slide = max(0.0, (i / n - 0.6) / 0.4)
+            for j, w in enumerate((80, 100, 150)):
+                f = (F[v][j] * (1 - slide) + F[nxt][j] * slide) * size
+                r = math.exp(-math.pi * w / RATE); y = x * (1 - r) + 2 * r * math.cos(2 * math.pi * f / RATE) * st[j][0] - r * r * st[j][1]
+                st[j][1] = st[j][0]; st[j][0] = y; x = y
+            out.append(x)
+    rms = math.sqrt(sum(v * v for v in out) / len(out))
+    return [v / rms + random.gauss(0, noise) for v in out]
+
+def mel(f):                                       # how high it seems to the ear
+    return 2595 * math.log10(1 + f / 700)
+def back(m):                                      # the way back, found by halving
+    lo, hi = 0.0, 8000.0
+    for _ in range(40):
+        mid = (lo + hi) / 2; lo, hi = (mid, hi) if mel(mid) &lt; m else (lo, mid)
+    return lo
+BANDS = [back(mel(200) + (mel(3400) - mel(200)) * i / 13) for i in range(14)]
+TURN = [(2 * math.pi * f / RATE) for f in BANDS]
+WIN = [0.5 - 0.5 * math.cos(2 * math.pi * i / FRAME) for i in range(FRAME)]
+
+def pictures(x):                                  # 14 loudnesses for each 20 ms, in dB, without the volume
+    out = []
+    for s in range(0, len(x) - FRAME + 1, FRAME):
+        row = []
+        for w in TURN:                            # Goertzel: one frequency at a time
+            c = 2 * math.cos(w); a = b = 0.0
+            for i in range(FRAME): a, b = x[s + i] * WIN[i] + c * a - b, a
+            row.append(10 * math.log10(a * a + b * b - c * a * b + 1.0))
+        m = sum(row) / len(row); out.append([v - m for v in row])
+    return out
+
+def apart(p, q): return math.sqrt(sum((a - b) ** 2 for a, b in zip(p, q)) / len(p))
+
+def rigid(A, B):                                  # picture 1 with picture 1, 2 with 2 …
+    n = min(len(A), len(B)); return sum(apart(A[i], B[i]) for i in range(n)) / n + abs(len(A) - len(B)) * 0.1
+def stretch(A, B):                                # let the time run faster or slower
+    big = 1e9; D = [[big] * (len(B) + 1) for _ in range(len(A) + 1)]; D[0][0] = 0.0
+    for i in range(1, len(A) + 1):
+        for j in range(1, len(B) + 1):
+            D[i][j] = min(D[i - 1][j], D[i][j - 1], D[i - 1][j - 1]) + apart(A[i - 1], B[j - 1])
+    return min(D[len(A)][len(B)], big) / (len(A) + len(B))
+
+KNOWN = {w: pictures(say(v, 120, 1.0, 0.02)) for w, v in WORDS.items()}
+LIMIT = 2.9                                       # worse than this: I don&#x27;t know that word
+def guess(x, how, limit=None):
+    A = pictures(x); d = sorted((how(A, B), w) for w, B in KNOWN.items())
+    if limit and d[0][0] &gt; limit: return &quot;?&quot;
+    return d[0][1]
+
+def test(how, noise, sizes=(1.0,), n=10, limit=None):
+    good = 0
+    for w, v in WORDS.items():
+        for _ in range(n): good += guess(say(v, random.uniform(90, 160), random.uniform(0.7, 1.4), noise, random.choice(sizes)), how, limit) == w
+    return f&quot;{good:2} of {n * len(WORDS)}&quot;
+
+print(&quot;                                  rigid       stretched&quot;)
+for label, noise, sizes in ((&quot;quiet, same person&quot;, 0.05, (1.0,)), (&quot;noisy hall&quot;, 0.6, (1.0,)), (&quot;other people, quiet&quot;, 0.05, (0.88, 1.15))):
+    print(f&quot;  {label:28} {test(rigid, noise, sizes):&gt;10}  {test(stretch, noise, sizes):&gt;10}&quot;)
+if &quot;-v&quot; in __import__(&quot;sys&quot;).argv:
+    for v in list(WORDS.values()) + UNKNOWN:
+        print(v, sorted(round(min(stretch(pictures(say(v, random.uniform(90, 160), random.uniform(.7,1.4), 0.05)), B) for B in KNOWN.values()), 2) for _ in range(8)))
+wrong = sum(guess(say(v, random.uniform(90, 160), 1.0, 0.05), stretch, LIMIT) != &quot;?&quot; for v in UNKNOWN for _ in range(5))
+print(f&quot;\nUnknown sounds taken for a word: {wrong} of 15. And with the limit, known ones: {test(stretch, 0.05, limit=LIMIT)}&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Three places.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Without the volume</summary><pre class="snip"><code>out.append([v - m for v in row])</code></pre><p>Taking away the mean of the logarithms divides by the loudness. Whispered or shouted, it's the same picture.</p></details><details class="sc-why"><summary>Fair for long words</summary><pre class="snip"><code>/ (len(A) + len(B))</code></pre><p>A long word has more cells to add up. Without this, short words would always win.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: left 3, below 4, both 2, and the slices are 1.5 apart. What goes into the cell? (3.5.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="11"><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr></table></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="13"><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Nothing here can hurt you. If you record others, ask them first.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>The words here are made of pure vowels. Real speech has hisses, stops and echoes from the room, so expect less.</li><li>For real words on a XIAO, look at the small keyword networks of Edge Impulse or TensorFlow Lite Micro.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Keep three examples of each word instead of one. What changes in the hall?</li><li>Only fill cells near the diagonal. How much time does that save, and when does it hurt?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-spe2">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-spe2";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

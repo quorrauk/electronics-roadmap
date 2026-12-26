@@ -1034,6 +1034,69 @@
       ],
       quiz: [Q("Five sensors, take the middle one. How many may lie?", ["Two", "Four"], 0, "Three are still the majority.")],
       challenge: "Hide when you send, not only what." },
+    { id: "deg-prf2", after: 18, title: "What does it really cost?", summary: "A lamp's year in energy, money and CO₂, and what helps most. Then one of your own builds.",
+      skills: ["Energy audit", "Footprint", "Design for repair"], parts: ["Python (online or on your computer)", "Optional: a USB power meter"],
+      online: { mode: "online", parts: [], note: "Run the Python part in your browser. Then audit one of your own builds." },
+      steps: [
+        S("Predict", "<p>A lamp takes 6 W for 3 hours a day, and 0.6 W for the other 21. Which part uses more?</p>", "Lit: 59%. Dark: 41%.", "Watts times hours."),
+        S("Prototype: an audit", "<p>Work out a year, spread the making over its life, and compare five ideas.</p>", "14.9 kWh, 5.0 kg a year. Lasting longer helps most.", "Divide the making by the years.", { why: "So your next build lasts, and sleeps." })
+      ],
+      quiz: [Q("What makes up most of a small gadget's footprint?", ["Making it", "Charging it"], 0, "A badge uses only a few watt-hours a year.")],
+      challenge: "Give one build a battery that can be changed." },
+    { id: "deg-spe1", after: 19, title: "A voice from nothing", summary: "Clicks through three echoes become vowels. Then find the pitch of a voice.",
+      skills: ["Formants", "Resonators", "Autocorrelation"], parts: ["Python (online or on your computer)", "Optional: a spectrum app"],
+      online: { mode: "online", parts: [], note: "Run it all in your browser." },
+      steps: [
+        S("Say it", "<p>Say “ah”, then “ee”, on one note. What moved?</p>", "Tongue and lips, not the pitch.", "The mouth is a filter."),
+        S("Prototype: four vowels", "<p>Write one echo, then the pitch finder.</p>", "98 and 258 Hz, and 0 for a hiss.", "Two fed-back numbers for each echo.", { why: "A skull that speaks without a sound file." })
+      ],
+      quiz: [Q("What makes “ah” into “ee”?", ["The echoes in the mouth", "The pitch"], 0, "Same buzz, another tube.")],
+      challenge: "Let one vowel slide into the next." },
+    { id: "deg-spe2", after: 19, title: "Which word was that?", summary: "Five words, heard once each, then faster, higher and in noise.",
+      skills: ["Mel scale", "Dynamic time warping", "Rejection"], parts: ["Python (online or on your computer)"],
+      online: { mode: "online", parts: [], note: "Run it all in your browser." },
+      steps: [
+        S("Predict", "<p>The same word, twice as slow. Slice by slice, does it fit?</p>", "No, only at the start.", "Time must stretch."),
+        S("Prototype: a small ear", "<p>Fill the table, cell by cell.</p>", "49 of 50 in the noisy hall.", "The cheapest of three, plus the distance.", { why: "Props that obey a word, with no internet." })
+      ],
+      quiz: [Q("What should it do with a cough?", ["Say “I don't know”", "Take the nearest word"], 0, "Set a limit.")],
+      challenge: "Three examples of each word." },
+    { id: "deg-ddf1", after: 19, title: "A filter that teaches itself", summary: "It learns what the hum looks like and takes it away, even when it moves.",
+      skills: ["LMS", "Adaptive filters", "Stability"], parts: ["Python (online or on your computer)", "Wokwi (free, in the browser)", "Optional: Arduino Uno and a wire"],
+      online: { mode: "online", parts: [], note: "Python first, then an Uno in Wokwi." },
+      steps: [
+        S("Predict", "<p>A notch at 50 Hz meets a hum at 53. What's left?</p>", "Nearly 20%.", "It was built for one frequency."),
+        S("Prototype: two lines that learn", "<p>Guess, subtract, correct.</p>", "3.1% left, whatever the frequency.", "Weight + step × rest × input.", { why: "Pulse bands take your steps out of the beat like this." })
+      ],
+      quiz: [Q("The step is too large. What happens?", ["It runs away", "It learns nothing"], 0, "Each correction overshoots.")],
+      challenge: "Normalise the step." },
+    { id: "deg-asp1", after: 19, title: "Three filters in one", summary: "High, band and low at once, with two knobs that don't disturb each other.",
+      skills: ["State-variable filter", "Q", "Filter shapes"], parts: ["LTspice (free) on a computer"],
+      online: { mode: "online", parts: [], note: "All in LTspice." },
+      steps: [
+        S("Predict", "<p>10 kΩ and 1.5 nF. Where's the peak?</p>", "10.6 kHz.", "1 ÷ (2πRC)."),
+        S("Prototype: turn the knobs", "<p>Change R, then Q, then slow the op-amp down.</p>", "14.0 dB, and 16.6 with 1 MHz.", "Late feedback lifts the peak.", { why: "The sound of old synthesizers." })
+      ],
+      quiz: [Q("Which shape keeps a heartbeat's form?", ["Bessel", "Chebyshev"], 0, "No ringing.")],
+      challenge: "Make a notch from two outputs." },
+    { id: "deg-fci1", after: 19, title: "How large should each gate be?", summary: "Four gates and a heavy load: find the fastest sizes on an envelope.",
+      skills: ["Logical effort", "Path delay", "Buffer chains"], parts: ["Python (online or on your computer)"],
+      online: { mode: "online", parts: [], note: "Run it all in your browser." },
+      steps: [
+        S("Predict", "<p>Which of four gates in a row should be the largest?</p>", "The last one.", "It carries the load."),
+        S("Prototype: the rule", "<p>Share the effort evenly, and walk back from the load.</p>", "24.4 units. Luck finds nothing better.", "The fourth root of 444.", { why: "How the gates in every chip got their sizes." })
+      ],
+      quiz: [Q("A good effort for each stage?", ["About 4", "About 20"], 0, "From 2.5 to 6 is fine.")],
+      challenge: "Count the energy, too." },
+    { id: "deg-fci2", after: 19, title: "Six transistors, one bit", summary: "Read a bit without spoiling it, then write one that fights back.",
+      skills: ["SRAM", "Read stability", "Write margin"], parts: ["LTspice (free) on a computer"],
+      online: { mode: "online", parts: [], note: "All in LTspice." },
+      steps: [
+        S("Predict", "<p>The door opens, and a full bit line pushes against a stored 0. What happens to it?</p>", "It rises a little.", "Two transistors make a divider."),
+        S("Prototype: a cell", "<p>Read it, weaken it, write it, and make it stubborn.</p>", "0.25 V with a strong keeper, 0.52 with a weak one.", "Keeper, door, PMOS: in this order.", { why: "Every chip has millions of these." })
+      ],
+      quiz: [Q("Which transistor must be the weakest?", ["The PMOS", "The door"], 0, "Or writing fails.")],
+      challenge: "Lower the voltage until it fails." },
     { id: "deg-p1", after: 8, title: "Motor drivers and H-bridges", summary: "Drive motors forwards and backwards and control their speed, first with a simulator, then with a real driver.",
       skills: ["H-bridges", "PWM speed control", "MOSFETs as switches", "Back-EMF"], parts: ["Tinkercad", "Optional: DRV8833 or L293D, small DC motor"],
       online: { mode: "mixed", parts: [4], note: `${F.tinkercad} has an L293D and DC motors. Step 4 uses a real driver board.` },
@@ -1203,7 +1266,7 @@
       challenge: "Write clear safety instructions for someone else wearing your build." },
     { id: "deg-x4", after: 20, level: 5, title: "Capstone project", summary: "Your final-year project: design, build, test and document an original product from start to finish.",
       skills: ["Requirements", "System design", "Project planning", "Documentation"], parts: ["Everything you've learned"],
-      cost: "Your choice", time: "4–12 weeks",
+      cost: "Your choice", time: "10–20 weeks",
       online: { mode: "mixed", parts: [4, 5], note: "Plan and simulate online first. Build and test with real parts." },
       steps: [
         S("Pick and specify", "<p>Choose an original product (a wearable, prop, home device or something for one of your communities). Write 10 measurable requirements.</p>", "Requirements like 'runs 6 hours on battery', not 'good battery'.", "Each requirement should be testable.", { lookup: ["writing engineering requirements"], why: "University final-year projects are judged on how well you specify, design and prove your work." }),

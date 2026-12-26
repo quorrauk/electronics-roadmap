@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your capstone · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-x4">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 4 · Individual Project, unit 1</span></div>
+    <h1>Your capstone</h1>
+    <p class="lede-left">Your own idea, from an empty page to something that a stranger can use and you can prove. This page is the thread through all six stages.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Turns an idea into requirements that can be tested.</li><li>Tries the riskiest part first.</li><li>Proves with numbers what works, and says what doesn't.</li></ul><p class="muted">Lab for <a href="degree.html#ind1">Individual Project, unit 1</a>. Time: ten to twenty weeks, a few hours each. Cost: you set it in step 3.</p></section>
+    <h2>🧭 Part A: Before you build</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Five ideas</strong></label><div class="sc-body"><p>Write down five problems that annoy <strong>you</strong> or somebody you know. No solutions yet.</p><p class="check"><strong>✅ Done when:</strong> Five sentences that begin with “It annoys … that …”.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Choose one</strong></label><div class="sc-body"><p>Points from 1 to 5: Do I still want it in four months? Can I test it? Do I know half of it already? Can I do without mains, medicine and danger? Can I pay for it?</p><p class="check"><strong>✅ Done when:</strong> The one with the most points. If it isn't the one that you hoped for, ask yourself what's missing in the list.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>One page</strong></label><div class="sc-body"><p>Problem, who has it, what it will do, what it <strong>won't</strong> do, the largest risk, money, weeks.</p><p class="check"><strong>✅ Done when:</strong> One page. Somebody else has read it and can tell you what you're building.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Six to ten requirements</strong></label><div class="sc-body"><p>Each with a number and a test: “runs 6 hours at 20 °C”, not “good battery”.</p><p class="check"><strong>✅ Done when:</strong> Each has “at least” or “at most” in it.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-x4-proof.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Does it do what you promised? Each requirement needs a test, and each test an honest answer.
+# number: (what, &quot;min&quot; or &quot;max&quot;, limit, unit)
+WANTED = {
+    &quot;R1&quot;: (&quot;runs on one charge&quot;, &quot;min&quot;, 6.0, &quot;h&quot;), &quot;R2&quot;: (&quot;weighs&quot;, &quot;max&quot;, 80.0, &quot;g&quot;), &quot;R3&quot;: (&quot;answers a press within&quot;, &quot;max&quot;, 100.0, &quot;ms&quot;),
+    &quot;R4&quot;: (&quot;reaches in the hall&quot;, &quot;min&quot;, 30.0, &quot;m&quot;), &quot;R5&quot;: (&quot;gets warm on the skin side&quot;, &quot;max&quot;, 41.0, &quot;°C&quot;), &quot;R6&quot;: (&quot;survives falls from a table&quot;, &quot;min&quot;, 10, &quot;times&quot;) }
+# (which requirement, the readings, how sure your instrument is: plus or minus)
+TESTS = [(&quot;R1&quot;, [7.4, 7.1, 7.6], 0.1), (&quot;R2&quot;, [78.6, 79.9, 79.1], 1.0), (&quot;R3&quot;, [38, 41, 122, 40, 39], 2.0), (&quot;R4&quot;, [44, 38, 47], 2.0), (&quot;R5&quot;, [39.2, 38.8, 39.5], 1.0)]
+
+def judge(kind, limit, readings, unsure):
+    # TODO 1: worst = the smallest reading for &quot;min&quot;, the largest for &quot;max&quot;
+    worst = sum(readings) / len(readings)
+    room = worst - limit if kind == &quot;min&quot; else limit - worst
+    # TODO 2: &quot;passed&quot; if room is at least unsure, &quot;FAILED&quot; if room is below -unsure, otherwise &quot;can&#x27;t say&quot;
+    return worst, &quot;passed&quot;
+
+done = {}
+for r, readings, unsure in TESTS:
+    what, kind, limit, unit = WANTED[r]; worst, verdict = judge(kind, limit, readings, unsure); done[r] = verdict
+    print(f&quot;{r}  {what:28} {&#x27;at least&#x27; if kind == &#x27;min&#x27; else &#x27;at most &#x27;} {limit:5} {unit:5} worst of {len(readings)}: {worst:5.1f} ± {unsure}   {verdict}&quot;)
+# TODO 3: all requirements that no test has touched
+missing = []
+for r in missing: print(f&quot;{r}  {WANTED[r][0]:28} NO TEST YET&quot;)
+good = sum(v == &quot;passed&quot; for v in done.values())
+print(f&quot;\n{good} of {len(WANTED)} proved.&quot; + (&quot;&quot; if good == len(WANTED) else &quot; Not finished: &quot; + &quot;, &quot;.join([r for r, v in done.items() if v != &quot;passed&quot;] + missing)))</code></pre></details><p class="check"><strong>✅ Done when:</strong> Everything has passed. But look at R3: one of its readings is 122, and the limit is 100!</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>TODO 1: the worst counts</strong></label><div class="sc-body"><p>Not the mean. Whoever waits 122 ms doesn't care about the other four.</p><p class="check"><strong>✅ Done when:</strong> R3: worst 122. R2: worst 79.9.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>TODO 2: honest verdicts</strong></label><div class="sc-body"><p>R2 weighs 79.9 g, and at most 80 is allowed. But the scale is only good to ± 1 g. Has it passed?</p><details class="sc-why"><summary>Check your answer</summary><p>Nobody can tell. So there's a third verdict: “can't say”. Use a better scale or a lighter case.</p></details><p class="check"><strong>✅ Done when:</strong> R2: “can't say”. R3: FAILED.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>TODO 3: what's missing?</strong></label><div class="sc-body"><p class="check"><strong>✅ Done when:</strong> R6 has no test yet. <strong>3 of 6</strong> proved.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-x4.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># Does it do what you promised? Each requirement needs a test, and each test an honest answer.
+# number: (what, &quot;min&quot; or &quot;max&quot;, limit, unit)
+WANTED = {
+    &quot;R1&quot;: (&quot;runs on one charge&quot;, &quot;min&quot;, 6.0, &quot;h&quot;), &quot;R2&quot;: (&quot;weighs&quot;, &quot;max&quot;, 80.0, &quot;g&quot;), &quot;R3&quot;: (&quot;answers a press within&quot;, &quot;max&quot;, 100.0, &quot;ms&quot;),
+    &quot;R4&quot;: (&quot;reaches in the hall&quot;, &quot;min&quot;, 30.0, &quot;m&quot;), &quot;R5&quot;: (&quot;gets warm on the skin side&quot;, &quot;max&quot;, 41.0, &quot;°C&quot;), &quot;R6&quot;: (&quot;survives falls from a table&quot;, &quot;min&quot;, 10, &quot;times&quot;) }
+# (which requirement, the readings, how sure your instrument is: plus or minus)
+TESTS = [(&quot;R1&quot;, [7.4, 7.1, 7.6], 0.1), (&quot;R2&quot;, [78.6, 79.9, 79.1], 1.0), (&quot;R3&quot;, [38, 41, 122, 40, 39], 2.0), (&quot;R4&quot;, [44, 38, 47], 2.0), (&quot;R5&quot;, [39.2, 38.8, 39.5], 1.0)]
+
+def judge(kind, limit, readings, unsure):
+    worst = min(readings) if kind == &quot;min&quot; else max(readings)
+    room = worst - limit if kind == &quot;min&quot; else limit - worst
+    return worst, &quot;passed&quot; if room &gt;= unsure else &quot;FAILED&quot; if room &lt; -unsure else &quot;can&#x27;t say&quot;
+
+done = {}
+for r, readings, unsure in TESTS:
+    what, kind, limit, unit = WANTED[r]; worst, verdict = judge(kind, limit, readings, unsure); done[r] = verdict
+    print(f&quot;{r}  {what:28} {&#x27;at least&#x27; if kind == &#x27;min&#x27; else &#x27;at most &#x27;} {limit:5} {unit:5} worst of {len(readings)}: {worst:5.1f} ± {unsure}   {verdict}&quot;)
+missing = [r for r in WANTED if r not in done]
+for r in missing: print(f&quot;{r}  {WANTED[r][0]:28} NO TEST YET&quot;)
+good = sum(v == &quot;passed&quot; for v in done.values())
+print(f&quot;\n{good} of {len(WANTED)} proved.&quot; + (&quot;&quot; if good == len(WANTED) else &quot; Not finished: &quot; + &quot;, &quot;.join([r for r, v in done.items() if v != &quot;passed&quot;] + missing)))</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Three lines.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Put in your own</strong></label><div class="sc-body"><p>Replace WANTED with your requirements. Leave TESTS empty.</p><p class="check"><strong>✅ Done when:</strong> “0 of 8 proved.” That's your starting line. Print it out.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>The worst, not the mean</summary><pre class="snip"><code>min(readings) if kind == &quot;min&quot; else max(readings)</code></pre><p>A promise must hold each time.</p></details><details class="sc-why"><summary>Room for doubt</summary><pre class="snip"><code>room &gt;= unsure</code></pre><p>You may only say “passed” if your instrument's error can't turn it round.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: at least 30 m are wanted. The worst reading is 31, ± 2. What's the verdict? (Can't say.)</p></div></li></ol><h2>🛠️ Part B: Build and prove</h2><ol class="sc-steps" start="12"><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details><details class="sc-why"><summary>📝 Pen and paper, or a document</summary><p><strong>What it is:</strong> Anything you'll find again.</p><p><strong>Why it's here:</strong> Keeps your answers.</p></details><details class="sc-why"><summary>🧰 Whatever your idea needs</summary><p><strong>What it is:</strong> Order after stage 4, not before.</p><p><strong>Why it's here:</strong> Your project.</p></details></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr><tr><td>Pen and paper, or a document</td><td>1</td><td>£0</td></tr><tr><td>Whatever your idea needs</td><td>1</td><td>you decide</td></tr></table></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>The riskiest part first</strong></label><div class="sc-body"><p>What would kill the project? Try only that, as ugly as you like, in Wokwi, LTspice or on a breadboard. Give yourself a week.</p><p class="check"><strong>✅ Done when:</strong> It works, or you've changed the plan now and not in week 12.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Blocks and borders</strong></label><div class="sc-body"><p>Draw power, brain, sensors, outputs and radio. On each line between them: volts, amps, messages.</p><p class="check"><strong>✅ Done when:</strong> For each block, a reason why you chose this part.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>One block at a time</strong></label><div class="sc-body"><p>Build and test each by itself. Then two together. Keep a diary: date, what I tried, what I saw, what next.</p><p class="why">🤔 <strong>Now nothing works any more</strong> Go back to the last state that did. You have one, if you save each evening.</p><p class="check"><strong>✅ Done when:</strong> Each block has its own small test.</p></div></li><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>Board and case</strong></label><div class="sc-body"><p>Use your 20-point review from Year 3 first. Order five boards. Print the case in cardboard before plastic.</p><p class="check"><strong>✅ Done when:</strong> Boards and case fit together at the first or second try.</p></div></li><li class="g-step" data-n="18"><label class="tick"><input type="checkbox" data-step="18"> <strong>Prove it</strong></label><div class="sc-body"><p>Test each requirement at least three times. Put the readings into TESTS.</p><p class="check"><strong>✅ Done when:</strong> A printout with a verdict for each requirement, also for the failed ones.</p></div></li><li class="g-step" data-n="19"><label class="tick"><input type="checkbox" data-step="19"> <strong>Let a stranger use it</strong></label><div class="sc-body"><p>Give it to someone, with one page of instructions. Don't help.</p><p class="check"><strong>✅ Done when:</strong> Three things that you'd change.</p></div></li><li class="g-step" data-n="20"><label class="tick"><input type="checkbox" data-step="20"> <strong>Write and show</strong></label><div class="sc-body"><p>A report of ten pages, a film of two minutes, and the files where others can find them. Show it at a maker meeting or a convention.</p><p class="check"><strong>✅ Done when:</strong> Somebody asked a question that you hadn't thought of.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="21"><li class="g-step" data-n="21"><label class="tick"><input type="checkbox" data-step="21"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>No mains voltage, no bare lithium cells, nothing that a life depends on.</li><li>If others will wear it, do “Safe, and allowed” first.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Your report is the best thing that you can show at a job interview.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Version 2: what do you leave out?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-x4">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-x4";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+* Three filters of order 4, all with their corner at 1 kHz: Butterworth (b), Chebyshev with 1 dB of ripple (c), Bessel (d)
+.param C=10n R=15.915k
+V1 in 0 AC 1 PULSE(0 1 0.1m 1u 1u 5m 10m)
+Xb1 in b1 lp2 f=1 Q=0.5412
+Xb2 b1 b lp2 f=1 Q=1.3066
+Xc1 in c1 lp2 f=0.5286 Q=0.7845
+Xc2 c1 c lp2 f=0.9932 Q=3.5590
+Xd1 in d1 lp2 f=1.4302 Q=0.5219
+Xd2 d1 d lp2 f=1.6034 Q=0.8055
+* a low-pass of order 2: a coil, a capacitor and a resistor would do the same
+.subckt lp2 in out f=1 Q=1
+E1 x 0 in 0 1
+R1 x y {R/Q}
+L1 y z {R*R*C/f}
+C1 z 0 {C/f}
+E2 out 0 z 0 1
+.ends
+.ac dec 200 10 10k
+.end

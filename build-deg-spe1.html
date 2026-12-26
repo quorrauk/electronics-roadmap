@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A voice from nothing · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-spe1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Extras · Speech Processing, unit 1</span></div>
+    <h1>A voice from nothing</h1>
+    <p class="lede-left">A buzz of single clicks goes through three echoes, and out comes a vowel. Then your program tells how high somebody speaks.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Makes four vowels from a few numbers each.</li><li>Draws their echoes.</li><li>Finds the pitch of a voice, and knows a hiss when it hears one.</li></ul><p class="muted">Lab for <a href="degree.html#spe1">Speech Processing, unit 1</a>. Time: an hour and a half. Cost: nothing.</p></section>
+    <h2>🐍 Part A: Clicks, echoes, vowels</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>Say “ah” and “ee” on one note. Which of the two has more sound at 2,300 Hz?</p><p class="check"><strong>✅ Done when:</strong> A guess.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-spe1-voice.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># A voice from nothing: a buzz, three echoes in a tube, and out comes a vowel. Then find the pitch of a voice.
+import math, random, wave, struct
+RATE = 8000                                       # samples in a second. Enough for a telephone
+# the three strongest echoes (formants) of a grown-up&#x27;s mouth, in Hz. Rough textbook figures
+VOWELS = {&quot;ah (father)&quot;: (730, 1090, 2440), &quot;ee (see)&quot;: (270, 2290, 3010), &quot;oo (boot)&quot;: (300, 870, 2240), &quot;eh (bed)&quot;: (530, 1840, 2480)}
+WIDE = (80, 100, 150)                             # how sharp each echo is, in Hz
+
+def buzz(pitch, seconds):                         # the vocal cords: one push of air for each turn
+    out, phase = [], 0.0
+    for i in range(int(RATE * seconds)):
+        phase += pitch(i / RATE) / RATE
+        hit = phase &gt;= 1; phase -= hit
+        out.append(1.0 if hit else 0.0)
+    return out
+
+def echo(x, f, width):                            # one echo of the mouth: two numbers fed back
+    r = math.exp(-math.pi * width / RATE)
+    # TODO 1: the two feedback numbers. a = 2 * r * cos(2 pi f / RATE), b = -r * r
+    a, b = 0.0, 0.0
+    out, y1, y2 = [], 0.0, 0.0
+    for v in x:
+        y = v + a * y1 + b * y2
+        out.append(y); y1, y2 = y, y1
+    return out
+
+def speak(vowel, pitch=lambda t: 120.0, seconds=0.5):
+    x = buzz(pitch, seconds)
+    for f, w in zip(VOWELS[vowel], WIDE): x = echo(x, f, w)
+    top = max(abs(v) for v in x) or 1
+    return [v / top for v in x]
+
+def loud(x, f):                                   # how much of one frequency is in there
+    n = len(x); c = s = 0.0
+    for i, v in enumerate(x):
+        w = v * (0.5 - 0.5 * math.cos(2 * math.pi * i / n)); a = 2 * math.pi * f * i / RATE
+        c += w * math.cos(a); s += w * math.sin(a)
+    return math.hypot(c, s) / n
+
+def pitch_of(x, low=70, high=400):                # shift the sound against itself until it fits again
+    best, where = 0.0, 0
+    total = sum(v * v for v in x) or 1
+    for lag in range(RATE // high, RATE // low + 1):
+        # TODO 2: how well does x fit to itself, moved by lag? Add up x[i] * x[i + lag], and divide by total
+        fit = 0.0
+        if fit &gt; best: best, where = fit, lag
+    # TODO 3: below 0.3 it&#x27;s a hiss, not a voice: return 0. Otherwise turn the shift into Hz
+    return RATE / where if where else 0
+
+print(&quot;How loud is each 200 Hz step? (120 Hz voice)&quot;)
+for name in VOWELS:
+    x = speak(name)[1000:3000]
+    bars = [max(loud(x, f) for f in range(b, b + 200, 40)) for b in range(120, 3400, 200)]
+    top = max(bars) or 1
+    print(f&quot;  {name:12} &quot; + &quot;&quot;.join(&quot; .:-=+*#%@&quot;[max(0, min(9, int(9 + 6 * math.log10(b / top + 1e-9))))] for b in bars) + f&quot;   echoes at {VOWELS[name]}&quot;)
+
+print(&quot;\nWhich pitch?&quot;)
+random.seed(3)
+for label, x, true in ((&quot;a low voice&quot;, speak(&quot;ah (father)&quot;, lambda t: 98.0)[1000:1800], 98), (&quot;a child&quot;, speak(&quot;ee (see)&quot;, lambda t: 260.0)[1000:1800], 260),
+                       (&quot;a hiss, like “sss”&quot;, [random.gauss(0, 1) for _ in range(800)], 0)):
+    print(f&quot;  {label:20} really {true or &#x27;none&#x27;:&gt;4}   found {pitch_of(x):5.0f}&quot;)
+
+song = []                                         # “ah-ee?”: the pitch rises, as in a question
+for v, a, b in ((&quot;ah (father)&quot;, 110, 115), (&quot;ee (see)&quot;, 115, 190)): song += speak(v, lambda t: a + (b - a) * t / 0.5)
+try:
+    with wave.open(&quot;voice.wav&quot;, &quot;wb&quot;) as f:
+        f.setnchannels(1); f.setsampwidth(2); f.setframerate(RATE)
+        f.writeframes(b&quot;&quot;.join(struct.pack(&quot;&lt;h&quot;, int(20000 * v)) for v in song))
+    print(&quot;\nWritten: voice.wav. Open it and listen&quot;)
+except OSError: print(&quot;\nThis place can&#x27;t save files. Run it on your computer to hear it&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> Four pictures that all look the same, and a pitch of 0 for everybody.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: an echo</strong></label><div class="sc-body"><p>Two numbers feed the last two outputs back: a and b. The formula is in the note.</p><details class="sc-why"><summary>Check your answer</summary><p><code>a, b = 2 * r * math.cos(2 * math.pi * f / RATE), -r * r</code></p></details><p class="check"><strong>✅ Done when:</strong> Each vowel has its own peaks. “ee” has a gap in the middle and strong sound above 2,000 Hz.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Check a peak</strong></label><div class="sc-body"><p>Each character is 200 Hz wide, and the first begins at 120 Hz. Where should the first peak of “ah” be?</p><details class="sc-why"><summary>Check your answer</summary><p>730 Hz lies in the fourth one, from 720 to 920. There's the <code>@</code>.</p></details><p class="check"><strong>✅ Done when:</strong> Your own count.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>TODO 2: does it fit to itself?</strong></label><div class="sc-body"><p>Multiply the sound by itself, moved by <code>lag</code>, and add up.</p><p class="check"><strong>✅ Done when:</strong> 98 Hz for the low voice, <strong>258 Hz</strong> for the child. Even the hiss gets a number.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Why not 260?</strong></label><div class="sc-body"><details class="sc-why"><summary>Check your answer</summary><p>8000 ÷ 260 = 30.8 samples. It can only try 30 or 31, and 8000 ÷ 31 = 258.</p></details><p class="check"><strong>✅ Done when:</strong> One reason, and one idea for a cure.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>TODO 3: voice or hiss?</strong></label><div class="sc-body"><p class="check"><strong>✅ Done when:</strong> The hiss gets a 0.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Listen</strong></label><div class="sc-body"><p>On a computer, open <code>voice.wav</code>. An online compiler may let you download it.</p><p class="check"><strong>✅ Done when:</strong> A robot that asks “ah-ee?”.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-spe1.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># A voice from nothing: a buzz, three echoes in a tube, and out comes a vowel. Then find the pitch of a voice.
+import math, random, wave, struct
+RATE = 8000                                       # samples in a second. Enough for a telephone
+# the three strongest echoes (formants) of a grown-up&#x27;s mouth, in Hz. Rough textbook figures
+VOWELS = {&quot;ah (father)&quot;: (730, 1090, 2440), &quot;ee (see)&quot;: (270, 2290, 3010), &quot;oo (boot)&quot;: (300, 870, 2240), &quot;eh (bed)&quot;: (530, 1840, 2480)}
+WIDE = (80, 100, 150)                             # how sharp each echo is, in Hz
+
+def buzz(pitch, seconds):                         # the vocal cords: one push of air for each turn
+    out, phase = [], 0.0
+    for i in range(int(RATE * seconds)):
+        phase += pitch(i / RATE) / RATE
+        hit = phase &gt;= 1; phase -= hit
+        out.append(1.0 if hit else 0.0)
+    return out
+
+def echo(x, f, width):                            # one echo of the mouth: two numbers fed back
+    r = math.exp(-math.pi * width / RATE)
+    a, b = 2 * r * math.cos(2 * math.pi * f / RATE), -r * r
+    out, y1, y2 = [], 0.0, 0.0
+    for v in x:
+        y = v + a * y1 + b * y2
+        out.append(y); y1, y2 = y, y1
+    return out
+
+def speak(vowel, pitch=lambda t: 120.0, seconds=0.5):
+    x = buzz(pitch, seconds)
+    for f, w in zip(VOWELS[vowel], WIDE): x = echo(x, f, w)
+    top = max(abs(v) for v in x) or 1
+    return [v / top for v in x]
+
+def loud(x, f):                                   # how much of one frequency is in there
+    n = len(x); c = s = 0.0
+    for i, v in enumerate(x):
+        w = v * (0.5 - 0.5 * math.cos(2 * math.pi * i / n)); a = 2 * math.pi * f * i / RATE
+        c += w * math.cos(a); s += w * math.sin(a)
+    return math.hypot(c, s) / n
+
+def pitch_of(x, low=70, high=400):                # shift the sound against itself until it fits again
+    best, where = 0.0, 0
+    total = sum(v * v for v in x) or 1
+    for lag in range(RATE // high, RATE // low + 1):
+        fit = sum(x[i] * x[i + lag] for i in range(len(x) - lag)) / total
+        if fit &gt; best: best, where = fit, lag
+    return RATE / where if best &gt; 0.3 else 0
+
+print(&quot;How loud is each 200 Hz step? (120 Hz voice)&quot;)
+for name in VOWELS:
+    x = speak(name)[1000:3000]
+    bars = [max(loud(x, f) for f in range(b, b + 200, 40)) for b in range(120, 3400, 200)]
+    top = max(bars) or 1
+    print(f&quot;  {name:12} &quot; + &quot;&quot;.join(&quot; .:-=+*#%@&quot;[max(0, min(9, int(9 + 6 * math.log10(b / top + 1e-9))))] for b in bars) + f&quot;   echoes at {VOWELS[name]}&quot;)
+
+print(&quot;\nWhich pitch?&quot;)
+random.seed(3)
+for label, x, true in ((&quot;a low voice&quot;, speak(&quot;ah (father)&quot;, lambda t: 98.0)[1000:1800], 98), (&quot;a child&quot;, speak(&quot;ee (see)&quot;, lambda t: 260.0)[1000:1800], 260),
+                       (&quot;a hiss, like “sss”&quot;, [random.gauss(0, 1) for _ in range(800)], 0)):
+    print(f&quot;  {label:20} really {true or &#x27;none&#x27;:&gt;4}   found {pitch_of(x):5.0f}&quot;)
+
+song = []                                         # “ah-ee?”: the pitch rises, as in a question
+for v, a, b in ((&quot;ah (father)&quot;, 110, 115), (&quot;ee (see)&quot;, 115, 190)): song += speak(v, lambda t: a + (b - a) * t / 0.5)
+try:
+    with wave.open(&quot;voice.wav&quot;, &quot;wb&quot;) as f:
+        f.setnchannels(1); f.setsampwidth(2); f.setframerate(RATE)
+        f.writeframes(b&quot;&quot;.join(struct.pack(&quot;&lt;h&quot;, int(20000 * v)) for v in song))
+    print(&quot;\nWritten: voice.wav. Open it and listen&quot;)
+except OSError: print(&quot;\nThis place can&#x27;t save files. Run it on your computer to hear it&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Three places.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>One echo</summary><pre class="snip"><code>y = v + a * y1 + b * y2</code></pre><p>A pole pair, as in your IIR filters. It rings at f, and the width says how long.</p></details><details class="sc-why"><summary>The buzz</summary><pre class="snip"><code>phase += pitch(i / RATE) / RATE</code></pre><p>The pitch may change at any moment, and the phase never jumps. That's how the voice can rise at the end of a question.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: at 8,000 samples a second a voice fits to itself at a shift of 64. How high is it? (125 Hz.)</p></div></li></ol><h2>🎤 Part B: Your own mouth</h2><ol class="sc-steps" start="11"><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details><details class="sc-why"><summary>📱 A phone with a spectrum app</summary><p><strong>What it is:</strong> Any free spectrum analyzer.</p><p><strong>Why it's here:</strong> Shows your own echoes.</p></details></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr><tr><td>A phone with a spectrum app</td><td>1</td><td>£0</td></tr></table></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Look at “ah”</strong></label><div class="sc-body"><p>Open the app, hold an “ah” on one low note, and freeze the picture.</p><p class="check"><strong>✅ Done when:</strong> A comb of thin lines, equally far apart.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Read the pitch</strong></label><div class="sc-body"><p>Measure the distance between two of the lines.</p><p class="check"><strong>✅ Done when:</strong> That's your pitch in Hz: often 85 to 250.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Find two hills</strong></label><div class="sc-body"><p>The comb is higher in some places. Write down where, for “ah”, “ee” and “oo”.</p><p class="why">🤔 <strong>I can't see hills</strong> Speak lower, or whisper: a whisper has no comb, only the hills.</p><p class="check"><strong>✅ Done when:</strong> Six numbers.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Speak like yourself</strong></label><div class="sc-body"><p>Put them into VOWELS.</p><p class="check"><strong>✅ Done when:</strong> A robot with your mouth.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="17"><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Turn the volume down before you play a sound that you've computed: a mistake can be loud.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>A skull that speaks: let the jaw follow the first formant. The larger it is, the wider the mouth.</li><li>Voice changers move the echoes and the pitch separately.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Make “w” + “ah”: let the echoes slide from “oo” to “ah” in 0.1 s.</li><li>Add a hiss through one wide echo at 3,500 Hz. Can you say “sea”?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-spe1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-spe1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

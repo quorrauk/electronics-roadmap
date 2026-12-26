@@ -1,0 +1,25 @@
+* One circuit, three filters: high-pass, band-pass and low-pass at once. Two knobs that don't disturb each other
+.param R=10k C=1.5n Q=5 GBW=1000Meg
+V1 in 0 AC 1
+* A: adds up. B and C: integrators. The band-pass goes back through the divider that sets Q
+R1 in a 10k
+R2 lp a 10k
+R3 hp a 10k
+R4 bp q {10k*(3*Q-1)}
+R5 q 0 10k
+X1 q a hp opamp
+R6 hp b {R}
+C1 b bp {C}
+X2 0 b bp opamp
+R7 bp c {R}
+C2 c lp {C}
+X3 0 c lp opamp
+* an op-amp with a gain-bandwidth of GBW
+.subckt opamp p n out
+G1 0 x p n 1
+R1 x 0 100k
+C1 x 0 {1/(6.2832*GBW)}
+E1 out 0 x 0 1
+.ends
+.ac dec 200 100 1Meg
+.end

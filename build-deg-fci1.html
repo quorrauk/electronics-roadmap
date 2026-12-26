@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How large should each gate be? · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-fci1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Extras · Full-Custom IC Design, unit 2</span></div>
+    <h1>How large should each gate be?</h1>
+    <p class="lede-left">A tiny gate must drive something a hundred times as heavy. Four gates between, and you choose their sizes: first by a rule on an envelope, then by luck.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Works out the delay of a path.</li><li>Finds the best sizes in three lines.</li><li>Tells how many stages a pad needs.</li></ul><p class="muted">Lab for <a href="degree.html#fci2">Full-Custom IC Design, unit 2</a>. Time: an hour. Cost: nothing.</p></section>
+    <h2>🐍 The fastest path</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>Four gates in a row, then a load of 200. Which should be the largest?</p><details class="sc-why"><summary>Check your answer</summary><p>The last one: it carries the load. The others grow towards it.</p></details><p class="check"><strong>✅ Done when:</strong> One of the four.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-fci1-effort.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># How large should each gate be? Logical effort finds the fastest chain on the back of an envelope. A search checks it.
+import math, random
+random.seed(2)
+# gate: (how much harder it is to drive than an inverter of the same strength, its own load). In units of an inverter
+GATES = {&quot;inv&quot;: (1.0, 1.0), &quot;nand2&quot;: (4 / 3, 2.0), &quot;nor2&quot;: (5 / 3, 2.0), &quot;nand3&quot;: (5 / 3, 3.0)}
+TAU = 5.0                                         # ps. One unit of delay in a 65 nm process, roughly
+
+def delay(path, sizes, load, side):               # sizes: input capacitance of each gate, in units of the smallest inverter
+    total = 0.0
+    for i, g in enumerate(path):
+        after = (sizes[i + 1] if i + 1 &lt; len(path) else load) * side[i]
+        # TODO 1: g * after / strength-in. That&#x27;s effort * fan-out: GATES[g][0] * after / sizes[i]. Plus the gate&#x27;s own load, GATES[g][1]
+        total += GATES[g][1]
+    return total
+
+def best(path, first, load, side):                # the rule: each stage should carry the same effort
+    G = math.prod(GATES[g][0] for g in path); B = math.prod(side); H = load / first
+    # TODO 2: effort of the whole path G * B * H, shared out evenly: its n-th root
+    f = 4.0
+    sizes = [0.0] * len(path); after = load
+    for i in range(len(path) - 1, -1, -1):        # walk back from the load
+        sizes[i] = GATES[path[i]][0] * after * side[i] / f; after = sizes[i]
+    return f, sizes
+
+def search(path, first, load, side, tries=20000):  # no idea, just luck and patience
+    s = [first] * len(path); d = delay(path, s, load, side)
+    for _ in range(tries):
+        t = [first] + [max(1.0, v * math.exp(random.gauss(0, 0.1))) for v in s[1:]]; e = delay(path, t, load, side)
+        if e &lt; d: s, d = t, e
+    return s, d
+
+PATH = [&quot;nand2&quot;, &quot;inv&quot;, &quot;nor2&quot;, &quot;inv&quot;]; SIDE = [1, 2, 1, 1]; FIRST = 2.0; LOAD = 200.0   # stage 2 also drives a twin of stage 3
+same = [FIRST] * 4; f, s = best(PATH, FIRST, LOAD, SIDE); t, d = search(PATH, FIRST, LOAD, SIDE)
+print(&quot;Path: &quot; + &quot; &gt; &quot;.join(PATH) + f&quot;, drives {LOAD:.0f}&quot;)
+for name, z in ((&quot;all equally small&quot;, same), (&quot;your rule&quot;, s), (&quot;20,000 lucky tries&quot;, t)):
+    print(f&quot;  {name:20} sizes &quot; + &quot; &quot;.join(f&quot;{v:6.1f}&quot; for v in z) + f&quot;   {delay(PATH, z, LOAD, SIDE):6.1f} units = {delay(PATH, z, LOAD, SIDE) * TAU:5.0f} ps&quot;)
+print(f&quot;  effort in each stage: {f:.2f}&quot;)
+
+print(&quot;\nA pad outside the chip is 5,000 times as heavy as the first inverter. How many inverters in a row?&quot;)
+table = []
+for n in range(1, 13):
+    f = 5000 ** (1 / n); table.append((n * f + n, n, f))
+for d, n, f in table: print(f&quot;  {n:2} stages: each {f:7.1f} times as large   {d:7.1f} units&quot;)
+# TODO 3: pick the row with the smallest delay from the table
+d, n, f = table[0]
+print(f&quot;Best: {n} stages, each {f:.1f} times as large as the one before&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> 6.0 units for everything: the load doesn't count yet.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: one stage</strong></label><div class="sc-body"><p>Effort × load ÷ own size, plus its own load.</p><p class="check"><strong>✅ Done when:</strong> “All equally small” takes <strong>111</strong> units. “Lucky tries” finds about 24.4.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>On an envelope</strong></label><div class="sc-body"><p>Efforts: NAND2 4/3, NOR2 5/3, inverter 1. One twin beside stage 3. From 2 to 200. What's F, and its fourth root?</p><details class="sc-why"><summary>Check your answer</summary><p>2.22 × 2 × 100 = 444. Its fourth root: <strong>4.59</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> A number before you look at the code.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>TODO 2: share it out</strong></label><div class="sc-body"><p class="check"><strong>✅ Done when:</strong> Sizes <strong>2.0, 6.9, 15.8, 43.6</strong>, and <strong>24.4</strong> units. As good as 20,000 tries.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>What if they're wrong?</strong></label><div class="sc-body"><p>Make the third gate 50% larger by hand, and print the delay.</p><details class="sc-why"><summary>Check your answer</summary><p>About 25.1: only 3% worse. Near the best, a mistake costs little. So round to what fits your drawing.</p></details><p class="check"><strong>✅ Done when:</strong> You don't fear rounding any more.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>TODO 3: how many stages?</strong></label><div class="sc-body"><p>Look at the table first. Where's the smallest?</p><p class="check"><strong>✅ Done when:</strong> <strong>7</strong> stages, each 3.4 times as large. But 6 or 8 are nearly as good, and 5 save area.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-fci1.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># How large should each gate be? Logical effort finds the fastest chain on the back of an envelope. A search checks it.
+import math, random
+random.seed(2)
+# gate: (how much harder it is to drive than an inverter of the same strength, its own load). In units of an inverter
+GATES = {&quot;inv&quot;: (1.0, 1.0), &quot;nand2&quot;: (4 / 3, 2.0), &quot;nor2&quot;: (5 / 3, 2.0), &quot;nand3&quot;: (5 / 3, 3.0)}
+TAU = 5.0                                         # ps. One unit of delay in a 65 nm process, roughly
+
+def delay(path, sizes, load, side):               # sizes: input capacitance of each gate, in units of the smallest inverter
+    total = 0.0
+    for i, g in enumerate(path):
+        after = (sizes[i + 1] if i + 1 &lt; len(path) else load) * side[i]
+        total += GATES[g][0] * after / sizes[i] + GATES[g][1]
+    return total
+
+def best(path, first, load, side):                # the rule: each stage should carry the same effort
+    G = math.prod(GATES[g][0] for g in path); B = math.prod(side); H = load / first
+    f = (G * B * H) ** (1 / len(path))
+    sizes = [0.0] * len(path); after = load
+    for i in range(len(path) - 1, -1, -1):        # walk back from the load
+        sizes[i] = GATES[path[i]][0] * after * side[i] / f; after = sizes[i]
+    return f, sizes
+
+def search(path, first, load, side, tries=20000):  # no idea, just luck and patience
+    s = [first] * len(path); d = delay(path, s, load, side)
+    for _ in range(tries):
+        t = [first] + [max(1.0, v * math.exp(random.gauss(0, 0.1))) for v in s[1:]]; e = delay(path, t, load, side)
+        if e &lt; d: s, d = t, e
+    return s, d
+
+PATH = [&quot;nand2&quot;, &quot;inv&quot;, &quot;nor2&quot;, &quot;inv&quot;]; SIDE = [1, 2, 1, 1]; FIRST = 2.0; LOAD = 200.0   # stage 2 also drives a twin of stage 3
+same = [FIRST] * 4; f, s = best(PATH, FIRST, LOAD, SIDE); t, d = search(PATH, FIRST, LOAD, SIDE)
+print(&quot;Path: &quot; + &quot; &gt; &quot;.join(PATH) + f&quot;, drives {LOAD:.0f}&quot;)
+for name, z in ((&quot;all equally small&quot;, same), (&quot;your rule&quot;, s), (&quot;20,000 lucky tries&quot;, t)):
+    print(f&quot;  {name:20} sizes &quot; + &quot; &quot;.join(f&quot;{v:6.1f}&quot; for v in z) + f&quot;   {delay(PATH, z, LOAD, SIDE):6.1f} units = {delay(PATH, z, LOAD, SIDE) * TAU:5.0f} ps&quot;)
+print(f&quot;  effort in each stage: {f:.2f}&quot;)
+
+print(&quot;\nA pad outside the chip is 5,000 times as heavy as the first inverter. How many inverters in a row?&quot;)
+table = []
+for n in range(1, 13):
+    f = 5000 ** (1 / n); table.append((n * f + n, n, f))
+for d, n, f in table: print(f&quot;  {n:2} stages: each {f:7.1f} times as large   {d:7.1f} units&quot;)
+d, n, f = min(table)
+print(f&quot;Best: {n} stages, each {f:.1f} times as large as the one before&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Three places.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>The rule</summary><pre class="snip"><code>f = (G * B * H) ** (1 / len(path))</code></pre><p>A product is shared most cheaply if all parts are equal. That's an old piece of maths, and it saves hours of simulation.</p></details><details class="sc-why"><summary>Walk back</summary><pre class="snip"><code>sizes[i] = GATES[path[i]][0] * after * side[i] / f</code></pre><p>Only the load is known. So start there.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: F = 256. How many stages, and which effort for each? (4 stages of 4.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="10"><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr></table></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="12"><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Nothing here can hurt you.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>The wires on a modern chip are as slow as its gates. Then long ones get helpers on the way.</li><li>Your program from the SoC module chose gates from a list. This is how that list was made.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Replace the NOR2 by a NAND2 with inverters. Is it faster?</li><li>Add energy: the sum of all sizes. Which path has 10% more delay but the least of it?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-fci1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-fci1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

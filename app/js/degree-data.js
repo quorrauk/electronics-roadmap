@@ -7,6 +7,7 @@
 EB.DEGREE = (function () {
   const mod = (id, title, credits, term, units, extra) => Object.assign({ id, title, credits, term, units: units.map((u, i) => ({ n: i + 1, title: u[0], lab: u[1], old: u[2] || null, lesson: null })) }, extra || {});
   const stages = (a) => a.map((t) => [t, ""]);
+  const extra = (id, title, from, units, what) => mod(id, title, 3, "Any time", units, { from, note: `${what} The theme comes from a module at ${from}. The units, lessons and labs are our own, and ${from} has no part in them.` });
   const YEARS = [
     { n: 1, title: "Year 1", weight: 7.5, pass: 40, blurb: "Maths, circuits, digital and programming, then one project that uses all of it.", modules: [
       mod("ma1", "Mathematics 1A", 7.5, "Autumn", [
@@ -61,8 +62,15 @@ EB.DEGREE = (function () {
       mod("cvp", "Computer Vision and Pattern Recognition", 5, "Spring", [["Cameras and geometry", "Measure with a photo", "deg-cvp1"], ["Stereo and model fitting", "Two eyes and a vote", "deg-cvp2"], ["Recognition", "A face detector from weak questions", "deg-cvp3"], ["Pictures in time", "Track two balls that cross", "deg-cvp4"]], { note: "Smart glasses." }),
       mod("rfs", "Radio Frequency Subsystems", 5, "Spring", [["Lines and matching", "Wake up a deaf antenna", "deg-rfs1"], ["Noise and strong neighbours", "Budget for a receiver", "deg-rfs2"], ["Mixers, oscillators and loops", "A lamp that locks to a beat", "deg-rfs3"], ["Filters, power and antennas", "Harmonic filter and antenna rose", "deg-rfs4"]], { note: "Your own wireless hardware. We chose the four topics, because we couldn't read Imperial's page for this module." }),
       mod("ssn", "Sensor Systems and Networks", 5, "Spring", [["Sharing the air", "A timetable for ten badges", "deg-ssn1"], ["Protocols and processing", "A sensor that says less", "deg-ssn2"], ["Localisation", "Where am I?", "deg-ssn3"], ["Reliability and privacy", "Can you trust it?", "deg-ssn4"]], { note: "Home automation at scale." }),
-      mod("prf", "Ethics, Sustainability and Professional Portfolio", 10, "All year", [["Ethics", "Case study"], ["Sustainability", "Repair and power audit of one build"], ["Safety and UK product rules", "Technical file for one project", "deg-x3"], ["Your evidence portfolio", "Portfolio"]]),
-      mod("ind", "Individual Project", 30, "All year", [["Proposal", "", "deg-x4"], ...stages(["Background reading", "Specification", "Design", "Build and testing", "Final report and demonstration"])], { note: "You choose the topic." })
+      mod("prf", "Ethics, Sustainability and Professional Portfolio", 10, "All year", [["Ethics", "Five questions about one of your own builds"], ["Sustainability", "Repair and power audit of one build", "deg-prf2"], ["Safety and UK product rules", "Technical file for one project", "deg-x3"], ["Your evidence portfolio", "Six projects, one page each"]]),
+      mod("ind", "Individual Project", 30, "All year", [["Proposal", "Your capstone, stage by stage", "deg-x4"], ...stages(["Background reading", "Specification", "Design", "Build and testing", "Final report and demonstration"])], { note: "You choose the topic." })
+    ] },
+    // Not part of any degree: modules that caught our eye at several universities. No weight, any order.
+    { n: 5, title: "Extras", extra: true, weight: 0, pass: 50, blurb: "Short modules on themes that good universities teach, for whenever you like. Any order, and they don't count for the degree mark. More arrive in updates.", modules: [
+      extra("spe", "Speech Processing", "Imperial", [["How a voice is made", "A voice from nothing", "deg-spe1"], ["From sound to word", "Which word was that?", "deg-spe2"], ["Whole sentences, few bits", ""]], "How computers understand and make speech."),
+      extra("ddf", "Digital Signal Processing and Digital Filters", "Imperial", [["Filters to order", ""], ["Filters that learn", "A filter that teaches itself", "deg-ddf1"], ["Filters in real chips", ""]], "Shaping sound and sensor data in code."),
+      extra("asp", "Analogue Signal Processing", "Imperial", [["Three famous shapes", ""], ["Filters with knobs", "Three filters in one", "deg-asp1"], ["Sums without a computer", ""]], "Shaping signals with circuits alone."),
+      extra("fci", "Full-Custom Integrated Circuit Design", "Imperial", [["Gates by hand", ""], ["As fast as it goes", "How large should each gate be?", "deg-fci1"], ["Memory and matching", "Six transistors, one bit", "deg-fci2"]], "Drawing a chip transistor by transistor.")
     ] }
   ];
   // The current levels that belong before Year 1.

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Six transistors, one bit · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-fci2">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Extras · Full-Custom IC Design, unit 3</span></div>
+    <h1>Six transistors, one bit</h1>
+    <p class="lede-left">Every chip has millions of them. Read one bit without spoiling it, then write one that fights back.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Simulates a memory cell while it's read.</li><li>Shows how close it gets to forgetting.</li><li>Finds the size at which writing fails.</li></ul><p class="muted">Lab for <a href="degree.html#fci3">Full-Custom IC Design, unit 3</a>. Time: an hour. Cost: nothing.</p></section>
+    <h2>💻 Read, then write</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Know the six</strong></label><div class="sc-body"><p>Find them in the netlist below: MD1, MU1, MD2 and MU2 are two inverters in a ring. MP1 and MP2 are the doors to the bit lines.</p><p class="check"><strong>✅ Done when:</strong> You can point to each.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Read</strong></label><div class="sc-body"><p>Open Notepad (Windows) or TextEdit in plain text mode (Mac). Paste this and save it as <code>read.cir</code>. Choose <strong>All files</strong> as the type, so it isn't saved as .txt.</p><details class="g-code" open><summary>📄 read.cir</summary><button type="button" class="copy">Copy</button><pre><code>* One bit of memory: six transistors. Reading it, without spoiling it. Node q holds a 0, qb a 1
+.param WD=2u WP=1u WU=0.5u
+VDD dd 0 1.8
+* two inverters in a ring
+MD1 q qb 0 0 NX W={WD} L=0.18u
+MU1 q qb dd dd PX W={WU} L=0.18u
+MD2 qb q 0 0 NX W={WD} L=0.18u
+MU2 qb q dd dd PX W={WU} L=0.18u
+* two doors to the bit lines
+MP1 bl wl q 0 NX W={WP} L=0.18u
+MP2 blb wl qb 0 NX W={WP} L=0.18u
+VWL wl 0 PULSE(0 1.8 1n 50p 50p 3n 20n)
+* the bit lines: long wires, charged to 1.8 V beforehand
+CBL bl 0 200f
+CBLB blb 0 200f
+.ic V(q)=0 V(qb)=1.8 V(bl)=1.8 V(blb)=1.8
+.model NX NMOS(VTO=0.45 KP=300u LAMBDA=0.1 GAMMA=0.4 PHI=0.8)
+.model PX PMOS(VTO=-0.45 KP=70u LAMBDA=0.1 GAMMA=0.4 PHI=0.8)
+.tran 5p 6n uic
+.end</code></pre></details><p>In LTspice choose <strong>File → Open</strong>, set the file type to <strong>Netlists</strong>, open <code>read.cir</code> and click <strong>Run</strong>.</p><p>An empty graph appears. Right-click it, choose <strong>Add Traces</strong> and pick what to plot.</p><p>Choose <strong>V(q)</strong>, <strong>V(qb)</strong>, <strong>V(bl)</strong> and <strong>V(wl)</strong>.</p><p>To read a value, click the trace's name at the top of the graph. A cursor appears that you can drag.</p><p class="check"><strong>✅ Done when:</strong> The bit line falls. And q, which should be 0, jumps up to <strong>0.25 V</strong> when the door opens.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Why does it jump?</strong></label><div class="sc-body"><details class="sc-why"><summary>Check your answer</summary><p>The door and the lower NMOS make a divider: the full bit line pushes in, the lower one pulls down.</p></details><p class="check"><strong>✅ Done when:</strong> One sentence.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>A weaker keeper</strong></label><div class="sc-body"><p>Change <code>WD=2u</code> to <code>1u</code>, then to <code>0.5u</code>.</p><p class="check"><strong>✅ Done when:</strong> 0.38 V, then <strong>0.52 V</strong>. It still holds, but a little noise is now enough.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Too weak</strong></label><div class="sc-body"><p>Set <code>WD=0.3u</code> and <code>WP=2u</code>. Look at q and qb while the door is open.</p><p class="check"><strong>✅ Done when:</strong> Both sit at about <strong>1 V</strong>. The bit has nearly forgotten what it was. When the door shuts, a small difference decides.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Write</strong></label><div class="sc-body"><p>Open Notepad (Windows) or TextEdit in plain text mode (Mac). Paste this and save it as <code>write.cir</code>. Choose <strong>All files</strong> as the type, so it isn't saved as .txt.</p><details class="g-code" open><summary>📄 write.cir</summary><button type="button" class="copy">Copy</button><pre><code>* The same bit: now write a 0 into the side that holds a 1. Node qb holds a 1, and its bit line is pulled down
+.param WD=2u WP=1u WU=0.5u
+VDD dd 0 1.8
+MD1 q qb 0 0 NX W={WD} L=0.18u
+MU1 q qb dd dd PX W={WU} L=0.18u
+MD2 qb q 0 0 NX W={WD} L=0.18u
+MU2 qb q dd dd PX W={WU} L=0.18u
+MP1 bl wl q 0 NX W={WP} L=0.18u
+MP2 blb wl qb 0 NX W={WP} L=0.18u
+VWL wl 0 PULSE(0 1.8 1n 50p 50p 3n 20n)
+VBL bl 0 1.8
+VBLB blb 0 0
+.ic V(q)=0 V(qb)=1.8
+.model NX NMOS(VTO=0.45 KP=300u LAMBDA=0.1 GAMMA=0.4 PHI=0.8)
+.model PX PMOS(VTO=-0.45 KP=70u LAMBDA=0.1 GAMMA=0.4 PHI=0.8)
+.tran 5p 6n uic
+.end</code></pre></details><p>In LTspice choose <strong>File → Open</strong>, set the file type to <strong>Netlists</strong>, open <code>write.cir</code> and click <strong>Run</strong>.</p><p>An empty graph appears. Right-click it, choose <strong>Add Traces</strong> and pick what to plot.</p><p>Choose <strong>V(q)</strong> and <strong>V(qb)</strong>.</p><p class="check"><strong>✅ Done when:</strong> qb falls, q rises, and they stay like that after the door shuts at 4 ns. The bit is turned round.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>A stubborn cell</strong></label><div class="sc-body"><p>Now make the door weak and the PMOS strong: <code>WP=0.5u</code>, <code>WU=6u</code>. Predict it.</p><details class="sc-why"><summary>Check your answer</summary><p>qb falls only to <strong>1.4 V</strong> and jumps back. The writing has failed: the PMOS holds on.</p></details><p class="check"><strong>✅ Done when:</strong> The bit is as before.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Find the edge</strong></label><div class="sc-body"><p>Keep WP at 0.5u. Between which two of WU = 2u, 3u, 4u and 6u does it fail?</p><details class="sc-why"><summary>Check your answer</summary><p>3u still works. At 4u both sides are stuck near 1 V until the door shuts, so it's a toss-up. 6u fails.</p></details><p class="check"><strong>✅ Done when:</strong> A range, and the reason why real cells use the smallest PMOS that can be drawn.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>A long wire</summary><pre class="snip"><code>CBL bl 0 200f</code></pre><p>The line passes hundreds of cells. So it's a hundred times as heavy as the cell, and wins most fights.</p></details><details class="sc-why"><summary>Remember this start</summary><pre class="snip"><code>.ic V(q)=0 V(qb)=1.8</code></pre><p>A ring of two inverters has two calm states. The simulator must be told which one.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: which one must be stronger: the door or the PMOS above it? (The door. Otherwise you can't write.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="10"><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 LTspice on a computer</summary><p><strong>What it is:</strong> Free.</p><p><strong>Why it's here:</strong> Where the circuit runs.</p></details></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>LTspice on a computer</td><td>1</td><td>£0</td></tr></table></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="12"><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Simulation only. Nothing here can hurt you.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>At low voltage, cells get shaky first. That's often what sets the lowest voltage of a whole chip.</li><li>Some cells have eight transistors: two more just for reading, so that reading can't spoil anything.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Give MD1 a threshold of 0.55 V in place of 0.45 (a second model). How much worse is the jump?</li><li>Lower VDD, the word line and the bit lines to 1.0 V. What fails first?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-fci2">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-fci2";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>
