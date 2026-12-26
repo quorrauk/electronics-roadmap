@@ -2,6 +2,14 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
+## Degree Year 4, part 2 (Sparkbench 1.34.0)
+
+- Computer Vision and Pattern Recognition, Radio Frequency Subsystems, and Sensor Systems and Networks, with 12 units and a lab for each.
+- Measure with one slanted photo, find the floor from two pictures, train a face detector from weak questions, and track balls that cross.
+- Match a deaf antenna, budget a receiver's noise, let a lamp lock to a beat, and map your own board's antenna.
+- Share the air between ten badges, send a day of readings in about 50 messages, work out where you are, and check what your sensors give away.
+- The offline cache name is `sparkbench-v57`.
+
 ## Degree Year 4, part 1 (Sparkbench 1.33.0)
 
 - Year 4 has begun: Sensors, Human-Centered Robotics and Digital VLSI System-on-Chip Design, with 12 units and a lab for each.

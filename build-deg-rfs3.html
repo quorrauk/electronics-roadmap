@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lock on · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-rfs3">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 4 · Radio Frequency Subsystems, unit 3</span></div>
+    <h1>Lock on</h1>
+    <p class="lede-left">How does a chip make exactly 868.3 MHz out of a slow crystal? With a loop that listens, compares and corrects. The same loop lets a hundred lamps blink as one.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Simulates a phase-locked loop.</li><li>Shows the bargain between quick and clean.</li><li>Lets an Uno pick up a beat and keep it.</li></ul><p class="muted">Lab for <a href="degree.html#rfs3">Radio Frequency Subsystems, unit 3</a>. Time: an hour and a half. Cost: nothing in Wokwi, 50p for real.</p></section>
+    <h2>🐍 Part A: From 1 MHz to 868</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>You clap along with a band. You're a little late. What do you do with your next clap, and what with your speed?</p><p class="check"><strong>✅ Done when:</strong> Two corrections.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-rfs3-pll.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># A phase-locked loop: from a slow, exact crystal to a fast, clean and tunable tone.
+import math, random
+REF, N = 1e6, 868                                 # the crystal&#x27;s 1 MHz, times 868
+KV = 20e6                                         # the oscillator changes by 20 MHz for each volt
+def loop(width, seconds=800e-6, jump=860e6, seed=1):          # width: how eagerly it corrects, in Hz
+    rnd = random.Random(seed); T = 1 / REF; w = 2 * math.pi * width
+    volts = area = 0.0; phase = 0.0; f = jump; out = []; own = 0.0
+    fast, slow = 2 * 0.7 * w * N / (2 * math.pi * KV), w * w * N / (2 * math.pi * KV)
+    for k in range(int(seconds * REF)):
+        f = jump + KV * volts + own               # the free oscillator starts at 860 MHz
+        own += rnd.gauss(0, 2e3) - own * 0.002    # and wanders about by itself
+        # TODO 1: after dividing by N, how far does the phase run away in one tick of the crystal? phase += 2 pi (f / N - REF) T
+        pass
+        seen = phase + rnd.gauss(0, 2e-4)         # the crystal and the phase detector are noisy, too
+        # TODO 2: volts = -(fast * seen + slow * the sum of all seen * T so far)
+        volts = 0.0
+        out.append(f)
+    return out
+print(&quot;From 860 to 868 MHz:&quot;)
+for width in (3e3, 10e3, 30e3, 100e3):
+    f = loop(width); last = max((k for k, v in enumerate(f) if abs(v - 868e6) &gt; 300e3), default=0) + 1; end = f[-150:]
+    rough = math.sqrt(sum((v - 868e6) ** 2 for v in end) / len(end))
+    print(f&quot;  loop width {width / 1e3:4.0f} kHz: &quot; + (f&quot;on the spot after {last:3} us&quot; if last &lt; 790 else &quot;never gets there      &quot;) + f&quot;, then it wobbles by {rough / 1e3:5.1f} kHz&quot;)
+
+print(&quot;\nWhich steps can it make?&quot;)
+print(f&quot;  with N as a whole number: {REF / 1e3:.0f} kHz apart. 868.3 MHz isn&#x27;t possible&quot;)
+def divider(n, part, bits=24):                    # sometimes N, sometimes N + 1, so that the mean is right
+    store, total = 0, 0
+    for _ in range(100000):
+        store += round(part * 2 ** bits)
+        # TODO 3: if store reaches 2 ** bits, take that away again and count N + 1 this time, otherwise N
+        total += n
+    return total / 100000
+print(f&quot;  jumping between 868 and 869: a mean of {divider(868, 0.3):.4f}, so {divider(868, 0.3) * REF / 1e6:.4f} MHz&quot;)
+
+print(&quot;\nA mixer has two ears: with 868.3 MHz wanted and 10.7 MHz behind the mixer&quot;)
+lo = 868.3 - 10.7; print(f&quot;  oscillator at {lo:.1f} MHz. It also hears {lo - 10.7:.1f} MHz: the image&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> “never gets there”, four times.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: the phase</strong></label><div class="sc-body"><p>Divide the fast tone by 868. Compare with the crystal. The difference in frequency adds up to a <strong>phase</strong>.</p><p class="check"><strong>✅ Done when:</strong> Nothing changes yet, but now the loop could see its error.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: correct</strong></label><div class="sc-body"><p>One part that reacts at once, and one that adds up slowly.</p><p class="check"><strong>✅ Done when:</strong> All four lock. The one with 10 kHz takes 71 µs.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Quick or clean?</strong></label><div class="sc-body"><p>Read the four lines. Why not simply take the widest?</p><details class="sc-why"><summary>Check your answer</summary><p>100 kHz is there after 6 µs but wobbles by 52 kHz: it follows every bit of the crystal's noise. 3 kHz is the cleanest but needs 239 µs. In between, you choose. For a radio that hops, quick. For a clean tone, slow.</p></details><p class="check"><strong>✅ Done when:</strong> Your choice for a radio that jumps between channels 100 times a second.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>TODO 3: in between</strong></label><div class="sc-body"><p>With whole numbers, only 868 or 869 MHz is possible. So count 868 most of the time, and 869 now and then.</p><p class="check"><strong>✅ Done when:</strong> Mean: 868.3000.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-rfs3.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># A phase-locked loop: from a slow, exact crystal to a fast, clean and tunable tone.
+import math, random
+REF, N = 1e6, 868                                 # the crystal&#x27;s 1 MHz, times 868
+KV = 20e6                                         # the oscillator changes by 20 MHz for each volt
+def loop(width, seconds=800e-6, jump=860e6, seed=1):          # width: how eagerly it corrects, in Hz
+    rnd = random.Random(seed); T = 1 / REF; w = 2 * math.pi * width
+    volts = area = 0.0; phase = 0.0; f = jump; out = []; own = 0.0
+    fast, slow = 2 * 0.7 * w * N / (2 * math.pi * KV), w * w * N / (2 * math.pi * KV)
+    for k in range(int(seconds * REF)):
+        f = jump + KV * volts + own               # the free oscillator starts at 860 MHz
+        own += rnd.gauss(0, 2e3) - own * 0.002    # and wanders about by itself
+        phase += 2 * math.pi * (f / N - REF) * T
+        seen = phase + rnd.gauss(0, 2e-4)         # the crystal and the phase detector are noisy, too
+        area += seen * T
+        volts = -(fast * seen + slow * area)
+        out.append(f)
+    return out
+print(&quot;From 860 to 868 MHz:&quot;)
+for width in (3e3, 10e3, 30e3, 100e3):
+    f = loop(width); last = max((k for k, v in enumerate(f) if abs(v - 868e6) &gt; 300e3), default=0) + 1; end = f[-150:]
+    rough = math.sqrt(sum((v - 868e6) ** 2 for v in end) / len(end))
+    print(f&quot;  loop width {width / 1e3:4.0f} kHz: &quot; + (f&quot;on the spot after {last:3} us&quot; if last &lt; 790 else &quot;never gets there      &quot;) + f&quot;, then it wobbles by {rough / 1e3:5.1f} kHz&quot;)
+
+print(&quot;\nWhich steps can it make?&quot;)
+print(f&quot;  with N as a whole number: {REF / 1e3:.0f} kHz apart. 868.3 MHz isn&#x27;t possible&quot;)
+def divider(n, part, bits=24):                    # sometimes N, sometimes N + 1, so that the mean is right
+    store, total = 0, 0
+    for _ in range(100000):
+        store += round(part * 2 ** bits)
+        if store &gt;= 2 ** bits: store -= 2 ** bits; total += n + 1
+        else: total += n
+    return total / 100000
+print(f&quot;  jumping between 868 and 869: a mean of {divider(868, 0.3):.4f}, so {divider(868, 0.3) * REF / 1e6:.4f} MHz&quot;)
+
+print(&quot;\nA mixer has two ears: with 868.3 MHz wanted and 10.7 MHz behind the mixer&quot;)
+lo = 868.3 - 10.7; print(f&quot;  oscillator at {lo:.1f} MHz. It also hears {lo - 10.7:.1f} MHz: the image&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Five lines.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Speed adds up to phase</summary><pre class="snip"><code>phase += 2 pi (f / N - REF) T</code></pre><p>If you walk a little faster than your friend, the distance grows and grows. So even the smallest error in speed gets noticed in time.</p></details><details class="sc-why"><summary>The slow part finds the speed</summary><pre class="snip"><code>slow * area</code></pre><p>Without it, the loop would need a lasting error to keep its correction. You know this from the PI controller.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: the crystal has 26 MHz and you want 2,444 MHz. What's N? (94.)</p></div></li></ol><h2>🛠️ Part B: A lamp that keeps the beat</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>👁️ LDR light sensor</summary><p><strong>What it is:</strong> A flat round thing with a zigzag line.</p><p><strong>Why it's here:</strong> Sees the leader's lamp.</p></details><details class="sc-why"><summary>🟫 10 kΩ and 220 Ω resistors</summary><p><strong>What it is:</strong> Brown-black-orange, red-red-brown.</p><p><strong>Why it's here:</strong> Divider, and for the LED.</p></details><details class="sc-why"><summary>🔴 LED</summary><p><strong>What it is:</strong> Any color.</p><p><strong>Why it's here:</strong> Your own beat.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>LDR light sensor</td><td>1</td><td>20p</td></tr><tr><td>10 kΩ and 220 Ω resistors</td><td>2</td><td>10p</td></tr><tr><td>LED</td><td>1</td><td>10p</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Run it in Wokwi</strong></label><div class="sc-body"><p>Open <a href="https://wokwi.com/projects/new/arduino-uno" target="_blank" rel="noopener">a new Uno project in Wokwi</a>, replace what's in <code>sketch.ino</code> with this, and press ▶.</p><details class="g-code" open><summary>⌨️ deg-rfs3-start.ino (yours to finish)</summary><button type="button" class="copy">Copy</button><pre><code>// Many lamps, one beat: a phase-locked loop in an Uno follows a blinking light, and keeps the beat when it&#x27;s gone.
+// Board: Arduino Uno. Light sensor: 5V -&gt; LDR -&gt; A0 -&gt; 10k -&gt; GND. Your lamp: D9 with 220 ohm.
+const bool PRETEND = true;                        // true: a pretend leader with 800 ms, hidden from second 12 to 17.6. false: the sensor
+float period = 1000, phase = 0;                   // ms, and 0 to 1
+
+bool flashStarts() {                              // true once, at the start of each flash
+  static bool was = false; bool bright;
+  if (PRETEND) {
+    unsigned long t = millis(); long shake = (t / 800 * 7919) % 41 - 20;     // up to 20 ms early or late
+    bright = (t + shake) % 800 &lt; 200 &amp;&amp; !(t &gt; 12000 &amp;&amp; t &lt; 17600);
+  } else {
+    static float mean = 512; int v = analogRead(A0); mean += 0.002 * (v - mean); bright = v &gt; mean + 40;
+  }
+  bool start = bright &amp;&amp; !was; was = bright; return start;
+}
+
+void setup() { Serial.begin(115200); pinMode(9, OUTPUT); Serial.println(&quot;time  error  period&quot;); }
+
+void loop() {
+  static unsigned long last = millis(), lastFlash = 0; static byte good = 0;
+  unsigned long now = millis(); phase += (now - last) / period; last = now;
+  if (phase &gt;= 1) phase -= 1;
+  if (flashStarts() &amp;&amp; now - lastFlash &gt; 300) {
+    float e = phase &gt; 0.5 ? phase - 1 : phase;    // -0.5 to 0.5: above 0, I&#x27;m ahead
+    // TODO: I&#x27;m ahead, so my beat is too quick: phase -= 0.5 * e and period += 0.1 * e * period
+    if (phase &lt; 0) phase += 1;
+    period = constrain(period, 300, 3000); lastFlash = now;
+    good = fabs(e) &lt; 0.1 ? min(good + 1, 5) : 0;
+    Serial.print(now / 1000.0, 1); Serial.print(&quot;  &quot;); Serial.print(e, 3); Serial.print(&quot;  &quot;); Serial.print(period, 0); Serial.println(good &gt;= 5 ? &quot;  locked&quot; : &quot;&quot;);
+  }
+  digitalWrite(9, phase &lt; 0.25);
+  static unsigned long told = 0;
+  if (now - lastFlash &gt; 1500 &amp;&amp; now - told &gt; 1000) { told = now; Serial.print(now / 1000.0, 1); Serial.println(&quot;  I can&#x27;t see it, and keep the beat&quot;); }
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> The error runs from −0.4 to +0.4 and round again. The period stays at 1000. Never locked.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>TODO: two corrections</strong></label><div class="sc-body"><p>Ahead? Then step back a little, and make the period a little longer.</p><details class="sc-why"><summary>Show me the finished sketch</summary><details class="g-code" open><summary>⌨️ deg-rfs3.ino (finished)</summary><button type="button" class="copy">Copy</button><pre><code>// Many lamps, one beat: a phase-locked loop in an Uno follows a blinking light, and keeps the beat when it&#x27;s gone.
+// Board: Arduino Uno. Light sensor: 5V -&gt; LDR -&gt; A0 -&gt; 10k -&gt; GND. Your lamp: D9 with 220 ohm.
+const bool PRETEND = true;                        // true: a pretend leader with 800 ms, hidden from second 12 to 17.6. false: the sensor
+float period = 1000, phase = 0;                   // ms, and 0 to 1
+
+bool flashStarts() {                              // true once, at the start of each flash
+  static bool was = false; bool bright;
+  if (PRETEND) {
+    unsigned long t = millis(); long shake = (t / 800 * 7919) % 41 - 20;     // up to 20 ms early or late
+    bright = (t + shake) % 800 &lt; 200 &amp;&amp; !(t &gt; 12000 &amp;&amp; t &lt; 17600);
+  } else {
+    static float mean = 512; int v = analogRead(A0); mean += 0.002 * (v - mean); bright = v &gt; mean + 40;
+  }
+  bool start = bright &amp;&amp; !was; was = bright; return start;
+}
+
+void setup() { Serial.begin(115200); pinMode(9, OUTPUT); Serial.println(&quot;time  error  period&quot;); }
+
+void loop() {
+  static unsigned long last = millis(), lastFlash = 0; static byte good = 0;
+  unsigned long now = millis(); phase += (now - last) / period; last = now;
+  if (phase &gt;= 1) phase -= 1;
+  if (flashStarts() &amp;&amp; now - lastFlash &gt; 300) {
+    float e = phase &gt; 0.5 ? phase - 1 : phase;    // -0.5 to 0.5: above 0, I&#x27;m ahead
+    phase -= 0.5 * e;
+    period += 0.1 * e * period;
+    if (phase &lt; 0) phase += 1;
+    period = constrain(period, 300, 3000); lastFlash = now;
+    good = fabs(e) &lt; 0.1 ? min(good + 1, 5) : 0;
+    Serial.print(now / 1000.0, 1); Serial.print(&quot;  &quot;); Serial.print(e, 3); Serial.print(&quot;  &quot;); Serial.print(period, 0); Serial.println(good &gt;= 5 ? &quot;  locked&quot; : &quot;&quot;);
+  }
+  digitalWrite(9, phase &lt; 0.25);
+  static unsigned long told = 0;
+  if (now - lastFlash &gt; 1500 &amp;&amp; now - told &gt; 1000) { told = now; Serial.print(now / 1000.0, 1); Serial.println(&quot;  I can&#x27;t see it, and keep the beat&quot;); }
+}</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> The period creeps from 1000 to about <strong>800</strong>, and after some ten seconds it says “locked”.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Hide the leader</strong></label><div class="sc-body"><p>From second 12 on, it sees nothing.</p><p class="check"><strong>✅ Done when:</strong> It goes on blinking. When the light comes back, the error is only about 0.01.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Break it</strong></label><div class="sc-body"><p>Change 0.5 to 1.0 and 0.1 to 0.5.</p><details class="sc-why"><summary>Check your answer</summary><p>Quicker, but it now follows each jitter, and may start to swing. It's the same bargain as in the chip.</p></details><p class="check"><strong>✅ Done when:</strong> Put it back.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Two Unos, or one and a phone</strong></label><div class="sc-body"><p>LDR from 5V to A0, 10 kΩ from A0 to GND, LED with 220 Ω on D9. Set <code>PRETEND</code> to false. Let any slowly blinking lamp in front of it be the leader, such as a second Uno or a bicycle light.</p><p class="check"><strong>✅ Done when:</strong> Both blink together, and go on doing so when you cover the sensor for a while.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="16"><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>No blinking between 3 and 30 times a second: it can cause seizures. This one blinks about once a second.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>A group of costumes that glow in step, without any radio.</li><li>Fireflies do it like this.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Ten lamps and no leader: each follows whoever it sees. Do they agree?</li><li>Follow the beat of music, with a microphone instead of the LDR.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-rfs3">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-rfs3";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Measure with a photo · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-cvp1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 4 · Computer Vision and Pattern Recognition, unit 1</span></div>
+    <h1>Measure with a photo</h1>
+    <p class="lede-left">A photo taken at a slant, a sheet of paper in it, and a program with eight numbers. Out comes the length of your pen, to within a millimetre.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Works out how a flat table got into the picture.</li><li>Turns pixels back into millimetres.</li><li>Shows how large the errors are, and where they come from.</li></ul><p class="muted">Lab for <a href="degree.html#cvp1">Computer Vision and Pattern Recognition, unit 1</a>. Time: an hour and a half. Cost: nothing.</p></section>
+    <h2>🐍 Part A: Someone else's photo</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>You photograph a sheet of paper at a slant. Its far edge looks shorter than the near one. Could you measure a pen on it with a ruler held to the screen?</p><p class="check"><strong>✅ Done when:</strong> Yes or no, with a reason.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-cvp1-photo.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Measure things in a photo taken at a slant, with a sheet of A4 paper as the ruler.
+import math
+
+PAPER = [(0, 0), (297, 0), (297, 210), (0, 210)]                             # mm: the corners of the sheet, lying flat
+PHOTO = [(412, 1310), (1846, 1262), (1497, 742), (683, 758)]                 # pixels: the same corners in the photo, in the same order
+PEN   = [(760, 1120), (1210, 905)]                                           # pixels: both ends of a pen on the sheet
+
+def solve(A, b):                                  # n equations with n unknowns, by elimination
+    n = len(b); M = [row[:] + [v] for row, v in zip(A, b)]
+    for i in range(n):
+        p = max(range(i, n), key=lambda r: abs(M[r][i])); M[i], M[p] = M[p], M[i]
+        for r in range(n):
+            if r != i:
+                f = M[r][i] / M[i][i]; M[r] = [a - f * c for a, c in zip(M[r], M[i])]
+    return [M[i][n] / M[i][i] for i in range(n)]
+
+def homography(source, goal):                     # the eight numbers that take each source point to its goal
+    A, b = [], []
+    for (x, y), (u, v) in zip(source, goal):
+        # TODO 1: two equations for each point: [x, y, 1, 0, 0, 0, -u*x, -u*y] = u and [0, 0, 0, x, y, 1, -v*x, -v*y] = v
+        A += [[1.0 if i == len(A) else 0.0 for i in range(8)], [1.0 if i == len(A) + 1 else 0.0 for i in range(8)]]; b += [0.0, 0.0]
+    return solve(A, b) + [1.0]
+
+def use(H, p):
+    x, y = p
+    # TODO 2: w = H[6] x + H[7] y + 1. Then u = (H[0] x + H[1] y + H[2]) / w, and v with H[3] to H[5]
+    return x, y
+
+H = homography(PHOTO, PAPER)
+print(&quot;The corners, brought back to the table:&quot;, [tuple(round(c, 1) + 0.0 for c in use(H, p)) for p in PHOTO])
+a, b = (use(H, p) for p in PEN)
+print(f&quot;The pen is {math.dist(a, b):.1f} mm long&quot;)
+print(f&quot;With a simple ruler (pixels along the lower edge of the sheet): {math.dist(*PEN) * 297 / math.dist(PHOTO[0], PHOTO[1]):.1f} mm&quot;)
+
+print(&quot;\nHow much does a slip of 3 pixels matter?&quot;)
+worst = 0
+for i in range(4):
+    for dx, dy in ((3, 0), (-3, 0), (0, 3), (0, -3)):
+        P = PHOTO[:]; P[i] = (P[i][0] + dx, P[i][1] + dy); h = homography(P, PAPER)
+        worst = max(worst, abs(math.dist(use(h, PEN[0]), use(h, PEN[1])) - math.dist(a, b)))
+print(f&quot;  at a corner of the sheet: up to {worst:.1f} mm&quot;)
+far = max(abs(math.dist(use(H, (PEN[0][0] + dx, PEN[0][1] + dy)), b) - math.dist(a, b)) for dx, dy in ((3, 0), (-3, 0), (0, 3), (0, -3)))
+print(f&quot;  at an end of the pen:     up to {far:.1f} mm&quot;)
+
+print(&quot;\nAnd something that stands up from the table, seen from a height of 400 mm:&quot;)
+for h in (2, 10, 30): print(f&quot;  {h:2} mm above the sheet: it looks {100 * (400 / (400 - h) - 1):.1f}% too large&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> The “corners, brought back” are still pixels, and the pen is 498.7 mm long.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: eight equations</strong></label><div class="sc-body"><p>Each corner gives two equations. Four corners give eight, enough for eight unknown numbers.</p><p class="why">🤔 <strong>Why −u × x?</strong> The far things get divided by a larger number. That division, multiplied out, puts u × x on the other side.</p><p class="check"><strong>✅ Done when:</strong> Still wrong, because nobody uses the numbers yet.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: use them</strong></label><div class="sc-body"><p>Work out w first. Then divide by it.</p><p class="check"><strong>✅ Done when:</strong> The corners come back as (0, 0), (297, 0), (297, 210) and (0, 210). The pen is <strong>140.1 mm</strong> long.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>What would the ruler say?</strong></label><div class="sc-body"><p class="check"><strong>✅ Done when:</strong> <strong>103.2 mm</strong>. Wrong by a quarter.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>How exact is it?</strong></label><div class="sc-body"><p>Read the last two parts. Which mistake is the largest?</p><details class="sc-why"><summary>Check your answer</summary><p>A slip of 3 pixels costs 0.3 to 0.6 mm. But something that stands <strong>30 mm above</strong> the sheet looks 8% too large. The program only knows the table. Whatever isn't flat on it is measured wrongly, and no pixel tells you.</p></details><p class="check"><strong>✅ Done when:</strong> One sentence.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-cvp1.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># Measure things in a photo taken at a slant, with a sheet of A4 paper as the ruler.
+import math
+
+PAPER = [(0, 0), (297, 0), (297, 210), (0, 210)]                             # mm: the corners of the sheet, lying flat
+PHOTO = [(412, 1310), (1846, 1262), (1497, 742), (683, 758)]                 # pixels: the same corners in the photo, in the same order
+PEN   = [(760, 1120), (1210, 905)]                                           # pixels: both ends of a pen on the sheet
+
+def solve(A, b):                                  # n equations with n unknowns, by elimination
+    n = len(b); M = [row[:] + [v] for row, v in zip(A, b)]
+    for i in range(n):
+        p = max(range(i, n), key=lambda r: abs(M[r][i])); M[i], M[p] = M[p], M[i]
+        for r in range(n):
+            if r != i:
+                f = M[r][i] / M[i][i]; M[r] = [a - f * c for a, c in zip(M[r], M[i])]
+    return [M[i][n] / M[i][i] for i in range(n)]
+
+def homography(source, goal):                     # the eight numbers that take each source point to its goal
+    A, b = [], []
+    for (x, y), (u, v) in zip(source, goal):
+        A += [[x, y, 1, 0, 0, 0, -u * x, -u * y], [0, 0, 0, x, y, 1, -v * x, -v * y]]; b += [u, v]
+    return solve(A, b) + [1.0]
+
+def use(H, p):
+    x, y = p
+    w = H[6] * x + H[7] * y + H[8]
+    return (H[0] * x + H[1] * y + H[2]) / w, (H[3] * x + H[4] * y + H[5]) / w
+
+H = homography(PHOTO, PAPER)
+print(&quot;The corners, brought back to the table:&quot;, [tuple(round(c, 1) + 0.0 for c in use(H, p)) for p in PHOTO])
+a, b = (use(H, p) for p in PEN)
+print(f&quot;The pen is {math.dist(a, b):.1f} mm long&quot;)
+print(f&quot;With a simple ruler (pixels along the lower edge of the sheet): {math.dist(*PEN) * 297 / math.dist(PHOTO[0], PHOTO[1]):.1f} mm&quot;)
+
+print(&quot;\nHow much does a slip of 3 pixels matter?&quot;)
+worst = 0
+for i in range(4):
+    for dx, dy in ((3, 0), (-3, 0), (0, 3), (0, -3)):
+        P = PHOTO[:]; P[i] = (P[i][0] + dx, P[i][1] + dy); h = homography(P, PAPER)
+        worst = max(worst, abs(math.dist(use(h, PEN[0]), use(h, PEN[1])) - math.dist(a, b)))
+print(f&quot;  at a corner of the sheet: up to {worst:.1f} mm&quot;)
+far = max(abs(math.dist(use(H, (PEN[0][0] + dx, PEN[0][1] + dy)), b) - math.dist(a, b)) for dx, dy in ((3, 0), (-3, 0), (0, 3), (0, -3)))
+print(f&quot;  at an end of the pen:     up to {far:.1f} mm&quot;)
+
+print(&quot;\nAnd something that stands up from the table, seen from a height of 400 mm:&quot;)
+for h in (2, 10, 30): print(f&quot;  {h:2} mm above the sheet: it looks {100 * (400 / (400 - h) - 1):.1f}% too large&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Three lines.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Farther means divided by more</summary><pre class="snip"><code>/ w</code></pre><p>That's the whole secret of perspective. In a camera, everything is divided by its distance.</p></details><details class="sc-why"><summary>Eight, not nine</summary><pre class="snip"><code>+ [1.0]</code></pre><p>If you multiply all nine numbers by two, nothing changes. So one of them may be fixed at 1.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: how many corners do you need at least for eight unknowns? (Four.)</p></div></li></ol><h2>📷 Part B: Your own photo</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>📱 A phone with a camera</summary><p><strong>What it is:</strong> Any.</p><p><strong>Why it's here:</strong> Takes the pictures.</p></details><details class="sc-why"><summary>📄 A sheet of A4 paper</summary><p><strong>What it is:</strong> 297 × 210 mm. That's all the ruler you need.</p><p><strong>Why it's here:</strong> Tells the program how the table lies.</p></details><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A phone with a camera</td><td>1</td><td>£0</td></tr><tr><td>A sheet of A4 paper</td><td>1</td><td>£0</td></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Take it</strong></label><div class="sc-body"><p>Put a sheet of A4 on a table, and a pen on it. Stand at a slant, and get the whole sheet into the middle of the picture. Not too close: wide lenses bend lines near the edge.</p><p class="check"><strong>✅ Done when:</strong> All four corners are sharp.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Read the pixels</strong></label><div class="sc-body"><p>Open the photo on a computer in Paint, Preview or GIMP. Point at each corner and note the numbers: across, and down. Start at the near left corner and go round: near right, far right, far left.</p><p class="why">🤔 <strong>It comes out mirrored or crazy</strong> The order of PHOTO and PAPER must be the same.</p><p class="check"><strong>✅ Done when:</strong> Four corners and both ends of the pen.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Put them in</strong></label><div class="sc-body"><p>Replace <code>PHOTO</code> and <code>PEN</code>.</p><p class="check"><strong>✅ Done when:</strong> Compare with a real ruler: within 1 to 2 mm.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Fool it</strong></label><div class="sc-body"><p>Put a mug on the sheet and measure its rim.</p><details class="sc-why"><summary>Check your answer</summary><p>Too large, since the rim is 9 cm closer to you.</p></details><p class="check"><strong>✅ Done when:</strong> An error in percent, and the reason.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Use it</strong></label><div class="sc-body"><p>Measure something that you can't reach well: a window from across the street needs a known rectangle in the <strong>same plane</strong>, such as a door of 2,040 × 826 mm, a common size in the UK.</p><p class="check"><strong>✅ Done when:</strong> A length that you couldn't have measured otherwise.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="16"><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Take photos of things, not of strangers.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Smart glasses use the same eight numbers to nail a label to a wall.</li><li>Your phone's document scanner does it each time.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Straighten the whole picture: for each millimetre of the paper, fetch the right pixel.</li><li>Use more than four points, and let least squares find the best eight numbers.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-cvp1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-cvp1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>
