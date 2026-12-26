@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>An arm that draws · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-rob1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 4 · Human-Centered Robotics, unit 1</span></div>
+    <h1>An arm that draws</h1>
+    <p class="lede-left">Say where the pen should be, and the arm works out its own angles. Then it draws you a star.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Finds two angles from one place.</li><li>Shows where an arm goes mad: stretched out.</li><li>Moves a pen in straight lines with two servos.</li></ul><p class="muted">Lab for <a href="degree.html#rob1">Human-Centered Robotics, unit 1</a>. Time: two hours. Cost: nothing in Wokwi, about £14 for real.</p></section>
+    <h2>🐍 Part A: From place to angles</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>Touch your nose with a finger, and look at your elbow. Two bones of 80 mm each: how far can such an arm reach? And how many ways are there to reach a place in between?</p><details class="sc-why"><summary>Check your answer</summary><p>160 mm. And <strong>two</strong> ways, elbow left or elbow right.</p></details><p class="check"><strong>✅ Done when:</strong> Two numbers.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-rob1-arm.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># An arm with two joints: from a place to its angles, and what happens when it&#x27;s stretched out.
+import math
+A, B = 80.0, 80.0                                 # mm: upper arm and forearm
+
+def place(s, e):                                  # forward: angles in degrees -&gt; where the pen is
+    s, e = math.radians(s), math.radians(e)
+    return A * math.cos(s) + B * math.cos(s + e), A * math.sin(s) + B * math.sin(s + e)
+
+def angles(x, y):                                 # backwards: where the pen should be -&gt; shoulder and elbow
+    d2 = x * x + y * y
+    # TODO 1: c = (d2 - A*A - B*B) / (2*A*B). If c isn&#x27;t between -1 and 1, give back None: out of reach. The elbow is acos(c)
+    e = 1.0
+    # TODO 2: the shoulder = atan2(y, x) - atan2(B * sin(e), A + B * cos(e))
+    s = 0.0
+    return math.degrees(s), math.degrees(e)
+
+print(&quot;There and back again:&quot;)
+for x, y in ((100, 50), (60, 100), (0, 120), (150, 0), (170, 0)):
+    a = angles(x, y)
+    if a is None: print(f&quot;  ({x}, {y}): out of reach&quot;)
+    else:
+        u, v = place(*a); print(f&quot;  ({x}, {y}): shoulder {a[0]:6.1f}, elbow {a[1]:6.1f} degrees -&gt; ({u:.1f}, {v:.1f})  &quot; + (&quot;ok&quot; if math.hypot(u - x, v - y) &lt; 0.1 else &quot;WRONG&quot;))
+
+def effort(x, y):                                 # how many degrees a second for 10 mm a second straight outwards?
+    a = angles(x, y); d = math.hypot(x, y); b = angles(x + x / d, y + y / d)
+    return max(abs(b[0] - a[0]), abs(b[1] - a[1])) * 10 if a and b else float(&quot;inf&quot;)
+print(&quot;\nMoving outwards at 10 mm a second, the faster joint has to turn at:&quot;)
+for d in (60, 100, 140, 155, 158): print(f&quot;  at {d:3} mm: {effort(d, 0):6.1f} degrees a second&quot;)
+
+print(&quot;\nA servo is right to about 1 degree. What does that do to the pen?&quot;)
+for d in (60, 110, 158):
+    s, e = angles(d, 0); x, y = place(s, e)
+    print(f&quot;  at {d:3} mm: {max(math.hypot(place(s + i, e + j)[0] - x, place(s + i, e + j)[1] - y) for i in (-1, 1) for j in (-1, 1)):.1f} mm at worst&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> Every place is WRONG.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: the elbow</strong></label><div class="sc-body"><p>Shoulder, elbow and pen make a triangle with three known sides. The law of cosines gives the angle.</p><p class="why">🤔 <strong>Why check c first?</strong> For a place that's too far away, c is above 1. No angle has such a cosine, and a real arm would get “not a number” as its order.</p><p class="check"><strong>✅ Done when:</strong> (170, 0) is <strong>out of reach</strong>. The others still have the wrong shoulder.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: the shoulder</strong></label><div class="sc-body"><p>The direction to the place, less the angle that the bent forearm adds.</p><p class="check"><strong>✅ Done when:</strong> All four say ok.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Stretched out</strong></label><div class="sc-body"><p>Read the second table. The pen always moves outwards at 10 mm a second. What happens near 160?</p><details class="sc-why"><summary>Check your answer</summary><p>The joints must turn faster and faster: 8 degrees a second at 60 mm, 53 at 158. At 160 it would be infinite. Such a place is called a <strong>singularity</strong>. People avoid it too: nobody stands with locked knees to lift a box.</p></details><p class="check"><strong>✅ Done when:</strong> You'd keep the drawing between about 60 and 140 mm.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>How exact?</strong></label><div class="sc-body"><p>And if each servo is wrong by one degree?</p><p class="check"><strong>✅ Done when:</strong> Up to 2 mm near by, 4.1 mm far out.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-rob1.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># An arm with two joints: from a place to its angles, and what happens when it&#x27;s stretched out.
+import math
+A, B = 80.0, 80.0                                 # mm: upper arm and forearm
+
+def place(s, e):                                  # forward: angles in degrees -&gt; where the pen is
+    s, e = math.radians(s), math.radians(e)
+    return A * math.cos(s) + B * math.cos(s + e), A * math.sin(s) + B * math.sin(s + e)
+
+def angles(x, y):                                 # backwards: where the pen should be -&gt; shoulder and elbow
+    d2 = x * x + y * y
+    c = (d2 - A * A - B * B) / (2 * A * B)
+    if abs(c) &gt; 1: return None
+    e = math.acos(c)
+    s = math.atan2(y, x) - math.atan2(B * math.sin(e), A + B * math.cos(e))
+    return math.degrees(s), math.degrees(e)
+
+print(&quot;There and back again:&quot;)
+for x, y in ((100, 50), (60, 100), (0, 120), (150, 0), (170, 0)):
+    a = angles(x, y)
+    if a is None: print(f&quot;  ({x}, {y}): out of reach&quot;)
+    else:
+        u, v = place(*a); print(f&quot;  ({x}, {y}): shoulder {a[0]:6.1f}, elbow {a[1]:6.1f} degrees -&gt; ({u:.1f}, {v:.1f})  &quot; + (&quot;ok&quot; if math.hypot(u - x, v - y) &lt; 0.1 else &quot;WRONG&quot;))
+
+def effort(x, y):                                 # how many degrees a second for 10 mm a second straight outwards?
+    a = angles(x, y); d = math.hypot(x, y); b = angles(x + x / d, y + y / d)
+    return max(abs(b[0] - a[0]), abs(b[1] - a[1])) * 10 if a and b else float(&quot;inf&quot;)
+print(&quot;\nMoving outwards at 10 mm a second, the faster joint has to turn at:&quot;)
+for d in (60, 100, 140, 155, 158): print(f&quot;  at {d:3} mm: {effort(d, 0):6.1f} degrees a second&quot;)
+
+print(&quot;\nA servo is right to about 1 degree. What does that do to the pen?&quot;)
+for d in (60, 110, 158):
+    s, e = angles(d, 0); x, y = place(s, e)
+    print(f&quot;  at {d:3} mm: {max(math.hypot(place(s + i, e + j)[0] - x, place(s + i, e + j)[1] - y) for i in (-1, 1) for j in (-1, 1)):.1f} mm at worst&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Four lines.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Direction, not only slope</summary><pre class="snip"><code>atan2(y, x)</code></pre><p>atan(y / x) can't tell front from back. atan2 gets both and knows the quarter.</p></details><details class="sc-why"><summary>In small steps</summary><pre class="snip"><code>x0 + (x - x0) * i / steps</code></pre><p>If you only send the two end angles, the pen goes there in a curve. So the program gives it a new place every 0.8 mm.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: both bones are 80 mm, and the elbow is bent by 90 degrees. How far is the pen from the shoulder? (113 mm.)</p></div></li></ol><h2>🛠️ Part B: The arm</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>⚙️ Small servo, SG90 or MG90S</summary><p><strong>What it is:</strong> Three wires: brown, red, orange.</p><p><strong>Why it's here:</strong> The joints.</p></details><details class="sc-why"><summary>🔌 5 V supply, 2 A, or 4 AA cells</summary><p><strong>What it is:</strong> With a plug or a holder.</p><p><strong>Why it's here:</strong> Feeds the servos. The Uno can't.</p></details><details class="sc-why"><summary>📏 Two strips of stiff card, wood or acrylic</summary><p><strong>What it is:</strong> About 10 cm long, 2 cm wide.</p><p><strong>Why it's here:</strong> Upper arm and forearm.</p></details><details class="sc-why"><summary>🖊️ A felt pen and tape</summary><p><strong>What it is:</strong> Light, and soft on paper.</p><p><strong>Why it's here:</strong> Draws.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Small servo, SG90 or MG90S</td><td>2</td><td>£6</td></tr><tr><td>5 V supply, 2 A, or 4 AA cells</td><td>1</td><td>£6</td></tr><tr><td>Two strips of stiff card, wood or acrylic</td><td>2</td><td>£1</td></tr><tr><td>A felt pen and tape</td><td>1</td><td>50p</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Run it in Wokwi</strong></label><div class="sc-body"><p>Open <a href="https://wokwi.com/projects/new/arduino-uno" target="_blank" rel="noopener">a new Uno project in Wokwi</a>, replace what's in <code>sketch.ino</code> with this, and press ▶.</p><details class="g-code" open><summary>⌨️ deg-rob1-start.ino (yours to finish)</summary><button type="button" class="copy">Copy</button><pre><code>// A drawing arm: two servos, a pen, and a star.
+// Board: Arduino Uno. Shoulder servo: signal D9. Elbow servo: signal D10. Both get 5 V from their own supply, grounds joined.
+#include &lt;Servo.h&gt;
+const float A = 80, B = 80;                      // mm, from joint to joint
+const float SHOULDER_ZERO = 0, ELBOW_ZERO = 0;   // correct these until the arm is straight at 0 and 0
+Servo shoulder, elbow;
+float penX = 110, penY = 0;
+
+bool angles(float x, float y, float&amp; s, float&amp; e) {
+  // TODO 1: as in your Python program. Give back false if it&#x27;s out of reach. Turn both into degrees
+  s = 90; e = 90;
+  return s &gt;= -90 &amp;&amp; s &lt;= 90 &amp;&amp; e &gt;= 0 &amp;&amp; e &lt;= 170;
+}
+
+bool moveTo(float x, float y) {                  // in a straight line, 40 mm a second
+  float way = sqrt((x - penX) * (x - penX) + (y - penY) * (y - penY));
+  int steps = max(1, (int)(way / 0.8));
+  float x0 = penX, y0 = penY, s, e;
+  for (int i = 1; i &lt;= steps; i++) {
+    // TODO 2: penX and penY go from (x0, y0) to (x, y), a little further with each i
+    penX = x; penY = y;
+    if (!angles(penX, penY, s, e)) { Serial.println(&quot;out of reach&quot;); return false; }
+    shoulder.writeMicroseconds(1500 + (s + SHOULDER_ZERO) * 1000 / 90);
+    elbow.writeMicroseconds(500 + (e + ELBOW_ZERO) * 2000 / 180);
+    delay(20);
+  }
+  Serial.print(&quot;at &quot;); Serial.print(penX, 0); Serial.print(&quot;, &quot;); Serial.print(penY, 0);
+  Serial.print(&quot;   shoulder &quot;); Serial.print(s, 1); Serial.print(&quot;   elbow &quot;); Serial.println(e, 1);
+  return true;
+}
+
+void setup() {
+  Serial.begin(115200);
+  shoulder.attach(9); elbow.attach(10);
+  delay(1000);
+}
+
+void loop() {
+  for (int i = 0; i &lt;= 5; i++) {                 // five points of a circle, always the next but one
+    float a = 2 * PI * (i * 2 % 5) / 5;
+    moveTo(105 + 25 * cos(a), 25 * sin(a));
+  }
+  Serial.println(&quot;a star&quot;);
+  delay(3000);
+}</code></pre></details><p>Add two servos in Wokwi: signals to pins 9 and 10, V+ to 5V, GND to GND.</p><p class="check"><strong>✅ Done when:</strong> Both servos go to one angle and stay there.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>TODO 1 and 2</strong></label><div class="sc-body"><p>Put your angles in. Then let the place walk from start to end in small steps.</p><details class="sc-why"><summary>Show me the finished sketch</summary><details class="g-code" open><summary>⌨️ deg-rob1.ino (finished)</summary><button type="button" class="copy">Copy</button><pre><code>// A drawing arm: two servos, a pen, and a star.
+// Board: Arduino Uno. Shoulder servo: signal D9. Elbow servo: signal D10. Both get 5 V from their own supply, grounds joined.
+#include &lt;Servo.h&gt;
+const float A = 80, B = 80;                      // mm, from joint to joint
+const float SHOULDER_ZERO = 0, ELBOW_ZERO = 0;   // correct these until the arm is straight at 0 and 0
+Servo shoulder, elbow;
+float penX = 110, penY = 0;
+
+bool angles(float x, float y, float&amp; s, float&amp; e) {
+  float c = (x * x + y * y - A * A - B * B) / (2 * A * B);
+  if (c &lt; -1 || c &gt; 1) return false;
+  e = acos(c);
+  s = atan2(y, x) - atan2(B * sin(e), A + B * cos(e));
+  s *= 180 / PI; e *= 180 / PI;
+  return s &gt;= -90 &amp;&amp; s &lt;= 90 &amp;&amp; e &gt;= 0 &amp;&amp; e &lt;= 170;
+}
+
+bool moveTo(float x, float y) {                  // in a straight line, 40 mm a second
+  float way = sqrt((x - penX) * (x - penX) + (y - penY) * (y - penY));
+  int steps = max(1, (int)(way / 0.8));
+  float x0 = penX, y0 = penY, s, e;
+  for (int i = 1; i &lt;= steps; i++) {
+    penX = x0 + (x - x0) * i / steps;
+    penY = y0 + (y - y0) * i / steps;
+    if (!angles(penX, penY, s, e)) { Serial.println(&quot;out of reach&quot;); return false; }
+    shoulder.writeMicroseconds(1500 + (s + SHOULDER_ZERO) * 1000 / 90);
+    elbow.writeMicroseconds(500 + (e + ELBOW_ZERO) * 2000 / 180);
+    delay(20);
+  }
+  Serial.print(&quot;at &quot;); Serial.print(penX, 0); Serial.print(&quot;, &quot;); Serial.print(penY, 0);
+  Serial.print(&quot;   shoulder &quot;); Serial.print(s, 1); Serial.print(&quot;   elbow &quot;); Serial.println(e, 1);
+  return true;
+}
+
+void setup() {
+  Serial.begin(115200);
+  shoulder.attach(9); elbow.attach(10);
+  delay(1000);
+}
+
+void loop() {
+  for (int i = 0; i &lt;= 5; i++) {                 // five points of a circle, always the next but one
+    float a = 2 * PI * (i * 2 % 5) / 5;
+    moveTo(105 + 25 * cos(a), 25 * sin(a));
+  }
+  Serial.println(&quot;a star&quot;);
+  delay(3000);
+}</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Both servos move smoothly, five corners come up in the monitor, and then “a star”.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Set the zero first</strong></label><div class="sc-body"><p>Before you screw on the arms: upload a sketch that writes 90 to the shoulder and 0 to the elbow. Screw the arms on so that they lie in one straight line.</p><p class="check"><strong>✅ Done when:</strong> Straight at “0 and 0”. Correct the last degrees with <code>SHOULDER_ZERO</code> and <code>ELBOW_ZERO</code>.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Put it together</strong></label><div class="sc-body"><p>Tape the first servo to the table. Upper arm on its horn, second servo at the other end, forearm on that, and the pen at the tip. <strong>80 mm</strong> from axle to axle, and from axle to pen.</p><p class="check"><strong>✅ Done when:</strong> Nothing wobbles when you nudge the tip.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Power</strong></label><div class="sc-body"><p>Servos get 5 V from their own supply. Join its GND with the Uno's GND.</p><p class="why">🤔 <strong>The Uno restarts when they move</strong> You're feeding them from the Uno. A starting servo draws up to 0.7 A.</p><p class="check"><strong>✅ Done when:</strong> Both hold still when you touch them.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Draw</strong></label><div class="sc-body"><p>Put paper under the pen, and switch on.</p><p class="check"><strong>✅ Done when:</strong> A star, a bit shaky. Measure one line: how many mm off?</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="17"><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>A servo can pinch. Keep fingers out of the elbow, and cut the power before you change anything.</li><li>Never power servos from a USB port through the Uno.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>The same maths moves a robot's leg, and an animatronic neck.</li><li>A third servo to lift the pen: then it can write.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Let it choose the other elbow.</li><li>Draw your initials. Which letters are the hardest?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-rob1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-rob1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

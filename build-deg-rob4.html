@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Show it, don't code it · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-rob4">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 4 · Human-Centered Robotics, unit 4</span></div>
+    <h1>Show it, don't code it</h1>
+    <p class="lede-left">Show a servo a movement with a knob, five times. Each time you're a little different. Out of five clumsy ones comes one good one.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Lines up five recordings that ran at different speeds.</li><li>Finds out where the movement must be exact.</li><li>Records and replays on an Uno.</li></ul><p class="muted">Lab for <a href="degree.html#rob4">Human-Centered Robotics, unit 4</a>. Time: an hour and a half. Cost: nothing in Wokwi, about £8 for real.</p></section>
+    <h2>🐍 Part A: Learning from five</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>Five people pour a cup, some fast and some slow. You take the mean of all five recordings. What does it look like?</p><details class="sc-why"><summary>Check your answer</summary><p>Mushy. At one moment, some are already pouring while others are still on their way. The mean is a slow half-tilt that nobody showed you.</p></details><p class="check"><strong>✅ Done when:</strong> One word.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-rob4-show.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Teach a robot by showing: five demonstrations, all at different speeds, turned into one good movement.
+import math, random
+random.seed(6)
+
+def shown(speed, wobble):                         # pour a cup: go there, tilt quickly, hold, back. In degrees, 20 readings a second
+    there, hold, back = (random.uniform(0.6, 1.6) * t / speed for t in (20, 24, 16)); out = []
+    for i in range(round(there + hold + back)):
+        a = 95 / (1 + math.exp(-1.2 * (i - there))) - 95 / (1 + math.exp(-1.2 * (i - there - hold)))
+        out.append(a + random.gauss(0, wobble * (5 if i &lt; there - 6 else 1)))
+    return out
+demos = [shown(s, 1.0) for s in (0.7, 0.9, 1.0, 1.2, 1.5)]
+
+def stretch(x, n): return [x[min(len(x) - 1, round(i * (len(x) - 1) / (n - 1)))] for i in range(n)]
+
+def align(a, b):                                  # dynamic time warping: which moment of b belongs to each moment of a?
+    big = float(&quot;inf&quot;); cost = [[big] * len(b) for _ in a]
+    for i in range(len(a)):
+        for j in range(len(b)):
+            before = [0.0] if i == j == 0 else []
+            # TODO 1: add to before: cost[i-1][j] if i &gt; 0, cost[i][j-1] if j &gt; 0, and cost[i-1][j-1] if both
+            if i &gt; 0 and j &gt; 0: before.append(cost[i - 1][j - 1])
+            if not before: before.append(big)
+            cost[i][j] = abs(a[i] - b[j]) + min(before)
+    i, j = len(a) - 1, len(b) - 1; match = {i: [j]}
+    while i or j:
+        i, j = min(((p, q) for p, q in ((i - 1, j - 1), (i - 1, j), (i, j - 1)) if p &gt;= 0 and q &gt;= 0), key=lambda s: cost[s[0]][s[1]])
+        match.setdefault(i, []).append(j)
+    return [sum(b[k] for k in match[i]) / len(match[i]) for i in range(len(a))]
+
+N = 60; guide = stretch(demos[2], N)
+plain = [stretch(d, N) for d in demos]            # all brought to the same length, and nothing else
+warped = [align(guide, d) for d in demos]
+def mean(rows): return [sum(c) / len(c) for c in zip(*rows)]
+def spread(rows): return [math.sqrt(sum((v - sum(c) / len(c)) ** 2 for v in c) / (len(c) - 1)) for c in zip(*rows)]
+
+a, b = mean(plain), mean(warped)
+def steepest(x): return max(abs(x[i + 1] - x[i]) for i in range(len(x) - 1))
+print(&quot;How far do the five lie apart, on average?&quot;)
+print(f&quot;  only stretched: {sum(spread(plain)) / N:5.1f} degrees&quot;)
+print(f&quot;  aligned:        {sum(spread(warped)) / N:5.1f} degrees&quot;)
+print(&quot;How quick is the tilt, in degrees for each step?&quot;)
+print(f&quot;  shown: {sum(steepest(stretch(d, N)) for d in demos) / 5:.0f}   mean of the stretched: {steepest(a):.0f}   mean of the aligned: {steepest(b):.0f}&quot;)
+
+print(&quot;\nWhere must it be exact? Where all five did the same:&quot;)
+# TODO 2: stiffness for each moment: 1 / (1 + spread), with the aligned demonstrations
+stiff = [0.5] * N
+for name, lo, hi in ((&quot;on the way to the cup&quot;, 0, 12), (&quot;while pouring&quot;, 24, 34)):
+    print(f&quot;  {name:22} stiffness {sum(stiff[lo:hi]) / (hi - lo):.2f}&quot;)
+print(&quot;\nThe movement, for your Uno:&quot;)
+print(&quot;const byte MOVE[30] = {&quot; + &quot;, &quot;.join(str(max(0, min(180, round(v)))) for v in b[::2]) + &quot;};&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> “aligned” is worse than “only stretched”: 32 degrees against 14.9.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: line them up</strong></label><div class="sc-body"><p>For each pair of moments, note the smallest cost of getting there. You may come from three sides: one step in both, or a step in only one.</p><p class="check"><strong>✅ Done when:</strong> Aligned: <strong>1.6 degrees</strong>.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Is the snap still there?</strong></label><div class="sc-body"><p>Look at the quickest tilt.</p><details class="sc-why"><summary>Check your answer</summary><p>Shown: 32 degrees a step. The simple mean has only 18: it spills. The aligned mean has 27, close to the real thing.</p></details><p class="check"><strong>✅ Done when:</strong> 32, 18 and 27.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>TODO 2: where must it be exact?</strong></label><div class="sc-body"><p>Where all five did the same, it seems to matter. Where they differ, it doesn't. Turn that into a stiffness.</p><p class="check"><strong>✅ Done when:</strong> 0.27 on the way there, and <strong>0.53</strong> while pouring.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>What's that good for?</strong></label><div class="sc-body"><details class="sc-why"><summary>Check your answer</summary><p>On the way there, the arm may be soft: safe for people. While it pours, it's firm. Nobody had to program that; it was in the examples.</p></details><p class="check"><strong>✅ Done when:</strong> One sentence that joins this lab to the last one.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-rob4.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># Teach a robot by showing: five demonstrations, all at different speeds, turned into one good movement.
+import math, random
+random.seed(6)
+
+def shown(speed, wobble):                         # pour a cup: go there, tilt quickly, hold, back. In degrees, 20 readings a second
+    there, hold, back = (random.uniform(0.6, 1.6) * t / speed for t in (20, 24, 16)); out = []
+    for i in range(round(there + hold + back)):
+        a = 95 / (1 + math.exp(-1.2 * (i - there))) - 95 / (1 + math.exp(-1.2 * (i - there - hold)))
+        out.append(a + random.gauss(0, wobble * (5 if i &lt; there - 6 else 1)))
+    return out
+demos = [shown(s, 1.0) for s in (0.7, 0.9, 1.0, 1.2, 1.5)]
+
+def stretch(x, n): return [x[min(len(x) - 1, round(i * (len(x) - 1) / (n - 1)))] for i in range(n)]
+
+def align(a, b):                                  # dynamic time warping: which moment of b belongs to each moment of a?
+    big = float(&quot;inf&quot;); cost = [[big] * len(b) for _ in a]
+    for i in range(len(a)):
+        for j in range(len(b)):
+            before = [0.0] if i == j == 0 else []
+            if i &gt; 0: before.append(cost[i - 1][j])
+            if j &gt; 0: before.append(cost[i][j - 1])
+            if i &gt; 0 and j &gt; 0: before.append(cost[i - 1][j - 1])
+            cost[i][j] = abs(a[i] - b[j]) + min(before)
+    i, j = len(a) - 1, len(b) - 1; match = {i: [j]}
+    while i or j:
+        i, j = min(((p, q) for p, q in ((i - 1, j - 1), (i - 1, j), (i, j - 1)) if p &gt;= 0 and q &gt;= 0), key=lambda s: cost[s[0]][s[1]])
+        match.setdefault(i, []).append(j)
+    return [sum(b[k] for k in match[i]) / len(match[i]) for i in range(len(a))]
+
+N = 60; guide = stretch(demos[2], N)
+plain = [stretch(d, N) for d in demos]            # all brought to the same length, and nothing else
+warped = [align(guide, d) for d in demos]
+def mean(rows): return [sum(c) / len(c) for c in zip(*rows)]
+def spread(rows): return [math.sqrt(sum((v - sum(c) / len(c)) ** 2 for v in c) / (len(c) - 1)) for c in zip(*rows)]
+
+a, b = mean(plain), mean(warped)
+def steepest(x): return max(abs(x[i + 1] - x[i]) for i in range(len(x) - 1))
+print(&quot;How far do the five lie apart, on average?&quot;)
+print(f&quot;  only stretched: {sum(spread(plain)) / N:5.1f} degrees&quot;)
+print(f&quot;  aligned:        {sum(spread(warped)) / N:5.1f} degrees&quot;)
+print(&quot;How quick is the tilt, in degrees for each step?&quot;)
+print(f&quot;  shown: {sum(steepest(stretch(d, N)) for d in demos) / 5:.0f}   mean of the stretched: {steepest(a):.0f}   mean of the aligned: {steepest(b):.0f}&quot;)
+
+print(&quot;\nWhere must it be exact? Where all five did the same:&quot;)
+stiff = [1 / (1 + s) for s in spread(warped)]
+for name, lo, hi in ((&quot;on the way to the cup&quot;, 0, 12), (&quot;while pouring&quot;, 24, 34)):
+    print(f&quot;  {name:22} stiffness {sum(stiff[lo:hi]) / (hi - lo):.2f}&quot;)
+print(&quot;\nThe movement, for your Uno:&quot;)
+print(&quot;const byte MOVE[30] = {&quot; + &quot;, &quot;.join(str(max(0, min(180, round(v)))) for v in b[::2]) + &quot;};&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Four lines.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>From three sides</summary><pre class="snip"><code>min(before)</code></pre><p>It's like finding the cheapest way across a chessboard. Each square remembers only the best way so far. That's dynamic programming.</p></details><details class="sc-why"><summary>One over one plus</summary><pre class="snip"><code>1 / (1 + s)</code></pre><p>No spread gives 1, a large one nearly 0, and it never divides by zero.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: all five agree exactly at one moment. How stiff is the arm there? (1, as stiff as it gets.)</p></div></li></ol><h2>🛠️ Part B: Record and replay</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>⚙️ Small servo, SG90 or MG90S</summary><p><strong>What it is:</strong> Three wires: brown, red, orange.</p><p><strong>Why it's here:</strong> The joint.</p></details><details class="sc-why"><summary>🔌 5 V supply, 2 A, or 4 AA cells</summary><p><strong>What it is:</strong> With a plug or a holder.</p><p><strong>Why it's here:</strong> Feeds the servos. The Uno can't.</p></details><details class="sc-why"><summary>🎛️ 10 kΩ potentiometer</summary><p><strong>What it is:</strong> Three legs and a knob.</p><p><strong>Why it's here:</strong> You show the movement with it.</p></details><details class="sc-why"><summary>🔘 Push button</summary><p><strong>What it is:</strong> Four legs.</p><p><strong>Why it's here:</strong> Record while it's down.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Small servo, SG90 or MG90S</td><td>1</td><td>£3</td></tr><tr><td>5 V supply, 2 A, or 4 AA cells</td><td>1</td><td>£6</td></tr><tr><td>10 kΩ potentiometer</td><td>1</td><td>60p</td></tr><tr><td>Push button</td><td>1</td><td>10p</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Run it in Wokwi</strong></label><div class="sc-body"><p>Open <a href="https://wokwi.com/projects/new/arduino-uno" target="_blank" rel="noopener">a new Uno project in Wokwi</a>, replace what's in <code>sketch.ino</code> with this, and press ▶.</p><details class="g-code" open><summary>⌨️ deg-rob4-start.ino (yours to finish)</summary><button type="button" class="copy">Copy</button><pre><code>// Show a servo a movement by turning a knob. It repeats it, as fast or as slowly as you like.
+// Board: Arduino Uno. Knob (10k): ends to 5V and GND, middle to A0. Button from D3 to GND. Servo signal D9, own 5 V supply.
+#include &lt;Servo.h&gt;
+const bool PRETEND = true;                       // true: a pretend hand. false: your knob and button
+const int MOST = 200;                            // ten seconds, 20 readings each
+byte kept[MOST]; int n = 0;
+Servo arm;
+
+int knob() {                                     // 0 to 180 degrees
+  if (PRETEND) { float t = n / 20.0; return 95 / (1 + exp(-12 * (t - 1))) - 95 / (1 + exp(-12 * (t - 2.5))) + random(-1, 2) + 2; }
+  return map(analogRead(A0), 0, 1023, 0, 180);
+}
+bool recording() { return PRETEND ? millis() &lt; 4500 : !digitalRead(3); }
+
+int at(float place) {                            // the angle at any place between two kept ones, such as 17.25
+  int i = (int)place;
+  if (i &gt;= n - 1) return kept[n - 1];
+  // TODO 1: a straight line between kept[i] and kept[i + 1]
+  return kept[i];
+}
+
+void setup() {
+  Serial.begin(115200); pinMode(3, INPUT_PULLUP); arm.attach(9);
+  Serial.println(&quot;Hold the button and show me a movement&quot;);
+}
+
+void loop() {
+  if (recording()) {
+    n = 0;
+    while (recording() &amp;&amp; n &lt; MOST) { kept[n] = knob(); arm.write(kept[n]); n++; delay(50); }
+    // TODO 2: cut off the still part at the start: count how many readings differ by less than 5 from the first, less three. Move all others forward
+    Serial.print(&quot;For Python: [&quot;); for (int i = 0; i &lt; n; i++) { Serial.print(kept[i]); Serial.print(i &lt; n - 1 ? &quot;,&quot; : &quot;]\n&quot;); }
+  }
+  if (n &lt; 2) return;
+  const float SPEEDS[3] = { 1.0, 0.5, 2.0 };
+  for (float speed_ : SPEEDS) {
+    if (recording()) return;
+    unsigned long t0 = millis(); int biggest = 0, last = kept[0];
+    for (float place = 0; place &lt; n - 1; place = (millis() - t0) / 50.0 * speed_) {
+      int a = at(place); biggest = max(biggest, abs(a - last)); last = a;
+      arm.write(a); delay(20);
+    }
+    Serial.print(&quot;played at &quot;); Serial.print(speed_, 1); Serial.print(&quot; times the speed, in &quot;); Serial.print(millis() - t0); Serial.print(&quot; ms. Largest step: &quot;); Serial.print(biggest); Serial.println(&quot; degrees&quot;);
+    delay(500);
+  }
+}</code></pre></details><p>Add one servo: signal to pin 9.</p><p class="check"><strong>✅ Done when:</strong> It plays three speeds. “Largest step” is 15 degrees or more: it jerks.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>TODO 1: in between</strong></label><div class="sc-body"><p>At half speed, you need angles between two kept ones. Draw a straight line.</p><p class="check"><strong>✅ Done when:</strong> The largest step at 1.0 times the speed falls to about <strong>6 degrees</strong>.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>TODO 2: cut off the waiting</strong></label><div class="sc-body"><p>Between pressing the button and moving, you hesitate. Throw that part away.</p><details class="sc-why"><summary>Show me the finished sketch</summary><details class="g-code" open><summary>⌨️ deg-rob4.ino (finished)</summary><button type="button" class="copy">Copy</button><pre><code>// Show a servo a movement by turning a knob. It repeats it, as fast or as slowly as you like.
+// Board: Arduino Uno. Knob (10k): ends to 5V and GND, middle to A0. Button from D3 to GND. Servo signal D9, own 5 V supply.
+#include &lt;Servo.h&gt;
+const bool PRETEND = true;                       // true: a pretend hand. false: your knob and button
+const int MOST = 200;                            // ten seconds, 20 readings each
+byte kept[MOST]; int n = 0;
+Servo arm;
+
+int knob() {                                     // 0 to 180 degrees
+  if (PRETEND) { float t = n / 20.0; return 95 / (1 + exp(-12 * (t - 1))) - 95 / (1 + exp(-12 * (t - 2.5))) + random(-1, 2) + 2; }
+  return map(analogRead(A0), 0, 1023, 0, 180);
+}
+bool recording() { return PRETEND ? millis() &lt; 4500 : !digitalRead(3); }
+
+int at(float place) {                            // the angle at any place between two kept ones, such as 17.25
+  int i = (int)place;
+  if (i &gt;= n - 1) return kept[n - 1];
+  return kept[i] + (kept[i + 1] - kept[i]) * (place - i);
+}
+
+void setup() {
+  Serial.begin(115200); pinMode(3, INPUT_PULLUP); arm.attach(9);
+  Serial.println(&quot;Hold the button and show me a movement&quot;);
+}
+
+void loop() {
+  if (recording()) {
+    n = 0;
+    while (recording() &amp;&amp; n &lt; MOST) { kept[n] = knob(); arm.write(kept[n]); n++; delay(50); }
+    int still = 0;
+    while (still &lt; n - 1 &amp;&amp; abs(kept[still] - kept[0]) &lt; 5) still++;
+    still = max(0, still - 3);
+    for (int i = still; i &lt; n; i++) kept[i - still] = kept[i];
+    n -= still;
+    Serial.print(&quot;For Python: [&quot;); for (int i = 0; i &lt; n; i++) { Serial.print(kept[i]); Serial.print(i &lt; n - 1 ? &quot;,&quot; : &quot;]\n&quot;); }
+  }
+  if (n &lt; 2) return;
+  const float SPEEDS[3] = { 1.0, 0.5, 2.0 };
+  for (float speed_ : SPEEDS) {
+    if (recording()) return;
+    unsigned long t0 = millis(); int biggest = 0, last = kept[0];
+    for (float place = 0; place &lt; n - 1; place = (millis() - t0) / 50.0 * speed_) {
+      int a = at(place); biggest = max(biggest, abs(a - last)); last = a;
+      arm.write(a); delay(20);
+    }
+    Serial.print(&quot;played at &quot;); Serial.print(speed_, 1); Serial.print(&quot; times the speed, in &quot;); Serial.print(millis() - t0); Serial.print(&quot; ms. Largest step: &quot;); Serial.print(biggest); Serial.println(&quot; degrees&quot;);
+    delay(500);
+  }
+}</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> It starts at once, and takes about 3.8 s instead of 4.4.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Build it</strong></label><div class="sc-body"><p>Knob: ends to 5V and GND, middle to A0. Button from D3 to GND. Servo on its own 5 V, with the grounds joined. Set <code>PRETEND</code> to false.</p><p class="check"><strong>✅ Done when:</strong> While you hold the button, the servo follows your hand. Then it repeats it.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Five times</strong></label><div class="sc-body"><p>Let it wave. Record five times, and copy the line “For Python” each time into <code>demos</code>. Set <code>guide = stretch(demos[2], N)</code> as it is, and run the program.</p><p class="check"><strong>✅ Done when:</strong> One wave, made from five of yours.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>And back</strong></label><div class="sc-body"><p>Put the finished <code>MOVE</code> into a sketch that plays it.</p><p class="check"><strong>✅ Done when:</strong> It looks more like you than any of the five.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="17"><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>The servo starts to move at once when you switch it on. Fingers away.</li><li>Own 5 V supply for the servo.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Animatronics in films are often made this way: a puppeteer records one joint after the other.</li><li>Record a second servo while the first one plays.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>What if one of the five shows something quite different? Find it, and leave it out.</li><li>Keep three movements in EEPROM, and choose with a button.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-rob4">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-rob4";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

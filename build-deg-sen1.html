@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Write the datasheet yourself · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-sen1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 4 · Sensors, unit 1</span></div>
+    <h1>Write the datasheet yourself</h1>
+    <p class="lede-left">A sensor from a drawer, with no name on it. Two hours later it has a datasheet, written by you: how exact, how fast, and how far you can trust it.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Fits the law of a thermistor to seven readings.</li><li>Finds hysteresis and the time constant.</li><li>Lets an Uno measure how slow its own sensor is.</li></ul><p class="muted">Lab for <a href="degree.html#sen1">Sensors, unit 1</a>. Time: an hour, then an hour with real water. Cost: nothing, or 50p.</p></section>
+    <h2>🐍 Part A: From readings to a datasheet</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>A thermistor has 12.25 kΩ at 20 °C and 8.21 kΩ at 30 °C. What will it have at 25 °C: more or less than the middle, 10.23?</p><details class="sc-why"><summary>Check your answer</summary><p>Less. It falls quickly at first and then ever more slowly, so the curve hangs below a straight line.</p></details><p class="check"><strong>✅ Done when:</strong> More or less, with a reason.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-sen1-sheet.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Write the datasheet of a sensor that has none: a thermistor from a drawer.
+import math, random
+random.seed(4)
+
+# On the bench: temperature of the water in °C (from a good thermometer), and the resistance in kilo-ohms
+UP   = [(5.2, 24.71), (12.1, 17.80), (20.3, 12.25), (29.8, 8.21), (40.4, 5.47), (50.9, 3.76), (61.0, 2.69)]
+DOWN = [(55.7, 3.17), (45.2, 4.62), (35.3, 6.66), (25.1, 9.93), (15.4, 15.33)]
+# And in time: from air at 22 °C into water at 50 °C. One reading each second
+STEP = [22 + 28 * (1 - math.exp(-t / 7.4)) + random.gauss(0, 0.08) for t in range(60)]
+
+def line(points):                                 # the straight line y = a + b x that fits best
+    # TODO 1: b = sum of (x - mean x)(y - mean y), divided by the sum of (x - mean x) squared. Then a
+    return 0.0, 1.0
+
+# ln R is a straight line over 1 / T, with T in kelvin. Its slope is B
+a, B = line([(1 / (t + 273.15), math.log(r)) for t, r in UP])
+def temperature(r): return B / (math.log(r) - a) - 273.15 if math.log(r) != a else 0.0
+r25 = math.exp(a + B / 298.15) if B / 298.15 &lt; 50 else 0.0
+
+print(&quot;DATASHEET: unknown thermistor, one piece&quot;)
+print(f&quot;  Resistance at 25 °C        {r25:6.2f} kilo-ohms&quot;)
+print(f&quot;  B                          {B:6.0f} K&quot;)
+print(f&quot;  Sensitivity at 25 °C       {-100 * B / 298.15 ** 2:6.1f} % for each degree&quot;)
+print(f&quot;  Largest error of the fit   {max(abs(temperature(r) - t) for t, r in UP):6.2f} °C, going up&quot;)
+print(f&quot;  Hysteresis                 {max(abs(temperature(r) - t) for t, r in DOWN):6.2f} °C, going down&quot;)
+
+def time_constant(x):                             # when has it done 63% of the way?
+    start, end = x[0], sum(x[-10:]) / 10
+    # TODO 2: the first moment at which x is past start + 0.632 * (end - start), with a straight line between two readings
+    return 0.0
+tau = time_constant(STEP)
+print(f&quot;  Time constant in water     {tau:6.1f} s, so wait {5 * tau:.0f} s for the last percent&quot;)
+
+print(&quot;\nHow fine can an Uno see with it? (10 kilo-ohms to 5 V, 10 bits)&quot;)
+for t in (0, 25, 60):
+    r = math.exp(a + B / (t + 273.15)) if B &gt; 100 else 10.0
+    step = 1 / (1023 * abs(B) / (t + 273.15) ** 2 * r * 10 / (r + 10) ** 2)
+    print(f&quot;  at {t:2} °C: one step is {step:.2f} °C&quot;)
+print(&quot;\nIts own heat: at 5 V and 25 °C it makes 0.6 mW. In air, with 1.5 mW for each degree, that&#x27;s 0.4 °C too much&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> A datasheet with nonsense in it: B is 1 K, and the resistance is 0.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: the best line</strong></label><div class="sc-body"><p>The logarithm of R makes a straight line over 1/T, with T in kelvin. Find the slope and the start of the line that fits best.</p><details class="sc-why"><summary>Stuck? A hint</summary><p>Slope: add up (x − mean x) × (y − mean y), and divide by the sum of (x − mean x)². The start is mean y − slope × mean x.</p></details><p class="check"><strong>✅ Done when:</strong> <strong>10.12 kΩ</strong> at 25 °C, and B = <strong>3698 K</strong>.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Read three lines</strong></label><div class="sc-body"><p>What do the sensitivity, the fit error and the hysteresis tell a buyer?</p><details class="sc-why"><summary>Check your answer</summary><p>Each degree changes it by 4.2%. The formula is wrong by 0.34 °C at most. And it makes a difference of up to 0.36 °C if you come from above. So “±0.5 °C” would be an honest promise, “±0.1 °C” a lie.</p></details><p class="check"><strong>✅ Done when:</strong> A promise that you'd sign.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>TODO 2: how slow?</strong></label><div class="sc-body"><p>Find the moment at which it has gone 63.2% of its way.</p><p class="check"><strong>✅ Done when:</strong> <strong>7.4 s</strong>, so wait 37 s for the last percent.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>How fine can an Uno see?</strong></label><div class="sc-body"><p>Look at the last table. Why is one step worth more at 60 °C than at 25 °C?</p><details class="sc-why"><summary>Check your answer</summary><p>At 25 °C the sensor and the fixed resistor are equal, and there the divider reacts most strongly. Far away from that it gets coarse. So choose the fixed resistor for the temperature that matters to you.</p></details><p class="check"><strong>✅ Done when:</strong> 0.11, 0.09 and 0.17 °C.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-sen1.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># Write the datasheet of a sensor that has none: a thermistor from a drawer.
+import math, random
+random.seed(4)
+
+# On the bench: temperature of the water in °C (from a good thermometer), and the resistance in kilo-ohms
+UP   = [(5.2, 24.71), (12.1, 17.80), (20.3, 12.25), (29.8, 8.21), (40.4, 5.47), (50.9, 3.76), (61.0, 2.69)]
+DOWN = [(55.7, 3.17), (45.2, 4.62), (35.3, 6.66), (25.1, 9.93), (15.4, 15.33)]
+# And in time: from air at 22 °C into water at 50 °C. One reading each second
+STEP = [22 + 28 * (1 - math.exp(-t / 7.4)) + random.gauss(0, 0.08) for t in range(60)]
+
+def line(points):                                 # the straight line y = a + b x that fits best
+    mx, my = sum(x for x, _ in points) / len(points), sum(y for _, y in points) / len(points)
+    b = sum((x - mx) * (y - my) for x, y in points) / sum((x - mx) ** 2 for x, _ in points)
+    return my - b * mx, b
+
+# ln R is a straight line over 1 / T, with T in kelvin. Its slope is B
+a, B = line([(1 / (t + 273.15), math.log(r)) for t, r in UP])
+def temperature(r): return B / (math.log(r) - a) - 273.15 if math.log(r) != a else 0.0
+r25 = math.exp(a + B / 298.15) if B / 298.15 &lt; 50 else 0.0
+
+print(&quot;DATASHEET: unknown thermistor, one piece&quot;)
+print(f&quot;  Resistance at 25 °C        {r25:6.2f} kilo-ohms&quot;)
+print(f&quot;  B                          {B:6.0f} K&quot;)
+print(f&quot;  Sensitivity at 25 °C       {-100 * B / 298.15 ** 2:6.1f} % for each degree&quot;)
+print(f&quot;  Largest error of the fit   {max(abs(temperature(r) - t) for t, r in UP):6.2f} °C, going up&quot;)
+print(f&quot;  Hysteresis                 {max(abs(temperature(r) - t) for t, r in DOWN):6.2f} °C, going down&quot;)
+
+def time_constant(x):                             # when has it done 63% of the way?
+    start, end = x[0], sum(x[-10:]) / 10
+    goal = start + 0.632 * (end - start)
+    k = next(i for i, v in enumerate(x) if v &gt;= goal)
+    return k - 1 + (goal - x[k - 1]) / (x[k] - x[k - 1])
+tau = time_constant(STEP)
+print(f&quot;  Time constant in water     {tau:6.1f} s, so wait {5 * tau:.0f} s for the last percent&quot;)
+
+print(&quot;\nHow fine can an Uno see with it? (10 kilo-ohms to 5 V, 10 bits)&quot;)
+for t in (0, 25, 60):
+    r = math.exp(a + B / (t + 273.15)) if B &gt; 100 else 10.0
+    step = 1 / (1023 * abs(B) / (t + 273.15) ** 2 * r * 10 / (r + 10) ** 2)
+    print(f&quot;  at {t:2} °C: one step is {step:.2f} °C&quot;)
+print(&quot;\nIts own heat: at 5 V and 25 °C it makes 0.6 mW. In air, with 1.5 mW for each degree, that&#x27;s 0.4 °C too much&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Six lines.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>63 percent</summary><pre class="snip"><code>start + 0.632 * (end - start)</code></pre><p>What's missing shrinks by the same share in each second. After one time constant, 1/e of the way is still missing: 37%.</p></details><details class="sc-why"><summary>A straight line, if you look at it right</summary><pre class="snip"><code>math.log(r)</code></pre><p>Many sensors have a bent curve that becomes a line in the right coordinates. Two numbers then replace a whole table.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: you want to be within 1% of the final value. How many time constants do you wait? (Nearly 5.)</p></div></li></ol><h2>🛠️ Part B: The Uno measures its own sensor</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>🌡️ Thermistor, 10 kΩ, waterproof</summary><p><strong>What it is:</strong> In a steel sleeve with a cable.</p><p><strong>Why it's here:</strong> The sensor without a datasheet.</p></details><details class="sc-why"><summary>🟫 10 kΩ resistor</summary><p><strong>What it is:</strong> Brown-black-orange.</p><p><strong>Why it's here:</strong> The other half of the divider.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Thermistor, 10 kΩ, waterproof</td><td>1</td><td>£2</td></tr><tr><td>10 kΩ resistor</td><td>1</td><td>5p</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Run it in Wokwi</strong></label><div class="sc-body"><p>Open <a href="https://wokwi.com/projects/new/arduino-uno" target="_blank" rel="noopener">a new Uno project in Wokwi</a>, replace what's in <code>sketch.ino</code> with this, and press ▶.</p><details class="g-code" open><summary>⌨️ deg-sen1-start.ino (yours to finish)</summary><button type="button" class="copy">Copy</button><pre><code>// Finds the time constant of a temperature sensor by itself: dip it in, and read the result.
+// Board: Arduino Uno. 5V -&gt; 10k -&gt; A0 -&gt; thermistor (10k, B 3950) -&gt; GND.
+const bool PRETEND = true;                        // true: a pretend sensor with 7.4 s. false: the real one
+const float B = 3950, R25 = 10.0;
+
+float readTemperature() {
+  if (PRETEND) {                                  // sits in air for 5 s, and then goes into water
+    float t = millis() / 1000.0 - 5;
+    return (t &lt; 0 ? 22 : 22 + 28 * (1 - exp(-t / 7.4))) + (random(-100, 101) / 1000.0);
+  }
+  long sum = 0;
+  for (byte i = 0; i &lt; 32; i++) sum += analogRead(A0);
+  float r = 10.0 * sum / (32 * 1023.0 - sum);
+  return 1 / (log(r / R25) / B + 1 / 298.15) - 273.15;
+}
+
+float kept[120];                                  // one reading every half second: a minute in all
+int n = -1;                                       // -1: still waiting for the jump
+
+void setup() { Serial.begin(115200); Serial.println(&quot;Keep it in the air, then dip it into warm water&quot;); }
+
+void loop() {
+  static float rest = readTemperature();
+  float t = readTemperature();
+  if (n &lt; 0) {
+    if (fabs(t - rest) &gt; 1.5) { n = 0; Serial.println(&quot;Jump! Keep it still for a minute&quot;); }
+    else rest += 0.1 * (t - rest);                // follows slowly, so noise doesn&#x27;t look like a jump
+  }
+  if (n &gt;= 0 &amp;&amp; n &lt; 120) kept[n++] = t;
+  if (n == 120) {
+    float end = 0;
+    for (int i = 100; i &lt; 120; i++) end += kept[i] / 20;
+    // TODO: goal = 63.2% of the way from rest to end. Find the first i at which kept[i] is past it, also if it got colder
+    int i = 0;
+    Serial.print(&quot;From &quot;); Serial.print(rest, 1); Serial.print(&quot; to &quot;); Serial.print(end, 1);
+    Serial.print(&quot; C. Time constant: &quot;); Serial.print(i * 0.5, 1); Serial.println(&quot; s&quot;);
+    n = 121;
+  }
+  delay(500);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> “Jump!”, and a minute later a time constant of 0.0 s.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>TODO: find the moment</strong></label><div class="sc-body"><p>As in Python, but it must work for cooling, too.</p><details class="sc-why"><summary>Show me the finished sketch</summary><details class="g-code" open><summary>⌨️ deg-sen1.ino (finished)</summary><button type="button" class="copy">Copy</button><pre><code>// Finds the time constant of a temperature sensor by itself: dip it in, and read the result.
+// Board: Arduino Uno. 5V -&gt; 10k -&gt; A0 -&gt; thermistor (10k, B 3950) -&gt; GND.
+const bool PRETEND = true;                        // true: a pretend sensor with 7.4 s. false: the real one
+const float B = 3950, R25 = 10.0;
+
+float readTemperature() {
+  if (PRETEND) {                                  // sits in air for 5 s, and then goes into water
+    float t = millis() / 1000.0 - 5;
+    return (t &lt; 0 ? 22 : 22 + 28 * (1 - exp(-t / 7.4))) + (random(-100, 101) / 1000.0);
+  }
+  long sum = 0;
+  for (byte i = 0; i &lt; 32; i++) sum += analogRead(A0);
+  float r = 10.0 * sum / (32 * 1023.0 - sum);
+  return 1 / (log(r / R25) / B + 1 / 298.15) - 273.15;
+}
+
+float kept[120];                                  // one reading every half second: a minute in all
+int n = -1;                                       // -1: still waiting for the jump
+
+void setup() { Serial.begin(115200); Serial.println(&quot;Keep it in the air, then dip it into warm water&quot;); }
+
+void loop() {
+  static float rest = readTemperature();
+  float t = readTemperature();
+  if (n &lt; 0) {
+    if (fabs(t - rest) &gt; 1.5) { n = 0; Serial.println(&quot;Jump! Keep it still for a minute&quot;); }
+    else rest += 0.1 * (t - rest);                // follows slowly, so noise doesn&#x27;t look like a jump
+  }
+  if (n &gt;= 0 &amp;&amp; n &lt; 120) kept[n++] = t;
+  if (n == 120) {
+    float end = 0;
+    for (int i = 100; i &lt; 120; i++) end += kept[i] / 20;
+    float goal = rest + 0.632 * (end - rest);
+    int i = 0;
+    while (i &lt; 119 &amp;&amp; (end &gt; rest ? kept[i] &lt; goal : kept[i] &gt; goal)) i++;
+    Serial.print(&quot;From &quot;); Serial.print(rest, 1); Serial.print(&quot; to &quot;); Serial.print(end, 1);
+    Serial.print(&quot; C. Time constant: &quot;); Serial.print(i * 0.5, 1); Serial.println(&quot; s&quot;);
+    n = 121;
+  }
+  delay(500);
+}</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> About <strong>7.0 to 7.5 s</strong>. It only looks twice a second, so it can't be finer.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Build it</strong></label><div class="sc-body"><p>5V to 10 kΩ, from there to A0 and to the thermistor, and the other leg to GND. Set <code>PRETEND</code> to false and upload.</p><p class="check"><strong>✅ Done when:</strong> Holding the sleeve in your hand makes a jump.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Into the water</strong></label><div class="sc-body"><p>A mug of warm water from the tap. Start in air, then dip it in and stir.</p><p class="check"><strong>✅ Done when:</strong> A time constant in <strong>water</strong>.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>And in air</strong></label><div class="sc-body"><p>Let it get used to the water, then take it out and dry it at once.</p><details class="sc-why"><summary>Check your answer</summary><p>Often ten times slower: air carries much less heat than water. A time constant without “in what” means nothing.</p></details><p class="check"><strong>✅ Done when:</strong> A second number, much larger.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Write it down</strong></label><div class="sc-body"><p>Half a page: range, sensitivity, error, hysteresis, time constant in water and in air. For each: how you measured it.</p><p class="check"><strong>✅ Done when:</strong> A datasheet with your name on it.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="17"><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Warm water from the tap is enough. No boiling water near a laptop.</li><li>Keep the Uno and its cables away from the mug.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Measure ten sensors from the same bag: now you can write “typical” and “at most”.</li><li>A sensor in a mask gets warmer by 2 °C with each breath. How much of that does yours see?</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Which fixed resistor is best for a fridge at 5 °C?</li><li>Correct for the delay: the real temperature is reading + time constant × its speed. What happens to the noise?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-sen1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-sen1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

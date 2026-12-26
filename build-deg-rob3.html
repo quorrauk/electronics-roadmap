@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A gentle robot · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-rob3">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 4 · Human-Centered Robotics, unit 3</span></div>
+    <h1>A gentle robot</h1>
+    <p class="lede-left">A stiff arm that hits your hand is a hammer. Give it a pretend spring, and the same motor becomes soft. But software alone can't save you.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Works out the force of a knock.</li><li>Shows what software can and can't soften.</li><li>Makes a servo give way to your finger.</li></ul><p class="muted">Lab for <a href="degree.html#rob3">Human-Centered Robotics, unit 3</a>. Time: an hour and a half. Cost: nothing in Wokwi, about £8 for real.</p></section>
+    <h2>🐍 Part A: Arm meets hand</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>An arm of 2 kg moves at half a metre a second and meets your hand on a table. The motor notices and becomes as soft as cotton wool. Does it hurt?</p><p class="check"><strong>✅ Done when:</strong> Yes or no.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-rob3-touch.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># What happens when a robot arm meets your hand? Stiff against soft.
+import math
+
+HAND_K, HAND_M = 25000.0, 0.6                     # a hand resting on a table: N/m, kg
+def meet(stiffness, mass, speed, cap=None):       # the arm wants to go on, your hand is in the way. Gives the greatest force
+    x, v, want, top, late = 0.0, speed, 0.0, 0.0, 0.0
+    dt, damp = 1e-5, 2 * 0.7 * math.sqrt(stiffness * mass)
+    for k in range(60000):                        # 0.6 s
+        want += speed * dt
+        # TODO 1: a virtual spring and a virtual damper: push = stiffness * (want - x) + damp * (speed - v). And never above cap, if there is one
+        push = 0.0
+        touch = HAND_K * x + 60 * v if x &gt; 0 else 0.0
+        v += (push - touch) / mass * dt; x += v * dt
+        top = max(top, touch)
+        if k &gt; 40000: late = max(late, touch)
+    return top, late
+
+print(&quot;An arm meets a hand on a table. First knock and later push, in newtons:&quot;)
+for name, a in ((&quot;stiff, 2 kg, 0.5 m/s&quot;, (20000, 2.0, 0.5)), (&quot;soft, 2 kg, 0.5 m/s&quot;, (200, 2.0, 0.5)), (&quot;soft, 0.5 kg, 0.5 m/s&quot;, (200, 0.5, 0.5)),
+                (&quot;soft, 0.5 kg, 0.25 m/s&quot;, (200, 0.5, 0.25)), (&quot;stiff, but 20 N at most&quot;, (20000, 0.5, 0.25, 20))):
+    top, late = meet(*a); print(f&quot;  {name:26} knock {top:5.0f}   later {late:5.0f}   &quot; + (&quot;fine for a hand&quot; if top &lt; 280 and late &lt; 140 else &quot;TOO MUCH&quot;))
+
+print(&quot;\nBy a formula: speed x root of (hand&#x27;s stiffness x moving mass)&quot;)
+for m, v in ((2.0, 0.5), (0.5, 0.5), (0.5, 0.25)):
+    # TODO 2: the energy 1/2 m v^2 goes into the spring 1/2 k x^2, and the force is k x. So: v * sqrt(k * m)
+    f = 0.0
+    print(f&quot;  {m} kg at {v} m/s: {f:4.0f} N&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> All forces are 0. That's a lie, of course.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: a pretend spring</strong></label><div class="sc-body"><p>The arm pushes like a spring between where it <strong>is</strong> and where it <strong>wants to be</strong>, plus a damper for the difference in speed. If there's a limit, cut the push off there.</p><p class="check"><strong>✅ Done when:</strong> Stiff: knock <strong>3,382 N</strong>. Soft: 99, 66 and 33 N.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Read the table</strong></label><div class="sc-body"><p>The published limit for a hand is about 280 N for a short knock, and 140 N for a lasting push. Why does the soft arm of 2 kg still knock with 99 N?</p><details class="sc-why"><summary>Check your answer</summary><p>Because of its <strong>mass</strong>. The motor may let go, but two moving kilos must still be stopped by your hand. Software softens the push afterwards. Against the knock, only two things help: <strong>less mass and less speed</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> Two words.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>TODO 2: on a napkin</strong></label><div class="sc-body"><p>The energy of the moving mass goes into the spring of the hand.</p><p class="check"><strong>✅ Done when:</strong> 112, 56 and 28 N: close to the simulation.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-rob3.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># What happens when a robot arm meets your hand? Stiff against soft.
+import math
+
+HAND_K, HAND_M = 25000.0, 0.6                     # a hand resting on a table: N/m, kg
+def meet(stiffness, mass, speed, cap=None):       # the arm wants to go on, your hand is in the way. Gives the greatest force
+    x, v, want, top, late = 0.0, speed, 0.0, 0.0, 0.0
+    dt, damp = 1e-5, 2 * 0.7 * math.sqrt(stiffness * mass)
+    for k in range(60000):                        # 0.6 s
+        want += speed * dt
+        push = stiffness * (want - x) + damp * (speed - v)
+        if cap is not None: push = max(-cap, min(cap, push))
+        touch = HAND_K * x + 60 * v if x &gt; 0 else 0.0
+        v += (push - touch) / mass * dt; x += v * dt
+        top = max(top, touch)
+        if k &gt; 40000: late = max(late, touch)
+    return top, late
+
+print(&quot;An arm meets a hand on a table. First knock and later push, in newtons:&quot;)
+for name, a in ((&quot;stiff, 2 kg, 0.5 m/s&quot;, (20000, 2.0, 0.5)), (&quot;soft, 2 kg, 0.5 m/s&quot;, (200, 2.0, 0.5)), (&quot;soft, 0.5 kg, 0.5 m/s&quot;, (200, 0.5, 0.5)),
+                (&quot;soft, 0.5 kg, 0.25 m/s&quot;, (200, 0.5, 0.25)), (&quot;stiff, but 20 N at most&quot;, (20000, 0.5, 0.25, 20))):
+    top, late = meet(*a); print(f&quot;  {name:26} knock {top:5.0f}   later {late:5.0f}   &quot; + (&quot;fine for a hand&quot; if top &lt; 280 and late &lt; 140 else &quot;TOO MUCH&quot;))
+
+print(&quot;\nBy a formula: speed x root of (hand&#x27;s stiffness x moving mass)&quot;)
+for m, v in ((2.0, 0.5), (0.5, 0.5), (0.5, 0.25)):
+    f = v * math.sqrt(HAND_K * m)
+    print(f&quot;  {m} kg at {v} m/s: {f:4.0f} N&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Three lines.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Slightly springy</summary><pre class="snip"><code>stiffness * (want - x) + damp * (speed - v)</code></pre><p>No spring is built in. The motor only acts as if there were one. That's called impedance control.</p></details><details class="sc-why"><summary>Speed first, then angle</summary><pre class="snip"><code>speed_ += a * dt; angle += speed_ * dt</code></pre><p>The new speed goes into the new angle. In the other order, the pretend spring slowly gains energy and starts to swing.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: the arm moves twice as fast. What happens to the knock? (It doubles.)</p></div></li></ol><h2>🛠️ Part B: A servo that gives way</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>⚙️ Small servo, SG90 or MG90S</summary><p><strong>What it is:</strong> Three wires: brown, red, orange.</p><p><strong>Why it's here:</strong> The joint.</p></details><details class="sc-why"><summary>🔌 5 V supply, 2 A, or 4 AA cells</summary><p><strong>What it is:</strong> With a plug or a holder.</p><p><strong>Why it's here:</strong> Feeds the servos. The Uno can't.</p></details><details class="sc-why"><summary>⬛ Your foil sensor from the sensor lab, or an FSR402</summary><p><strong>What it is:</strong> Feels a finger.</p><p><strong>Why it's here:</strong> The robot's skin.</p></details><details class="sc-why"><summary>🟫 10 kΩ resistor</summary><p><strong>What it is:</strong> Brown-black-orange.</p><p><strong>Why it's here:</strong> The other half of the divider.</p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Small servo, SG90 or MG90S</td><td>1</td><td>£3</td></tr><tr><td>5 V supply, 2 A, or 4 AA cells</td><td>1</td><td>£6</td></tr><tr><td>Your foil sensor from the sensor lab, or an FSR402</td><td>1</td><td>£0–6</td></tr><tr><td>10 kΩ resistor</td><td>1</td><td>5p</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Run it in Wokwi</strong></label><div class="sc-body"><p>Open <a href="https://wokwi.com/projects/new/arduino-uno" target="_blank" rel="noopener">a new Uno project in Wokwi</a>, replace what's in <code>sketch.ino</code> with this, and press ▶.</p><details class="g-code" open><summary>⌨️ deg-rob3-start.ino (yours to finish)</summary><button type="button" class="copy">Copy</button><pre><code>// A servo that gives way when you push it, and comes back gently.
+// Board: Arduino Uno. Servo signal D9 (own 5 V supply, grounds joined). Force: 5V -&gt; pressure sensor -&gt; A0 -&gt; 10k -&gt; GND.
+#include &lt;Servo.h&gt;
+const bool PRETEND = true;                        // true: a pretend push at second 2. false: your finger
+const float MASS = 0.02, DAMP = 0.12, SPRING = 0.3;          // the feeling: N per degree/s2, per degree/s, per degree
+Servo arm;
+float angle = 0, speed_ = 0;                      // degrees away from its place, and degrees a second
+
+float force() {                                   // newtons
+  if (PRETEND) { float t = millis() / 1000.0; return t &gt; 2 &amp;&amp; t &lt; 4 ? 12 : 0; }
+  float g = analogRead(A0) / 10.0 / (1023.0 - analogRead(A0) + 1);      // millisiemens. Calibrate as in the sensor lab
+  return max(0.0, g * 60 - 0.5);
+}
+
+void setup() { Serial.begin(115200); arm.attach(9); }
+
+void loop() {
+  static unsigned long next = millis(); static byte line = 0;
+  while ((long)(millis() - next) &lt; 0) {}
+  next += 20;                                     // 50 times a second, as often as the servo listens
+  const float dt = 0.02;
+  float f = force();
+  // TODO: the pretend weight on a spring: acceleration = (f - DAMP * speed_ - SPRING * angle) / MASS. Then speed_, then angle
+  angle = 0;
+  angle = constrain(angle, -60, 60);
+  arm.write(90 + (int)angle);
+  if (++line % 10 == 0) { Serial.print(millis() / 1000.0, 1); Serial.print(&quot; s   &quot;); Serial.print(f, 1); Serial.print(&quot; N   &quot;); Serial.print(angle, 1); Serial.println(&quot; degrees&quot;); }
+}</code></pre></details><p>Add one servo: signal to pin 9, V+ to 5V, GND to GND.</p><p class="check"><strong>✅ Done when:</strong> The force appears between second 2 and 4, but the angle stays 0.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>TODO: a weight on a spring</strong></label><div class="sc-body"><p>Work out the acceleration, then the speed, then the angle.</p><details class="sc-why"><summary>Show me the finished sketch</summary><details class="g-code" open><summary>⌨️ deg-rob3.ino (finished)</summary><button type="button" class="copy">Copy</button><pre><code>// A servo that gives way when you push it, and comes back gently.
+// Board: Arduino Uno. Servo signal D9 (own 5 V supply, grounds joined). Force: 5V -&gt; pressure sensor -&gt; A0 -&gt; 10k -&gt; GND.
+#include &lt;Servo.h&gt;
+const bool PRETEND = true;                        // true: a pretend push at second 2. false: your finger
+const float MASS = 0.02, DAMP = 0.12, SPRING = 0.3;          // the feeling: N per degree/s2, per degree/s, per degree
+Servo arm;
+float angle = 0, speed_ = 0;                      // degrees away from its place, and degrees a second
+
+float force() {                                   // newtons
+  if (PRETEND) { float t = millis() / 1000.0; return t &gt; 2 &amp;&amp; t &lt; 4 ? 12 : 0; }
+  float g = analogRead(A0) / 10.0 / (1023.0 - analogRead(A0) + 1);      // millisiemens. Calibrate as in the sensor lab
+  return max(0.0, g * 60 - 0.5);
+}
+
+void setup() { Serial.begin(115200); arm.attach(9); }
+
+void loop() {
+  static unsigned long next = millis(); static byte line = 0;
+  while ((long)(millis() - next) &lt; 0) {}
+  next += 20;                                     // 50 times a second, as often as the servo listens
+  const float dt = 0.02;
+  float f = force();
+  float a = (f - DAMP * speed_ - SPRING * angle) / MASS;
+  speed_ += a * dt;
+  angle += speed_ * dt;
+  angle = constrain(angle, -60, 60);
+  arm.write(90 + (int)angle);
+  if (++line % 10 == 0) { Serial.print(millis() / 1000.0, 1); Serial.print(&quot; s   &quot;); Serial.print(f, 1); Serial.print(&quot; N   &quot;); Serial.print(angle, 1); Serial.println(&quot; degrees&quot;); }
+}</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> With 12 N it goes to about <strong>40 degrees</strong>, and after the push it's back within a second.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Give it a character</strong></label><div class="sc-body"><p>Try DAMP 0.02, then 0.6. Then SPRING 0.1.</p><details class="sc-why"><summary>Check your answer</summary><p>Little damping: it swings like a spring toy. Much: like in honey. A weak spring: it gives way far. The same servo feels like three different ones.</p></details><p class="check"><strong>✅ Done when:</strong> A set that you like.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Build it</strong></label><div class="sc-body"><p>Servo as before, on its own 5 V. The sensor from 5V to A0, and 10 kΩ from A0 to GND. Tape the sensor to the servo's arm.</p><p class="check"><strong>✅ Done when:</strong> With <code>PRETEND</code> false, it moves away from your finger.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Which part is a lie?</strong></label><div class="sc-body"><p>Now push the servo's arm next to the sensor.</p><details class="sc-why"><summary>Check your answer</summary><p>It resists, stiff as ever: the servo itself feels nothing. It's only soft where its skin is. Better robots measure the force in each joint, so they're soft everywhere.</p></details><p class="check"><strong>✅ Done when:</strong> You know where yours is blind.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="15"><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>One small servo only. Don't try this with strong motors: a program can crash.</li><li>The numbers are for understanding. They don't prove that any machine is safe to touch.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>An animatronic creature that leans into your hand when you stroke it.</li><li>A tail that yields when someone bumps into it.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Turn the sign round: the arm follows your finger. What could go wrong?</li><li>Stop everything if the force stays above 15 N for a second.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-rob3">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-rob3";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

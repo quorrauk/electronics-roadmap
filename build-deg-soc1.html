@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Paint a transistor · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-soc1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 4 · Digital VLSI System-on-Chip Design, unit 1</span></div>
+    <h1>Paint a transistor</h1>
+    <p class="lede-left">A chip is a stack of painted rectangles. Two colors that cross make a transistor. Write the program that checks the drawing and tells you what it does.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Checks a drawing against the factory's rules.</li><li>Finds the transistors in it, and its truth table.</li><li>Lets you draw your own inverter in the browser.</li></ul><p class="muted">Lab for <a href="degree.html#soc1">Digital VLSI System-on-Chip Design, unit 1</a>. Time: two hours. Cost: nothing.</p></section>
+    <h2>🐍 Part A: Read a drawing</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Draw it first</strong></label><div class="sc-body"><p>Take squared paper, and draw the rectangles of INVERTER from the program below. One color for each layer. Where does the gate cross a strip?</p><p class="check"><strong>✅ Done when:</strong> Two crossings: one above, one below. Two transistors.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-soc1-layout.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># A chip is a stack of painted rectangles. This program checks them, finds the transistors, and works out what they do.
+from itertools import product
+
+# (layer, left, bottom, right, top), in units of half the shortest transistor
+INVERTER = [
+    (&quot;metal&quot;, 0, 38, 24, 44), (&quot;metal&quot;, 0, 0, 24, 6),                       # the two supply rails
+    (&quot;p&quot;, 4, 26, 20, 34), (&quot;n&quot;, 4, 10, 20, 16),                             # the places where transistors can be
+    (&quot;poly&quot;, 11, 7, 13, 37), (&quot;poly&quot;, 5, 19, 13, 23),                       # the gate, and its arm to the left
+    (&quot;metal&quot;, 5, 28, 9, 40), (&quot;metal&quot;, 5, 4, 9, 15), (&quot;metal&quot;, 15, 11, 19, 33), (&quot;metal&quot;, 1, 19, 9, 23),
+    (&quot;hole&quot;, 6, 30, 8, 32), (&quot;hole&quot;, 6, 12, 8, 14), (&quot;hole&quot;, 16, 29, 18, 31), (&quot;hole&quot;, 16, 12, 18, 14), (&quot;hole&quot;, 6, 20, 8, 22)]
+INV_NAMES = {&quot;VDD&quot;: (2, 41), &quot;GND&quot;: (2, 3), &quot;A&quot;: (2, 21), &quot;Y&quot;: (17, 22)}
+NAND = [
+    (&quot;metal&quot;, 0, 38, 32, 44), (&quot;metal&quot;, 0, 0, 32, 6), (&quot;p&quot;, 4, 26, 28, 34), (&quot;n&quot;, 4, 10, 28, 16),
+    (&quot;poly&quot;, 11, 7, 13, 37), (&quot;poly&quot;, 19, 7, 21, 37),
+    (&quot;metal&quot;, 5, 28, 9, 40), (&quot;metal&quot;, 23, 28, 27, 40), (&quot;metal&quot;, 5, 4, 9, 15), (&quot;metal&quot;, 14, 20, 18, 33), (&quot;metal&quot;, 14, 20, 27, 24), (&quot;metal&quot;, 23, 11, 27, 24),
+    (&quot;hole&quot;, 6, 30, 8, 32), (&quot;hole&quot;, 24, 30, 26, 32), (&quot;hole&quot;, 15, 29, 17, 31), (&quot;hole&quot;, 6, 12, 8, 14), (&quot;hole&quot;, 24, 12, 26, 14)]
+NAND_NAMES = {&quot;VDD&quot;: (2, 41), &quot;GND&quot;: (2, 3), &quot;Y&quot;: (25, 18), &quot;A&quot;: (12, 8), &quot;B&quot;: (20, 8)}
+
+WIDTH = {&quot;metal&quot;: 3, &quot;p&quot;: 4, &quot;n&quot;: 4, &quot;poly&quot;: 2, &quot;hole&quot;: 2}; SPACE = {&quot;metal&quot;: 3, &quot;p&quot;: 6, &quot;n&quot;: 6, &quot;poly&quot;: 3, &quot;hole&quot;: 3}
+
+def gap(a, b):                                       # the distance between two rectangles, 0 if they touch
+    # TODO 1: dx = the largest of 0, b&#x27;s left - a&#x27;s right, a&#x27;s left - b&#x27;s right. dy in the same way. Then the root of dx*dx + dy*dy
+    return 99
+def inside(r, x, y): return r[1] &lt;= x &lt;= r[3] and r[2] &lt;= y &lt;= r[4]
+
+def rules(shapes):                                   # the design rule check (DRC)
+    found = []
+    for i, a in enumerate(shapes):
+        if min(a[3] - a[1], a[4] - a[2]) &lt; WIDTH[a[0]]: found.append(f&quot;{a} is too narrow&quot;)
+        for b in shapes[i + 1:]:
+            if a[0] == b[0] and 0 &lt; gap(a, b) &lt; SPACE[a[0]]: found.append(f&quot;{a} and {b}: {gap(a, b):.1f} apart, needs {SPACE[a[0]]}&quot;)
+        if a[0] == &quot;hole&quot; and not any(m[0] == &quot;metal&quot; and m[1] &lt; a[1] and m[2] &lt; a[2] and m[3] &gt; a[3] and m[4] &gt; a[4] for m in shapes): found.append(f&quot;{a} isn&#x27;t covered by metal&quot;)
+    return found
+
+def extract(shapes, names):                          # find the transistors, and which pieces are joined
+    parts, transistors = [s for s in shapes if s[0] in (&quot;metal&quot;, &quot;poly&quot;)], []
+    for d in (s for s in shapes if s[0] in &quot;pn&quot;):    # each gate cuts the strip below it into two
+        # TODO 2: the poly rectangles that cross d from bottom to top: p[2] &lt; d[2] and p[4] &gt; d[4], and p lies between d&#x27;s left and right. Sorted by p[1]
+        gates = []
+        left = d[1]; pieces = []
+        for g in gates + [None]:
+            right = g[1] if g else d[3]; pieces.append((d[0], left, d[2], right, d[4])); left = g[3] if g else 0
+        for k, g in enumerate(gates): transistors.append((d[0], g, pieces[k], pieces[k + 1]))
+        parts += pieces
+    boss = {p: p for p in parts}
+    def top(p):
+        while boss[p] != p: p = boss[p]
+        return p
+    for i, a in enumerate(parts):
+        for b in parts[i + 1:]:
+            if a[0] == b[0] and a[0] in (&quot;metal&quot;, &quot;poly&quot;) and gap(a, b) == 0: boss[top(a)] = top(b)
+    for h in (s for s in shapes if s[0] == &quot;hole&quot;):  # a hole joins the metal with whatever lies below it
+        x, y = (h[1] + h[3]) / 2, (h[2] + h[4]) / 2; hit = [p for p in parts if inside(p, x, y)]
+        for p in hit[1:]: boss[top(hit[0])] = top(p)
+    where = {n: top(next(p for p in parts if inside(p, *xy))) for n, xy in names.items()}
+    return [(kind, top(g), top(a), top(b)) for kind, g, a, b in transistors], where
+
+def truth(transistors, where):
+    inputs = sorted(n for n in where if n not in (&quot;VDD&quot;, &quot;GND&quot;, &quot;Y&quot;))
+    for values in product((0, 1), repeat=len(inputs)):
+        level = {where[&quot;VDD&quot;]: 1, where[&quot;GND&quot;]: 0, **{where[n]: v for n, v in zip(inputs, values)}}
+        def reaches(start, goal):
+            seen, todo = {start}, [start]
+            while todo:
+                q = todo.pop()
+                for kind, g, a, b in transistors:    # an n transistor is on with a 1 at its gate, a p transistor with a 0
+                    if level.get(g) == (1 if kind == &quot;n&quot; else 0):
+                        for u, v in ((a, b), (b, a)):
+                            if u == q and v not in seen: seen.add(v); todo.append(v)
+            return goal in seen
+        up, down = reaches(where[&quot;Y&quot;], where[&quot;VDD&quot;]), reaches(where[&quot;Y&quot;], where[&quot;GND&quot;])
+        print(&quot;   &quot;, &quot; &quot;.join(f&quot;{n}={v}&quot; for n, v in zip(inputs, values)), &quot;-&gt; Y =&quot;, {(True, False): &quot;1&quot;, (False, True): &quot;0&quot;, (True, True): &quot;SHORT CIRCUIT&quot;, (False, False): &quot;nothing&quot;}[up, down])
+
+for name, shapes, names in ((&quot;Inverter&quot;, INVERTER, INV_NAMES), (&quot;Second cell&quot;, NAND, NAND_NAMES)):
+    found = rules(shapes); print(f&quot;\n{name}: {len(shapes)} rectangles, {len(found)} broken rules&quot;)
+    for f in found: print(&quot;   &quot;, f)
+    t, where = extract(shapes, names); print(f&quot;  {len(t)} transistors: {sum(k[0] == &#x27;p&#x27; for k in t)} p, {sum(k[0] == &#x27;n&#x27; for k in t)} n&quot;)
+    truth(t, where)
+
+moved = [(&quot;metal&quot;, 11, 11, 19, 33) if s == (&quot;metal&quot;, 15, 11, 19, 33) else s for s in INVERTER]          # someone widened a wire
+print(&quot;\nThe inverter again, with a wider wire at Y:&quot;); [print(&quot;   &quot;, f) for f in rules(moved)]</code></pre></details><p class="check"><strong>✅ Done when:</strong> No broken rules at all, and no transistors. Neither is true.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: how far apart?</strong></label><div class="sc-body"><p>If they overlap sideways, only the height counts, and the other way round. At the corners, use Pythagoras.</p><p class="check"><strong>✅ Done when:</strong> Both cells still have <strong>0</strong> broken rules. The wider wire at the end breaks <strong>three</strong>.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Why are there rules?</strong></label><div class="sc-body"><details class="sc-why"><summary>Check your answer</summary><p>Light draws the pattern, and it gets blurred. Wires that are too close may touch in one chip of a thousand. Wires that are too thin may break. The factory promises working chips only if you keep its distances.</p></details><p class="check"><strong>✅ Done when:</strong> A reason for “too close” and one for “too thin”.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>TODO 2: find the transistors</strong></label><div class="sc-body"><p>Wherever a gate strip crosses a p or n strip completely, from bottom to top, there's a transistor.</p><p class="check"><strong>✅ Done when:</strong> The inverter: A=0 gives 1, and A=1 gives 0.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>What's the second cell?</strong></label><div class="sc-body"><p>Look at its truth table before you look at its name in the program.</p><p class="check"><strong>✅ Done when:</strong> Only 1 and 1 give 0. It's a <strong>NAND</strong>, with four transistors.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Break it</strong></label><div class="sc-body"><p>In the inverter, leave out the last hole but one, at (16, 12). The rules still say 0. What does the truth table say?</p><details class="sc-why"><summary>Check your answer</summary><p>With A=1, the output is connected to “nothing”. The drawing is <strong>clean</strong>, but it isn't what you wanted. So chip designers always do both: check the rules (DRC), and compare the drawing with the circuit (LVS).</p></details><p class="check"><strong>✅ Done when:</strong> You know why one check isn't enough.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-soc1.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># A chip is a stack of painted rectangles. This program checks them, finds the transistors, and works out what they do.
+from itertools import product
+
+# (layer, left, bottom, right, top), in units of half the shortest transistor
+INVERTER = [
+    (&quot;metal&quot;, 0, 38, 24, 44), (&quot;metal&quot;, 0, 0, 24, 6),                       # the two supply rails
+    (&quot;p&quot;, 4, 26, 20, 34), (&quot;n&quot;, 4, 10, 20, 16),                             # the places where transistors can be
+    (&quot;poly&quot;, 11, 7, 13, 37), (&quot;poly&quot;, 5, 19, 13, 23),                       # the gate, and its arm to the left
+    (&quot;metal&quot;, 5, 28, 9, 40), (&quot;metal&quot;, 5, 4, 9, 15), (&quot;metal&quot;, 15, 11, 19, 33), (&quot;metal&quot;, 1, 19, 9, 23),
+    (&quot;hole&quot;, 6, 30, 8, 32), (&quot;hole&quot;, 6, 12, 8, 14), (&quot;hole&quot;, 16, 29, 18, 31), (&quot;hole&quot;, 16, 12, 18, 14), (&quot;hole&quot;, 6, 20, 8, 22)]
+INV_NAMES = {&quot;VDD&quot;: (2, 41), &quot;GND&quot;: (2, 3), &quot;A&quot;: (2, 21), &quot;Y&quot;: (17, 22)}
+NAND = [
+    (&quot;metal&quot;, 0, 38, 32, 44), (&quot;metal&quot;, 0, 0, 32, 6), (&quot;p&quot;, 4, 26, 28, 34), (&quot;n&quot;, 4, 10, 28, 16),
+    (&quot;poly&quot;, 11, 7, 13, 37), (&quot;poly&quot;, 19, 7, 21, 37),
+    (&quot;metal&quot;, 5, 28, 9, 40), (&quot;metal&quot;, 23, 28, 27, 40), (&quot;metal&quot;, 5, 4, 9, 15), (&quot;metal&quot;, 14, 20, 18, 33), (&quot;metal&quot;, 14, 20, 27, 24), (&quot;metal&quot;, 23, 11, 27, 24),
+    (&quot;hole&quot;, 6, 30, 8, 32), (&quot;hole&quot;, 24, 30, 26, 32), (&quot;hole&quot;, 15, 29, 17, 31), (&quot;hole&quot;, 6, 12, 8, 14), (&quot;hole&quot;, 24, 12, 26, 14)]
+NAND_NAMES = {&quot;VDD&quot;: (2, 41), &quot;GND&quot;: (2, 3), &quot;Y&quot;: (25, 18), &quot;A&quot;: (12, 8), &quot;B&quot;: (20, 8)}
+
+WIDTH = {&quot;metal&quot;: 3, &quot;p&quot;: 4, &quot;n&quot;: 4, &quot;poly&quot;: 2, &quot;hole&quot;: 2}; SPACE = {&quot;metal&quot;: 3, &quot;p&quot;: 6, &quot;n&quot;: 6, &quot;poly&quot;: 3, &quot;hole&quot;: 3}
+
+def gap(a, b):                                       # the distance between two rectangles, 0 if they touch
+    dx = max(0, b[1] - a[3], a[1] - b[3]); dy = max(0, b[2] - a[4], a[2] - b[4])
+    return (dx * dx + dy * dy) ** 0.5
+def inside(r, x, y): return r[1] &lt;= x &lt;= r[3] and r[2] &lt;= y &lt;= r[4]
+
+def rules(shapes):                                   # the design rule check (DRC)
+    found = []
+    for i, a in enumerate(shapes):
+        if min(a[3] - a[1], a[4] - a[2]) &lt; WIDTH[a[0]]: found.append(f&quot;{a} is too narrow&quot;)
+        for b in shapes[i + 1:]:
+            if a[0] == b[0] and 0 &lt; gap(a, b) &lt; SPACE[a[0]]: found.append(f&quot;{a} and {b}: {gap(a, b):.1f} apart, needs {SPACE[a[0]]}&quot;)
+        if a[0] == &quot;hole&quot; and not any(m[0] == &quot;metal&quot; and m[1] &lt; a[1] and m[2] &lt; a[2] and m[3] &gt; a[3] and m[4] &gt; a[4] for m in shapes): found.append(f&quot;{a} isn&#x27;t covered by metal&quot;)
+    return found
+
+def extract(shapes, names):                          # find the transistors, and which pieces are joined
+    parts, transistors = [s for s in shapes if s[0] in (&quot;metal&quot;, &quot;poly&quot;)], []
+    for d in (s for s in shapes if s[0] in &quot;pn&quot;):    # each gate cuts the strip below it into two
+        gates = sorted((p for p in shapes if p[0] == &quot;poly&quot; and p[2] &lt; d[2] and p[4] &gt; d[4] and d[1] &lt; p[1] and p[3] &lt; d[3]), key=lambda p: p[1])
+        left = d[1]; pieces = []
+        for g in gates + [None]:
+            right = g[1] if g else d[3]; pieces.append((d[0], left, d[2], right, d[4])); left = g[3] if g else 0
+        for k, g in enumerate(gates): transistors.append((d[0], g, pieces[k], pieces[k + 1]))
+        parts += pieces
+    boss = {p: p for p in parts}
+    def top(p):
+        while boss[p] != p: p = boss[p]
+        return p
+    for i, a in enumerate(parts):
+        for b in parts[i + 1:]:
+            if a[0] == b[0] and a[0] in (&quot;metal&quot;, &quot;poly&quot;) and gap(a, b) == 0: boss[top(a)] = top(b)
+    for h in (s for s in shapes if s[0] == &quot;hole&quot;):  # a hole joins the metal with whatever lies below it
+        x, y = (h[1] + h[3]) / 2, (h[2] + h[4]) / 2; hit = [p for p in parts if inside(p, x, y)]
+        for p in hit[1:]: boss[top(hit[0])] = top(p)
+    where = {n: top(next(p for p in parts if inside(p, *xy))) for n, xy in names.items()}
+    return [(kind, top(g), top(a), top(b)) for kind, g, a, b in transistors], where
+
+def truth(transistors, where):
+    inputs = sorted(n for n in where if n not in (&quot;VDD&quot;, &quot;GND&quot;, &quot;Y&quot;))
+    for values in product((0, 1), repeat=len(inputs)):
+        level = {where[&quot;VDD&quot;]: 1, where[&quot;GND&quot;]: 0, **{where[n]: v for n, v in zip(inputs, values)}}
+        def reaches(start, goal):
+            seen, todo = {start}, [start]
+            while todo:
+                q = todo.pop()
+                for kind, g, a, b in transistors:    # an n transistor is on with a 1 at its gate, a p transistor with a 0
+                    if level.get(g) == (1 if kind == &quot;n&quot; else 0):
+                        for u, v in ((a, b), (b, a)):
+                            if u == q and v not in seen: seen.add(v); todo.append(v)
+            return goal in seen
+        up, down = reaches(where[&quot;Y&quot;], where[&quot;VDD&quot;]), reaches(where[&quot;Y&quot;], where[&quot;GND&quot;])
+        print(&quot;   &quot;, &quot; &quot;.join(f&quot;{n}={v}&quot; for n, v in zip(inputs, values)), &quot;-&gt; Y =&quot;, {(True, False): &quot;1&quot;, (False, True): &quot;0&quot;, (True, True): &quot;SHORT CIRCUIT&quot;, (False, False): &quot;nothing&quot;}[up, down])
+
+for name, shapes, names in ((&quot;Inverter&quot;, INVERTER, INV_NAMES), (&quot;Second cell&quot;, NAND, NAND_NAMES)):
+    found = rules(shapes); print(f&quot;\n{name}: {len(shapes)} rectangles, {len(found)} broken rules&quot;)
+    for f in found: print(&quot;   &quot;, f)
+    t, where = extract(shapes, names); print(f&quot;  {len(t)} transistors: {sum(k[0] == &#x27;p&#x27; for k in t)} p, {sum(k[0] == &#x27;n&#x27; for k in t)} n&quot;)
+    truth(t, where)
+
+moved = [(&quot;metal&quot;, 11, 11, 19, 33) if s == (&quot;metal&quot;, 15, 11, 19, 33) else s for s in INVERTER]          # someone widened a wire
+print(&quot;\nThe inverter again, with a wider wire at Y:&quot;); [print(&quot;   &quot;, f) for f in rules(moved)]</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Three lines.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>A gate cuts the strip</summary><pre class="snip"><code>pieces[k], pieces[k + 1]</code></pre><p>Under the gate, the strip isn't doped. What's left on either side are the source and the drain.</p></details><details class="sc-why"><summary>Who has the same boss?</summary><pre class="snip"><code>boss[top(a)] = top(b)</code></pre><p>Each piece points to a boss. If two touch, one boss gets the other as its boss. At the end, all with the same top are one wire.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: a metal strip 6 units wide and one 4 units wide, with a gap of 3. How much room do they take side by side? (13.)</p></div></li></ol><h2>🎨 Part B: Draw one yourself</h2><ol class="sc-steps" start="10"><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr></table></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Open SiliWiz</strong></label><div class="sc-body"><p><a href="https://tinytapeout.com/siliwiz/" target="_blank" rel="noopener">SiliWiz</a> is free and runs in the browser. You draw layers, see the cut through the chip, and it simulates what you've drawn. Follow its first lesson.</p><p class="check"><strong>✅ Done when:</strong> You've drawn a resistor, and seen the cut from the side.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>An n transistor</strong></label><div class="sc-body"><p>A strip of n diffusion, a strip of polysilicon across it, and metal contacts at both ends.</p><p class="check"><strong>✅ Done when:</strong> In the simulation, the current rises once the gate gets above a certain voltage.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>An inverter</strong></label><div class="sc-body"><p>Below, your n transistor. Above it, a p transistor in an n-well. Join the gates, and join the two drains.</p><p class="check"><strong>✅ Done when:</strong> The output falls when the input rises.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Make it stronger</strong></label><div class="sc-body"><p>Draw the p strip twice as wide.</p><details class="sc-why"><summary>Check your answer</summary><p>Holes move at half to a third of the speed of electrons. So the p transistor needs more width to pull up as quickly as the n one pulls down. The switching point moves towards the middle.</p></details><p class="check"><strong>✅ Done when:</strong> A sentence on what changed.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="16"><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Nothing here can hurt you or your computer.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Each gate in the chip on your Uno looks like this, a few hundred thousand times.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Draw a NOR cell in the Python program. Which transistors sit side by side, and which in a row?</li><li>Add a rule: metal must stick out over a hole by 1 on each side.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-soc1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-soc1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

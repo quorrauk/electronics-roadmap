@@ -818,6 +818,114 @@
       ],
       quiz: [Q("All boards are 2 too high. What do you change?", ["The program, once", "The parts"], 0, "The same error each time is yours.")],
       challenge: "Find out at which share of bad boards a test begins to pay." },
+    { id: "deg-sen1", after: 18, title: "Write the datasheet yourself", summary: "A sensor with no name gets a law, an error and a speed, all found by you.",
+      skills: ["Calibration", "Hysteresis", "Time constant"], parts: ["Python (online or on your computer)", "Wokwi (free, in the browser)", "Optional: waterproof 10k thermistor, 10k resistor"],
+      online: { mode: "online", parts: [], note: "Python in the browser first, then the same idea on an Uno in Wokwi. You need no parts." },
+      steps: [
+        S("Predict", "<p>A thermistor has 12.25 kΩ at 20 °C and 8.21 kΩ at 30 °C. At 25 °C, does it have more or less than the middle?</p>", "Less: about 10.0 to 10.1 kΩ.", "The curve hangs below a straight line."),
+        S("Prototype: a sensor that measures itself", "<p>Dip it into warm water and let the Uno find the time constant.</p>", "A time constant in water and one in air.", "Dry it at once for the second one.", { why: "A mask, a glove and a fridge alarm all need to know how slow their sensor is." })
+      ],
+      quiz: [Q("After one time constant, how much of the way is done?", ["63%", "50%"], 0, "37% is still missing.")],
+      challenge: "Correct for the delay, and look at what happens to the noise." },
+    { id: "deg-sen2", after: 18, title: "Air that needs changing", summary: "Find out how often the air in your room is replaced, by watching a number fall.",
+      skills: ["CO2", "Exponential decay", "CRC"], parts: ["Python (online or on your computer)", "Wokwi (free, in the browser)", "Optional: SCD40 or SCD41 board, XIAO ESP32-S3"],
+      online: { mode: "online", parts: [], note: "Python first, then a XIAO ESP32-S3 in Wokwi with a pretend room." },
+      steps: [
+        S("Predict", "<p>Two people sleep in 30 m³ with the window shut. How many ppm of CO2 in the morning?</p>", "Nearly 4,000.", "36 litres go in each hour, and hardly anything out."),
+        S("Prototype: a window monitor", "<p>Read the sensor, check its check bytes, and print the air changes.</p>", "About 1.6 changes an hour in the pretend room.", "Only what's above the outside air dies away.", { why: "You'll air your room and workshop differently." })
+      ],
+      quiz: [Q("May this replace a carbon monoxide alarm?", ["Never", "If it's calibrated"], 0, "It can't even see carbon monoxide.")],
+      challenge: "Work out how many people are in the room." },
+    { id: "deg-sen3", after: 18, title: "A sensor made of a black bag", summary: "Foil and black plastic count your steps, and say how hard you stamp.",
+      skills: ["Conductance", "Calibration", "Schmitt trigger"], parts: ["Wokwi (free, in the browser)", "Optional: Velostat, foil, 1k resistor"],
+      online: { mode: "online", parts: [], note: "All in Wokwi, with a pretend foot." },
+      steps: [
+        S("Predict", "<p>The film conducts better when pressed. Which is nearly straight over the force: R or 1/R?</p>", "1/R.", "Contacts side by side add up."),
+        S("Prototype: a step counter", "<p>Calibrate it with 2 kg, test with 500 g, then count.</p>", "Ten steps, 21 N and 9.8 Ns each.", "Begin above 8 N, end below 3 N.", { why: "Boots that light up when you stamp." })
+      ],
+      quiz: [Q("Why test with a third weight?", ["Two points always lie on a line", "To be sure of the 2 kg"], 0, "Only a third one can prove you wrong.")],
+      challenge: "Use one at the heel and one at the toe." },
+    { id: "deg-sen4", after: 18, title: "Your light among a thousand", summary: "Pull one millivolt out of a wobble that's twenty times larger.",
+      skills: ["Lock-in", "Noise", "Photodiode"], parts: ["Python (online or on your computer)", "Wokwi (free, in the browser)", "Optional: LED, BPW34 photodiode, 47k resistor"],
+      online: { mode: "online", parts: [], note: "Python in the browser first, then the same idea on an Uno in Wokwi. You need no parts." },
+      steps: [
+        S("Predict", "<p>Which blinking speed is foolish in a room with lamps on a 50 Hz mains?</p>", "100 Hz.", "Lamps get brighter and darker twice in each period."),
+        S("Prototype: a light barrier for sunny days", "<p>Add with the LED on, take away with the LED off, 500 times.</p>", "About 4 with the way free, near 0 with a hand in it.", "First make sure that the converter isn't full.", { why: "A finish line for robots, outdoors." })
+      ],
+      quiz: [Q("You want a tenth of the noise. How much longer do you look?", ["100 times", "10 times"], 0, "Noise shrinks with the root of the time.")],
+      challenge: "Run two barriers side by side." },
+    { id: "deg-rob1", after: 18, title: "An arm that draws", summary: "Say where the pen should be. The arm finds its angles and draws a star.",
+      skills: ["Inverse kinematics", "Singularity", "Servos"], parts: ["Python (online or on your computer)", "Wokwi (free, in the browser)", "Optional: 2 servos, 5 V supply, card, pen"],
+      online: { mode: "online", parts: [], note: "Python in the browser first, then the same idea on an Uno in Wokwi. You need no parts." },
+      steps: [
+        S("Predict", "<p>Two bones of 80 mm. How far can it reach, and in how many ways can it reach a place in between?</p>", "160 mm, and two ways.", "Elbow left or elbow right."),
+        S("Prototype: the arm", "<p>Write the two angles, then walk along each line in small steps.</p>", "A star.", "Set both zeros before you screw on the arms.", { why: "A robot's leg and an animatronic neck use the same maths." })
+      ],
+      quiz: [Q("cos e comes out as 1.2. What now?", ["Out of reach: don't move", "Use 1.2 degrees"], 0, "No angle has that cosine.")],
+      challenge: "Draw your initials." },
+    { id: "deg-rob2", after: 18, title: "Help, but don't take over", summary: "A robot guesses what a trembling hand wants. Until it guesses wrong.",
+      skills: ["Bayes", "Shared control", "Ethics"], parts: ["Python (online or on your computer)"],
+      online: { mode: "online", parts: [], note: "Run it all in your browser." },
+      steps: [
+        S("Predict", "<p>When should a robot begin to help?</p>", "When it's fairly sure what you want.", "And never fully."),
+        S("Prototype: your cure", "<p>Change it so that people also reach things that the robot doesn't know.</p>", "At least 95% get there.", "Three hints are there if you want them.", { why: "Help that can't be refused isn't help." })
+      ],
+      quiz: [Q("The robot is sure and wrong. What should win?", ["The person", "The robot"], 0, "Always.")],
+      challenge: "Give the person a knob for how much help they want." },
+    { id: "deg-rob3", after: 18, title: "A gentle robot", summary: "What software can soften when an arm meets a hand, and what it can't.",
+      skills: ["Impedance control", "Collision force", "Safety"], parts: ["Python (online or on your computer)", "Wokwi (free, in the browser)", "Optional: servo, 5 V supply, pressure sensor"],
+      online: { mode: "online", parts: [], note: "Python in the browser first, then the same idea on an Uno in Wokwi. You need no parts." },
+      steps: [
+        S("Predict", "<p>A 2 kg arm at half a metre a second goes soft at the first touch. Does it still hurt?</p>", "It still knocks with about 100 N.", "Its mass must be stopped by your hand."),
+        S("Prototype: a servo that gives way", "<p>Pretend that the arm hangs on a spring.</p>", "12 N give about 40 degrees, and it comes back gently.", "Acceleration, then speed, then angle.", { why: "A creature that leans into your hand." })
+      ],
+      quiz: [Q("Which halves the knock?", ["Half the speed", "Half the mass"], 0, "Half the mass takes away only 30%.")],
+      challenge: "Turn the sign round: it follows your finger." },
+    { id: "deg-rob4", after: 18, title: "Show it, don't code it", summary: "Five clumsy examples become one good movement.",
+      skills: ["Learning from examples", "Time warping", "Interpolation"], parts: ["Python (online or on your computer)", "Wokwi (free, in the browser)", "Optional: servo, 5 V supply, knob, button"],
+      online: { mode: "online", parts: [], note: "Python in the browser first, then the same idea on an Uno in Wokwi. You need no parts." },
+      steps: [
+        S("Predict", "<p>Five people pour a cup, some fast, some slow. What does the plain mean look like?</p>", "Mushy, a tilt that's too slow.", "Some already pour while others are still on their way."),
+        S("Prototype: record and replay", "<p>Record a movement with a knob, and play it at three speeds.</p>", "The largest step is about 6 degrees, not 15.", "Draw a straight line between two kept angles.", { why: "Animatronics in films are often made like this." })
+      ],
+      quiz: [Q("Where may the arm be soft?", ["Where the examples differ", "Where they all agree"], 0, "There it doesn't matter.")],
+      challenge: "Keep three movements and choose with a button." },
+    { id: "deg-soc1", after: 18, title: "Paint a transistor", summary: "Write the program that checks a chip drawing and tells you what it does.",
+      skills: ["Layout", "DRC and LVS", "CMOS"], parts: ["Python (online or on your computer)", "SiliWiz in your browser (free)"],
+      online: { mode: "online", parts: [], note: "Run it all in your browser." },
+      steps: [
+        S("Draw it", "<p>Draw the inverter's rectangles on squared paper. Where does the gate cross a stripe?</p>", "Twice: two transistors.", "One color for each layer."),
+        S("Prototype: your own inverter", "<p>Draw one in SiliWiz and simulate it.</p>", "The output falls when the input rises.", "The p transistor needs to be wider.", { why: "Every gate in every chip looks like this." })
+      ],
+      quiz: [Q("The rules show 0 errors. Is the drawing right?", ["Not necessarily", "Yes"], 0, "A missing hole breaks no rule.")],
+      challenge: "Draw a NOR." },
+    { id: "deg-soc2", after: 18, title: "How fast can it go?", summary: "Find the slowest path of a chip without ever running it.",
+      skills: ["Static timing", "Setup and hold", "Critical path"], parts: ["Python (online or on your computer)"],
+      online: { mode: "online", parts: [], note: "Run it all in your browser." },
+      steps: [
+        S("Predict", "<p>Inputs arrive after 0.3 and 0.5 ns, the gate takes 0.1. When is the output sure?</p>", "After 0.6 ns.", "The later one counts."),
+        S("Prototype: 1.8 ns", "<p>Make the chip run at 556 MHz, without a gate more.</p>", "No path FAILS.", "Who comes last?", { why: "It's how each chip gets its speed." })
+      ],
+      quiz: [Q("Which error can't be cured by a slower clock?", ["Hold", "Setup"], 0, "Both come from the same edge.")],
+      challenge: "Speed up the carry chain, too." },
+    { id: "deg-soc3", after: 18, title: "Sort it out, then wire it", summary: "Place 25 cells by “cooling”, and find a way for 19 nets.",
+      skills: ["Annealing", "Routing", "Optimisation"], parts: ["Python (online or on your computer)"],
+      online: { mode: "online", parts: [], note: "Run it all in your browser." },
+      steps: [
+        S("Predict", "<p>You keep only swaps that help. Will you find the best order?</p>", "Hardly ever.", "Sometimes two swaps help only together."),
+        S("Prototype: place and route", "<p>Allow foolish swaps while it's hot, then let a wave find the wires.</p>", "37 units instead of 78, and 19 of 19 nets.", "Each layer runs in one direction only.", { why: "The board tool on your computer uses the same ideas." })
+      ],
+      quiz: [Q("When are bad swaps allowed most often?", ["While it's hot", "When it's cold"], 0, "Cooling makes order.")],
+      challenge: "Put in your own circuit." },
+    { id: "deg-soc4", after: 18, title: "Is this chip broken?", summary: "Build a side door into a chip, and find 39 of 40 faults with eight patterns.",
+      skills: ["Scan chain", "Fault coverage", "Verilog"], parts: ["EDA Playground in your browser (free)"],
+      online: { mode: "online", parts: [], note: "All in the browser, with a test that marks it." },
+      steps: [
+        S("Predict", "<p>What must you be able to do to notice a broken wire deep inside?</p>", "Set the state before it, and see the state after it.", "Two verbs."),
+        S("Prototype: the chain", "<p>Give each flip-flop a second input and join them all.</p>", "39 of 40, and PASS.", "The last item in curly brackets is bit 0.", { why: "Every chip you buy went through this." })
+      ],
+      quiz: [Q("One fault can't be found by anything. What does it mean?", ["That gate does nothing useful", "The test is bad"], 0, "Leave the gate out.")],
+      challenge: "Send your design through Tiny Tapeout's free tools." },
     { id: "deg-p1", after: 8, title: "Motor drivers and H-bridges", summary: "Drive motors forwards and backwards and control their speed, first with a simulator, then with a real driver.",
       skills: ["H-bridges", "PWM speed control", "MOSFETs as switches", "Back-EMF"], parts: ["Tinkercad", "Optional: DRV8833 or L293D, small DC motor"],
       online: { mode: "mixed", parts: [4], note: `${F.tinkercad} has an L293D and DC motors. Step 4 uses a real driver board.` },

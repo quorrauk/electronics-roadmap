@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Is this chip broken? · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-soc4">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 4 · Digital VLSI System-on-Chip Design, unit 4</span></div>
+    <h1>Is this chip broken?</h1>
+    <p class="lede-left">The factory hands you 10,000 chips, and some are faulty. You can only touch their pins. Build a side door into your chip, and find 39 of 40 faults with eight patterns.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Adds a scan chain to a small design.</li><li>Breaks each wire once and counts what the test finds.</li><li>Explains the one fault that nobody can find.</li></ul><p class="muted">Lab for <a href="degree.html#soc4">Digital VLSI System-on-Chip Design, unit 4</a>. Time: an hour and a half. Cost: nothing.</p></section>
+    <h2>🔬 Part A: A side door</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>The chip adds its input to a running sum. A wire deep inside is stuck at 0. What must you be able to do to notice it?</p><details class="sc-why"><summary>Check your answer</summary><p>Two things: <strong>set</strong> the flip-flops in front of it so that it ought to be 1, and <strong>see</strong> the flip-flops behind it.</p></details><p class="check"><strong>✅ Done when:</strong> Two verbs.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Set up the simulator</strong></label><div class="sc-body"><p>Open <a href="https://www.edaplayground.com" target="_blank" rel="noopener">EDA Playground</a> and log in (free). The left pane is <strong>testbench.sv</strong>, the right one is <strong>design.sv</strong>. Empty both. On the left of the page, under <strong>Tools &amp; Simulators</strong>, choose <strong>Icarus Verilog</strong>. Tick <strong>Open EPWave after run</strong> if you want to see the waves.</p><p>Paste this into the <strong>left</strong> pane:</p><details class="g-code" open><summary>📄 testbench.sv</summary><button type="button" class="copy">Copy</button><pre><code>// The test machine in the factory: shifts patterns in and results out, and breaks each wire once to see if it notices.
+`timescale 1ns/1ns
+module testbench;
+  reg clk = 0, test = 0, scan_in = 0;
+  reg [3:0] in = 0;
+  wire scan_out, carry;
+  wire [3:0] sum;
+  chip dut (clk, test, scan_in, scan_out, in, sum, carry);
+  always #5 clk = ~clk;
+
+  integer i, n, node, value, found = 0, total = 0, normal_ok, patterns;
+  reg [8:0] load, got, want;
+  reg caught;
+
+  function [8:0] expected(input [8:0] state, input [3:0] x);           // what a good chip holds one clock later
+    reg [4:0] r;
+    begin r = state[3:0] + state[7:4]; expected = {r[4], r[3:0], x}; end
+  endfunction
+
+  task try(input [8:0] pattern, input [3:0] x);      // shift in, one normal clock, shift out
+    begin
+      test = 1;
+      for (i = 8; i &gt;= 0; i = i - 1) begin scan_in = pattern[i]; @(negedge clk); end
+      test = 0; in = x; @(negedge clk);
+      test = 1;
+      for (i = 8; i &gt;= 0; i = i - 1) begin got[i] = scan_out; scan_in = 0; @(negedge clk); end
+      want = expected(pattern, x);
+      if (got !== want) caught = 1;
+    end
+  endtask
+
+  task all_patterns(input integer many);
+    begin
+      caught = 0;
+      for (n = 0; n &lt; many &amp;&amp; !caught; n = n + 1)
+        case (n)
+          0: try(9&#x27;h000, 4&#x27;h0);  1: try(9&#x27;h0FF, 4&#x27;hF);  2: try(9&#x27;h05A, 4&#x27;h5);  3: try(9&#x27;h0A5, 4&#x27;hA);
+          4: try(9&#x27;h00F, 4&#x27;h3);  5: try(9&#x27;h0F0, 4&#x27;hC);  6: try(9&#x27;h01F, 4&#x27;h9);  7: try(9&#x27;h0F1, 4&#x27;h6);
+        endcase
+    end
+  endtask
+
+  task break_and_test(input integer many);           // each of 20 wires, once stuck at 0 and once at 1
+    begin
+      found = 0; total = 0;
+      for (node = 0; node &lt; 20; node = node + 1) for (value = 0; value &lt; 2; value = value + 1) begin
+        case ({node[4:0], value[0]})
+          {5&#x27;d0,1&#x27;b0}: force dut.p[0]=0; {5&#x27;d0,1&#x27;b1}: force dut.p[0]=1; {5&#x27;d1,1&#x27;b0}: force dut.p[1]=0; {5&#x27;d1,1&#x27;b1}: force dut.p[1]=1;
+          {5&#x27;d2,1&#x27;b0}: force dut.p[2]=0; {5&#x27;d2,1&#x27;b1}: force dut.p[2]=1; {5&#x27;d3,1&#x27;b0}: force dut.p[3]=0; {5&#x27;d3,1&#x27;b1}: force dut.p[3]=1;
+          {5&#x27;d4,1&#x27;b0}: force dut.g[0]=0; {5&#x27;d4,1&#x27;b1}: force dut.g[0]=1; {5&#x27;d5,1&#x27;b0}: force dut.g[1]=0; {5&#x27;d5,1&#x27;b1}: force dut.g[1]=1;
+          {5&#x27;d6,1&#x27;b0}: force dut.g[2]=0; {5&#x27;d6,1&#x27;b1}: force dut.g[2]=1; {5&#x27;d7,1&#x27;b0}: force dut.g[3]=0; {5&#x27;d7,1&#x27;b1}: force dut.g[3]=1;
+          {5&#x27;d8,1&#x27;b0}: force dut.t[0]=0; {5&#x27;d8,1&#x27;b1}: force dut.t[0]=1; {5&#x27;d9,1&#x27;b0}: force dut.t[1]=0; {5&#x27;d9,1&#x27;b1}: force dut.t[1]=1;
+          {5&#x27;d10,1&#x27;b0}: force dut.t[2]=0; {5&#x27;d10,1&#x27;b1}: force dut.t[2]=1; {5&#x27;d11,1&#x27;b0}: force dut.t[3]=0; {5&#x27;d11,1&#x27;b1}: force dut.t[3]=1;
+          {5&#x27;d12,1&#x27;b0}: force dut.next[0]=0; {5&#x27;d12,1&#x27;b1}: force dut.next[0]=1; {5&#x27;d13,1&#x27;b0}: force dut.next[1]=0; {5&#x27;d13,1&#x27;b1}: force dut.next[1]=1;
+          {5&#x27;d14,1&#x27;b0}: force dut.next[2]=0; {5&#x27;d14,1&#x27;b1}: force dut.next[2]=1; {5&#x27;d15,1&#x27;b0}: force dut.next[3]=0; {5&#x27;d15,1&#x27;b1}: force dut.next[3]=1;
+          {5&#x27;d16,1&#x27;b0}: force dut.c[1]=0; {5&#x27;d16,1&#x27;b1}: force dut.c[1]=1; {5&#x27;d17,1&#x27;b0}: force dut.c[2]=0; {5&#x27;d17,1&#x27;b1}: force dut.c[2]=1;
+          {5&#x27;d18,1&#x27;b0}: force dut.c[3]=0; {5&#x27;d18,1&#x27;b1}: force dut.c[3]=1; {5&#x27;d19,1&#x27;b0}: force dut.c[4]=0; {5&#x27;d19,1&#x27;b1}: force dut.c[4]=1;
+        endcase
+        all_patterns(many);
+        total = total + 1; if (caught) found = found + 1; else if (many == 8) $display(&quot;  missed: wire %0d stuck at %0d&quot;, node, value);
+        release dut.p; release dut.g; release dut.t; release dut.next;
+        release dut.c[1]; release dut.c[2]; release dut.c[3]; release dut.c[4];
+      end
+    end
+  endtask
+
+  initial begin
+    $dumpfile(&quot;dump.vcd&quot;); $dumpvars;
+    repeat (2) @(negedge clk);
+    all_patterns(8); normal_ok = !caught;
+    if (normal_ok) $display(&quot;A good chip passes all 8 patterns&quot;); else $display(&quot;Even a good chip fails: got %b, wanted %b&quot;, got, want);
+    if (normal_ok) for (patterns = 1; patterns &lt;= 8; patterns = patterns * 2) begin
+      break_and_test(patterns); $display(&quot;%0d pattern(s) catch %0d of %0d faults&quot;, patterns, found, total);
+    end
+    if (normal_ok &amp;&amp; found == total - 1)      // one of the faults changes nothing at all, so no test can find it
+      $display(&quot;PASS&quot;); else $display(&quot;FAIL&quot;);
+    $finish;
+  end
+endmodule</code></pre></details><p>And this into the <strong>right</strong> one:</p><details class="g-code" open><summary>📄 design.sv (yours to finish)</summary><button type="button" class="copy">Copy</button><pre><code>// A small chip that can be tested from outside: an adder that adds up, with a scan chain through its flip-flops.
+`timescale 1ns/1ns
+module scan_flop (                                   // a flip-flop with a side door
+  input wire clk, input wire test, input wire d, input wire from_chain, output reg q
+);
+  // TODO 1: at each clock, q takes from_chain while test is 1, and otherwise d
+  always @(posedge clk) q &lt;= d;
+endmodule
+
+module chip (
+  input wire clk, input wire test, input wire scan_in, output wire scan_out,
+  input wire [3:0] in, output wire [3:0] sum, output wire carry
+);
+  wire [3:0] a, s;                                   // a: the input, one clock later. s: the running sum
+  wire [4:0] c;
+  wire [3:0] p, g, t, next;
+  assign c[0] = 1&#x27;b0;
+  genvar i;
+  generate for (i = 0; i &lt; 4; i = i + 1) begin : bit_
+    xor x1 (p[i], a[i], s[i]);
+    and a1 (g[i], a[i], s[i]);
+    and a2 (t[i], p[i], c[i]);
+    or  o1 (c[i + 1], g[i], t[i]);
+    xor x2 (next[i], p[i], c[i]);
+  end endgenerate
+
+  wire k;                                            // the flip-flop that keeps the carry
+  // TODO 2: join them into one chain: scan_in -&gt; a[0], a[0] -&gt; a[1] ... a[3] -&gt; s[0] ... s[3] -&gt; k -&gt; scan_out
+  wire [8:0] chain = 9&#x27;b0;
+  scan_flop fa [3:0] (clk, test, in, chain[3:0], a);
+  scan_flop fs [3:0] (clk, test, next, chain[7:4], s);
+  scan_flop fk (clk, test, c[4], chain[8], k);
+  assign scan_out = k;
+  assign sum = s;
+  assign carry = k;
+endmodule</code></pre></details><p>Click <strong>Run</strong>.</p><p class="check"><strong>✅ Done when:</strong> “Even a good chip fails”, and FAIL.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: a flip-flop with two inputs</strong></label><div class="sc-body"><p>In normal work it takes d. While <code>test</code> is 1, it takes what its neighbour holds.</p><p class="check"><strong>✅ Done when:</strong> Still FAIL. The chain has no links yet.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: join them</strong></label><div class="sc-body"><p>All nine flip-flops in one long row: scan_in, then a, then s, then k, then scan_out.</p><details class="sc-why"><summary>Stuck? A hint</summary><p><code>chain[0]</code> is what the first one gets. In Verilog, the last item in the curly brackets is bit 0: <code>{s, a, scan_in}</code>.</p></details><p class="check"><strong>✅ Done when:</strong> “A good chip passes all 8 patterns.”</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Read the result</strong></label><div class="sc-body"><p>How many patterns do you need for how many faults?</p><p class="check"><strong>✅ Done when:</strong> 1 pattern: <strong>20</strong> of 40. 2: 31. 4: 36. 8: <strong>39</strong>, and PASS.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>The one that got away</strong></label><div class="sc-body"><p>“missed: wire 8 stuck at 0”. That's <code>t[0]</code>, which is p[0] and c[0]. Why can't any pattern find it?</p><details class="sc-why"><summary>Check your answer</summary><p>c[0] is always 0, so t[0] is always 0 anyway. A fault that changes nothing can't be seen. It also shows you that this gate is <strong>useless</strong>: leave it out.</p></details><p class="check"><strong>✅ Done when:</strong> A gate that you'd remove.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished design</summary><details class="g-code" open><summary>📄 deg-soc4.v (finished)</summary><button type="button" class="copy">Copy</button><pre><code>// A small chip that can be tested from outside: an adder that adds up, with a scan chain through its flip-flops.
+`timescale 1ns/1ns
+module scan_flop (                                   // a flip-flop with a side door
+  input wire clk, input wire test, input wire d, input wire from_chain, output reg q
+);
+  always @(posedge clk) q &lt;= test ? from_chain : d;
+endmodule
+
+module chip (
+  input wire clk, input wire test, input wire scan_in, output wire scan_out,
+  input wire [3:0] in, output wire [3:0] sum, output wire carry
+);
+  wire [3:0] a, s;                                   // a: the input, one clock later. s: the running sum
+  wire [4:0] c;
+  wire [3:0] p, g, t, next;
+  assign c[0] = 1&#x27;b0;
+  genvar i;
+  generate for (i = 0; i &lt; 4; i = i + 1) begin : bit_
+    xor x1 (p[i], a[i], s[i]);
+    and a1 (g[i], a[i], s[i]);
+    and a2 (t[i], p[i], c[i]);
+    or  o1 (c[i + 1], g[i], t[i]);
+    xor x2 (next[i], p[i], c[i]);
+  end endgenerate
+
+  wire k;                                            // the flip-flop that keeps the carry
+  wire [8:0] chain = {s, a, scan_in};
+  scan_flop fa [3:0] (clk, test, in, chain[3:0], a);
+  scan_flop fs [3:0] (clk, test, next, chain[7:4], s);
+  scan_flop fk (clk, test, c[4], chain[8], k);
+  assign scan_out = k;
+  assign sum = s;
+  assign carry = k;
+endmodule</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Two lines.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Stuck at 0, stuck at 1</summary><pre class="snip"><code>force dut.p[0]=0</code></pre><p>Real faults are bridges, holes and dust. But a test that finds all “stuck” wires finds nearly all of the real ones, too.</p></details><details class="sc-why"><summary>Shift, once, shift</summary><pre class="snip"><code>test = 0; … @(negedge clk);</code></pre><p>Nine clocks to fill the chain, one clock of normal work, nine clocks to read it. While the old result goes out, the next pattern can already come in.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: a chain has 1,000 flip-flops, and you need 200 patterns. About how many clocks is that? (200 × 1,001, about 200,000.)</p></div></li></ol><h2>🏭 Part B: From here to a real chip</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>What does a fault cost?</strong></label><div class="sc-body"><p>Of 10,000 chips, 5% are faulty. Your test finds 39 of 40 faulty ones. How many bad chips reach your customers?</p><details class="sc-why"><summary>Check your answer</summary><p>500 × 1/40 = 12.5. With one pattern only, half would get through: 250.</p></details><p class="check"><strong>✅ Done when:</strong> A number.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>See how it's done</strong></label><div class="sc-body"><p>On <a href="https://tinytapeout.com" target="_blank" rel="noopener">Tiny Tapeout</a>, hundreds of people share one chip, and each gets a small tile. Read the guide for the digital flow.</p><p class="check"><strong>✅ Done when:</strong> You know the steps: your Verilog, tests, a drawing of the layout, and then the factory.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Try the free part</strong></label><div class="sc-body"><p>Take their Verilog template on GitHub into your own account, and put your chip into it. Its robots make the layout for free. You pay only if you order.</p><p class="why">🤔 <strong>It fails</strong> Read the log from the top. Most often a pin name or a file name in info.yaml is wrong.</p><p class="check"><strong>✅ Done when:</strong> A picture of your own chip's layout.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Find your gates</strong></label><div class="sc-body"><p>Turn the layers on and off in the 3D view.</p><p class="check"><strong>✅ Done when:</strong> You recognize the cells, the rails and the wires from the last three labs.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Send it off?</strong></label><div class="sc-body"><p>That's up to you. Look up today's price and the closing date on their page. The chip comes months later.</p><p class="check"><strong>✅ Done when:</strong> A decision, with the price written down.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="16"><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Ordering a chip costs money and can't be undone. Everything before that is free.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Large chips test themselves when they're switched on: a shift register makes the patterns, and another one sums up the answers.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Let an LFSR make the patterns. How many do you need for 39 of 40?</li><li>Why shouldn't a chip for secret keys leave its scan chain open?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-soc4">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-soc4";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How fast can it go? · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-soc2">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 4 · Digital VLSI System-on-Chip Design, unit 2</span></div>
+    <h1>How fast can it go?</h1>
+    <p class="lede-left">A chip with a million paths can't be tested by trying. Instead, a program adds up delays and finds the one path that's too slow.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Finds the slowest path through a small adder.</li><li>Shows how much time each flip-flop has left.</li><li>Makes the chip faster without a single extra gate.</li></ul><p class="muted">Lab for <a href="degree.html#soc2">Digital VLSI System-on-Chip Design, unit 2</a>. Time: an hour. Cost: nothing.</p></section>
+    <h2>🐍 Part A: Add up the delays</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>Two inputs of a gate arrive after 0.3 and 0.5 ns. The gate takes 0.1 ns. When is its output there for sure?</p><details class="sc-why"><summary>Check your answer</summary><p>At 0.6 ns. The later one counts.</p></details><p class="check"><strong>✅ Done when:</strong> A time.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-soc2-timing.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Static timing analysis: how fast can this chip run, and which gates hold it back?
+CLOCK = 2.0                                          # ns
+SETUP, HOLD, CLOCK_TO_OUT = 0.08, 0.05, 0.15
+
+# gate: (what kind, its inputs). Names with r_ are flip-flops at the start, w_ at the end. A small adder with a comparison
+GATES = {
+    &quot;p0&quot;: (&quot;xor&quot;, [&quot;r_a0&quot;, &quot;r_b0&quot;]), &quot;g0&quot;: (&quot;and&quot;, [&quot;r_a0&quot;, &quot;r_b0&quot;]), &quot;p1&quot;: (&quot;xor&quot;, [&quot;r_a1&quot;, &quot;r_b1&quot;]), &quot;g1&quot;: (&quot;and&quot;, [&quot;r_a1&quot;, &quot;r_b1&quot;]),
+    &quot;p2&quot;: (&quot;xor&quot;, [&quot;r_a2&quot;, &quot;r_b2&quot;]), &quot;g2&quot;: (&quot;and&quot;, [&quot;r_a2&quot;, &quot;r_b2&quot;]), &quot;p3&quot;: (&quot;xor&quot;, [&quot;r_a3&quot;, &quot;r_b3&quot;]), &quot;g3&quot;: (&quot;and&quot;, [&quot;r_a3&quot;, &quot;r_b3&quot;]),
+    &quot;t1&quot;: (&quot;and&quot;, [&quot;p1&quot;, &quot;g0&quot;]), &quot;c1&quot;: (&quot;or&quot;, [&quot;g1&quot;, &quot;t1&quot;]), &quot;t2&quot;: (&quot;and&quot;, [&quot;p2&quot;, &quot;c1&quot;]), &quot;c2&quot;: (&quot;or&quot;, [&quot;g2&quot;, &quot;t2&quot;]), &quot;t3&quot;: (&quot;and&quot;, [&quot;p3&quot;, &quot;c2&quot;]), &quot;c3&quot;: (&quot;or&quot;, [&quot;g3&quot;, &quot;t3&quot;]),
+    &quot;s1&quot;: (&quot;xor&quot;, [&quot;p1&quot;, &quot;g0&quot;]), &quot;s2&quot;: (&quot;xor&quot;, [&quot;p2&quot;, &quot;c1&quot;]), &quot;s3&quot;: (&quot;xor&quot;, [&quot;p3&quot;, &quot;c2&quot;]),
+    &quot;z1&quot;: (&quot;or&quot;, [&quot;p0&quot;, &quot;s1&quot;]), &quot;z2&quot;: (&quot;or&quot;, [&quot;s2&quot;, &quot;s3&quot;]), &quot;z3&quot;: (&quot;or&quot;, [&quot;z1&quot;, &quot;z2&quot;]), &quot;z&quot;: (&quot;inv&quot;, [&quot;z3&quot;]),
+    &quot;w_0&quot;: (&quot;end&quot;, [&quot;p0&quot;]), &quot;w_1&quot;: (&quot;end&quot;, [&quot;s1&quot;]), &quot;w_2&quot;: (&quot;end&quot;, [&quot;s2&quot;]), &quot;w_3&quot;: (&quot;end&quot;, [&quot;s3&quot;]), &quot;w_carry&quot;: (&quot;end&quot;, [&quot;c3&quot;]), &quot;w_zero&quot;: (&quot;end&quot;, [&quot;z&quot;]), &quot;w_copy&quot;: (&quot;end&quot;, [&quot;r_a0&quot;]) }
+OWN = {&quot;xor&quot;: 0.14, &quot;and&quot;: 0.10, &quot;or&quot;: 0.11, &quot;inv&quot;: 0.04, &quot;end&quot;: 0.0}               # ns, with nothing to drive
+LOAD = 0.05                                          # ns more for each input that hangs on it
+STRONG = set()                                       # gates of double size: only half as slow under load. But twice the area, and a double load for whoever drives them
+
+def fanout(name): return sum((2 if g in STRONG else 1) for g, (_, inputs) in GATES.items() if name in inputs)
+def delay(name): return CLOCK_TO_OUT + LOAD * fanout(name) if name not in GATES else OWN[GATES[name][0]] + (0 if GATES[name][0] == &quot;end&quot; else LOAD * fanout(name) * (0.5 if name in STRONG else 1))
+
+def arrivals(pick):                                  # when is each signal there? With pick = max the latest, with min the earliest
+    when = {}
+    def at(name):
+        if name not in when:
+            if name not in GATES: when[name] = delay(name)
+            # TODO 1: otherwise: pick() of the arrival times of all its inputs, plus its own delay
+            else:
+                for i in GATES[name][1]: at(i)
+                when[name] = delay(name)
+        return when[name]
+    for g in GATES: at(g)
+    return when
+
+late, early = arrivals(max), arrivals(min); ends = [g for g in GATES if g.startswith(&quot;w_&quot;)]
+# TODO 2: slack of an end: CLOCK - SETUP - its latest arrival. And for hold: its earliest arrival - HOLD
+slack = {e: 0.0 for e in ends}; hold = {e: 0.0 for e in ends}
+print(f&quot;Clock {CLOCK} ns ({1000 / CLOCK:.0f} MHz)&quot;)
+for e in ends: print(f&quot;  {e:8} arrives after {late[e]:.2f} ns   slack {slack[e]:+.2f}   hold {hold[e]:+.2f}   &quot; + (&quot;ok&quot; if slack[e] &gt;= 0 and hold[e] &gt;= 0 else &quot;FAILS&quot;))
+worst = min(ends, key=slack.get); print(f&quot;Fastest clock: {1000 / (max(late[e] for e in ends) + SETUP):.0f} MHz&quot;)
+
+print(&quot;The slowest way, from its end to its start:&quot;)
+name = worst
+while name in GATES:
+    print(f&quot;  {name:8} {GATES[name][0]:4} drives {fanout(name)}, there at {late[name]:.2f} ns&quot;); name = max(GATES[name][1], key=late.get)
+print(f&quot;  {name:8} flip-flop, there at {late[name]:.2f} ns&quot;)
+print(f&quot;Area: {sum((2 if g in STRONG else 1) for g in GATES if not g.startswith(&#x27;w_&#x27;))}&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> Everything arrives after 0.00 ns, a clock of 12,500 MHz, and an error at the end. Nice dreams.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: when is it there?</strong></label><div class="sc-body"><p>The latest of all inputs, plus the gate's own delay. The same function also works for the earliest.</p><p class="check"><strong>✅ Done when:</strong> The zero flag arrives last, after <strong>1.87 ns</strong>.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: the slack</strong></label><div class="sc-body"><p>The clock comes after 2 ns, but the flip-flop wants its input to be still for a moment <strong>before</strong> that (setup), and for a moment <strong>after</strong> it (hold).</p><p class="check"><strong>✅ Done when:</strong> Slack of the zero flag: <strong>+0.05 ns</strong>. At most <strong>513 MHz</strong>.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Follow the path</strong></label><div class="sc-body"><p>Read the list from the bottom up. Where does the time go?</p><details class="sc-why"><summary>Check your answer</summary><p>Through the carry chain, bit by bit, and then through two more gates that ask “is all of it zero?”.</p></details><p class="check"><strong>✅ Done when:</strong> You could draw the path.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Break it: the copy</strong></label><div class="sc-body"><p>Set HOLD to 0.35. Who fails now? Does a slower clock help?</p><details class="sc-why"><summary>Check your answer</summary><p><code>w_copy</code>: its signal comes <strong>too early</strong>, and runs over the value that the flip-flop is still taking in. A slower clock doesn't help at all, since both come from the same clock edge. That's why hold errors are the feared ones: with a setup error you can sell a slower chip, with a hold error you can throw it away.</p></details><p class="check"><strong>✅ Done when:</strong> Put it back to 0.05.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-soc2.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># Static timing analysis: how fast can this chip run, and which gates hold it back?
+CLOCK = 2.0                                          # ns
+SETUP, HOLD, CLOCK_TO_OUT = 0.08, 0.05, 0.15
+
+# gate: (what kind, its inputs). Names with r_ are flip-flops at the start, w_ at the end. A small adder with a comparison
+GATES = {
+    &quot;p0&quot;: (&quot;xor&quot;, [&quot;r_a0&quot;, &quot;r_b0&quot;]), &quot;g0&quot;: (&quot;and&quot;, [&quot;r_a0&quot;, &quot;r_b0&quot;]), &quot;p1&quot;: (&quot;xor&quot;, [&quot;r_a1&quot;, &quot;r_b1&quot;]), &quot;g1&quot;: (&quot;and&quot;, [&quot;r_a1&quot;, &quot;r_b1&quot;]),
+    &quot;p2&quot;: (&quot;xor&quot;, [&quot;r_a2&quot;, &quot;r_b2&quot;]), &quot;g2&quot;: (&quot;and&quot;, [&quot;r_a2&quot;, &quot;r_b2&quot;]), &quot;p3&quot;: (&quot;xor&quot;, [&quot;r_a3&quot;, &quot;r_b3&quot;]), &quot;g3&quot;: (&quot;and&quot;, [&quot;r_a3&quot;, &quot;r_b3&quot;]),
+    &quot;t1&quot;: (&quot;and&quot;, [&quot;p1&quot;, &quot;g0&quot;]), &quot;c1&quot;: (&quot;or&quot;, [&quot;g1&quot;, &quot;t1&quot;]), &quot;t2&quot;: (&quot;and&quot;, [&quot;p2&quot;, &quot;c1&quot;]), &quot;c2&quot;: (&quot;or&quot;, [&quot;g2&quot;, &quot;t2&quot;]), &quot;t3&quot;: (&quot;and&quot;, [&quot;p3&quot;, &quot;c2&quot;]), &quot;c3&quot;: (&quot;or&quot;, [&quot;g3&quot;, &quot;t3&quot;]),
+    &quot;s1&quot;: (&quot;xor&quot;, [&quot;p1&quot;, &quot;g0&quot;]), &quot;s2&quot;: (&quot;xor&quot;, [&quot;p2&quot;, &quot;c1&quot;]), &quot;s3&quot;: (&quot;xor&quot;, [&quot;p3&quot;, &quot;c2&quot;]),
+    &quot;z1&quot;: (&quot;or&quot;, [&quot;p0&quot;, &quot;s1&quot;]), &quot;z2&quot;: (&quot;or&quot;, [&quot;s2&quot;, &quot;s3&quot;]), &quot;z3&quot;: (&quot;or&quot;, [&quot;z1&quot;, &quot;z2&quot;]), &quot;z&quot;: (&quot;inv&quot;, [&quot;z3&quot;]),
+    &quot;w_0&quot;: (&quot;end&quot;, [&quot;p0&quot;]), &quot;w_1&quot;: (&quot;end&quot;, [&quot;s1&quot;]), &quot;w_2&quot;: (&quot;end&quot;, [&quot;s2&quot;]), &quot;w_3&quot;: (&quot;end&quot;, [&quot;s3&quot;]), &quot;w_carry&quot;: (&quot;end&quot;, [&quot;c3&quot;]), &quot;w_zero&quot;: (&quot;end&quot;, [&quot;z&quot;]), &quot;w_copy&quot;: (&quot;end&quot;, [&quot;r_a0&quot;]) }
+OWN = {&quot;xor&quot;: 0.14, &quot;and&quot;: 0.10, &quot;or&quot;: 0.11, &quot;inv&quot;: 0.04, &quot;end&quot;: 0.0}               # ns, with nothing to drive
+LOAD = 0.05                                          # ns more for each input that hangs on it
+STRONG = set()                                       # gates of double size: only half as slow under load. But twice the area, and a double load for whoever drives them
+
+def fanout(name): return sum((2 if g in STRONG else 1) for g, (_, inputs) in GATES.items() if name in inputs)
+def delay(name): return CLOCK_TO_OUT + LOAD * fanout(name) if name not in GATES else OWN[GATES[name][0]] + (0 if GATES[name][0] == &quot;end&quot; else LOAD * fanout(name) * (0.5 if name in STRONG else 1))
+
+def arrivals(pick):                                  # when is each signal there? With pick = max the latest, with min the earliest
+    when = {}
+    def at(name):
+        if name not in when:
+            if name not in GATES: when[name] = delay(name)
+            else: when[name] = pick(at(i) for i in GATES[name][1]) + delay(name)
+        return when[name]
+    for g in GATES: at(g)
+    return when
+
+late, early = arrivals(max), arrivals(min); ends = [g for g in GATES if g.startswith(&quot;w_&quot;)]
+slack = {e: CLOCK - SETUP - late[e] for e in ends}
+hold = {e: early[e] - HOLD for e in ends}
+print(f&quot;Clock {CLOCK} ns ({1000 / CLOCK:.0f} MHz)&quot;)
+for e in ends: print(f&quot;  {e:8} arrives after {late[e]:.2f} ns   slack {slack[e]:+.2f}   hold {hold[e]:+.2f}   &quot; + (&quot;ok&quot; if slack[e] &gt;= 0 and hold[e] &gt;= 0 else &quot;FAILS&quot;))
+worst = min(ends, key=slack.get); print(f&quot;Fastest clock: {1000 / (max(late[e] for e in ends) + SETUP):.0f} MHz&quot;)
+
+print(&quot;The slowest way, from its end to its start:&quot;)
+name = worst
+while name in GATES:
+    print(f&quot;  {name:8} {GATES[name][0]:4} drives {fanout(name)}, there at {late[name]:.2f} ns&quot;); name = max(GATES[name][1], key=late.get)
+print(f&quot;  {name:8} flip-flop, there at {late[name]:.2f} ns&quot;)
+print(f&quot;Area: {sum((2 if g in STRONG else 1) for g in GATES if not g.startswith(&#x27;w_&#x27;))}&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Four lines.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Each load slows it</summary><pre class="snip"><code>LOAD * fanout(name)</code></pre><p>Every input that hangs on a wire is a small capacitor to fill. A gate with five followers is slower than one with one.</p></details><details class="sc-why"><summary>Pessimists build better chips</summary><pre class="snip"><code>max(at(i) for i in …)</code></pre><p>It doesn't matter if the slow path is ever used. It might be. This finds each possible case without trying a single input.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: the slowest path takes 3.92 ns, and setup is 0.08. What's the fastest clock? (250 MHz.)</p></div></li></ol><h2>⚡ Part B: Make it faster</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>A new clock</strong></label><div class="sc-body"><p>Set CLOCK to <strong>1.8</strong>.</p><p class="check"><strong>✅ Done when:</strong> w_zero FAILS, with −0.15 ns.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>First try: stronger gates</strong></label><div class="sc-body"><p>Put names into STRONG, such as <code>{"c2", "s3"}</code>. They drive better, but they're also a double load for the gate before them.</p><p class="check"><strong>✅ Done when:</strong> 519 MHz at best. That's hardly worth the area.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Second try: think</strong></label><div class="sc-body"><p>No gate more, no gate less. Change only the <strong>order</strong> in which z1, z2 and z3 put the four sums together. Try it for a while.</p><details class="sc-why"><summary>Show me the trick</summary><p>s3 comes last. So let it go through only <strong>one</strong> gate instead of two: z1 = p0 or s1, z2 = z1 or s2, z3 = z2 or s3.</p><details class="g-code" open><summary>🐍 the changed line</summary><button type="button" class="copy">Copy</button><pre><code>    &quot;z1&quot;: (&quot;or&quot;, [&quot;p0&quot;, &quot;s1&quot;]), &quot;z2&quot;: (&quot;or&quot;, [&quot;z1&quot;, &quot;s2&quot;]), &quot;z3&quot;: (&quot;or&quot;, [&quot;z2&quot;, &quot;s3&quot;]), &quot;z&quot;: (&quot;inv&quot;, [&quot;z3&quot;]),</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> <strong>559 MHz</strong>, with the same area.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Say it in one sentence</strong></label><div class="sc-body"><p class="check"><strong>✅ Done when:</strong> “Whoever comes last goes through the fewest gates.”</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="15"><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Nothing here has a voltage.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>The same kind of program checks each chip that's made, with a list of the real delays from the factory.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Now the carry chain: let c3 come from two bits at once. How many gates does it cost?</li><li>A hot chip is slower by a fifth. Which clock do you promise?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-soc2">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-soc2";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>
