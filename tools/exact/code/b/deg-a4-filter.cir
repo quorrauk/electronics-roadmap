@@ -1,0 +1,16 @@
+* Second-order Sallen-Key low-pass, 1 kHz, Butterworth, next to two plain RC stages
+V1 in 0 AC 1
+* Sallen-Key: R1 = R2 = 10k, C1 = 2 x C2
+R1 in a 10k
+R2 a b 10k
+C1 a sk 22n
+C2 b 0 11n
+E1 sk 0 b sk 100k
+* Two RC stages with a buffer between them, each at 1 kHz
+R3 in p 10k
+C3 p 0 15.9n
+E2 q 0 p q 100k
+R4 q rc 10k
+C4 rc 0 15.9n
+.ac dec 50 10 100k
+.end

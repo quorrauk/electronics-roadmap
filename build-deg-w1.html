@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Decode AM and FM in software · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-w1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 2 · Communications, unit 1</span></div>
+    <h1>Decode AM and FM in software</h1>
+    <p class="lede-left">A radio wave becomes an arrow. Read its length and you have AM. Read how it turns and you have FM. One line of Python for each.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Makes an AM and an FM signal, and adds noise.</li><li>Decodes both with the lines you write.</li><li>Measures how clean the result is.</li></ul><p class="muted">Lab for <a href="degree.html#com1">Communications, unit 1</a>. Time: an hour. Cost: nothing.</p></section>
+    <h2>🐍 Part A: Write two decoders</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Practise with arrows</strong></label><div class="sc-body"><p>Two samples, 0.1 ms apart: (1, 0) and (0.81, 0.59). How long are they, and by how many degrees did the arrow turn? Which frequency is that?</p><details class="sc-why"><summary>Check your answer</summary><p>Both have a length of 1. The angle is atan(0.59 ÷ 0.81) = 36°, a tenth of a turn. In 0.1 ms that's <strong>1,000 Hz</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> You did in your head what the program will do 96,000 times a second.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-w1-radio.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># AM and FM, made and decoded in software. The &quot;message&quot; is a 400 Hz tone.
+import cmath, math, random
+
+RATE = 96000
+CARRIER = 24000
+N = 9600                                   # a tenth of a second
+random.seed(3)
+message = [math.sin(2 * math.pi * 400 * k / RATE) for k in range(N)]
+
+def make_am(depth=0.8):
+    return [(1 + depth * m) * math.cos(2 * math.pi * CARRIER * k / RATE) for k, m in enumerate(message)]
+
+def make_fm(swing=2000):                   # swing: how many hertz the message moves the carrier
+    out, angle = [], 0.0
+    for m in message:
+        angle += 2 * math.pi * (CARRIER + swing * m) / RATE
+        out.append(math.cos(angle))
+    return out
+
+def to_iq(x):
+    &quot;&quot;&quot;Turn the carrier back by its own angle, then smooth. What&#x27;s left is an arrow that moves slowly.&quot;&quot;&quot;
+    turned = [v * cmath.exp(-2j * math.pi * CARRIER * k / RATE) for k, v in enumerate(x)]
+    out, a, b = [], 0j, 0j
+    for v in turned:
+        a += 0.35 * (v - a)
+        b += 0.35 * (a - b)
+        out.append(2 * b)
+    return out
+
+def am_decode(x):
+    return [0.0 for v in to_iq(x)]         # TODO 1: the LENGTH of the arrow
+
+def fm_decode(x):
+    iq = to_iq(x)
+    return [0.0 for k in range(1, N)]      # TODO 2: how far the arrow TURNED since the last sample, in hertz
+
+def quality(got):
+    &quot;&quot;&quot;How much of what came out is the message (dB).&quot;&quot;&quot;
+    got = [sum(got[k - 48:k]) / 48 for k in range(960, 9600 - 240)]     # an audio filter
+    middle = sum(got) / len(got)
+    s = sum((g - middle) * math.sin(2 * math.pi * 400 * k / RATE) for k, g in enumerate(got)) * 2 / len(got)
+    c = sum((g - middle) * math.cos(2 * math.pi * 400 * k / RATE) for k, g in enumerate(got)) * 2 / len(got)
+    tone = (s * s + c * c) / 2
+    rest = sum((g - middle) ** 2 for g in got) / len(got) - tone
+    return math.sqrt(2 * tone), 10 * math.log10(max(tone, 1e-9) / max(rest, 1e-9))
+
+for noise in (0.0, 0.3, 1.0):
+    for name, made, decode in ((&quot;AM&quot;, make_am(), am_decode), (&quot;FM&quot;, make_fm(), fm_decode)):
+        heard = [v + random.gauss(0, noise) for v in made]
+        size, db = quality(decode(heard))
+        print(f&quot;noise {noise}: {name}   message {size:7.2f}   {db:5.1f} dB cleaner than the rest&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> Six lines, all with a message of 0.00. The two decoders are still empty.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: AM</strong></label><div class="sc-body"><p>Return the length of each arrow.</p><details class="sc-why"><summary>Stuck? A hint</summary><p>Python's <code>abs()</code> gives the length of a complex number.</p></details><p class="check"><strong>✅ Done when:</strong> Message 0.75 with no noise, and about 65 dB cleaner than the rest.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: FM</strong></label><div class="sc-body"><p>Return how far the arrow turned since the last sample, in turns a second.</p><details class="sc-why"><summary>Stuck? A hint</summary><p>Multiply a number by the conjugate of the one before: the angle of the result is the difference of the two angles. <code>cmath.phase()</code> reads it. Then × RATE ÷ 2π.</p></details><p class="check"><strong>✅ Done when:</strong> Message about 1,865 with no noise. That's the swing in hertz (2,000, a bit less after the audio filter).</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Compare them in noise</strong></label><div class="sc-body"><p>Look at the lines for noise 0.3 and noise 1.0.</p><details class="sc-why"><summary>What does it mean?</summary><p>At 0.3, FM is 25 dB clean and AM 19. At 1.0, FM falls to 4 dB and AM still has 8. FM is better, until it suddenly isn't.</p></details><p class="check"><strong>✅ Done when:</strong> You've seen FM's threshold in numbers.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-w1.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># AM and FM, made and decoded in software. The &quot;message&quot; is a 400 Hz tone.
+import cmath, math, random
+
+RATE = 96000
+CARRIER = 24000
+N = 9600                                   # a tenth of a second
+random.seed(3)
+message = [math.sin(2 * math.pi * 400 * k / RATE) for k in range(N)]
+
+def make_am(depth=0.8):
+    return [(1 + depth * m) * math.cos(2 * math.pi * CARRIER * k / RATE) for k, m in enumerate(message)]
+
+def make_fm(swing=2000):                   # swing: how many hertz the message moves the carrier
+    out, angle = [], 0.0
+    for m in message:
+        angle += 2 * math.pi * (CARRIER + swing * m) / RATE
+        out.append(math.cos(angle))
+    return out
+
+def to_iq(x):
+    &quot;&quot;&quot;Turn the carrier back by its own angle, then smooth. What&#x27;s left is an arrow that moves slowly.&quot;&quot;&quot;
+    turned = [v * cmath.exp(-2j * math.pi * CARRIER * k / RATE) for k, v in enumerate(x)]
+    out, a, b = [], 0j, 0j
+    for v in turned:
+        a += 0.35 * (v - a)
+        b += 0.35 * (a - b)
+        out.append(2 * b)
+    return out
+
+def am_decode(x):
+    return [abs(v) for v in to_iq(x)]      # the length of the arrow
+
+def fm_decode(x):
+    iq = to_iq(x)
+    return [cmath.phase(iq[k] * iq[k - 1].conjugate() + 1e-12) * RATE / (2 * math.pi) for k in range(1, N)]
+
+def quality(got):
+    &quot;&quot;&quot;How much of what came out is the message (dB).&quot;&quot;&quot;
+    got = [sum(got[k - 48:k]) / 48 for k in range(960, 9600 - 240)]     # an audio filter
+    middle = sum(got) / len(got)
+    s = sum((g - middle) * math.sin(2 * math.pi * 400 * k / RATE) for k, g in enumerate(got)) * 2 / len(got)
+    c = sum((g - middle) * math.cos(2 * math.pi * 400 * k / RATE) for k, g in enumerate(got)) * 2 / len(got)
+    tone = (s * s + c * c) / 2
+    rest = sum((g - middle) ** 2 for g in got) / len(got) - tone
+    return math.sqrt(2 * tone), 10 * math.log10(max(tone, 1e-9) / max(rest, 1e-9))
+
+for noise in (0.0, 0.3, 1.0):
+    for name, made, decode in ((&quot;AM&quot;, make_am(), am_decode), (&quot;FM&quot;, make_fm(), fm_decode)):
+        heard = [v + random.gauss(0, noise) for v in made]
+        size, db = quality(decode(heard))
+        print(f&quot;noise {noise}: {name}   message {size:7.2f}   {db:5.1f} dB cleaner than the rest&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Each decoder is one line.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Stand on the merry-go-round</summary><pre class="snip"><code>cmath.exp(-2j * math.pi * CARRIER * k / RATE)</code></pre><p>Turning everything back by the carrier's angle leaves only what the message did to it.</p></details><details class="sc-why"><summary>Throw away the double</summary><pre class="snip"><code>0.35 * (v - a)</code></pre><p>Turning back also makes a copy at twice the carrier. A smoother removes it.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: which one is cleaner at noise 0.3? (FM, by about 7 dB.)</p></div></li></ol><h2>📻 Part B: Real stations, from your browser</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details><details class="sc-why"><summary>🎧 Headphones or speakers</summary><p><strong>What it is:</strong> Any.</p><p><strong>Why it's here:</strong> You learn a lot by ear.</p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr><tr><td>Headphones or speakers</td><td>1</td><td>£0</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Open a real receiver</strong></label><div class="sc-body"><p>Open <a href="http://websdr.ewi.utwente.nl:8901/" target="_blank" rel="noopener">the receiver at the University of Twente</a>. It's a real short-wave receiver in the Netherlands that hundreds of people can tune at once. Press the button that starts the sound, if it asks.</p><p class="why">🤔 <strong>It doesn't load</strong> It's a plain http page, so some browsers warn you. If it's down, look for another one on <a href="http://websdr.org" target="_blank" rel="noopener">websdr.org</a>.</p><p class="check"><strong>✅ Done when:</strong> You hear hiss or a station, and a waterfall runs along the bottom.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>AM</strong></label><div class="sc-body"><p>Go to somewhere between 5,900 and 6,200 kHz in the evening. Click on a strong line with patterns on both sides, and choose <strong>AM</strong>.</p><p class="check"><strong>✅ Done when:</strong> A broadcast, in some language.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>The wrong mode</strong></label><div class="sc-body"><p>Stay there and choose <strong>USB</strong>, then <strong>LSB</strong>. Move off by 100 Hz.</p><p class="check"><strong>✅ Done when:</strong> A whistle: it's the difference between the carrier and your receiver. In AM it isn't there.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Voices with no carrier</strong></label><div class="sc-body"><p>Go to 7,100 to 7,200 kHz and choose <strong>LSB</strong>. Tune until a voice sounds human.</p><p class="check"><strong>✅ Done when:</strong> Radio amateurs. You had to tune to within about 50 Hz. Now you know what a carrier is good for.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="14"><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>In the UK you may listen to broadcasts and to radio amateurs. Listening on purpose to other people's private messages isn't allowed, and neither is passing them on.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>An RTL-SDR stick (about £30) gives you I and Q from the air in your own room.</li><li>Write a program that draws the arrows as dots. Each modulation has its own pattern.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Write an SSB decoder. You need only the real part, and the right oscillator.</li><li>Decode FM without angles, only with I, Q and their changes.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-w1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-w1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A serial link that tests itself · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-d11">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 2 · Circuits and Systems, unit 8</span></div>
+    <h1>A serial link that tests itself</h1>
+    <p class="lede-left">You get a sender and a receiver in Verilog. Write a test that tries 203 bytes in a second, then see if it catches your sabotage.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Sends bytes over one wire, with a start and a stop bit.</li><li>Checks each byte without anybody watching.</li><li>Stops by itself if nothing arrives.</li></ul><p class="muted">Lab for <a href="degree.html#cas8">Circuits and Systems, unit 8</a>. Time: an hour and a half, all in the browser. Cost: nothing.</p></section>
+    <h2>💻 Part A: Write the test</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Draw one byte</strong></label><div class="sc-body"><p>Draw the line for 55 (hex), from rest to rest. Lowest bit first.</p><details class="sc-why"><summary>Check your answer</summary><p>1 (rest), <strong>0</strong> (start), 1 0 1 0 1 0 1 0, <strong>1</strong> (stop). It changes at every bit.</p></details><p class="check"><strong>✅ Done when:</strong> Ten bits between two rests.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Set up the simulator</strong></label><div class="sc-body"><p>Open <a href="https://www.edaplayground.com" target="_blank" rel="noopener">EDA Playground</a> and log in (free). The left pane is <strong>testbench.sv</strong>, the right one is <strong>design.sv</strong>. Empty both. On the left of the page, under <strong>Tools &amp; Simulators</strong>, choose <strong>Icarus Verilog</strong>. Tick <strong>Open EPWave after run</strong> if you want to see the waves.</p><p>Right pane, the link:</p><details class="g-code" open><summary>📄 design.sv (complete)</summary><button type="button" class="copy">Copy</button><pre><code>// A serial port: a sender and a receiver. 1 start bit (0), 8 data bits, lowest first, 1 stop bit (1).
+`timescale 1ns/1ns
+module uart_tx #(parameter CLOCKS = 16) (
+  input wire clk, input wire reset, input wire start, input wire [7:0] data,
+  output reg line, output wire busy
+);
+  reg [15:0] wait_count;
+  reg [3:0] bits_left;
+  reg [8:0] shift;
+  assign busy = (bits_left != 0);
+  always @(posedge clk)
+    if (reset) begin line &lt;= 1; bits_left &lt;= 0; wait_count &lt;= 0; shift &lt;= 0; end
+    else if (!busy) begin
+      if (start) begin line &lt;= 0; shift &lt;= {1&#x27;b1, data}; bits_left &lt;= 10; wait_count &lt;= CLOCKS - 1; end
+    end
+    else if (wait_count != 0) wait_count &lt;= wait_count - 1;
+    else begin
+      wait_count &lt;= CLOCKS - 1;
+      bits_left &lt;= bits_left - 1;
+      line &lt;= (bits_left == 1) ? 1&#x27;b1 : shift[0];
+      shift &lt;= {1&#x27;b1, shift[8:1]};
+    end
+endmodule
+
+module uart_rx #(parameter CLOCKS = 16) (
+  input wire clk, input wire reset, input wire line,
+  output reg [7:0] data, output reg ready
+);
+  reg a, b;                                   // two flip-flops: the line changes whenever it likes
+  always @(posedge clk) begin a &lt;= line; b &lt;= a; end
+  reg [15:0] wait_count;
+  reg [3:0] bits_seen;
+  reg running;
+  always @(posedge clk) begin
+    ready &lt;= 0;
+    if (reset) begin running &lt;= 0; data &lt;= 0; bits_seen &lt;= 0; wait_count &lt;= 0; end
+    else if (!running) begin
+      if (!b) begin running &lt;= 1; bits_seen &lt;= 0; wait_count &lt;= CLOCKS / 2 - 1; end   // to the middle of the start bit
+    end
+    else if (wait_count != 0) wait_count &lt;= wait_count - 1;
+    else begin
+      wait_count &lt;= CLOCKS - 1;
+      bits_seen &lt;= bits_seen + 1;
+      if (bits_seen == 0) begin if (b) running &lt;= 0; end                // only a glitch
+      else if (bits_seen &lt;= 8) data &lt;= {b, data[7:1]};
+      else begin running &lt;= 0; ready &lt;= b; end                          // the stop bit must be 1
+    end
+  end
+endmodule</code></pre></details><p>Left pane, the test:</p><details class="g-code" open><summary>📄 testbench.sv (yours to finish)</summary><button type="button" class="copy">Copy</button><pre><code>// A testbench that marks the serial link by itself. You write the three TODOs.
+`timescale 1ns/1ns
+module testbench;
+  reg clk = 0, reset = 1, start = 0;
+  reg [7:0] sent;
+  wire line, busy, ready;
+  wire [7:0] got;
+  always #5 clk = ~clk;
+  uart_tx #(.CLOCKS(16)) tx (clk, reset, start, sent, line, busy);
+  uart_rx #(.CLOCKS(16)) rx (clk, reset, line, got, ready);
+
+  integer n, right = 0, wrong = 0;
+
+  task send_and_check(input [7:0] value);
+    begin
+      @(negedge clk); sent = value; start = 1;
+      @(negedge clk); start = 0;
+      // TODO 1: wait until ready is 1. TODO 2: compare got with value, and count right or wrong.
+      wait (!busy);
+      repeat (4) @(negedge clk);
+    end
+  endtask
+
+  initial begin
+    $dumpfile(&quot;dump.vcd&quot;); $dumpvars;
+    repeat (4) @(negedge clk);
+    reset = 0;
+    send_and_check(8&#x27;h55);
+    // TODO 3: the edge cases 00 and FF, and then 200 random bytes ($random).
+    $display(&quot;%0d right, %0d wrong&quot;, right, wrong);
+    if (right == 203 &amp;&amp; wrong == 0) $display(&quot;PASS&quot;); else $display(&quot;FAIL&quot;);
+    $finish;
+  end
+  initial begin #2000000 $display(&quot;FAIL: nothing arrived in time&quot;); $finish; end
+endmodule</code></pre></details><p class="check"><strong>✅ Done when:</strong> “0 right, 0 wrong” and FAIL.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Look at the waves</strong></label><div class="sc-body"><p>Find <code>line</code>, <code>got</code> and <code>ready</code> in EPWave.</p><p class="check"><strong>✅ Done when:</strong> You see your drawing from step 1. ready is 1 for a single clock, in the middle of the stop bit.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 1 and 2</strong></label><div class="sc-body"><p>Wait until ready is 1, then compare.</p><details class="sc-why"><summary>Stuck? A hint</summary><p><code>while (!ready) @(negedge clk);</code> Compare with <code>===</code>, which also notices x.</p></details><p class="check"><strong>✅ Done when:</strong> 1 right, 0 wrong.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>TODO 3</strong></label><div class="sc-body"><p>Send 00, FF and 200 random bytes.</p><p class="check"><strong>✅ Done when:</strong> 203 right, 0 wrong, PASS.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Sabotage</strong></label><div class="sc-body"><p>One at a time: in the receiver, change <code>CLOCKS / 2 - 1</code> to <code>CLOCKS - 1</code>. Undo it. Change <code>{b, data[7:1]}</code> to <code>{data[6:0], b}</code>. Undo it. Give rx <code>.CLOCKS(17)</code>, then 18.</p><details class="sc-why"><summary>What should happen?</summary><p>The first looks at the edges instead of the middles. It misses the stop bit, ready never comes, and only the <strong>time limit</strong> catches it. The second turns the bits round: only the 14 bytes that read the same both ways are right. 17 is 6% too slow, and about half of the bytes are wrong. With 18 nearly all of them are.</p></details><p class="check"><strong>✅ Done when:</strong> For each one, you know if your test noticed, and why.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished version</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>📄 deg-d11-tb.v (finished)</summary><button type="button" class="copy">Copy</button><pre><code>// A testbench that marks the serial link by itself.
+`timescale 1ns/1ns
+module testbench;
+  reg clk = 0, reset = 1, start = 0;
+  reg [7:0] sent;
+  wire line, busy, ready;
+  wire [7:0] got;
+  always #5 clk = ~clk;
+  uart_tx #(.CLOCKS(16)) tx (clk, reset, start, sent, line, busy);
+  uart_rx #(.CLOCKS(16)) rx (clk, reset, line, got, ready);
+
+  integer n, right = 0, wrong = 0;
+
+  task send_and_check(input [7:0] value);
+    begin
+      @(negedge clk); sent = value; start = 1;
+      @(negedge clk); start = 0;
+      while (!ready) @(negedge clk);
+      if (got === value) right = right + 1;
+      else begin wrong = wrong + 1; $display(&quot;sent %h, got %h&quot;, value, got); end
+      wait (!busy);
+      repeat (4) @(negedge clk);
+    end
+  endtask
+
+  initial begin
+    $dumpfile(&quot;dump.vcd&quot;); $dumpvars;
+    repeat (4) @(negedge clk);
+    reset = 0;
+    send_and_check(8&#x27;h55);
+    send_and_check(8&#x27;h00);
+    send_and_check(8&#x27;hFF);
+    for (n = 0; n &lt; 200; n = n + 1) send_and_check($random);
+    $display(&quot;%0d right, %0d wrong&quot;, right, wrong);
+    if (right == 203 &amp;&amp; wrong == 0) $display(&quot;PASS&quot;); else $display(&quot;FAIL&quot;);
+    $finish;
+  end
+  initial begin #2000000 $display(&quot;FAIL: nothing arrived in time&quot;); $finish; end
+endmodule</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Yours says PASS for the good design and FAIL for a bad one.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Two flip-flops first</summary><pre class="snip"><code>a &lt;= line; b &lt;= a;</code></pre><p>The line isn't in step with your clock. b is never caught half way, or almost never.</p></details><details class="sc-why"><summary>To the middle of the bit</summary><pre class="snip"><code>wait_count &lt;= CLOCKS / 2 - 1;</code></pre><p>Half a bit after the edge. From there, whole bits lead from middle to middle.</p></details><details class="sc-why"><summary>A time limit</summary><pre class="snip"><code>#2000000 $display(&quot;FAIL: nothing arrived in time&quot;)</code></pre><p>If ready never comes, the test would wait for ever. This line ends it.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: how many bytes does the finished test check? (203.)</p></div></li></ol><h2>🧪 Part B: Make it harder</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser with EDA Playground</summary><p><strong>What it is:</strong> Free, with a login.</p><p><strong>Why it's here:</strong> Runs the simulator.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser with EDA Playground</td><td>1</td><td>£0</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Two clocks</strong></label><div class="sc-body"><p>Give the receiver a clock of its own, 2% slower (<code>always #5.1</code>). Set the timescale to <code>1ns/10ps</code> in both files, or 5.1 is rounded to 5.</p><p class="check"><strong>✅ Done when:</strong> Still 203 right. A UART copes with 2%.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Find the limit</strong></label><div class="sc-body"><p>Make it slower, bit by bit, until the first error.</p><p class="check"><strong>✅ Done when:</strong> 5% still works (#5.25) and 6% doesn't (#5.3). The theory says 5.3%.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Noise on the line</strong></label><div class="sc-body"><p>Let the line flip for one clock now and then. How could the receiver protect itself?</p><details class="sc-why"><summary>Check your answer</summary><p>Look three times around the middle of each bit, and let the majority decide. The Uno's chip does exactly that.</p></details><p class="check"><strong>✅ Done when:</strong> An idea, and if you like, the code.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="14"><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Nothing here has a voltage.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Put the link on an FPGA board and talk to your computer.</li><li>Add a parity bit.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Write an SPI master with its own testbench, and test it against a model of the MAX7219.</li><li>Let the receiver measure the baud rate by itself from a 55 (hex).</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-d11">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-d11";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

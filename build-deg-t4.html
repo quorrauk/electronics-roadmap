@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Turn a shaft to a specification · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-t4">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 2 · Control Systems, unit 5</span></div>
+    <h1>Turn a shaft to a specification</h1>
+    <p class="lede-left">A quarter turn in under 0.3 s, with less than 10% overshoot, and no more than 3° off. Choose two poles, and work out the gains.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Shows how the poles move as you raise the gain.</li><li>Works out Kp and Kd from the behaviour you want.</li><li>Marks your loop with PASS or FAIL.</li></ul><p class="muted">Lab for <a href="degree.html#ctl5">Control Systems, unit 5</a>. Time: an hour and a half online, 30 minutes with the motor from unit 2.</p></section>
+    <h2>💻 Part A: Design it</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Turn the specification into poles</strong></label><div class="sc-body"><p>Overshoot below 10% and settled in 0.3 s. Which ζ and which ω do you choose?</p><details class="sc-why"><summary>Check your answer</summary><p>ζ above 0.6 and ζω above 13. For example ζ = 0.8 and ω = 22, which leaves a margin.</p></details><p class="check"><strong>✅ Done when:</strong> Two numbers with a reason.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-t4-locus.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Choose Kp and Kd for a motor from the poles you want. The model: speed = K u, reached with time constant tau.
+import cmath, math
+
+K, TAU = 1800 / 255, 0.080
+
+def poles(kp, kd):
+    # tau s^2 + (1 + K kd) s + K kp = 0
+    a, b, c = TAU, 1 + K * kd, K * kp
+    root = cmath.sqrt(b * b - 4 * a * c)
+    return (-b + root) / (2 * a), (-b - root) / (2 * a)
+
+def step(kp, kd):
+    &quot;&quot;&quot;Overshoot in %, and seconds until it stays within 3 degrees of 90.&quot;&quot;&quot;
+    x = v = top = settled = 0.0
+    for k in range(20000):
+        u = max(-255, min(255, kp * (87.5 - x) - kd * v))
+        v += (K * u - v) / TAU * 5e-5
+        x += v * 5e-5
+        top = max(top, x)
+        if abs(x - 87.5) &gt; 2.9: settled = k * 5e-5
+    return 100 * (top - 87.5) / 87.5, settled
+
+print(&quot;Only Kp: watch the poles move&quot;)
+for kp in (0.1, 0.4, 0.8, 2, 5):
+    p = poles(kp, 0)[0]
+    over, t = step(kp, 0)
+    print(f&quot;  Kp {kp:3}   pole {p.real:6.1f} {p.imag:+6.1f}j   overshoot {over:3.0f}%   settled {t:.2f} s&quot;)
+
+# TODO: which Kp and Kd give a natural speed of w = 22 a second and a damping of 0.8?
+#       Compare your formula with s^2 + 2 z w s + w^2 = 0.
+w, z = 22.0, 0.8
+kp = 0.0
+kd = 0.0
+over, t = step(kp, kd)
+print(f&quot;\nMy design: Kp {kp:.2f}, Kd {kd:.3f}   overshoot {over:.0f}%   settled {t:.2f} s&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> With only Kp, the real part gets stuck at about −6.2 (−1 ÷ 2τ), however high the gain. So Kp alone can't do it. Your own design still has zeros.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Find Kp and Kd</strong></label><div class="sc-body"><p>Compare <code>τs² + (1 + K·Kd)s + K·Kp</code> with <code>s² + 2ζωs + ω²</code>, and fill in the two lines.</p><details class="sc-why"><summary>Stuck? A hint</summary><p>Divide the first one by τ. Then the two s terms must be equal, and so must the two constant terms.</p></details><p class="check"><strong>✅ Done when:</strong> Kp 5.49 and Kd 0.257: 1% overshoot, settled after 0.17 s.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Run it with the pretend motor</strong></label><div class="sc-body"><p>Open <a href="https://wokwi.com/projects/new/arduino-uno" target="_blank" rel="noopener">a new Uno project in Wokwi</a>. Delete what's in <code>sketch.ino</code>, paste the code below and press ▶. You don't need any parts: the sketch has a pretend motor inside.</p><details class="g-code" open><summary>⌨️ deg-t4.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Turns a shaft to an angle and holds it, to a specification. Then it marks itself.
+// Board: Arduino Uno
+// TB6612FNG: PWMA 5, AIN1 7, AIN2 8, STBY 4. Encoder: A on 2, B on 3. The motor has its own battery.
+
+#define SIMULATE 1                      // 1: a pretend motor, so it runs with no parts. 0: your real one.
+
+const int PWMA = 5, AIN1 = 7, AIN2 = 8, STBY = 4, ENC_A = 2, ENC_B = 3;
+volatile long counts = 0;
+void tick() { if (digitalRead(ENC_B)) counts--; else counts++; }
+
+float simDrive = 0, simSpeed = 0, simPlace = 0;
+unsigned long simLast = 0;
+void simulate() {                       // full speed 1,800 counts a second, time constant 80 ms, some friction
+  float dt = (micros() - simLast) / 1e6;
+  simLast = micros();
+  float push = abs(simDrive) &lt; 15 ? 0 : simDrive;
+  float target = push / 255 * 1800, was = simSpeed;
+  simSpeed = target + (simSpeed - target) * exp(-dt / 0.08);
+  simPlace += target * dt - (simSpeed - was) * 0.08;
+}
+
+void drive(int u) {                     // -255 to 255
+  u = constrain(u, -255, 255);
+  if (SIMULATE) { simulate(); simDrive = u; return; }
+  digitalWrite(AIN1, u &gt; 0); digitalWrite(AIN2, u &lt; 0);
+  analogWrite(PWMA, abs(u));
+}
+
+long place() {                          // where the shaft is, in counts
+  if (SIMULATE) { simulate(); return (long)simPlace; }
+  noInterrupts(); long c = counts; interrupts();
+  return c;
+}
+
+void startMotor() {
+  Serial.begin(115200);
+  pinMode(PWMA, OUTPUT); pinMode(AIN1, OUTPUT); pinMode(AIN2, OUTPUT); pinMode(STBY, OUTPUT);
+  digitalWrite(STBY, HIGH);
+  pinMode(ENC_A, INPUT_PULLUP); pinMode(ENC_B, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(ENC_A), tick, RISING);
+}
+
+const float COUNTS = 350;               // for one turn of the output shaft
+float KP = 0.8, KD = 0;                 // yours to choose
+
+float worst, settled, left;
+void move(float degrees) {
+  long start = place();
+  float goal = degrees / 360 * COUNTS, last = 0, speed = 0;
+  unsigned long next = micros();
+  worst = 0; settled = 0;
+  for (int k = 0; k &lt; 200; k++) {       // one second, 200 steps a second
+    float x = place() - start;
+    speed += 0.3 * ((x - last) / 0.005 - speed);      // the encoder is coarse, so smooth it a little
+    last = x;
+    drive(KP * (goal - x) - KD * speed);
+    float off = (goal - x) / COUNTS * 360;
+    if (-off * (degrees &gt; 0 ? 1 : -1) &gt; worst) worst = -off * (degrees &gt; 0 ? 1 : -1);
+    if (abs(off) &gt; 3) settled = k * 0.005;
+    left = off;
+    next += 5000;
+    while ((long)(micros() - next) &lt; 0) { }
+  }
+  Serial.print(degrees &gt; 0 ? &quot;+&quot; : &quot;&quot;); Serial.print(degrees, 0);
+  Serial.print(&quot; degrees:  overshoot &quot;); Serial.print(100 * worst / abs(degrees), 0);
+  Serial.print(&quot;%   settled after &quot;); Serial.print(settled, 2);
+  Serial.print(&quot; s   error &quot;); Serial.print(left, 1);
+  bool ok = worst / abs(degrees) &lt; 0.10 &amp;&amp; settled &lt; 0.30 &amp;&amp; abs(left) &lt; 3;
+  Serial.println(ok ? &quot;   PASS&quot; : &quot;   FAIL&quot;);
+}
+
+void setup() { startMotor(); }
+
+void loop() {
+  move(90);
+  move(-90);
+  drive(0);
+  delay(2000);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> With Kp = 0.8 and Kd = 0 it says FAIL: it creeps and takes over half a second.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Use your gains</strong></label><div class="sc-body"><p>Put your Kp and Kd into the sketch.</p><p class="check"><strong>✅ Done when:</strong> PASS for +90 and for −90 degrees, settled after about 0.19 s.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Try to do without D</strong></label><div class="sc-body"><p>Set Kd to 0 and try Kp = 3 and 5.5.</p><p class="check"><strong>✅ Done when:</strong> FAIL: 29% and 37% overshoot. The poles only moved up, not left.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-t4.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># Choose Kp and Kd for a motor from the poles you want. The model: speed = K u, reached with time constant tau.
+import cmath, math
+
+K, TAU = 1800 / 255, 0.080
+
+def poles(kp, kd):
+    # tau s^2 + (1 + K kd) s + K kp = 0
+    a, b, c = TAU, 1 + K * kd, K * kp
+    root = cmath.sqrt(b * b - 4 * a * c)
+    return (-b + root) / (2 * a), (-b - root) / (2 * a)
+
+def step(kp, kd):
+    &quot;&quot;&quot;Overshoot in %, and seconds until it stays within 3 degrees of 90.&quot;&quot;&quot;
+    x = v = top = settled = 0.0
+    for k in range(20000):
+        u = max(-255, min(255, kp * (87.5 - x) - kd * v))
+        v += (K * u - v) / TAU * 5e-5
+        x += v * 5e-5
+        top = max(top, x)
+        if abs(x - 87.5) &gt; 2.9: settled = k * 5e-5
+    return 100 * (top - 87.5) / 87.5, settled
+
+print(&quot;Only Kp: watch the poles move&quot;)
+for kp in (0.1, 0.4, 0.8, 2, 5):
+    p = poles(kp, 0)[0]
+    over, t = step(kp, 0)
+    print(f&quot;  Kp {kp:3}   pole {p.real:6.1f} {p.imag:+6.1f}j   overshoot {over:3.0f}%   settled {t:.2f} s&quot;)
+
+w, z = 22.0, 0.8
+kp = w * w * TAU / K
+kd = (2 * z * w * TAU - 1) / K
+over, t = step(kp, kd)
+print(f&quot;\nMy design: Kp {kp:.2f}, Kd {kd:.3f}   overshoot {over:.0f}%   settled {t:.2f} s&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Your formulas and these agree.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>D from the speed</summary><pre class="snip"><code>- KD * speed</code></pre><p>It brakes when the shaft moves, whatever the target does.</p></details><details class="sc-why"><summary>A coarse encoder</summary><pre class="snip"><code>speed += 0.3 * ((x - last) / 0.005 - speed);</code></pre><p>One count in 5 ms already looks like 200 counts a second. Smoothing makes that usable, and costs a few milliseconds.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: how far left do the poles get with Kp alone? (To −6.25, which is −1 ÷ 2τ.)</p></div></li></ol><h2>🛠️ Part B: The real motor</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>⚙️ Small geared motor with an encoder</summary><p><strong>What it is:</strong> N20 size, 6 V, about 300 turns a minute. It has six wires: two for the motor and four for the encoder.</p><p><strong>Why it's here:</strong> The thing that you control.</p></details><details class="sc-why"><summary>🎛️ TB6612FNG motor driver</summary><p><strong>What it is:</strong> With pins soldered on. Good for about 1 A.</p><p><strong>Why it's here:</strong> Lets the Uno drive the motor both ways.</p></details><details class="sc-why"><summary>🔋 4×AA holder with batteries</summary><p><strong>What it is:</strong> 6 V.</p><p><strong>Why it's here:</strong> Feeds the motor, so the Uno doesn't reset.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Small geared motor with an encoder</td><td>1</td><td>£6–9</td></tr><tr><td>TB6612FNG motor driver</td><td>1</td><td>£4</td></tr><tr><td>4×AA holder with batteries</td><td>1</td><td>£4</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Wire the real motor</strong></label><div class="sc-body"><p>Take the batteries out and unplug the USB first. The colours of the encoder's wires differ, so go by the labels on its little board.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Driver VM</td><td>battery +</td></tr><tr><td>Driver VCC, encoder VCC</td><td>Uno 5V</td></tr><tr><td>Driver GND, battery −, encoder GND</td><td>Uno GND</td></tr><tr><td>Driver STBY</td><td>Uno 4</td></tr><tr><td>Driver PWMA, AIN1, AIN2</td><td>Uno 5, 7, 8</td></tr><tr><td>Driver AO1, AO2</td><td>the motor's two wires</td></tr><tr><td>Encoder A, B</td><td>Uno 2, 3</td></tr></table><p class="why">🤔 <strong>How many counts for one turn?</strong> Count them: print <code>place()</code>, turn the output shaft ten times by hand and divide by ten. It's often between 200 and 700.</p><p class="check"><strong>✅ Done when:</strong> In the sketch, change <code>#define SIMULATE 1</code> to <code>0</code>. If the counts go down when the motor goes forward, swap encoder A and B.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Put in your numbers</strong></label><div class="sc-body"><p>Set <code>COUNTS</code> to your motor's counts for one turn. Work out new gains from the K and tau of your own motor.</p><p class="check"><strong>✅ Done when:</strong> Four numbers in the sketch that belong to your motor.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-t4.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Turns a shaft to an angle and holds it, to a specification. Then it marks itself.
+// Board: Arduino Uno
+// TB6612FNG: PWMA 5, AIN1 7, AIN2 8, STBY 4. Encoder: A on 2, B on 3. The motor has its own battery.
+
+#define SIMULATE 1                      // 1: a pretend motor, so it runs with no parts. 0: your real one.
+
+const int PWMA = 5, AIN1 = 7, AIN2 = 8, STBY = 4, ENC_A = 2, ENC_B = 3;
+volatile long counts = 0;
+void tick() { if (digitalRead(ENC_B)) counts--; else counts++; }
+
+float simDrive = 0, simSpeed = 0, simPlace = 0;
+unsigned long simLast = 0;
+void simulate() {                       // full speed 1,800 counts a second, time constant 80 ms, some friction
+  float dt = (micros() - simLast) / 1e6;
+  simLast = micros();
+  float push = abs(simDrive) &lt; 15 ? 0 : simDrive;
+  float target = push / 255 * 1800, was = simSpeed;
+  simSpeed = target + (simSpeed - target) * exp(-dt / 0.08);
+  simPlace += target * dt - (simSpeed - was) * 0.08;
+}
+
+void drive(int u) {                     // -255 to 255
+  u = constrain(u, -255, 255);
+  if (SIMULATE) { simulate(); simDrive = u; return; }
+  digitalWrite(AIN1, u &gt; 0); digitalWrite(AIN2, u &lt; 0);
+  analogWrite(PWMA, abs(u));
+}
+
+long place() {                          // where the shaft is, in counts
+  if (SIMULATE) { simulate(); return (long)simPlace; }
+  noInterrupts(); long c = counts; interrupts();
+  return c;
+}
+
+void startMotor() {
+  Serial.begin(115200);
+  pinMode(PWMA, OUTPUT); pinMode(AIN1, OUTPUT); pinMode(AIN2, OUTPUT); pinMode(STBY, OUTPUT);
+  digitalWrite(STBY, HIGH);
+  pinMode(ENC_A, INPUT_PULLUP); pinMode(ENC_B, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(ENC_A), tick, RISING);
+}
+
+const float COUNTS = 350;               // for one turn of the output shaft
+float KP = 0.8, KD = 0;                 // yours to choose
+
+float worst, settled, left;
+void move(float degrees) {
+  long start = place();
+  float goal = degrees / 360 * COUNTS, last = 0, speed = 0;
+  unsigned long next = micros();
+  worst = 0; settled = 0;
+  for (int k = 0; k &lt; 200; k++) {       // one second, 200 steps a second
+    float x = place() - start;
+    speed += 0.3 * ((x - last) / 0.005 - speed);      // the encoder is coarse, so smooth it a little
+    last = x;
+    drive(KP * (goal - x) - KD * speed);
+    float off = (goal - x) / COUNTS * 360;
+    if (-off * (degrees &gt; 0 ? 1 : -1) &gt; worst) worst = -off * (degrees &gt; 0 ? 1 : -1);
+    if (abs(off) &gt; 3) settled = k * 0.005;
+    left = off;
+    next += 5000;
+    while ((long)(micros() - next) &lt; 0) { }
+  }
+  Serial.print(degrees &gt; 0 ? &quot;+&quot; : &quot;&quot;); Serial.print(degrees, 0);
+  Serial.print(&quot; degrees:  overshoot &quot;); Serial.print(100 * worst / abs(degrees), 0);
+  Serial.print(&quot;%   settled after &quot;); Serial.print(settled, 2);
+  Serial.print(&quot; s   error &quot;); Serial.print(left, 1);
+  bool ok = worst / abs(degrees) &lt; 0.10 &amp;&amp; settled &lt; 0.30 &amp;&amp; abs(left) &lt; 3;
+  Serial.println(ok ? &quot;   PASS&quot; : &quot;   FAIL&quot;);
+}
+
+void setup() { startMotor(); }
+
+void loop() {
+  move(90);
+  move(-90);
+  drive(0);
+  delay(2000);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> It turns a quarter turn, back again, and marks itself.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Fix what's left</strong></label><div class="sc-body"><p>If it fails, change <strong>one</strong> gain at a time. Too much overshoot: Kd up. Stops too early: Kp up. Buzzes: Kd down.</p><p class="check"><strong>✅ Done when:</strong> PASS five times in a row. Write down what you changed and why.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="15"><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Clamp the motor down, and keep hair, sleeves and fingers away from the shaft.</li><li>Batteries out before you change a wire.</li><li>Feel the driver now and then. If you can't keep a finger on it, let it cool down.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Glue a pointer on it and make a dial that turns to any number you type.</li><li>Add a small I part, and get the error under 1°.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Halve the settling time. What stops you, the gains or the motor?</li><li>Hold the shaft by hand while it moves. Add something that notices and switches off.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-t4">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-t4";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

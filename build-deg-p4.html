@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Repair errors, then find your range · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-p4">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 2 · Communications, unit 6</span></div>
+    <h1>Repair errors, then find your range</h1>
+    <p class="lede-left">Three extra bits let a message heal itself. Then add up a link budget and walk through your home with two boards to see if it holds.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Repairs any single wrong bit in seven.</li><li>Shows how much a code helps at five error rates.</li><li>Measures signal strength and lost packets between two ESP32s.</li></ul><p class="muted">Lab for <a href="degree.html#com6">Communications, unit 6</a>. Time: 45 minutes in Python, an hour with two boards. Cost: about £14 for two boards.</p></section>
+    <h2>🐍 Part A: Code and budget</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Repair one by hand</strong></label><div class="sc-body"><p>0 1 1 0 0 0 1 arrives. Work out the three checks, find the wrong bit and read the four data bits.</p><details class="sc-why"><summary>Check your answer</summary><p>The places with a 1 are 2, 3 and 7. 2 ⊕ 3 ⊕ 7 = <strong>6</strong>. Flip bit 6: 0 1 1 0 0 1 1. The data bits (places 3, 5, 6, 7) are <strong>1 0 1 1</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> The number of the wrong bit fell out of an XOR.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-p4-hamming.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Hamming&#x27;s code: 4 data bits and 3 check bits. It finds a wrong bit by itself and turns it back.
+import random
+
+random.seed(7)
+def encode(d):                             # d: four bits. Places 1 to 7: p1 p2 d1 p4 d2 d3 d4
+    p1 = d[0] ^ d[1] ^ d[3]
+    p2 = d[0] ^ d[2] ^ d[3]
+    p4 = d[1] ^ d[2] ^ d[3]
+    return [p1, p2, d[0], p4, d[1], d[2], d[3]]
+
+def decode(c):
+    c = c[:]
+    where = 0
+    for place in range(1, 8):
+        if c[place - 1]: where ^= place    # adds up to 0 if all is well, or to the place of the wrong bit
+    if where: c[where - 1] ^= 1
+    return [c[2], c[4], c[5], c[6]]
+
+one = encode([1, 0, 1, 1])
+print(&quot;1011 is sent as&quot;, *one)
+for k in range(7):
+    hit = one[:]; hit[k] ^= 1
+    assert decode(hit) == [1, 0, 1, 1]
+print(&quot;Any single wrong bit is put right.\n&quot;)
+
+print(&quot;bits wrong on the way   wrong after plain sending   wrong after Hamming (per 1,000 blocks of 4)&quot;)
+for chance in (0.001, 0.01, 0.03, 0.1, 0.3):
+    plain = coded = 0
+    for _ in range(40000):
+        d = [random.getrandbits(1) for _ in range(4)]
+        plain += any(random.random() &lt; chance for _ in d)
+        coded += decode([b ^ (random.random() &lt; chance) for b in encode(d)]) != d
+    print(f&quot;{chance * 100:15.1f} % {plain / 40:22.1f} {coded / 40:30.1f}&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> With 1% of the bits wrong: 39 bad blocks in 1,000 without the code, and 2 with it. With 30% wrong it hardly helps.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>The link budget</strong></label><div class="sc-body"><p>An ESP32 at 20 dBm, two small antennas with 2 dB each, 2.4 GHz, sensitivity −97 dBm (at the slowest speed). Work out the free-space loss for 100 m, and the margin.</p><details class="sc-why"><summary>Check your answer</summary><p>Loss: 40 + 187.6 − 147.6 = <strong>80 dB</strong>. Arrives: 20 + 4 − 80 = <strong>−56 dBm</strong>. Margin: <strong>41 dB</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> A margin in dB.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Now with walls</strong></label><div class="sc-body"><p>Take away 10 dB for each wall and 5 dB for your body. How many walls can you afford at 20 m?</p><details class="sc-why"><summary>Check your answer</summary><p>At 20 m the loss is 66 dB, so −42 dBm arrive: 55 dB of margin. Without 5 for your body that's 50 dB: about <strong>five walls</strong>, with nothing to spare. Plan with three.</p></details><p class="check"><strong>✅ Done when:</strong> A prediction for your home.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>The place comes out by itself</summary><pre class="snip"><code>if c[place - 1]: where ^= place</code></pre><p>Each valid word is built so that the places of its ones XOR to 0. One flipped bit leaves exactly its own place.</p></details><details class="sc-why"><summary>Nobody asks again</summary><pre class="snip"><code>esp_now_send(ALL, (uint8_t *)&amp;p, sizeof p);</code></pre><p>A packet to everybody isn't confirmed or repeated. So you see the real losses.</p></details><details class="sc-why"><summary>Which ones are missing?</summary><pre class="snip"><code>last - first + 1</code></pre><p>The packets are numbered. The receiver knows how many there should have been.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: with 1% wrong bits, how many blocks in 1,000 are bad with Hamming? (About 2.)</p></div></li></ol><h2>📡 Part B: Walk through your home</h2><ol class="sc-steps" start="6"><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details><details class="sc-why"><summary>📡 Two XIAO ESP32-S3 boards with their antennas</summary><p><strong>What it is:</strong> Plug the little antenna onto its connector, or the range is a few metres.</p><p><strong>Why it's here:</strong> Sender and receiver.</p></details><details class="sc-why"><summary>🔋 USB power bank</summary><p><strong>What it is:</strong> Any.</p><p><strong>Why it's here:</strong> Lets the sender stay behind, or you walk with it.</p></details></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr><tr><td>Two XIAO ESP32-S3 boards with their antennas</td><td>2</td><td>£14</td></tr><tr><td>USB power bank</td><td>1</td><td>£8</td></tr></table></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Set up the Arduino IDE</strong></label><div class="sc-body"><p>In Arduino IDE: <strong>File → Preferences</strong>, add <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code> to the board manager URLs. In <strong>Tools → Board → Boards Manager</strong>, install <strong>esp32 by Espressif Systems</strong>. Choose the board <strong>XIAO_ESP32S3</strong>.</p><p class="check"><strong>✅ Done when:</strong> The board and its port are chosen.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Load both boards</strong></label><div class="sc-body"><details class="g-code" open><summary>⌨️ deg-p4.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Range test: one board sends numbered packets, the other shows signal strength and how many get lost.
+// Board: XIAO ESP32-S3 (two of them, same sketch)
+#include &lt;WiFi.h&gt;
+#include &lt;esp_now.h&gt;
+
+#define SENDER 1                           // 1 on the first board, 0 on the second
+
+const uint8_t ALL[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+struct Packet { uint32_t number; };
+
+volatile uint32_t first = 0, last = 0, got = 0;
+volatile int32_t strength = 0;
+
+void heard(const esp_now_recv_info_t *info, const uint8_t *data, int length) {
+  if (length != sizeof(Packet)) return;
+  Packet p;
+  memcpy(&amp;p, data, sizeof p);
+  if (got == 0) first = p.number;
+  last = p.number;
+  got = got + 1;
+  strength = strength + info-&gt;rx_ctrl-&gt;rssi;
+}
+
+void setup() {
+  Serial.begin(115200);
+  WiFi.mode(WIFI_STA);
+  if (esp_now_init() != ESP_OK) { Serial.println(&quot;ESP-NOW didn&#x27;t start&quot;); while (true) delay(1000); }
+  if (SENDER) {
+    esp_now_peer_info_t peer = {};
+    memcpy(peer.peer_addr, ALL, 6);
+    esp_now_add_peer(&amp;peer);
+  } else {
+    esp_now_register_recv_cb(heard);
+  }
+}
+
+void loop() {
+  if (SENDER) {
+    static Packet p = {0};
+    p.number++;
+    esp_now_send(ALL, (uint8_t *)&amp;p, sizeof p);   // to everybody, so nothing is sent again if it&#x27;s lost
+    delay(20);
+    return;
+  }
+  first = last = got = 0; strength = 0;
+  delay(2000);
+  uint32_t sent = got ? last - first + 1 : 0;
+  if (!got) Serial.println(&quot;nothing heard&quot;);
+  else Serial.printf(&quot;%d dBm   %lu of %lu packets   %.1f %% lost\n&quot;, (int)(strength / (int32_t)got),
+                     (unsigned long)got, (unsigned long)sent, 100.0 * (sent - got) / sent);
+}</code></pre></details><p>Load it as it is onto the first board. Change <code>#define SENDER 1</code> to <code>0</code>, and load it onto the second one.</p><p class="check"><strong>✅ Done when:</strong> With the second board at the computer, the Serial Monitor (115200) shows about −30 dBm and 0.0 % lost, every two seconds.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Take the sender for a walk</strong></label><div class="sc-body"><p>Put it on the power bank. Stop for ten seconds each: same room, one wall, two walls, another floor, garden. Write down dBm and losses.</p><p class="check"><strong>✅ Done when:</strong> A table with at least five places.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Compare with your budget</strong></label><div class="sc-body"><p>For each place: what did you predict, and what did you get?</p><p class="check"><strong>✅ Done when:</strong> Often within 10 dB. Near the edge, the losses climb from 1% to 100% within one room.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Find the enemies</strong></label><div class="sc-body"><p>Take off one antenna. Hold a hand round the board. Put a bottle of water in the way. Run the microwave.</p><p class="why">🤔 <strong>Why not leave the antenna off for good?</strong> At the sender, the power that can't leave goes back into the chip. A short test at this low power is fine, but don't make it a habit.</p><p class="check"><strong>✅ Done when:</strong> Four numbers in dB that you'll remember when you build a wearable.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="13"><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Keep a microwave oven's door closed, and don't put anything electronic in it.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Draw a map of your home with the dBm in each room.</li><li>Turn on ESP-NOW's long-range mode (WIFI_PROTOCOL_LR) and walk again.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Send each packet in Hamming code, and damage bits on purpose before you send. Does it heal?</li><li>Work out from your numbers how fast the power falls with distance in your home. In free space it's to the power 2.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-p4">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-p4";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

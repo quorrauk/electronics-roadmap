@@ -242,6 +242,141 @@
       ],
       quiz: [Q("How long is 8,000 samples convolved with 4,000?", ["8,000", "11,999", "12,000"], 1, "8,000 + 4,000 − 1.")],
       challenge: "Do it through the FFT." },
+    { id: "deg-a5", after: 14, title: "A scale from a load cell", summary: "Find an amplifier that can see a millionth of a volt, then weigh a coin.",
+      skills: ["Bridges", "Instrumentation amplifiers", "24-bit converters"], parts: ["Wokwi (Uno)", "Python (online or on your computer)", "Optional: load cell with HX711"],
+      online: { mode: "online", parts: [], note: "Python for the amplifier, Wokwi for the scale." },
+      steps: [
+        S("How small is it?", "<p>A 1 kg cell gives 1 mV/V on 5 V. What does 1 g give?</p>", "5 µV.", "5 mV at full load, divided by 1,000."),
+        S("Prototype: weigh a coin", "<p>Read an HX711 with your own code, set zero and scale, and weigh something ten times.</p>", "A weight with an error bar.", "Wait until DT goes low before you read.", { why: "Scales, bed sensors and robot fingers all use strain." })
+      ],
+      quiz: [Q("Why a bridge and not one gauge?", ["Heat cancels out", "It's cheaper"], 0, "All four change in the same way when they get warm.")],
+      challenge: "Log its creep overnight." },
+    { id: "deg-a6", after: 14, title: "How many bits do you really have?", summary: "Count your converter's useful bits, and get some back by averaging.",
+      skills: ["Quantisation noise", "ENOB", "Oversampling"], parts: ["Python (online or on your computer)", "Optional: Uno, potentiometer, 100 nF"],
+      online: { mode: "online", parts: [], note: "Run the Python part in your browser. The parts are optional." },
+      steps: [
+        S("One step", "<p>How big is one step of a 10-bit converter on 5 V?</p>", "4.9 mV.", "5 ÷ 1,024."),
+        S("Prototype: judge your converter", "<p>Draw a bar chart of 1,000 readings of a steady voltage, then average 256.</p>", "Useful bits between 9 and 10, and far less noise in the average.", "Put 100 nF right at the pin.", { why: "It tells you if you need a better converter or better wiring." })
+      ],
+      quiz: [Q("A perfectly quiet signal between two steps. Does averaging help?", ["Yes", "No"], 1, "All readings are the same. You need a little noise.")],
+      challenge: "Compare with a meter at ten voltages." },
+    { id: "deg-a7", after: 14, title: "A converter from plain resistors", summary: "Build a 4-bit R-2R ladder, then use it to convert back by guessing.",
+      skills: ["R-2R ladders", "Successive approximation", "Linearity"], parts: ["LTspice", "Optional: Uno, 10 kΩ resistors, potentiometer"],
+      online: { mode: "online", parts: [], note: "Simulate the staircase in LTspice. The Uno part is optional." },
+      steps: [
+        S("Three codes", "<p>5 V and 4 bits. What do the codes 1, 8 and 15 give?</p>", "0.3125 V, 2.5 V and 4.6875 V.", "5 × code ÷ 16."),
+        S("Prototype: out and in", "<p>Make a staircase, then measure a knob's voltage with four guesses.</p>", "Your result agrees with the Uno's own converter.", "Highest bit first.", { why: "Nearly every microcontroller's converter works like this." })
+      ],
+      quiz: [Q("How many guesses for 12 bits?", ["12", "4,096"], 0, "One for each bit.")],
+      challenge: "Find out how many bits 1% resistors allow." },
+    { id: "deg-d10", after: 14, title: "LED matrix with no library", summary: "Write a driver for 64 LEDs on three wires, straight from the datasheet.",
+      skills: ["Shift registers", "Multiplexing", "Flash memory"], parts: ["Wokwi (Uno)", "Optional: 8×8 matrix with MAX7219"],
+      online: { mode: "online", parts: [], note: "Wokwi has the matrix." },
+      steps: [
+        S("One word", "<p>Which 16-bit word sets register 0A to 2?</p>", "0A02.", "Address first, then data."),
+        S("Prototype: pictures that slide", "<p>Send 16 bits, latch them, and draw three pictures from flash.</p>", "A smile, a frown and a heart slide by.", "The bit must be there before the clock rises.", { why: "Costume eyes, signs and clocks use it." })
+      ],
+      quiz: [Q("What does the latch do?", ["Shows all the bits at once", "Moves the bits"], 0, "Without it, the display would flicker while you shift.")],
+      challenge: "Do it with the SPI hardware." },
+    { id: "deg-d11", after: 14, title: "A serial link that tests itself", summary: "Write a testbench that checks 203 bytes by itself, then sabotage the design.",
+      skills: ["UART", "Self-checking tests", "Synchronisers"], parts: ["EDA Playground (online)"],
+      online: { mode: "online", parts: [], note: "Write and simulate it in EDA Playground." },
+      steps: [
+        S("Draw a byte", "<p>Draw the line for 55 (hex), with start and stop bit.</p>", "It changes at every bit.", "Lowest bit first."),
+        S("Prototype: a test that marks itself", "<p>Send, wait, compare and count: 55, 00, FF and 200 random bytes.</p>", "203 right, 0 wrong, PASS.", "Add a time limit in case nothing arrives.", { why: "Chip companies spend more time on tests than on designs." })
+      ],
+      quiz: [Q("Your test has never failed. Do you trust it?", ["Yes", "Not before I've broken the design on purpose"], 1, "A test that can't fail tells you nothing.")],
+      challenge: "Find the largest clock difference that it can take." },
+    { id: "deg-t1", after: 14, title: "Measure a motor's model", summary: "Give a motor one push, and get its gain and time constant from the curve.",
+      skills: ["Step response", "Transfer functions", "Encoders"], parts: ["Wokwi (Uno)", "Python (online or on your computer)", "Optional: motor with encoder, TB6612FNG"],
+      online: { mode: "online", parts: [], note: "Everything runs in Wokwi with a pretend motor. Real parts are optional." },
+      steps: [
+        S("Sketch it", "<p>Draw speed and position after switching on.</p>", "Speed like a charging capacitor, position bending into a straight line.", "Position is the sum of the speed."),
+        S("Prototype: two numbers", "<p>Record 60 positions, and read off K and tau.</p>", "K about 7 and tau 80 ms for the pretend motor.", "Where does the straight line cross zero?", { why: "With a model you can design on paper." })
+      ],
+      quiz: [Q("At which part of its final speed is a motor after one time constant?", ["50%", "63%", "95%"], 1, "Like an RC circuit.")],
+      challenge: "Do it with a wheel on the shaft." },
+    { id: "deg-t2", after: 14, title: "Slow the loop down", summary: "Find the loop time at which a good controller goes wild.",
+      skills: ["Sampled systems", "Poles in z", "Delay"], parts: ["Wokwi (Uno)", "Python (online or on your computer)", "Optional: motor with encoder, TB6612FNG"],
+      online: { mode: "online", parts: [], note: "Everything runs in Wokwi with a pretend motor. Real parts are optional." },
+      steps: [
+        S("One step", "<p>τ = 80 ms, T = 80 ms. How much of its speed is left after one step?</p>", "37%.", "e to the power −1."),
+        S("Prototype: seven loop times", "<p>Predict the limit, then let the sketch try seven loop times.</p>", "It breaks between 100 and 150 ms, and the theory says 126.", "Same gain each time.", { why: "It's why robots shake when the Wi-Fi is busy." })
+      ],
+      quiz: [Q("A pole at z = −1.1. What does the loop do?", ["Settles", "Swings more and more"], 1, "It's outside the circle.")],
+      challenge: "Make 150 ms stable again." },
+    { id: "deg-t3", after: 14, title: "Make it sing", summary: "Predict the gain and the tone at which a loop starts to swing by itself.",
+      skills: ["Bode plots", "Gain margin", "Oscillation"], parts: ["Python (online or on your computer)", "Optional: Uno, three 10 kΩ, three 10 µF"],
+      online: { mode: "online", parts: [], note: "Run the Python part in your browser. The parts are optional." },
+      steps: [
+        S("By hand", "<p>1 ÷ (s³ + 5s² + 6s + 1): at which ω is it turned by 180°, and what's left?</p>", "ω = √6, and 1/29.", "Put in s = jω and make the j part zero."),
+        S("Prototype: raise the gain", "<p>Kick the loop at gains from 10 to 45, and see when it stops dying away.</p>", "It starts at about 30, near 3.9 Hz.", "Look only at the last two seconds.", { why: "Squealing microphones and shaking robots are the same thing." })
+      ],
+      quiz: [Q("The gain at −180° is 0.25. How much more gain can you use?", ["4 times", "A quarter"], 0, "1 ÷ 0.25.")],
+      challenge: "Swap in 4.7 kΩ and predict the tone." },
+    { id: "deg-t4", after: 14, title: "A quarter turn to a specification", summary: "Choose two poles, work out Kp and Kd, and pass a test that marks itself.",
+      skills: ["Root locus", "PD control", "Specifications"], parts: ["Wokwi (Uno)", "Python (online or on your computer)", "Optional: motor with encoder, TB6612FNG"],
+      online: { mode: "online", parts: [], note: "Everything runs in Wokwi with a pretend motor. Real parts are optional." },
+      steps: [
+        S("From words to numbers", "<p>Overshoot below 10%, settled in 0.3 s. Which ζ and ω?</p>", "ζ above 0.6, and ζω above 13.", "Settling time is about 4 ÷ (ζω)."),
+        S("Prototype: PASS", "<p>Work out Kp and Kd, and put them into the sketch.</p>", "PASS for both directions, settled in about 0.2 s.", "Compare your equation with s² + 2ζωs + ω².", { why: "Printers, camera gimbals and robot arms all do this." })
+      ],
+      quiz: [Q("What does Kd do to the poles?", ["Moves them to the left", "Moves them up"], 0, "More damping.")],
+      challenge: "Halve the settling time." },
+    { id: "deg-t5", after: 14, title: "Ball on a beam", summary: "Keep a rolling ball at any place you like on a tilting beam.",
+      skills: ["PID", "Wind-up", "Double integrators"], parts: ["Wokwi (Uno)", "Optional: servo, Sharp distance sensor, 30 cm channel"],
+      online: { mode: "online", parts: [], note: "The sketch has a pretend beam inside." },
+      steps: [
+        S("Two gains", "<p>1° gives 12.2 cm/s². You want ω = 2 and ζ = 0.8. Find Kp and Kd.</p>", "0.33 and 0.26.", "ω² ÷ A, and 2ζω ÷ A."),
+        S("Prototype: balance it", "<p>Tune it in the simulator, then on a real beam if you like.</p>", "It settles within a few seconds after each new target.", "D first, I last.", { why: "It's the step before a balancing robot." })
+      ],
+      quiz: [Q("What happens with P only?", ["It settles slowly", "It rolls to and fro for ever"], 1, "There's nothing that brakes it.")],
+      challenge: "Two servos and a tray." },
+    { id: "deg-w1", after: 14, title: "Decode AM and FM", summary: "Turn a radio wave into arrows, and read the message from their length or their turning.",
+      skills: ["I and Q", "Demodulation", "FM threshold"], parts: ["Python (online or on your computer)"],
+      online: { mode: "online", parts: [], note: "Everything runs in your browser." },
+      steps: [
+        S("Two arrows", "<p>(1, 0) and then (0.81, 0.59), 0.1 ms later. Which frequency is that?</p>", "1,000 Hz.", "36° is a tenth of a turn."),
+        S("Prototype: two decoders", "<p>Write one line for AM and one for FM, then compare them in noise.</p>", "FM wins at a noise of 0.3 and loses at 1.0.", "abs() for one, phase() for the other.", { why: "Every phone and Wi-Fi chip starts like this." })
+      ],
+      quiz: [Q("Where's the message in FM?", ["In the arrow's length", "In how fast it turns"], 1, "Its length stays the same.")],
+      challenge: "Listen to real stations on a WebSDR." },
+    { id: "deg-w2", after: 14, title: "How wide is a signal?", summary: "Compare the radio space that four signals take, then measure real ones.",
+      skills: ["Bandwidth", "Carson's rule", "Pulse shaping"], parts: ["Python (online or on your computer)"],
+      online: { mode: "online", parts: [], note: "Python, and a real receiver on the web." },
+      steps: [
+        S("Predict", "<p>A 2.9 kHz voice in AM, and in FM with 5 kHz of swing. How wide?</p>", "5.8 kHz, and up to 15.8 kHz.", "2 × f, and 2 × (swing + f)."),
+        S("Prototype: measure the air", "<p>Measure AM, SSB, Morse and FT8 on a waterfall.</p>", "About 9 kHz, 3 kHz, 150 Hz and 50 Hz.", "Zoom in until you see both edges.", { why: "Radio space is limited, and shared." })
+      ],
+      quiz: [Q("The same bits with rounded edges. How wide?", ["Wider", "Much narrower"], 1, "Edges are high frequencies.")],
+      challenge: "Write a raised-cosine filter." },
+    { id: "deg-w3", after: 14, title: "Where a link starts to fail", summary: "Count wrong bits on a light link while you move away.",
+      skills: ["Bit error rate", "Noise floor", "Link distance"], parts: ["Python (online or on your computer)", "Optional: Uno, LED, phototransistor"],
+      online: { mode: "online", parts: [], note: "Run the Python part in your browser. The parts are optional." },
+      steps: [
+        S("Guess", "<p>1 bit in 80 is wrong at 4 dB. How many at 8 dB?</p>", "1 in 5,000.", "It falls much faster than you'd think."),
+        S("Prototype: find the edge", "<p>Send 1,000 bits at each distance and count the errors.</p>", "None for a long time, then everything fails within a few centimetres.", "Note the gap and the noise too.", { why: "It's why your Wi-Fi is either fine or useless." })
+      ],
+      quiz: [Q("The gap is 6 times the noise. How many bits go wrong?", ["About 1 in 700", "1 in 6"], 0, "The noise would have to be 3σ.")],
+      challenge: "Send each bit three times." },
+    { id: "deg-w4", after: 14, title: "A modem over light", summary: "Send text over a beam with preamble, sync, length and check.",
+      skills: ["Manchester code", "Framing", "Clock recovery"], parts: ["Uno, LED, phototransistor"],
+      online: { mode: "online", parts: [], note: "Do the paper part first. The sketch needs an LED and a phototransistor." },
+      steps: [
+        S("Draw a byte", "<p>Draw AB (hex) in Manchester code.</p>", "16 half bits, with one extra change at the end.", "1 is on-off, 0 is off-on."),
+        S("Prototype: hello from the light", "<p>Send a sentence across the table and check it.</p>", "“check OK” after each message.", "LED and sensor must face each other.", { why: "Infrared remotes and fibre links are built the same way." })
+      ],
+      quiz: [Q("Why start with 1010…?", ["It's easy to remember", "There's only one change per bit, so the receiver can't lock on wrongly"], 1, "1111 has changes in the middle and in between.")],
+      challenge: "Use a second Uno and cross the room." },
+    { id: "deg-w5", after: 14, title: "Pack a sensor log", summary: "Write Huffman's code and shrink 2,000 readings nine times.",
+      skills: ["Entropy", "Huffman coding", "Prediction"], parts: ["Python (online or on your computer)"],
+      online: { mode: "online", parts: [], note: "Everything runs in your browser." },
+      steps: [
+        S("By hand", "<p>A 50%, B 25%, C 15%, D 10%. How long are the codes?</p>", "1, 2, 3 and 3 bits.", "Join the two rarest first."),
+        S("Prototype: eight lines", "<p>Join the two rarest groups until one is left.</p>", "1.74 bits a reading, and every reading comes back.", "heapq keeps the rarest on top.", { why: "Less to send means longer battery life." })
+      ],
+      quiz: [Q("You pack a JPEG again. What happens?", ["It halves", "Hardly anything"], 1, "There's no surprise left to save.")],
+      challenge: "Send the code table along too." },
     { id: "deg-p1", after: 8, title: "Motor drivers and H-bridges", summary: "Drive motors forwards and backwards and control their speed, first with a simulator, then with a real driver.",
       skills: ["H-bridges", "PWM speed control", "MOSFETs as switches", "Back-EMF"], parts: ["Tinkercad", "Optional: DRV8833 or L293D, small DC motor"],
       online: { mode: "mixed", parts: [4], note: `${F.tinkercad} has an L293D and DC motors. Step 4 uses a real driver board.` },

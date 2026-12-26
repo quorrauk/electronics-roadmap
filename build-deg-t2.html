@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Slow the loop down until it breaks · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-t2">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 2 · Control Systems, unit 3</span></div>
+    <h1>Slow the loop down until it breaks</h1>
+    <p class="lede-left">Same motor, same gain. Only the pause between two looks gets longer. Work out where it goes wrong, then watch.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Works out the poles in z for any loop time.</li><li>Tries seven loop times on a pretend or real motor.</li><li>Says which ones are unstable.</li></ul><p class="muted">Lab for <a href="degree.html#ctl3">Control Systems, unit 3</a>. Time: 45 minutes online, 30 with the motor from the last lab.</p></section>
+    <h2>💻 Part A: Find the limit</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>One step by hand</strong></label><div class="sc-body"><p>τ = 80 ms and T = 80 ms. What part of its speed does the motor keep from one look to the next, with no drive?</p><details class="sc-why"><summary>Check your answer</summary><p>e<sup>−1</sup> = <strong>0.37</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> A number between 0 and 1.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-t2-poles.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># How slow may a loop run? The motor from the last lab, a gain, and the poles in z.
+import cmath, math
+
+FULL, TAU = 1800 / 255, 0.080             # counts a second for each step of drive, seconds
+KP = 3.0
+
+def poles(T, kp=KP):
+    a = math.exp(-T / TAU)
+    # Position and speed one step later, when the drive is held for T seconds.
+    b1 = FULL * (T - TAU * (1 - a))       # how far one unit of drive pushes the position
+    b2 = FULL * (1 - a)                   # ... and the speed
+    f = TAU * (1 - a)                     # how far the old speed carries it
+    # x&#x27; = x + f v + b1 u,  v&#x27; = a v + b2 u,  u = -kp x
+    trace = (1 - kp * b1) + a
+    det = (1 - kp * b1) * a + f * kp * b2
+    root = cmath.sqrt(trace * trace - 4 * det)
+    return (trace + root) / 2, (trace - root) / 2
+
+print(&quot;loop time   biggest |pole|&quot;)
+for ms in (5, 10, 20, 50, 100, 150, 200):
+    size = max(abs(p) for p in poles(ms / 1000))
+    print(f&quot;{ms:5} ms     {size:6.3f}   {&#x27;grows: UNSTABLE&#x27; if size &gt; 1 else &#x27;dies away&#x27;}&quot;)
+
+ms = 1.0
+while max(abs(p) for p in poles(ms / 1000)) &lt; 1:
+    ms += 0.5
+print(f&quot;The limit is about {ms:.0f} ms.&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> The biggest pole passes 1 between 100 and 150 ms. The limit is about 126 ms.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>What about the gain?</strong></label><div class="sc-body"><p>Change <code>KP = 3.0</code> to 1.5, then to 6. Predict which way the limit moves.</p><p class="check"><strong>✅ Done when:</strong> A lower gain allows a slower loop. With 6, the limit is far below 126 ms.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Run it with the pretend motor</strong></label><div class="sc-body"><p>Open <a href="https://wokwi.com/projects/new/arduino-uno" target="_blank" rel="noopener">a new Uno project in Wokwi</a>. Delete what's in <code>sketch.ino</code>, paste the code below and press ▶. You don't need any parts: the sketch has a pretend motor inside.</p><details class="g-code" open><summary>⌨️ deg-t2.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// The same motor and the same gain, but a slower and slower loop. When does it break?
+// Board: Arduino Uno
+// TB6612FNG: PWMA 5, AIN1 7, AIN2 8, STBY 4. Encoder: A on 2, B on 3. The motor has its own battery.
+
+#define SIMULATE 1                      // 1: a pretend motor, so it runs with no parts. 0: your real one.
+
+const int PWMA = 5, AIN1 = 7, AIN2 = 8, STBY = 4, ENC_A = 2, ENC_B = 3;
+volatile long counts = 0;
+void tick() { if (digitalRead(ENC_B)) counts--; else counts++; }
+
+float simDrive = 0, simSpeed = 0, simPlace = 0;
+unsigned long simLast = 0;
+void simulate() {                       // full speed 1,800 counts a second, time constant 80 ms, some friction
+  float dt = (micros() - simLast) / 1e6;
+  simLast = micros();
+  float push = abs(simDrive) &lt; 15 ? 0 : simDrive;
+  float target = push / 255 * 1800, was = simSpeed;
+  simSpeed = target + (simSpeed - target) * exp(-dt / 0.08);
+  simPlace += target * dt - (simSpeed - was) * 0.08;
+}
+
+void drive(int u) {                     // -255 to 255
+  u = constrain(u, -255, 255);
+  if (SIMULATE) { simulate(); simDrive = u; return; }
+  digitalWrite(AIN1, u &gt; 0); digitalWrite(AIN2, u &lt; 0);
+  analogWrite(PWMA, abs(u));
+}
+
+long place() {                          // where the shaft is, in counts
+  if (SIMULATE) { simulate(); return (long)simPlace; }
+  noInterrupts(); long c = counts; interrupts();
+  return c;
+}
+
+void startMotor() {
+  Serial.begin(115200);
+  pinMode(PWMA, OUTPUT); pinMode(AIN1, OUTPUT); pinMode(AIN2, OUTPUT); pinMode(STBY, OUTPUT);
+  digitalWrite(STBY, HIGH);
+  pinMode(ENC_A, INPUT_PULLUP); pinMode(ENC_B, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(ENC_A), tick, RISING);
+}
+
+const float KP = 3;                     // drive for each count of error
+const int GOAL = 175;                   // half a turn
+
+void attempt(int ms) {
+  drive(0); delay(800);
+  long start = place(), top = 0, end = 0, low = 9999;
+  unsigned long next = millis();
+  int steps = 3000 / ms;
+  for (int k = 0; k &lt; steps; k++) {
+    long x = place() - start;
+    drive(KP * (GOAL - x));             // look, decide, push, and then wait
+    next += ms;
+    while ((long)(millis() - next) &lt; 0) {
+      long y = place() - start;
+      if (y &gt; top) top = y;
+      if (millis() - (next - ms) &lt; (unsigned long)ms &amp;&amp; k &gt; steps * 2 / 3) { if (y &gt; end) end = y; if (y &lt; low) low = y; }
+    }
+  }
+  Serial.print(&quot;every &quot;); Serial.print(ms); Serial.print(&quot; ms   overshoot &quot;);
+  Serial.print(100.0 * (top - GOAL) / GOAL, 0); Serial.print(&quot;%   still swinging by &quot;);
+  Serial.print(end - low); Serial.println(end - low &gt; 60 ? &quot; counts: UNSTABLE&quot; : &quot; counts&quot;);
+}
+
+void setup() { startMotor(); }
+
+void loop() {
+  int tries[] = {5, 10, 20, 50, 100, 150, 200};
+  for (int ms : tries) attempt(ms);
+  Serial.println();
+  delay(3000);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> Overshoot grows from 23% to over 80%. The lines for 150 and 200 ms end in UNSTABLE.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Why doesn't it run away for ever?</strong></label><div class="sc-body"><p>The theory says “it grows”. Your sketch shows a steady swing.</p><p class="check"><strong>✅ Done when:</strong> The drive can't go above 255. It hits its limit, and the growing stops there. Real things always have limits, and that's where they often break.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>A new decision every T</summary><pre class="snip"><code>drive(KP * (GOAL - x));</code></pre><p>After this line the drive stays the same until the next round. The motor goes on, and nobody looks.</p></details><details class="sc-why"><summary>Watch in between</summary><pre class="snip"><code>long y = place() - start;</code></pre><p>The loop is slow, but the measuring isn't. Otherwise you'd miss the peaks.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: at which loop time does it become unstable? (About 126 ms.)</p></div></li></ol><h2>🛠️ Part B: The real motor</h2><ol class="sc-steps" start="7"><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>⚙️ Small geared motor with an encoder</summary><p><strong>What it is:</strong> N20 size, 6 V, about 300 turns a minute. It has six wires: two for the motor and four for the encoder.</p><p><strong>Why it's here:</strong> The thing that you control.</p></details><details class="sc-why"><summary>🎛️ TB6612FNG motor driver</summary><p><strong>What it is:</strong> With pins soldered on. Good for about 1 A.</p><p><strong>Why it's here:</strong> Lets the Uno drive the motor both ways.</p></details><details class="sc-why"><summary>🔋 4×AA holder with batteries</summary><p><strong>What it is:</strong> 6 V.</p><p><strong>Why it's here:</strong> Feeds the motor, so the Uno doesn't reset.</p></details></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Small geared motor with an encoder</td><td>1</td><td>£6–9</td></tr><tr><td>TB6612FNG motor driver</td><td>1</td><td>£4</td></tr><tr><td>4×AA holder with batteries</td><td>1</td><td>£4</td></tr></table></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Wire the real motor</strong></label><div class="sc-body"><p>Take the batteries out and unplug the USB first. The colours of the encoder's wires differ, so go by the labels on its little board.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Driver VM</td><td>battery +</td></tr><tr><td>Driver VCC, encoder VCC</td><td>Uno 5V</td></tr><tr><td>Driver GND, battery −, encoder GND</td><td>Uno GND</td></tr><tr><td>Driver STBY</td><td>Uno 4</td></tr><tr><td>Driver PWMA, AIN1, AIN2</td><td>Uno 5, 7, 8</td></tr><tr><td>Driver AO1, AO2</td><td>the motor's two wires</td></tr><tr><td>Encoder A, B</td><td>Uno 2, 3</td></tr></table><p class="why">🤔 <strong>How many counts for one turn?</strong> Count them: print <code>place()</code>, turn the output shaft ten times by hand and divide by ten. It's often between 200 and 700.</p><p class="check"><strong>✅ Done when:</strong> In the sketch, change <code>#define SIMULATE 1</code> to <code>0</code>. If the counts go down when the motor goes forward, swap encoder A and B.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-t2.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// The same motor and the same gain, but a slower and slower loop. When does it break?
+// Board: Arduino Uno
+// TB6612FNG: PWMA 5, AIN1 7, AIN2 8, STBY 4. Encoder: A on 2, B on 3. The motor has its own battery.
+
+#define SIMULATE 1                      // 1: a pretend motor, so it runs with no parts. 0: your real one.
+
+const int PWMA = 5, AIN1 = 7, AIN2 = 8, STBY = 4, ENC_A = 2, ENC_B = 3;
+volatile long counts = 0;
+void tick() { if (digitalRead(ENC_B)) counts--; else counts++; }
+
+float simDrive = 0, simSpeed = 0, simPlace = 0;
+unsigned long simLast = 0;
+void simulate() {                       // full speed 1,800 counts a second, time constant 80 ms, some friction
+  float dt = (micros() - simLast) / 1e6;
+  simLast = micros();
+  float push = abs(simDrive) &lt; 15 ? 0 : simDrive;
+  float target = push / 255 * 1800, was = simSpeed;
+  simSpeed = target + (simSpeed - target) * exp(-dt / 0.08);
+  simPlace += target * dt - (simSpeed - was) * 0.08;
+}
+
+void drive(int u) {                     // -255 to 255
+  u = constrain(u, -255, 255);
+  if (SIMULATE) { simulate(); simDrive = u; return; }
+  digitalWrite(AIN1, u &gt; 0); digitalWrite(AIN2, u &lt; 0);
+  analogWrite(PWMA, abs(u));
+}
+
+long place() {                          // where the shaft is, in counts
+  if (SIMULATE) { simulate(); return (long)simPlace; }
+  noInterrupts(); long c = counts; interrupts();
+  return c;
+}
+
+void startMotor() {
+  Serial.begin(115200);
+  pinMode(PWMA, OUTPUT); pinMode(AIN1, OUTPUT); pinMode(AIN2, OUTPUT); pinMode(STBY, OUTPUT);
+  digitalWrite(STBY, HIGH);
+  pinMode(ENC_A, INPUT_PULLUP); pinMode(ENC_B, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(ENC_A), tick, RISING);
+}
+
+const float KP = 3;                     // drive for each count of error
+const int GOAL = 175;                   // half a turn
+
+void attempt(int ms) {
+  drive(0); delay(800);
+  long start = place(), top = 0, end = 0, low = 9999;
+  unsigned long next = millis();
+  int steps = 3000 / ms;
+  for (int k = 0; k &lt; steps; k++) {
+    long x = place() - start;
+    drive(KP * (GOAL - x));             // look, decide, push, and then wait
+    next += ms;
+    while ((long)(millis() - next) &lt; 0) {
+      long y = place() - start;
+      if (y &gt; top) top = y;
+      if (millis() - (next - ms) &lt; (unsigned long)ms &amp;&amp; k &gt; steps * 2 / 3) { if (y &gt; end) end = y; if (y &lt; low) low = y; }
+    }
+  }
+  Serial.print(&quot;every &quot;); Serial.print(ms); Serial.print(&quot; ms   overshoot &quot;);
+  Serial.print(100.0 * (top - GOAL) / GOAL, 0); Serial.print(&quot;%   still swinging by &quot;);
+  Serial.print(end - low); Serial.println(end - low &gt; 60 ? &quot; counts: UNSTABLE&quot; : &quot; counts&quot;);
+}
+
+void setup() { startMotor(); }
+
+void loop() {
+  int tries[] = {5, 10, 20, 50, 100, 150, 200};
+  for (int ms : tries) attempt(ms);
+  Serial.println();
+  delay(3000);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> You can hear it: a short click at 5 ms, a wobble at 50 ms, and wild swinging at 200 ms.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Compare with the theory</strong></label><div class="sc-body"><p>Put your own K and tau from the last lab into the Python program.</p><p class="check"><strong>✅ Done when:</strong> A limit for your motor. The real one is often a bit more patient, because friction calms it down.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="12"><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Clamp the motor down, and keep hair, sleeves and fingers away from the shaft.</li><li>Batteries out before you change a wire.</li><li>Feel the driver now and then. If you can't keep a finger on it, let it cool down.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Add a <code>delay(20)</code> to a good loop, as if you were sending data. What does it do?</li><li>Print the loop time that you really get.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Keep T = 150 ms and make it stable again, without lowering Kp by more than a third.</li><li>Work out the limit on paper from the trace and the determinant.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-t2">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-t2";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

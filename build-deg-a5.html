@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A scale from a load cell · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-a5">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 2 · Circuits and Systems, unit 1</span></div>
+    <h1>A scale from a load cell</h1>
+    <p class="lede-left">One gram changes a voltage by a millionth of a volt. Find out which amplifier can see that, then weigh a pencil.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Compares amplifiers by the error that their resistors make.</li><li>Reads a 24-bit converter with no library.</li><li>Sets its own zero and scale.</li></ul><p class="muted">Lab for <a href="degree.html#cas1">Circuits and Systems, unit 1</a>. Time: 40 minutes in Python, an hour with parts. Cost: about £6 if you have an Uno.</p></section>
+    <h2>💻 Part A: Which amplifier?</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>How small is it?</strong></label><div class="sc-body"><p>A 1 kg cell gives 1 mV for each volt of supply at full load. The supply is 5 V. What does 1 g give? How many of an Uno's 4.9 mV steps is that?</p><details class="sc-why"><summary>Check your answer</summary><p>5 mV ÷ 1,000 = <strong>5 µV</strong>. That's a thousandth of a step.</p></details><p class="check"><strong>✅ Done when:</strong> You see why it needs an amplifier.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-a5-bridge.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># A load cell gives a few thousandths of a volt on top of 2.5 V. Which amplifier can see it?
+import random
+
+SUPPLY, FULL = 5.0, 0.005                  # 1 mV for each volt of supply, so 5 mV at full load
+
+def bridge(load):                          # load from 0 to 1. Returns both outputs in volts
+    return 2.5 + load * FULL / 2, 2.5 - load * FULL / 2
+
+def one_opamp(plus, minus, tol):           # a difference amplifier with a gain of 100
+    r = [x * random.uniform(1 - tol, 1 + tol) for x in (1e3, 100e3, 1e3, 100e3)]
+    at_plus = plus * r[1] / (r[0] + r[1])
+    return at_plus * (1 + r[3] / r[2]) - minus * r[3] / r[2]
+
+def three_opamps(plus, minus, tol):        # two buffers with a gain of 100 for the DIFFERENCE only, then gain 1
+    rg, ra, rb = [x * random.uniform(1 - tol, 1 + tol) for x in (1e3, 49.5e3, 49.5e3)]
+    i = (plus - minus) / rg
+    a, b = plus + i * ra, minus - i * rb
+    r = [10e3 * random.uniform(1 - tol, 1 + tol) for _ in range(4)]
+    return a * r[1] / (r[0] + r[1]) * (1 + r[3] / r[2]) - b * r[3] / r[2]
+
+random.seed(1)
+print(&quot;Full load should give 0.500 V. No load should give 0.&quot;)
+for name, amp in ((&quot;one op-amp&quot;, one_opamp), (&quot;three op-amps&quot;, three_opamps)):
+    for tol in (0.01, 0.001):
+        wrong = [amp(*bridge(0), tol) for _ in range(2000)]
+        spread = (sum(v * v for v in wrong) / 2000) ** 0.5
+        print(f&quot;{name:14} {tol * 100:4} % resistors: with no load it&#x27;s off by {spread * 1000:5.1f} mV, &quot;
+              f&quot;as if {spread / 0.5 * 100:5.2f} % of full load were on it&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> Four lines. With 1% resistors one op-amp is off by about 6% of full load, and three op-amps by about 3%.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>What does that tell you?</strong></label><div class="sc-body"><p>A “tare” button takes away any steady error. So why does it matter?</p><details class="sc-why"><summary>Check your answer</summary><p>The 2.5 V that both wires share isn't steady. It carries hum and moves with the supply. All of that leaks through at the same rate. And resistors drift when they get warm.</p></details><p class="check"><strong>✅ Done when:</strong> A reason to use a chip with resistors that were matched in the factory.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Try it in Wokwi</strong></label><div class="sc-body"><p>Open <a href="https://wokwi.com/projects/new/arduino-uno" target="_blank" rel="noopener">a new Uno project</a>. Click <strong>+</strong>, search for <strong>HX711</strong> and add it. Join VCC to 5V, GND to GND, DT to 3 and SCK to 2. Paste the code and press ▶.</p><details class="g-code" open><summary>⌨️ deg-a5.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Weighs things with a load cell and an HX711, a 24-bit converter with its own low-noise amplifier.
+// Board: Arduino Uno
+// HX711: VCC to 5V, GND to GND, DT to pin 3, SCK to pin 2.
+// Send t to set zero. Put a known weight on and send its grams, such as 100, to set the scale.
+
+float zero = 0, perGram = 420;             // 420 suits Wokwi&#x27;s 5 kg cell. Yours will differ.
+
+long readOnce() {                          // 24 bits, highest first, then one more pulse for a gain of 128
+  while (digitalRead(3)) { }               // it pulls DT low when a reading is ready
+  long v = 0;
+  noInterrupts();
+  for (byte i = 0; i &lt; 24; i++) {
+    digitalWrite(2, HIGH); delayMicroseconds(1);
+    v = v &lt;&lt; 1 | digitalRead(3);
+    digitalWrite(2, LOW); delayMicroseconds(1);
+  }
+  digitalWrite(2, HIGH); delayMicroseconds(1); digitalWrite(2, LOW);
+  interrupts();
+  return v &amp; 0x800000 ? v - 0x1000000 : v;    // two&#x27;s complement with 24 bits
+}
+
+float mean, spread;
+void measure() {
+  float sum = 0, squares = 0;
+  long first = readOnce();
+  for (byte i = 0; i &lt; 10; i++) { float d = readOnce() - first; sum += d; squares += d * d; }
+  mean = first + sum / 10;
+  spread = sqrt(max(0.0, squares / 10 - sum * sum / 100));
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(2, OUTPUT); pinMode(3, INPUT);
+  measure();
+  zero = mean;
+}
+
+void loop() {
+  measure();
+  Serial.print((mean - zero) / perGram, 1); Serial.print(&quot; g   (noise &quot;);
+  Serial.print(spread / fabs(perGram), 2); Serial.print(&quot; g, raw &quot;); Serial.print(mean, 0); Serial.println(&quot;)&quot;);
+  if (Serial.available()) {
+    if (Serial.peek() == &#x27;t&#x27;) { zero = mean; Serial.println(&quot;Zero set&quot;); }
+    else {
+      float grams = Serial.parseFloat();
+      if (grams &gt; 0) { perGram = (mean - zero) / grams; Serial.print(&quot;Scale set: &quot;); Serial.print(perGram, 1); Serial.println(&quot; counts a gram&quot;); }
+    }
+    while (Serial.available()) Serial.read();
+  }
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> It prints about 0 g. Click the load cell while it runs and move its slider: the number follows. If the scale is off, send the true number of grams, and it sets itself.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Wait until it's ready</summary><pre class="snip"><code>while (digitalRead(3)) { }</code></pre><p>The chip measures 10 times a second. It pulls DT low when a new number is there.</p></details><details class="sc-why"><summary>A negative number with 24 bits</summary><pre class="snip"><code>v &amp; 0x800000 ? v - 0x1000000 : v</code></pre><p>Two's complement again. The Uno's long has 32 bits, so the sign has to be put in by hand.</p></details><details class="sc-why"><summary>Don't interrupt</summary><pre class="snip"><code>noInterrupts();</code></pre><p>If SCK stays high for more than 60 µs, the chip goes to sleep. An interrupt at the wrong moment could do that.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: how large is the error of one op-amp with 1% resistors? (About 6% of full load.)</p></div></li></ol><h2>🛠️ Part B: Weigh something</h2><ol class="sc-steps" start="6"><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>⚖️ Load cell, 1 kg, with an HX711 board</summary><p><strong>What it is:</strong> An aluminium bar with four wires. Often sold as a set. Solder the pins on.</p><p><strong>Why it's here:</strong> The bar bends by a hair, and the chip sees it.</p></details><details class="sc-why"><summary>🪵 Two small boards and screws</summary><p><strong>What it is:</strong> The bar needs a gap above and below, so that it can bend.</p><p><strong>Why it's here:</strong> The base and the plate.</p></details></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Load cell, 1 kg, with an HX711 board</td><td>1</td><td>£5</td></tr><tr><td>Two small boards and screws</td><td>1</td><td>£1</td></tr></table></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Mount the bar</strong></label><div class="sc-body"><p>Screw one end to the base and the other end to the plate, with a washer between them at both ends. The arrow on the bar points down. Nothing else may touch it.</p><p class="check"><strong>✅ Done when:</strong> Press gently on the free end: it springs back.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Wire it</strong></label><div class="sc-body"><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Cell red</td><td>HX711 E+</td></tr><tr><td>Cell black</td><td>HX711 E−</td></tr><tr><td>Cell white, green</td><td>HX711 A−, A+</td></tr><tr><td>HX711 VCC, GND</td><td>Uno 5V, GND</td></tr><tr><td>HX711 DT, SCK</td><td>Uno 3, 2</td></tr></table><p class="why">🤔 <strong>Other colours?</strong> Measure between pairs of wires. The two pairs with the highest resistance (about 1 kΩ) are E+ and E−, and A+ and A−.</p><p class="check"><strong>✅ Done when:</strong> Four wires to the cell and four to the Uno.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-a5.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Weighs things with a load cell and an HX711, a 24-bit converter with its own low-noise amplifier.
+// Board: Arduino Uno
+// HX711: VCC to 5V, GND to GND, DT to pin 3, SCK to pin 2.
+// Send t to set zero. Put a known weight on and send its grams, such as 100, to set the scale.
+
+float zero = 0, perGram = 420;             // 420 suits Wokwi&#x27;s 5 kg cell. Yours will differ.
+
+long readOnce() {                          // 24 bits, highest first, then one more pulse for a gain of 128
+  while (digitalRead(3)) { }               // it pulls DT low when a reading is ready
+  long v = 0;
+  noInterrupts();
+  for (byte i = 0; i &lt; 24; i++) {
+    digitalWrite(2, HIGH); delayMicroseconds(1);
+    v = v &lt;&lt; 1 | digitalRead(3);
+    digitalWrite(2, LOW); delayMicroseconds(1);
+  }
+  digitalWrite(2, HIGH); delayMicroseconds(1); digitalWrite(2, LOW);
+  interrupts();
+  return v &amp; 0x800000 ? v - 0x1000000 : v;    // two&#x27;s complement with 24 bits
+}
+
+float mean, spread;
+void measure() {
+  float sum = 0, squares = 0;
+  long first = readOnce();
+  for (byte i = 0; i &lt; 10; i++) { float d = readOnce() - first; sum += d; squares += d * d; }
+  mean = first + sum / 10;
+  spread = sqrt(max(0.0, squares / 10 - sum * sum / 100));
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(2, OUTPUT); pinMode(3, INPUT);
+  measure();
+  zero = mean;
+}
+
+void loop() {
+  measure();
+  Serial.print((mean - zero) / perGram, 1); Serial.print(&quot; g   (noise &quot;);
+  Serial.print(spread / fabs(perGram), 2); Serial.print(&quot; g, raw &quot;); Serial.print(mean, 0); Serial.println(&quot;)&quot;);
+  if (Serial.available()) {
+    if (Serial.peek() == &#x27;t&#x27;) { zero = mean; Serial.println(&quot;Zero set&quot;); }
+    else {
+      float grams = Serial.parseFloat();
+      if (grams &gt; 0) { perGram = (mean - zero) / grams; Serial.print(&quot;Scale set: &quot;); Serial.print(perGram, 1); Serial.println(&quot; counts a gram&quot;); }
+    }
+    while (Serial.available()) Serial.read();
+  }
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> A line about once a second, with a noise of well under a gram.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Set the scale</strong></label><div class="sc-body"><p>Send <strong>t</strong> with nothing on it. Put on something that you know: ten £1 coins weigh 87.5 g. Send <strong>87.5</strong>.</p><p class="check"><strong>✅ Done when:</strong> It shows 87.5 g. Take the coins off, and it goes back to 0. If the weight comes out negative, swap A+ and A−.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>How good is it?</strong></label><div class="sc-body"><p>Weigh one coin at a time, ten times. Work out the mean and the spread, as in <a href="build-deg-n2.html">the error bar lab</a>.</p><p class="check"><strong>✅ Done when:</strong> A result with an error bar. A £1 coin is 8.75 g.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="13"><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Don't load the cell above its limit. It bends for good, and its zero moves.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Weigh a plant pot and see when it needs water.</li><li>A cat bed that logs when the cat comes and goes.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Leave it for a night with a weight on it and log it. How much does it creep, and does that follow the temperature?</li><li>The HX711 can also run at 80 readings a second (pin RATE). What does that do to the noise? Predict it first.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-a5">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-a5";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>
