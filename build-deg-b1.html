@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A room sensor on four layers · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-b1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 3 · PCB Design and Manufacture, unit 1</span></div>
+    <h1>A room sensor on four layers</h1>
+    <p class="lede-left">Current always comes back. On a four-layer board it can do so right below the track it came on. Work out what that buys you, then draw such a board.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Compares two and four layers in numbers.</li><li>Draws the schematic of a small Wi-Fi sensor.</li><li>Lays it out with a whole layer of ground.</li></ul><p class="muted">Lab for <a href="degree.html#pcb1">PCB Design and Manufacture, unit 1</a>. Time: an hour for Part A, two evenings for Part B. Cost: nothing until you order.</p></section>
+    <h2>🐍 Part A: Where does the current come back?</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>A track runs 1.5 mm above a sheet of ground, another one 0.2 mm above it. The current comes back in the sheet. For which of them does it stay closer to the track?</p><p class="check"><strong>✅ Done when:</strong> A guess.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-b1-return.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Where does the current come back? Two layers against four.
+import math
+
+def share(x, h):                       # how much of the return current runs within x mm of the middle of the track, on each side
+    # TODO 1: 2 / pi * atan(x / h), with h = height of the track above the ground plane
+    return 0.0
+
+def crosstalk(d, h):                   # how much of a signal is heard by a track d mm away (long tracks, rule of thumb)
+    # TODO 2: 1 / (1 + (d / h) squared)
+    return 0.0
+
+def inductance(length, w, h):          # nH of a track w mm wide, h mm above the plane, and its way back
+    return 0.2 * length * math.log(8 * h / w + w / (4 * h))
+
+W = 0.2
+boards = ((&quot;2 layers, plane at the bottom&quot;, 1.5), (&quot;4 layers, plane on layer 2&quot;, 0.2))
+print(&quot;Within 1 mm of the track on each side runs this much of the return current:&quot;)
+for name, h in boards: print(f&quot;  {name:30} {100 * share(1, h):5.0f}%&quot;)
+
+print(&quot;\nA neighbour with a gap of 0.3 mm (0.5 mm from middle to middle) hears:&quot;)
+for name, h in boards: print(f&quot;  {name:30} {100 * crosstalk(0.5, h):5.0f}%&quot;)
+
+print(&quot;\nHow far away must it be, to hear 5%?&quot;)
+for name, h in boards:
+    d = 0.1
+    while crosstalk(d, h) &gt; 0.05: d += 0.01
+    print(f&quot;  {name:30} {d:5.1f} mm&quot;)
+
+print(&quot;\nThe ground jumps when 8 pins switch 20 mA each within 2 ns, over a 30 mm track:&quot;)
+for name, h in boards:
+    nH = inductance(30, W, h)
+    print(f&quot;  {name:30} {nH:5.1f} nH each, {nH * 0.020 / 2 * 1000:4.0f} mV on each line&quot;)
+
+print(&quot;\nA slot in the plane, right across the track. The current has to go round it:&quot;)
+for slot in (5, 10, 20, 40):
+    loop = math.pi / 4 * slot * slot / 2                              # half an ellipse, in mm2
+    extra = 0.4 * math.pi * slot / 2 * (math.log(8 * slot / 2 / W) - 2) / 2     # half of a round loop, in nH
+    print(f&quot;  {slot:3} mm wide: about {extra:4.0f} nH more, or {extra * 0.020 / 2 * 1000:4.0f} mV&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> All zeros in the first two parts.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: the way back</strong></label><div class="sc-body"><p>The return current spreads out sideways, but not far.</p><p class="check"><strong>✅ Done when:</strong> Within 1 mm: 37% on two layers, <strong>87% on four</strong>.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: the neighbour</strong></label><div class="sc-body"><p>Whoever sits in that spread-out current hears it.</p><p class="check"><strong>✅ Done when:</strong> 90% against <strong>14%</strong>. For the same quiet, tracks on two layers need 7 times the distance.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Read the rest</strong></label><div class="sc-body"><p>What does a slot of 20 mm in the ground cost?</p><p class="check"><strong>✅ Done when:</strong> About 250 mV on a line that switches fast. A chip at 3.3 V may take that for a signal.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-b1.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># Where does the current come back? Two layers against four.
+import math
+
+def share(x, h):                       # how much of the return current runs within x mm of the middle of the track, on each side
+    return 2 / math.pi * math.atan(x / h)
+
+def crosstalk(d, h):                   # how much of a signal is heard by a track d mm away (long tracks, rule of thumb)
+    return 1 / (1 + (d / h) ** 2)
+
+def inductance(length, w, h):          # nH of a track w mm wide, h mm above the plane, and its way back
+    return 0.2 * length * math.log(8 * h / w + w / (4 * h))
+
+W = 0.2
+boards = ((&quot;2 layers, plane at the bottom&quot;, 1.5), (&quot;4 layers, plane on layer 2&quot;, 0.2))
+print(&quot;Within 1 mm of the track on each side runs this much of the return current:&quot;)
+for name, h in boards: print(f&quot;  {name:30} {100 * share(1, h):5.0f}%&quot;)
+
+print(&quot;\nA neighbour with a gap of 0.3 mm (0.5 mm from middle to middle) hears:&quot;)
+for name, h in boards: print(f&quot;  {name:30} {100 * crosstalk(0.5, h):5.0f}%&quot;)
+
+print(&quot;\nHow far away must it be, to hear 5%?&quot;)
+for name, h in boards:
+    d = 0.1
+    while crosstalk(d, h) &gt; 0.05: d += 0.01
+    print(f&quot;  {name:30} {d:5.1f} mm&quot;)
+
+print(&quot;\nThe ground jumps when 8 pins switch 20 mA each within 2 ns, over a 30 mm track:&quot;)
+for name, h in boards:
+    nH = inductance(30, W, h)
+    print(f&quot;  {name:30} {nH:5.1f} nH each, {nH * 0.020 / 2 * 1000:4.0f} mV on each line&quot;)
+
+print(&quot;\nA slot in the plane, right across the track. The current has to go round it:&quot;)
+for slot in (5, 10, 20, 40):
+    loop = math.pi / 4 * slot * slot / 2                              # half an ellipse, in mm2
+    extra = 0.4 * math.pi * slot / 2 * (math.log(8 * slot / 2 / W) - 2) / 2     # half of a round loop, in nH
+    print(f&quot;  {slot:3} mm wide: about {extra:4.0f} nH more, or {extra * 0.020 / 2 * 1000:4.0f} mV&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Two lines.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>A sheet knows the way</summary><pre class="snip"><code>math.atan(x / h)</code></pre><p>Nobody tells the current where to go. It takes the way with the smallest loop, and that's right under the track.</p></details><details class="sc-why"><summary>The square helps</summary><pre class="snip"><code>(d / h) ** 2</code></pre><p>Half the height to the ground is as good as twice the distance to the neighbour.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: your track crosses a gap between two ground areas. What does the current do? (It goes all the way round, and the loop becomes an antenna.)</p></div></li></ol><h2>🛠️ Part B: Draw it in KiCad</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details><details class="sc-why"><summary>🟩 KiCad 9 or newer, on a computer</summary><p><strong>What it is:</strong> Free.</p><p><strong>Why it's here:</strong> Where you draw the board.</p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr><tr><td>KiCad 9 or newer, on a computer</td><td>1</td><td>£0</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Place the parts</strong></label><div class="sc-body"><p>Get <a href="https://www.kicad.org/download/" target="_blank" rel="noopener">kicad.org/download</a> if you don't have it. New project <code>room-node</code>. In the Schematic Editor press <strong>A</strong> and place:</p><table class="sc-table"><tr><th>Ref</th><th>Symbol</th><th>Value</th><th>Footprint</th></tr><tr><td>U3</td><td>ESP32-S3-WROOM-1</td><td></td><td>RF_Module:ESP32-S3-WROOM-1</td></tr><tr><td>U4</td><td>SHT4x</td><td>SHT40</td><td>Sensor_Humidity: Sensirion_DFN-4_1.5x1.5mm_P0.8mm_SHT4x_NoCentralPad</td></tr><tr><td>U2</td><td>AP2112K-3.3</td><td></td><td>Package_TO_SOT_SMD:SOT-23-5</td></tr><tr><td>C1, C2</td><td>C</td><td>1u</td><td>Capacitor_SMD:C_0805_2012Metric</td></tr><tr><td>C3</td><td>C</td><td>22u</td><td>Capacitor_SMD:C_0805_2012Metric</td></tr><tr><td>C4, C6</td><td>C</td><td>100n</td><td>Capacitor_SMD:C_0603_1608Metric</td></tr><tr><td>C5</td><td>C</td><td>1u</td><td>Capacitor_SMD:C_0603_1608Metric</td></tr><tr><td>R3, R4, R5, R6</td><td>R</td><td>10k</td><td>Resistor_SMD:R_0603_1608Metric</td></tr><tr><td>R7</td><td>R</td><td>1k</td><td>Resistor_SMD:R_0603_1608Metric</td></tr><tr><td>D1</td><td>LED</td><td>green</td><td>LED_SMD:LED_0603_1608Metric</td></tr><tr><td>SW1, SW2</td><td>SW_Push</td><td>RESET, BOOT</td><td>Button_Switch_SMD:SW_SPST_B3U-1000P</td></tr><tr><td>TP1 to TP4</td><td>TestPoint</td><td>GND, 5V, 3V3, TEST</td><td>TestPoint:TestPoint_Pad_D1.5mm</td></tr></table><p class="check"><strong>✅ Done when:</strong> 21 parts. Leave room on the left for the USB socket: that's the next lab.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Join them</strong></label><div class="sc-body"><p>Every connection on the schematic. A "net" is one wire, however many pins it joins.</p><table class="sc-table"><tr><th>Net</th><th>Joins these pins</th></tr><tr><td>+5V</td><td>U2 VIN and EN, C1, TP2</td></tr><tr><td>+3V3</td><td>U2 VOUT, C2, C3, C4, U3 pin 2, U4 VDD, C6, R3, R4, R5, R6, TP3</td></tr><tr><td>GND</td><td>U2 GND, U3 pins 1, 40 and 41, U4 VSS, the other end of C1 to C6, SW1, SW2 and D1, TP1</td></tr><tr><td>EN</td><td>U3 pin 3, R3, C5, SW1</td></tr><tr><td>BOOT</td><td>U3 pin 27 (IO0), R4, SW2</td></tr><tr><td>SDA</td><td>U3 pin 12 (IO8), U4 SDA, R5</td></tr><tr><td>SCL</td><td>U3 pin 17 (IO9), U4 SCL, R6</td></tr><tr><td>LED</td><td>U3 pin 4 (IO4) → R7 → D1</td></tr><tr><td>TEST</td><td>U3 pin 5 (IO5), TP4</td></tr></table><p>Put no-connect flags (<strong>Q</strong>) on all other pins of U3, except pins 13 and 14. Put a PWR_FLAG on +5V and GND.</p><p class="check"><strong>✅ Done when:</strong> Inspect → Electrical Rules Checker: no errors, apart from pins 13 and 14.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Choose four layers</strong></label><div class="sc-body"><ol><li>In the PCB Editor: <strong>File → Board Setup → Board Stackup → Physical Stackup</strong>. Copper layers: <strong>4</strong>.</li><li>Set both outer dielectrics (prepreg) to <strong>0.2 mm</strong> with an epsilon of 4.6, and the core to 1.065 mm.</li><li>Under <strong>Board Editor Layers</strong>, name In1.Cu <strong>GND</strong> and In2.Cu <strong>PWR</strong>.</li></ol><p class="why">🤔 <strong>Whose numbers?</strong> They're JLCPCB's usual four-layer board with 7628 glass. If you order elsewhere, take that maker's table.</p><p class="check"><strong>✅ Done when:</strong> About 1.6 mm in all.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Place the parts on the board</strong></label><div class="sc-body"><ol><li>Draw an outline of 50 × 30 mm on Edge.Cuts. Press <strong>F8</strong> to fetch the parts.</li><li>U3 at the right edge, with its <strong>antenna at the very edge or over it</strong>. No copper on any layer below the antenna: use <strong>Place → Rule Area</strong>.</li><li>U2 at the left. The SHT40 in the corner that's farthest from both, because warm chips would lie to it.</li><li>C4 right at pin 2 of U3, C3 behind it. C6 right at the SHT40. C1 and C2 right at U2.</li></ol><p class="check"><strong>✅ Done when:</strong> Each small capacitor sits within 3 mm of its pin.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Pour the ground</strong></label><div class="sc-body"><p>Choose In1.Cu, then <strong>Place → Draw Filled Zones</strong>, net GND, around the whole board. Do the same on In2.Cu with +3V3, and on F.Cu and B.Cu with GND. Press <strong>B</strong> to fill.</p><p class="check"><strong>✅ Done when:</strong> In1.Cu is one whole sheet. Nothing cuts it.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Route it</strong></label><div class="sc-body"><p>Press <strong>X</strong> to route. +5V with 0.5 mm, the rest with 0.2 mm. Each GND pad gets its own via (<strong>V</strong>) right beside it, straight down to the sheet. Put 9 vias under the pad in the middle of U3: they carry its heat away.</p><p class="check"><strong>✅ Done when:</strong> No thin lines left. No signal runs on In1.Cu.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Check the way back</strong></label><div class="sc-body"><p>Show only F.Cu and In1.Cu. Follow each track with your finger. Is there ground below, all the way?</p><p>Before you order, check the board against what the factory can make. <strong>File → Board Setup → Design Rules → Constraints</strong>: set minimum track width <strong>0.15 mm</strong>, minimum clearance <strong>0.15 mm</strong>, minimum via hole <strong>0.3 mm</strong> and via diameter <strong>0.6 mm</strong> (safe values for JLCPCB, PCBWay and Aisler). Then <strong>Inspect → Design Rules Checker → Run DRC</strong>.</p><p class="check"><strong>✅ Done when:</strong> 0 errors and 0 unconnected items. Warnings about silkscreen overlapping pads are worth fixing too: the factory will clip the text.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="17"><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>No voltage in this lab. When you power the finished board later, use USB, never a charger of unknown make.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Order two and four layers as a quote, and compare the price: it's often only a few pounds more.</li><li>Next lab: USB. Then a review, and only then the order.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Do the same on two layers. Which tracks have to cut the ground?</li><li>Move the sensor onto a tongue with slots around it, so no heat creeps in.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-b1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-b1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

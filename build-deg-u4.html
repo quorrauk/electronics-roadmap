@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Between two clocks · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-u4">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 3 · Digital Systems Design, unit 4</span></div>
+    <h1>Between two clocks</h1>
+    <p class="lede-left">A flip-flop that's asked at the wrong moment can't decide. This happens thousands of times a second in every chip with two clocks. Learn to live with it.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Shows a flip-flop hanging in between.</li><li>Tames it with a second one.</li><li>Carries a number across, without a single false reading.</li></ul><p class="muted">Lab for <a href="degree.html#dsd4">Digital Systems Design, unit 4</a>. Time: an hour and a half, all in the browser. Cost: nothing.</p></section>
+    <h2>💻 Part A: A million nanoseconds</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Think first</strong></label><div class="sc-body"><p>A counter goes from 0111 to 1000. Four wires change, but not at exactly the same moment. Somebody reads in the middle of it. What might they see?</p><details class="sc-why"><summary>Check your answer</summary><p>Anything from 0000 to 1111.</p></details><p class="check"><strong>✅ Done when:</strong> You see that a number is worse than a single wire.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Set up the simulator</strong></label><div class="sc-body"><p>Open <a href="https://www.edaplayground.com" target="_blank" rel="noopener">EDA Playground</a> and log in (free). The left pane is <strong>testbench.sv</strong>, the right one is <strong>design.sv</strong>. Empty both. On the left of the page, under <strong>Tools &amp; Simulators</strong>, choose <strong>Icarus Verilog</strong>. Tick <strong>Open EPWave after run</strong> if you want to see the waves.</p><p>Left pane, the test. It's complete:</p><details class="g-code" open><summary>📄 testbench.sv</summary><button type="button" class="copy">Copy</button><pre><code>// Two clocks that know nothing of each other, and a flip-flop that gets confused.
+`timescale 1ns/1ps
+module shaky_ff (input wire clk, input wire d, output reg q);
+  // If d changes just around the clock edge, q hangs in between (x) for a while, and then falls to either side
+  realtime changed;
+  real hang;
+  integer seed;
+  initial begin q = 0; changed = -100; seed = 7; end
+  always @(d) changed = $realtime;
+  always @(posedge clk) begin
+    #0.05;                                           // the hold time
+    if ($realtime - changed &lt; 0.25) begin
+      testbench.shaken = testbench.shaken + 1;
+      q &lt;= 1&#x27;bx;
+      hang = 0.2 + $dist_exponential(seed, 400) / 1000.0;             // mostly short, rarely long
+      #(hang &gt; 9 ? 9 : hang) q &lt;= $random;
+    end
+    else q &lt;= d;
+  end
+endmodule
+
+module testbench;
+  integer shaken = 0, reads = 0, unsettled = 0, jumps = 0;
+  reg clk_a = 0, clk_b = 0;
+  always #6.85 clk_a = ~clk_a;                       // 73 MHz
+  always #5 clk_b = ~clk_b;                          // 100 MHz, so clk_b looks more often than the counter moves
+  wire [3:0] count, seen;
+  crossing c (clk_a, clk_b, count, seen);
+
+  reg [3:0] last = 0, step;
+  always @(posedge clk_b) if ($realtime &gt; 200) begin
+    #1;                                              // the logic behind it needs the other 9 of the 10 ns
+    reads = reads + 1;
+    if (^seen === 1&#x27;bx) unsettled = unsettled + 1;
+    else begin
+      step = seen - last;                          // the counter goes up by 0 or 1 between two looks
+      if (step &gt; 1 &amp;&amp; reads &gt; 1) begin jumps = jumps + 1; if (jumps &lt;= 3) $display(&quot;  jumped from %0d to %0d&quot;, last, seen); end
+      last = seen;
+    end
+  end
+
+  initial begin
+    $dumpfile(&quot;dump.vcd&quot;); $dumpvars;
+    #2000 $dumpoff;                                  // the first 2 microseconds are enough to look at
+    #998000;
+    $display(&quot;%0d readings. %0d flip-flops were caught in between&quot;, reads, shaken);
+    $display(&quot;%0d readings were not settled, and %0d jumped&quot;, unsettled, jumps);
+    if (shaken &gt; 100 &amp;&amp; unsettled == 0 &amp;&amp; jumps == 0) $display(&quot;PASS&quot;); else $display(&quot;FAIL&quot;);
+    $finish;
+  end
+endmodule</code></pre></details><p>Right pane, the design:</p><details class="g-code" open><summary>📄 design.sv (yours to finish)</summary><button type="button" class="copy">Copy</button><pre><code>// Getting a signal, and a whole number, from one clock into another.
+`timescale 1ns/1ps
+module sync2 (input wire clk, input wire in, output wire out);        // for one single bit
+  // TODO 1: two flip-flops in a row, a and then b, and out is b. Use the module shaky_ff twice
+  shaky_ff only (clk, in, out);
+endmodule
+
+module crossing (                                    // a counter runs on clk_a, and clk_b wants to know its value
+  input wire clk_a, input wire clk_b,
+  output reg [3:0] count, output wire [3:0] seen
+);
+  initial count = 0;
+  always @(posedge clk_a) count &lt;= count + 1;
+
+  reg [3:0] sent;
+  wire [3:0] arrived;
+  initial sent = 0;
+  // TODO 2: send Gray code: the number, exclusive-or the number shifted right by one
+  always @(posedge clk_a) sent &lt;= count;
+  sync2 s0 (clk_b, sent[0], arrived[0]);
+  sync2 s1 (clk_b, sent[1], arrived[1]);
+  sync2 s2 (clk_b, sent[2], arrived[2]);
+  sync2 s3 (clk_b, sent[3], arrived[3]);
+  // TODO 3: turn it back: the top bit stays, and each lower bit is arrived[i] ^ seen[i + 1]
+  assign seen = arrived;
+endmodule</code></pre></details><p class="check"><strong>✅ Done when:</strong> Readings that weren't settled, and hundreds that jumped, such as from 11 to 13. FAIL.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: a second flip-flop</strong></label><div class="sc-body"><p>The first may hang, but it has a whole clock to make up its mind before the second looks.</p><details class="sc-why"><summary>Stuck? A hint</summary><p>A wire a between them. <code>shaky_ff first (clk, in, a);</code></p></details><p class="check"><strong>✅ Done when:</strong> <strong>0 readings not settled</strong>. But more than 1,000 still jump: each bit is clean now, but they don't belong together.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: Gray code</strong></label><div class="sc-body"><p>Count so that only <strong>one</strong> bit changes in each step: 0000, 0001, 0011, 0010, 0110 … The rule is number ^ (number &gt;&gt; 1).</p><p class="check"><strong>✅ Done when:</strong> It gets worse for now, since nobody turns it back.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>TODO 3: and back</strong></label><div class="sc-body"><p>The top bit is right as it is. Each lower one is its own bit, exclusive-or the finished one above it.</p><details class="sc-why"><summary>Stuck? A hint</summary><p>The finished bit i is the exclusive-or of all arrived bits from i upwards. Verilog can do that with <code>^arrived[3:1]</code>.</p></details><p class="check"><strong>✅ Done when:</strong> 0 not settled, 0 jumped, <strong>PASS</strong>. And 1,460 flip-flops still hung in between. It just doesn't matter any more.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Take one away</strong></label><div class="sc-body"><p>Keep the Gray code, but use only one flip-flop.</p><p class="check"><strong>✅ Done when:</strong> About 230 readings aren't settled, but none jumps. So the two cures cure two different illnesses.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished design</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>📄 deg-u4.v (finished)</summary><button type="button" class="copy">Copy</button><pre><code>// Getting a signal, and a whole number, from one clock into another.
+`timescale 1ns/1ps
+module sync2 (input wire clk, input wire in, output wire out);        // for one single bit
+  wire a;
+  shaky_ff first (clk, in, a);
+  shaky_ff second (clk, a, out);
+endmodule
+
+module crossing (                                    // a counter runs on clk_a, and clk_b wants to know its value
+  input wire clk_a, input wire clk_b,
+  output reg [3:0] count, output wire [3:0] seen
+);
+  initial count = 0;
+  always @(posedge clk_a) count &lt;= count + 1;
+
+  reg [3:0] sent;
+  wire [3:0] arrived;
+  initial sent = 0;
+  always @(posedge clk_a) sent &lt;= count ^ (count &gt;&gt; 1);
+  sync2 s0 (clk_b, sent[0], arrived[0]);
+  sync2 s1 (clk_b, sent[1], arrived[1]);
+  sync2 s2 (clk_b, sent[2], arrived[2]);
+  sync2 s3 (clk_b, sent[3], arrived[3]);
+  assign seen = {arrived[3], arrived[3] ^ arrived[2], ^arrived[3:1], ^arrived};
+endmodule</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Same results.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Hanging in between</summary><pre class="snip"><code>q &lt;= 1&#x27;bx;</code></pre><p>In a real chip, x is a voltage in the middle. It falls to one side after a while, but nobody can say when.</p></details><details class="sc-why"><summary>Rarely long</summary><pre class="snip"><code>$dist_exponential(seed, 400)</code></pre><p>Most hang for less than a nanosecond. The chance of a long wait falls very fast with time, and that's why one more clock helps so much.</p></details><details class="sc-why"><summary>One bit at a time</summary><pre class="snip"><code>count ^ (count &gt;&gt; 1)</code></pre><p>If only one bit changes, a reading in the middle gives the old or the new number. Both are true enough.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: does the second flip-flop make it impossible? (No. Only so rare that you'd wait for thousands of years.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser with EDA Playground</summary><p><strong>What it is:</strong> Free, with a login.</p><p><strong>Why it's here:</strong> Runs the simulator.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser with EDA Playground</td><td>1</td><td>£0</td></tr></table></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="11"><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Nothing here has a voltage.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Your rotary encoder uses Gray code too, for the same reason.</li><li>The UART receiver from Year 2 begins with two flip-flops. Now you know why.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Make the clock of the receiver 500 MHz (#1). What happens to two flip-flops? And to three?</li><li>Build a queue between two clocks: a memory with two pointers in Gray code.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-u4">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-u4";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

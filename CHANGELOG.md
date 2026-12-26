@@ -2,6 +2,14 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
+## Degree syllabus: Year 3 is complete (Sparkbench 1.32.0)
+
+- **Digital Systems Design** (5 units): a memory-mapped LED block, a shift-and-add multiplier, a data mover, crossing between two clocks, and a CORDIC sine engine, all in Verilog with tests that mark them.
+- **PCB Design and Manufacture** (4 units): four layers, impedance and USB-C, EMC and design reviews, and testing. You draw a room sensor board in KiCad, review it with your own program, and build a jig for it.
+- **Group Consultancy Project** (5 stages): a real client of your own, with a plan, a price, a prototype and a hand-over.
+- 7 new levels and 11 new exact build pages.
+- The offline cache name is `sparkbench-v55`.
+
 ## Degree Year 3, part 2: Machine learning, Embedded systems and Instrumentation (Sparkbench 1.31.0)
 
 - **Machine Learning** (5 units): honest test data, overfitting, a neural network from nothing, support vector machines, and nearest neighbours with PCA and clustering.

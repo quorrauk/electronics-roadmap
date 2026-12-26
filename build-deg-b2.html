@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A USB-C socket that works first time · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-b2">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 3 · PCB Design and Manufacture, unit 2</span></div>
+    <h1>A USB-C socket that works first time</h1>
+    <p class="lede-left">At fast edges, a track is a pipe with a certain width. If it changes, part of the wave comes back. Work out the right width with your own field solver, then draw it.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Works out the impedance of a pair of tracks from its shape.</li><li>Finds the width for 90 Ω.</li><li>Adds USB-C with protection to your board.</li></ul><p class="muted">Lab for <a href="degree.html#pcb2">PCB Design and Manufacture, unit 2</a>. Time: an hour and a half for each part. Cost: nothing until you order.</p></section>
+    <h2>🐍 Part A: A field solver in 40 lines</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Is it even fast?</strong></label><div class="sc-body"><p>A track matters once its delay is more than about a sixth of the edge. A signal runs 150 mm in a nanosecond. An LED that switches in 4 ns: from which length on?</p><details class="sc-why"><summary>Check your answer</summary><p>4 ÷ 6 × 150 = 100 mm.</p></details><p class="check"><strong>✅ Done when:</strong> 100 mm. So most tracks on a small board don't care.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-b2-field.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># A field solver: how wide must a USB pair be, for 90 ohms?
+import math
+
+HIGH, WIDE = 1.0, 1.6                             # mm. We look at the right half only. The left half is its mirror image
+
+def capacitance(width, gap, h, er, STEP):              # of one track of a pair, in units of e0. STEP: mm between grid points
+    nx, ny = round(WIDE / STEP), round(HIGH / STEP); layer = round(h / STEP)
+    first, last = round(gap / 2 / STEP), round((gap / 2 + width) / STEP)
+    v = [[0.0] * (nx + 1) for _ in range(ny + 1)]
+    metal = [[(j in (layer, layer + 1)) and first &lt;= i &lt;= last for i in range(nx + 1)] for j in range(ny + 1)]
+    for j in (layer, layer + 1):
+        for i in range(first, last + 1): v[j][i] = 1.0
+    def e(j): return er if j &lt; layer else 1.0     # the material between row j and row j + 1
+    for _ in range(400):                          # let every point settle between its neighbours
+        for j in range(1, ny):
+            up, down = e(j), e(j - 1); side = (up + down) / 2; row, above, below, m = v[j], v[j + 1], v[j - 1], metal[j]
+            for i in range(1, nx):                # i = 0 lies between the two tracks: always 0 volts
+                if not m[i]:
+                    # TODO 1: the mean of the four neighbours. Weight above with up, below with down, and left and right with side
+                    new = 0.0
+                    row[i] += 1.85 * (new - row[i])
+    q = 0.0                                       # the charge: add up the field that reaches the edges (Gauss)
+    for i in range(1, nx): q += e(0) * v[1][i] + v[ny - 1][i]
+    for j in range(1, ny): q += (e(j) + e(j - 1)) / 2 * (v[j][1] + v[j][nx - 1])
+    return q
+
+def ohms(width, gap, h, er, step):                # between the two tracks
+    with_board, with_air = capacitance(width, gap, h, er, step), capacitance(width, gap, h, 1.0, step)
+    # TODO 2: twice 376.7 divided by the root of with_board x with_air
+    return 0.0
+
+def pair(width, gap, h, er, step=0.04):           # a coarse grid is wrong. Half the step is half as wrong. So we can work out what no step at all would give
+    return 2 * ohms(width, gap, h, er, step / 2) - ohms(width, gap, h, er, step)
+
+if __name__ == &quot;__main__&quot;:
+    print(&quot;Four layers: the plane is 0.2 mm below. Gap 0.16 mm&quot;)
+    for w in (0.12, 0.16, 0.2, 0.24, 0.28, 0.32, 0.36): print(f&quot;  tracks of {w:.2f} mm: {pair(w, 0.16, 0.2, 4.6):5.0f} ohms&quot;)
+    print(&quot;\nThe same tracks on two layers: the plane is far away&quot;)
+    HIGH, WIDE = 4.0, 4.0
+    for w in (0.32, 0.8): print(f&quot;  tracks of {w:.2f} mm, gap 0.16: {pair(w, 0.16, 1.52, 4.6, 0.08):5.0f} ohms&quot;)
+    print(&quot;\nWhat comes back where the impedance is wrong?&quot;)
+    for z in (90, 100, 110, 130): print(f&quot;  {z} ohms on a 90 ohm line: {100 * (z - 90) / (z + 90):4.0f}% of each edge&quot;)
+    print(&quot;\nHow long may a stub be?&quot;)
+    for name, rise in ((&quot;USB full speed, 4 ns edges&quot;, 4.0), (&quot;USB high speed, 0.5 ns edges&quot;, 0.5)):
+        print(f&quot;  {name:29}: up to about {rise / 6 * 150:4.0f} mm&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> 0 ohms everywhere.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: the field</strong></label><div class="sc-body"><p>Each point takes the mean of its four neighbours, over and over, until it all fits. Fields prefer the board to the air, so the lower neighbour counts more.</p><details class="sc-why"><summary>Stuck? A hint</summary><p>The four weights together are up + down + 2 × side.</p></details><p class="check"><strong>✅ Done when:</strong> Still 0. The last line is missing.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: the ohms</strong></label><div class="sc-body"><p>Two runs: with the board, and with air only. Both together give the impedance.</p><p class="check"><strong>✅ Done when:</strong> 0.20 mm: 111 Ω. <strong>0.32 mm: 90 Ω.</strong> It takes a few seconds.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Two layers</strong></label><div class="sc-body"><p>Read the second table.</p><p class="check"><strong>✅ Done when:</strong> With the ground far below, you need 0.8 mm for 90 Ω. That's wider than the pins of the socket are apart.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Compare with the maker</strong></label><div class="sc-body"><p>Open <a href="https://jlcpcb.com/pcb-impedance-calculator" target="_blank" rel="noopener">JLCPCB's calculator</a>: 4 layers, 1.6 mm, differential, not coplanar, 90 Ω, gap 0.16 mm. Take the result for the 7628 board.</p><p class="why">🤔 <strong>Why isn't it the same?</strong> The maker also counts the green solder mask and the slanted sides of the copper. The mask lowers the impedance a little, so their track is narrower. For the board, use their number.</p><p class="check"><strong>✅ Done when:</strong> Within about 20% of yours. Write it down.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-b2.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># A field solver: how wide must a USB pair be, for 90 ohms?
+import math
+
+HIGH, WIDE = 1.0, 1.6                             # mm. We look at the right half only. The left half is its mirror image
+
+def capacitance(width, gap, h, er, STEP):              # of one track of a pair, in units of e0. STEP: mm between grid points
+    nx, ny = round(WIDE / STEP), round(HIGH / STEP); layer = round(h / STEP)
+    first, last = round(gap / 2 / STEP), round((gap / 2 + width) / STEP)
+    v = [[0.0] * (nx + 1) for _ in range(ny + 1)]
+    metal = [[(j in (layer, layer + 1)) and first &lt;= i &lt;= last for i in range(nx + 1)] for j in range(ny + 1)]
+    for j in (layer, layer + 1):
+        for i in range(first, last + 1): v[j][i] = 1.0
+    def e(j): return er if j &lt; layer else 1.0     # the material between row j and row j + 1
+    for _ in range(400):                          # let every point settle between its neighbours
+        for j in range(1, ny):
+            up, down = e(j), e(j - 1); side = (up + down) / 2; row, above, below, m = v[j], v[j + 1], v[j - 1], metal[j]
+            for i in range(1, nx):                # i = 0 lies between the two tracks: always 0 volts
+                if not m[i]:
+                    new = (up * above[i] + down * below[i] + side * (row[i - 1] + row[i + 1])) / (up + down + 2 * side)
+                    row[i] += 1.85 * (new - row[i])
+    q = 0.0                                       # the charge: add up the field that reaches the edges (Gauss)
+    for i in range(1, nx): q += e(0) * v[1][i] + v[ny - 1][i]
+    for j in range(1, ny): q += (e(j) + e(j - 1)) / 2 * (v[j][1] + v[j][nx - 1])
+    return q
+
+def ohms(width, gap, h, er, step):                # between the two tracks
+    with_board, with_air = capacitance(width, gap, h, er, step), capacitance(width, gap, h, 1.0, step)
+    return 2 * 376.7 / math.sqrt(with_board * with_air)
+
+def pair(width, gap, h, er, step=0.04):           # a coarse grid is wrong. Half the step is half as wrong. So we can work out what no step at all would give
+    return 2 * ohms(width, gap, h, er, step / 2) - ohms(width, gap, h, er, step)
+
+if __name__ == &quot;__main__&quot;:
+    print(&quot;Four layers: the plane is 0.2 mm below. Gap 0.16 mm&quot;)
+    for w in (0.12, 0.16, 0.2, 0.24, 0.28, 0.32, 0.36): print(f&quot;  tracks of {w:.2f} mm: {pair(w, 0.16, 0.2, 4.6):5.0f} ohms&quot;)
+    print(&quot;\nThe same tracks on two layers: the plane is far away&quot;)
+    HIGH, WIDE = 4.0, 4.0
+    for w in (0.32, 0.8): print(f&quot;  tracks of {w:.2f} mm, gap 0.16: {pair(w, 0.16, 1.52, 4.6, 0.08):5.0f} ohms&quot;)
+    print(&quot;\nWhat comes back where the impedance is wrong?&quot;)
+    for z in (90, 100, 110, 130): print(f&quot;  {z} ohms on a 90 ohm line: {100 * (z - 90) / (z + 90):4.0f}% of each edge&quot;)
+    print(&quot;\nHow long may a stub be?&quot;)
+    for name, rise in ((&quot;USB full speed, 4 ns edges&quot;, 4.0), (&quot;USB high speed, 0.5 ns edges&quot;, 0.5)):
+        print(f&quot;  {name:29}: up to about {rise / 6 * 150:4.0f} mm&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Two lines.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>A mirror saves half the work</summary><pre class="snip"><code># i = 0 lies between the two tracks: always 0 volts</code></pre><p>One track goes up while the other goes down. So the middle stays at 0, and half of the picture is enough.</p></details><details class="sc-why"><summary>Better than its grid</summary><pre class="snip"><code>2 * ohms(width, gap, h, er, step / 2) - ohms(</code></pre><p>A grid makes sharp corners blunt, so the result is a few percent too low. With two grids, you can work out the error and take it away.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: USB full speed on 25 mm of track. How exact must the 90 Ω be? (Not very. But at high speed it matters, and good habits are free.)</p></div></li></ol><h2>🛠️ Part B: Add it to your board</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details><details class="sc-why"><summary>🟩 KiCad 9 or newer, on a computer</summary><p><strong>What it is:</strong> Free.</p><p><strong>Why it's here:</strong> Where you draw the board.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr><tr><td>KiCad 9 or newer, on a computer</td><td>1</td><td>£0</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Place the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Ref</th><th>Symbol</th><th>Value</th><th>Footprint</th></tr><tr><td>J1</td><td>USB_C_Receptacle_USB2.0_16P</td><td></td><td>Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12</td></tr><tr><td>U1</td><td>USBLC6-2SC6</td><td></td><td>Package_TO_SOT_SMD:SOT-23-6</td></tr><tr><td>R1, R2</td><td>R</td><td>5.1k</td><td>Resistor_SMD:R_0603_1608Metric</td></tr></table><p class="check"><strong>✅ Done when:</strong> Four more parts.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Join them</strong></label><div class="sc-body"><p>Every connection on the schematic. A "net" is one wire, however many pins it joins.</p><table class="sc-table"><tr><th>Net</th><th>Joins these pins</th></tr><tr><td>+5V</td><td>J1 pins A4, A9, B4, B9, U1 pin 5</td></tr><tr><td>GND</td><td>J1 pins A1, A12, B1, B12 and its shell, U1 pin 2, R1, R2</td></tr><tr><td>CC1</td><td>J1 A5, R1</td></tr><tr><td>CC2</td><td>J1 B5, R2</td></tr><tr><td>USB_D+</td><td>J1 A6 and B6, U1 pin 1. U1 pin 6 → U3 pin 14 (IO20)</td></tr><tr><td>USB_D-</td><td>J1 A7 and B7, U1 pin 3. U1 pin 4 → U3 pin 13 (IO19)</td></tr></table><p>A8 and B8 get no-connect flags.</p><p class="why">🤔 <strong>Two resistors, not one</strong> They tell the charger: “I'm a device, give me 5 V.” The cable joins only one of the two pins, depending on how it's plugged in. If one resistor serves both pins, some cables give no power at all.</p><p class="check"><strong>✅ Done when:</strong> ERC: no errors.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>A class for the pair</strong></label><div class="sc-body"><p><strong>File → Board Setup → Net Classes</strong>: a new class <strong>USB</strong> with the differential pair width and gap from the calculator. Assign <code>*USB_D*</code> to it.</p><p class="check"><strong>✅ Done when:</strong> The two nets are in the class.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Route them together</strong></label><div class="sc-body"><p>Order: socket, then U1 right behind it, then U3. Press <strong>6</strong> for a differential pair and click one of the two pads. The second pair of pins (B6, B7) joins with very short tracks. No vias if you can help it, and solid ground below all the way.</p><p class="check"><strong>✅ Done when:</strong> Both tracks run side by side, and shorter than 40 mm.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Same length?</strong></label><div class="sc-body"><p><strong>Inspect → Net Inspector</strong> shows both lengths.</p><details class="sc-why"><summary>How close must they be?</summary><p>For full speed, 5 mm of difference would still be fine: 33 ps against a bit of 83 ns. At high speed, stay below 1 mm or so.</p></details><p class="check"><strong>✅ Done when:</strong> Less than 1 mm apart, without trying hard.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Check</strong></label><div class="sc-body"><p>Before you order, check the board against what the factory can make. <strong>File → Board Setup → Design Rules → Constraints</strong>: set minimum track width <strong>0.15 mm</strong>, minimum clearance <strong>0.15 mm</strong>, minimum via hole <strong>0.3 mm</strong> and via diameter <strong>0.6 mm</strong> (safe values for JLCPCB, PCBWay and Aisler). Then <strong>Inspect → Design Rules Checker → Run DRC</strong>.</p><p class="check"><strong>✅ Done when:</strong> 0 errors and 0 unconnected items. Warnings about silkscreen overlapping pads are worth fixing too: the factory will clip the text.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="17"><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>The socket can carry 3 A at 5 V. A short on this board gets hot, so always plug it into a USB meter or a powered hub first.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>The HDMI and camera cables of your smart glasses follow the same rules, with 100 Ω.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Work out a single track for 50 Ω, for an antenna. (Move the mirror far away.)</li><li>What does a gap of 0.4 mm in place of 0.16 mm change?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-b2">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-b2";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>
