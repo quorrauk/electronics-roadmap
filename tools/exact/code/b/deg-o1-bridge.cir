@@ -1,0 +1,21 @@
+* One, two or four strain gauges in a bridge, at 5 V. Change E (microstrain) and T (degrees warmer), then run it again.
+.param E=1000 T=0 K=2 TC=20u WIRE=0
+.param UP={350*(1+K*E*1e-6+TC*T)+WIRE} DOWN={350*(1-K*E*1e-6+TC*T)+WIRE} FIX=350
+V1 s 0 5
+* one gauge
+R1 s a1 {FIX}
+R2 a1 0 {UP}
+R3 s b1 {FIX}
+R4 b1 0 {FIX}
+* two gauges, one on top and one below the ruler
+R5 s a2 {DOWN}
+R6 a2 0 {UP}
+R7 s b2 {FIX}
+R8 b2 0 {FIX}
+* four gauges
+R9 s a4 {DOWN}
+R10 a4 0 {UP}
+R11 s b4 {UP}
+R12 b4 0 {DOWN}
+.op
+.end

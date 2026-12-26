@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sixteen thousand rounds of yes or no · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-o2">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 3 · Instrumentation, unit 3</span></div>
+    <h1>Sixteen thousand rounds of yes or no</h1>
+    <p class="lede-left">One bit is a terrible converter. Ask it 16,384 times and let it correct its own mistakes, and it tells you the voltage to a third of a millivolt.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Compares plain averaging with noise shaping.</li><li>Gets 12 useful bits out of one.</li><li>Builds a sigma-delta converter from four resistors and a capacitor.</li></ul><p class="muted">Lab for <a href="degree.html#ins3">Instrumentation, unit 3</a>. Time: an hour, and 45 minutes with parts. Cost: under £1 if you have an Uno.</p></section>
+    <h2>🐍 Part A: Push the error away</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>A 4-bit converter, and you average 256 readings of each point. How many bits do you gain?</p><details class="sc-why"><summary>Check your answer</summary><p>Averaging N readings makes noise √N smaller: 16 times, or <strong>4 bits</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> 4 bits.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-o2-shape.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># More bits from a poor converter: look more often, and push the error up to where nobody listens.
+import math, random
+random.seed(2)
+
+def bits(x, y):                                      # useful bits, from the error that&#x27;s left
+    n = len(x); g = sum(a * b for a, b in zip(x, y)) / sum(a * a for a in x)
+    err = sum((b - g * a) ** 2 for a, b in zip(x, y)) / n; sig = sum((g * a) ** 2 for a in x) / n
+    return (10 * math.log10(sig / err) - 1.76) / 6.02
+
+def tone(n, osr): return [0.7 * math.sin(2 * math.pi * 5 * k / (n * osr)) for k in range(n * osr)]
+
+def average(y, osr, times=1):                        # the mean of osr neighbours, done “times” times, then keep one in osr
+    for _ in range(times):
+        out, s = [], 0.0
+        for i, v in enumerate(y):
+            s += v - (y[i - osr] if i &gt;= osr else 0); out.append(s / osr)
+        y = out
+    return y[osr - 1::osr]
+
+def plain(x, step):                                  # a normal converter with some noise in front
+    return [round((v + random.uniform(-step / 2, step / 2)) / step) * step for v in x]
+
+def shaped(x, step, order):                          # sigma-delta: remember the error and take it off the next samples
+    e1 = e2 = 0.0; out = []
+    for v in x:
+        # TODO: want = v + e1 for order 1, and v + 2*e1 - e2 for order 2. Round it, then the new error is want - rounded. Move e1 to e2
+        want = v
+        y = max(-1.0, min(1.0, math.floor(want / step + 0.5) * step)) if step &lt; 1 else (1.0 if want &gt;= 0 else -1.0)
+        # and here
+        pass
+        out.append(y)
+    return out
+
+def measure(kind, osr):
+    n = 400; x = tone(n, osr)
+    if kind == &quot;plain&quot;: y, times = plain(x, 2 / 16), 1
+    if kind == &quot;first&quot;: y, times = shaped(x, 2 / 16, 1), 2
+    if kind == &quot;second&quot;: y, times = shaped(x, 2 / 16, 2), 3
+    if kind == &quot;one bit&quot;: y, times = shaped(x, 2, 1), 2
+    a, b = average(x, osr, times), average(y, osr, times)
+    return bits(a[5:], b[5:])
+
+print(&quot;useful bits. The converter has only 4 bits, the last column only one&quot;)
+print(&quot;times faster   plain   error fed back   fed back twice   ONE bit, fed back&quot;)
+for osr in (1, 4, 16, 64, 256):
+    row = [measure(k, osr) for k in (&quot;plain&quot;, &quot;first&quot;, &quot;second&quot;, &quot;one bit&quot;)]
+    print(f&quot;{osr:8} {row[0]:11.1f} {row[1]:12.1f} {row[2]:16.1f} {row[3]:17.1f}&quot;)
+
+print(&quot;\nwhat ONE bit looks like for a steady 0.25:&quot;)
+y = shaped([0.25] * 64, 2, 1); print(&quot;  &quot; + &quot;&quot;.join(&quot;1&quot; if v &gt; 0 else &quot;0&quot; for v in y))
+print(f&quot;  ones: {sum(v &gt; 0 for v in y)} of 64, so {2 * sum(v &gt; 0 for v in y) / 64 - 1:.3f}&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> The first column goes from 2.9 to 6.9. The other three stay flat. Their feedback is missing.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO: remember the mistake</strong></label><div class="sc-body"><p>Take the error of the last rounding along to the next sample. For the second order, also the one before.</p><p class="check"><strong>✅ Done when:</strong> 256 times: 6.9, then <strong>14.9</strong>, then <strong>22.1</strong> bits. And 12.1 from a single bit.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>How much for each doubling?</strong></label><div class="sc-body"><p>Look at the steps from 16 to 64, so two doublings.</p><details class="sc-why"><summary>Check your answer</summary><p>Plain: about 1 bit, so half a bit each. First order: 3.1, so 1.5 each. Second order: 4.6, so about 2.5 each.</p></details><p class="check"><strong>✅ Done when:</strong> 0.5, 1.5 and 2.5 bits.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>See the single bit</strong></label><div class="sc-body"><p>Look at the row of 1s and 0s for 0.25.</p><p class="check"><strong>✅ Done when:</strong> A lively pattern with 40 ones of 64. The density <strong>is</strong> the value.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-o2.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># More bits from a poor converter: look more often, and push the error up to where nobody listens.
+import math, random
+random.seed(2)
+
+def bits(x, y):                                      # useful bits, from the error that&#x27;s left
+    n = len(x); g = sum(a * b for a, b in zip(x, y)) / sum(a * a for a in x)
+    err = sum((b - g * a) ** 2 for a, b in zip(x, y)) / n; sig = sum((g * a) ** 2 for a in x) / n
+    return (10 * math.log10(sig / err) - 1.76) / 6.02
+
+def tone(n, osr): return [0.7 * math.sin(2 * math.pi * 5 * k / (n * osr)) for k in range(n * osr)]
+
+def average(y, osr, times=1):                        # the mean of osr neighbours, done “times” times, then keep one in osr
+    for _ in range(times):
+        out, s = [], 0.0
+        for i, v in enumerate(y):
+            s += v - (y[i - osr] if i &gt;= osr else 0); out.append(s / osr)
+        y = out
+    return y[osr - 1::osr]
+
+def plain(x, step):                                  # a normal converter with some noise in front
+    return [round((v + random.uniform(-step / 2, step / 2)) / step) * step for v in x]
+
+def shaped(x, step, order):                          # sigma-delta: remember the error and take it off the next samples
+    e1 = e2 = 0.0; out = []
+    for v in x:
+        want = v + e1 if order == 1 else v + 2 * e1 - e2
+        y = max(-1.0, min(1.0, math.floor(want / step + 0.5) * step)) if step &lt; 1 else (1.0 if want &gt;= 0 else -1.0)
+        e2, e1 = e1, want - y
+        out.append(y)
+    return out
+
+def measure(kind, osr):
+    n = 400; x = tone(n, osr)
+    if kind == &quot;plain&quot;: y, times = plain(x, 2 / 16), 1
+    if kind == &quot;first&quot;: y, times = shaped(x, 2 / 16, 1), 2
+    if kind == &quot;second&quot;: y, times = shaped(x, 2 / 16, 2), 3
+    if kind == &quot;one bit&quot;: y, times = shaped(x, 2, 1), 2
+    a, b = average(x, osr, times), average(y, osr, times)
+    return bits(a[5:], b[5:])
+
+print(&quot;useful bits. The converter has only 4 bits, the last column only one&quot;)
+print(&quot;times faster   plain   error fed back   fed back twice   ONE bit, fed back&quot;)
+for osr in (1, 4, 16, 64, 256):
+    row = [measure(k, osr) for k in (&quot;plain&quot;, &quot;first&quot;, &quot;second&quot;, &quot;one bit&quot;)]
+    print(f&quot;{osr:8} {row[0]:11.1f} {row[1]:12.1f} {row[2]:16.1f} {row[3]:17.1f}&quot;)
+
+print(&quot;\nwhat ONE bit looks like for a steady 0.25:&quot;)
+y = shaped([0.25] * 64, 2, 1); print(&quot;  &quot; + &quot;&quot;.join(&quot;1&quot; if v &gt; 0 else &quot;0&quot; for v in y))
+print(f&quot;  ones: {sum(v &gt; 0 for v in y)} of 64, so {2 * sum(v &gt; 0 for v in y) / 64 - 1:.3f}&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Two lines.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>The mistake isn't lost</summary><pre class="snip"><code>e2, e1 = e1, want - y</code></pre><p>If this sample was rounded up, the next one is rounded down a bit more easily. So the errors swing fast around zero, and the average takes them away.</p></details><details class="sc-why"><summary>The loop holds the middle</summary><pre class="snip"><code>if (ACSR &amp; bit(ACO))</code></pre><p>If the point N is too low, pin 8 pushes it up, otherwise down. To keep it at 2.5 V, pin 8 must push exactly against the input.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: pin 8 is high in 25% of the rounds. How large is the input? (3.75 V.)</p></div></li></ol><h2>🛠️ Part B: Build the converter</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>📏 Multimeter</summary><p><strong>What it is:</strong> Measures voltage, current and resistance.</p><p><strong>Why it's here:</strong> Checks your prediction.</p></details><details class="sc-why"><summary>〰️ Resistors: two 100 kΩ and two 10 kΩ, 1% if you have them</summary><p><strong>What it is:</strong> Brown-black-yellow, brown-black-orange.</p><p><strong>Why it's here:</strong> Input, feedback and the 2.5 V point.</p></details><details class="sc-why"><summary>🟤 Two 100 nF capacitors (104)</summary><p><strong>What it is:</strong> Yellow or blue.</p><p><strong>Why it's here:</strong> The memory, and calm for the reference.</p></details><details class="sc-why"><summary>🎛️ 10 kΩ potentiometer</summary><p><strong>What it is:</strong> Three legs.</p><p><strong>Why it's here:</strong> A voltage to measure.</p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Multimeter</td><td>1</td><td>£10–15</td></tr><tr><td>Resistors: two 100 kΩ and two 10 kΩ, 1% if you have them</td><td>4</td><td>10p</td></tr><tr><td>Two 100 nF capacitors (104)</td><td>2</td><td>10p</td></tr><tr><td>10 kΩ potentiometer</td><td>1</td><td>60p</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Wire it</strong></label><div class="sc-body"><p>Unplug the USB.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Potentiometer, outer legs</td><td>5V and GND</td></tr><tr><td>Potentiometer, middle leg</td><td>100 kΩ, to N</td></tr><tr><td>Uno 8</td><td>100 kΩ, to N</td></tr><tr><td>N</td><td>100 nF to GND, and Uno 7</td></tr><tr><td>5V</td><td>10 kΩ, to Uno 6</td></tr><tr><td>Uno 6</td><td>10 kΩ to GND, and 100 nF to GND</td></tr></table><p class="check"><strong>✅ Done when:</strong> N is the point where two resistors, a capacitor and pin 7 meet.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-o2.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// An analogue-to-digital converter from two resistors, a capacitor and one comparator: sigma-delta.
+// Board: Arduino Uno. Input -&gt; 100k -&gt; N. Pin 8 -&gt; 100k -&gt; N. 100 nF from N to GND. N -&gt; pin 7.
+// 2.5 V reference: 5V -&gt; 10k -&gt; pin 6 -&gt; 10k -&gt; GND, and 100 nF from pin 6 to GND.
+
+volatile unsigned int ones = 0, total = 0;
+volatile unsigned int result = 0;
+volatile bool ready = false;
+unsigned int rounds = 16384;
+
+ISR(TIMER2_COMPA_vect) {                      // 31,250 times a second, always on the same beat
+  // ACO is 1 while pin 6 (2.5 V) is above pin 7 (the point N). Then N is too low: push it up
+  if (ACSR &amp; bit(ACO)) { PORTB |= bit(0); ones++; }
+  else PORTB &amp;= ~bit(0);
+  if (++total &gt;= rounds) { result = ones; ones = total = 0; ready = true; }
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(8, OUTPUT);
+  DIDR1 = bit(AIN0D) | bit(AIN1D);            // pins 6 and 7 are only for the comparator now
+  TCCR2A = bit(WGM21); TCCR2B = bit(CS21);    // 16 MHz / 8
+  OCR2A = 63;                                 // / 64 = 31,250 Hz
+  TIMSK2 = bit(OCIE2A);
+  Serial.println(&quot;Type 256, 1024, 4096 or 16384: how many rounds for one result&quot;);
+}
+
+void loop() {
+  if (ready) {
+    noInterrupts(); unsigned int r = result, n = rounds; ready = false; interrupts();
+    // On average N sits at 2.5 V, so the input and pin 8 pull equally: Vin = 5 V - the mean of pin 8
+    float volts = 5.0 * (1.0 - (float)r / n);
+    static byte line = 0;
+    if (n &gt;= 4096 || ++line % 16 == 0) { Serial.print(r); Serial.print(&quot; of &quot;); Serial.print(n); Serial.print(&quot;  =  &quot;); Serial.print(volts, 4); Serial.print(&quot; V   (&quot;); Serial.print(5.0 / n * 1000, 2); Serial.println(&quot; mV a step)&quot;); }
+  }
+  if (Serial.available()) {
+    long v = Serial.parseInt();
+    if (v &gt;= 64 &amp;&amp; v &lt;= 32768) { noInterrupts(); rounds = v; ones = total = 0; ready = false; interrupts(); }
+  }
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> Every half second: “10774 of 16384 = 1.7120 V”.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Compare with the meter</strong></label><div class="sc-body"><p>Measure the middle leg of the potentiometer at 1, 2, 3 and 4 V.</p><p class="why">🤔 <strong>It's off by the same amount everywhere</strong> That's the comparator's offset, some mV, and 1% resistors. Subtract it.</p><p class="check"><strong>✅ Done when:</strong> Within about 1 to 2%. In our simulation: 1.712 V for 1.700.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>How steady is it?</strong></label><div class="sc-body"><p>Leave the knob alone for ten readings.</p><p class="check"><strong>✅ Done when:</strong> The last digit or two moves: 1 to 2 of 16,384. <code>analogRead</code> has 1,024 steps.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Trade time for bits</strong></label><div class="sc-body"><p>Type <code>256</code>.</p><p class="check"><strong>✅ Done when:</strong> Hundreds of results a second, but only in steps of 20 mV. One circuit, and you choose: fast or fine.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="15"><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>5 V only. Never connect an input above 5 V or below 0.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Every audio chip in your phone works like this. The MP3 files behind it have 16 bits; the comparator in it, often one.</li><li>The HX711 in your scale is a sigma-delta converter too.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Calibrate it with two known voltages: offset and slope.</li><li>Use the Uno's 1.1 V reference in place of the 2.5 V point. What changes in the formula?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-o2">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-o2";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

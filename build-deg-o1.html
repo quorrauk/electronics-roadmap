@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Weigh with a steel ruler · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-o1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 3 · Instrumentation, unit 2</span></div>
+    <h1>Weigh with a steel ruler</h1>
+    <p class="lede-left">Bend a ruler with a coin, and its surface gets a hundred-thousandth longer. A foil zigzag and three resistors make that visible.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Compares bridges with one, two and four gauges.</li><li>Shows how temperature and wires disappear.</li><li>Turns a ruler into a scale.</li></ul><p class="muted">Lab for <a href="degree.html#ins2">Instrumentation, unit 2</a>. Time: an hour in LTspice, two hours with parts. Cost: about £5 if you have an Uno.</p></section>
+    <h2>💻 Part A: One, two or four</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>A gauge has 350 Ω and a factor of 2. The strain is 1,000 millionths. By how much does its resistance change?</p><details class="sc-why"><summary>Check your answer</summary><p>350 × 2 × 0.001 = <strong>0.7 Ω</strong>. An ohmmeter would hardly notice.</p></details><p class="check"><strong>✅ Done when:</strong> 0.7 Ω.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run it</strong></label><div class="sc-body"><p>Open Notepad (Windows) or TextEdit in plain text mode (Mac). Paste this and save it as <code>bridge.cir</code>. Choose <strong>All files</strong> as the type, so it isn't saved as .txt.</p><details class="g-code" open><summary>📄 bridge.cir</summary><button type="button" class="copy">Copy</button><pre><code>* One, two or four strain gauges in a bridge, at 5 V. Change E (microstrain) and T (degrees warmer), then run it again.
+.param E=1000 T=0 K=2 TC=20u WIRE=0
+.param UP={350*(1+K*E*1e-6+TC*T)+WIRE} DOWN={350*(1-K*E*1e-6+TC*T)+WIRE} FIX=350
+V1 s 0 5
+* one gauge
+R1 s a1 {FIX}
+R2 a1 0 {UP}
+R3 s b1 {FIX}
+R4 b1 0 {FIX}
+* two gauges, one on top and one below the ruler
+R5 s a2 {DOWN}
+R6 a2 0 {UP}
+R7 s b2 {FIX}
+R8 b2 0 {FIX}
+* four gauges
+R9 s a4 {DOWN}
+R10 a4 0 {UP}
+R11 s b4 {UP}
+R12 b4 0 {DOWN}
+.op
+.end</code></pre></details><p>In LTspice choose <strong>File → Open</strong>, set the file type to <strong>Netlists</strong>, open <code>bridge.cir</code> and click <strong>Run</strong>.</p><p>A list with voltages opens. Work out V(a1) − V(b1), V(a2) − V(b2) and V(a4) − V(b4).</p><p class="check"><strong>✅ Done when:</strong> 2.5 mV, 5.0 mV and 10.0 mV. Twice the gauges, twice the signal.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Only warmer</strong></label><div class="sc-body"><p>Set <code>E=0 T=20</code>: no load, but 20 degrees warmer.</p><p class="check"><strong>✅ Done when:</strong> One gauge: 0.5 mV, as if there were a load. With two and four: <strong>0</strong>. Both sides warm up equally, and the bridge sees only the difference.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Load and warmth</strong></label><div class="sc-body"><p><code>E=1000 T=20</code>.</p><p class="check"><strong>✅ Done when:</strong> One gauge shows 3.0 in place of 2.5: 20% too much. The others are right.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Long wires</strong></label><div class="sc-body"><p><code>E=0 T=0 WIRE=0.5</code>: half an ohm of wire in series with each gauge.</p><p class="check"><strong>✅ Done when:</strong> One gauge: 1.8 mV out of nothing. Two and four: 0.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>What if the supply sags?</strong></label><div class="sc-body"><p>Change V1 to 4.5 with E = 1000.</p><p class="check"><strong>✅ Done when:</strong> Everything shrinks by 10%. So measure the <strong>ratio</strong> of the bridge voltage to the supply. The HX711 does that by itself.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>One stretched, one squeezed</summary><pre class="snip"><code>.param UP=</code></pre><p>If a ruler bends, its top gets longer and its bottom gets shorter. One gauge on each side gives twice the signal, and temperature cancels.</p></details><details class="sc-why"><summary>From counts to strain</summary><pre class="snip"><code>float strain = 4 * ratio / (GAUGE * ACTIVE) * 1e6</code></pre><p>A bridge with n gauges gives n × K × ε ÷ 4 of its supply. You turn that round.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: four gauges, K = 2, 5 V, 500 millionths. How much? (5 mV.)</p></div></li></ol><h2>🛠️ Part B: The ruler</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 LTspice on a computer</summary><p><strong>What it is:</strong> Free.</p><p><strong>Why it's here:</strong> Where the circuit runs.</p></details><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>📏 Steel ruler, 15 or 30 cm</summary><p><strong>What it is:</strong> Thin enough to bend a little.</p><p><strong>Why it's here:</strong> The spring.</p></details><details class="sc-why"><summary>〰️ Two foil strain gauges BF350</summary><p><strong>What it is:</strong> Small foil zigzags with two wires, 350 Ω, factor 2.</p><p><strong>Why it's here:</strong> Feel the bending.</p></details><details class="sc-why"><summary>🧪 Super glue, fine sandpaper, alcohol, tape</summary><p><strong>What it is:</strong> Any.</p><p><strong>Why it's here:</strong> The bond decides everything.</p></details><details class="sc-why"><summary>〰️ Two 1 kΩ metal film resistors, 1%</summary><p><strong>What it is:</strong> Brown-black-black-brown.</p><p><strong>Why it's here:</strong> The other half of the bridge.</p></details><details class="sc-why"><summary>⚖️ HX711 module</summary><p><strong>What it is:</strong> A green or red board with 10 pins.</p><p><strong>Why it's here:</strong> A 24-bit converter for bridges.</p></details><details class="sc-why"><summary>🪙 Coins and a small bag</summary><p><strong>What it is:</strong> A £1 coin weighs 8.75 g.</p><p><strong>Why it's here:</strong> Known weights.</p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>LTspice on a computer</td><td>1</td><td>£0</td></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Steel ruler, 15 or 30 cm</td><td>1</td><td>£1.50</td></tr><tr><td>Two foil strain gauges BF350</td><td>2</td><td>£1.50</td></tr><tr><td>Super glue, fine sandpaper, alcohol, tape</td><td>1</td><td>£2</td></tr><tr><td>Two 1 kΩ metal film resistors, 1%</td><td>2</td><td>10p</td></tr><tr><td>HX711 module</td><td>1</td><td>£2</td></tr><tr><td>Coins and a small bag</td><td>1</td><td>£0</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Prepare the steel</strong></label><div class="sc-body"><p>5 cm from one end, on both sides: sand it lightly, then wipe it with alcohol until the tissue stays white. Don't touch it again.</p><p class="check"><strong>✅ Done when:</strong> Matt and clean on both sides.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Glue the gauges</strong></label><div class="sc-body"><p>One on top and one exactly below, with the lines along the ruler. Pick each up with tape, put a tiny drop of glue under it, and press with a piece of plastic film for a minute.</p><p class="why">🤔 <strong>How do I know it holds?</strong> Measure it: 350 Ω. Bend the ruler: it changes by a few tenths and comes back exactly.</p><p class="check"><strong>✅ Done when:</strong> Two gauges with 350 Ω, and no connection to the steel.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Make the bridge</strong></label><div class="sc-body"><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>HX711 E+</td><td>top gauge, and one 1 kΩ</td></tr><tr><td>Top gauge, other wire</td><td>bottom gauge, and HX711 A+</td></tr><tr><td>1 kΩ, other end</td><td>the second 1 kΩ, and HX711 A−</td></tr><tr><td>Bottom gauge and second 1 kΩ, other ends</td><td>HX711 E−</td></tr><tr><td>HX711 VCC, GND</td><td>Uno 5V, GND</td></tr><tr><td>HX711 DT, SCK</td><td>Uno 3, 2</td></tr></table><p class="check"><strong>✅ Done when:</strong> Tape the wires to the ruler, so that they don't pull.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-o1.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// A steel ruler as a scale: strain gauges and an HX711 measure how far it bends.
+// Board: Arduino Uno. HX711: VCC to 5V, GND to GND, DT to pin 3, SCK to pin 2.
+// z = set zero. A number, such as 100 = the weight in grams that hangs on it now.
+
+const bool SIMULATE = true;
+const float GAUGE = 2.0;                     // gauge factor, from the data sheet of your gauges
+const int ACTIVE = 2;                        // how many gauges take part: 1, 2 or 4
+
+float zero = 0, perGram = 0;
+
+long readOnce() {
+  if (SIMULATE) {                            // 0 g, then 100 g, then 0 again. It creeps a little and has noise
+    float t = millis() / 1000.0, grams = t &gt; 8 &amp;&amp; t &lt; 20 ? 100 : 0;
+    delay(100);
+    return 31000 + grams * 430 + 15 * t + random(-60, 61);
+  }
+  while (digitalRead(3)) { }
+  long v = 0;
+  noInterrupts();
+  for (byte i = 0; i &lt; 24; i++) { digitalWrite(2, HIGH); delayMicroseconds(1); v = v &lt;&lt; 1 | digitalRead(3); digitalWrite(2, LOW); delayMicroseconds(1); }
+  digitalWrite(2, HIGH); delayMicroseconds(1); digitalWrite(2, LOW);
+  interrupts();
+  return v &amp; 0x800000 ? v - 0x1000000 : v;
+}
+
+float mean(byte n) { float s = 0; for (byte i = 0; i &lt; n; i++) s += readOnce(); return s / n; }
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(2, OUTPUT); pinMode(3, INPUT);
+  zero = mean(10);
+}
+
+void loop() {
+  float counts = mean(10) - zero;
+  // The HX711 has a gain of 128, and its full scale is ±0.5 V for a 5 V supply: ±20 mV at the bridge
+  float ratio = counts / 8388608.0 * 0.5 / 128;                 // bridge voltage ÷ supply voltage
+  float strain = 4 * ratio / (GAUGE * ACTIVE) * 1e6;            // in millionths
+  Serial.print(ratio * 1e6, 2); Serial.print(&quot; uV/V   &quot;); Serial.print(strain, 1); Serial.print(&quot; microstrain&quot;);
+  if (perGram != 0) { Serial.print(&quot;   &quot;); Serial.print(counts / perGram, 1); Serial.print(&quot; g&quot;); }
+  Serial.println();
+  if (Serial.available()) {
+    if (Serial.peek() == &#x27;z&#x27;) { zero += counts; Serial.println(&quot;zero set&quot;); }
+    else { float g = Serial.parseFloat(); if (g &gt; 0) { perGram = counts / g; Serial.print(perGram, 1); Serial.println(&quot; counts a gram&quot;); } }
+    while (Serial.available()) Serial.read();
+  }
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> With SIMULATE on: 0, then 20.1 microstrain for some seconds, then 0 again.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Go live</strong></label><div class="sc-body"><p>Set <code>SIMULATE</code> to <code>false</code>. Clamp the ruler to a table so that 20 cm stick out, with the gauges near the table. Send <code>z</code>.</p><p class="why">🤔 <strong>The numbers jump wildly</strong> Look for a loose wire. If they go down under load, swap A+ and A−.</p><p class="check"><strong>✅ Done when:</strong> Near 0. A push with a finger gives hundreds.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Calibrate</strong></label><div class="sc-body"><p>Hang the bag at the end and send <code>z</code>. Put in ten £1 coins (87.5 g) and send <code>87.5</code>.</p><p class="check"><strong>✅ Done when:</strong> Now it shows grams.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Test it</strong></label><div class="sc-body"><p>Try 1, 2, 5 and 10 coins, then back down. Blow on it with a hairdryer, not too hot.</p><p class="check"><strong>✅ Done when:</strong> Within 1 or 2 g. The same going up and down. The warm air shifts it only a little.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="17"><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Super glue sticks to skin at once, and its fumes sting. Open a window, and don't press with bare fingers.</li><li>The ruler springs back. Keep your face away from its end.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Four gauges on a wrench: a torque meter. One on a bow, one on a bridge of matchsticks …</li><li>Compare with the finished load cell in <a href="build-deg-a5.html">your scale</a>: the same idea, in aluminium.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Work out the strain from the load with the formula for a bent beam, and compare.</li><li>Let the ruler swing and measure its frequency. The HX711 needs its 80 Hz setting for that.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-o1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-o1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clap on, whistle off · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-k4">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 3 · Machine Learning, unit 4</span></div>
+    <h1>Clap on, whistle off</h1>
+    <p class="lede-left">Two features, one line, and a safety gap on both sides. Three numbers from Python make an Uno understand you.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Finds features that ignore the volume.</li><li>Puts the line where the gap is widest.</li><li>Runs on an Uno, and says “not sure” when it isn't.</li></ul><p class="muted">Lab for <a href="degree.html#mlr4">Machine Learning, unit 4</a>. Time: an hour, and 45 minutes with parts. Cost: £3 for a microphone.</p></section>
+    <h2>🐍 Part A: Find the line</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>How would you tell a clap from a whistle, if both may be loud or soft?</p><details class="sc-why"><summary>Check your answer</summary><p>A clap is over at once, and a whistle goes on. And a whistle swings evenly, while a clap is noise.</p></details><p class="check"><strong>✅ Done when:</strong> Two differences.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-k4-svm.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Clap or whistle? Find the line that keeps the widest gap between the two.
+import math, random
+random.seed(5)
+RATE = 8000
+
+def sound(clap):                                 # 100 ms of a pretend sound
+    out = []
+    f, d = random.uniform(700, 2500), random.uniform(8, 120)
+    size = random.uniform(0.3, 1)
+    fade = random.uniform(0, 25)
+    noisy = random.uniform(0.05, 1.2)
+    for n in range(800):
+        t = n / RATE
+        if clap: v = random.gauss(0, 0.6) * math.exp(-t * d) + 0.02 * random.gauss(0, 1)
+        else: v = 0.6 * math.sin(2 * math.pi * f * t) * min(1, t * 40) * math.exp(-t * fade) + noisy * random.gauss(0, 0.4)
+        out.append(size * v)
+    return out
+
+def features(x):                                 # two numbers that don&#x27;t depend on how loud it is
+    first, last = sum(v * v for v in x[:200]), sum(v * v for v in x[600:])
+    # TODO 1: a = log10(last / first), how much is left at the end. b = how uneven the zero crossings are: spread of the gaps ÷ their mean
+    return [0.0, 0.0]
+
+data = [(features(sound(k % 2 == 0)), 1 if k % 2 == 0 else -1) for k in range(300)]
+train, test = data[:200], data[200:]
+
+def learn(train, C):                             # hinge loss: push only those that are inside the gap
+    w, b = [0.0, 0.0], 0.0; n = len(train); step = 0
+    for _ in range(300):
+        for f, y in train:
+            step += 1; r = 1 / (step / n + 20)
+            # TODO 2: shrink w a little: w -= r * w / (C * n) * 1. Then, if y * (w . f + b) &lt; 1, add r * y * f to w and r * y to b
+            pass
+    return w, b
+
+def report(w, b, data):
+    size = math.hypot(*w) or 1e-9
+    wrong = sum(y * (w[0] * f[0] + w[1] * f[1] + b) &lt;= 0 for f, y in data)
+    inside = sum(y * (w[0] * f[0] + w[1] * f[1] + b) &lt; 1 for f, y in data)
+    return wrong, inside, 1 / size
+
+print(&quot;   C     w1      w2       b     wrong (learned)  wrong (new)  touching the gap   half the gap&quot;)
+for C in (0.01, 0.1, 1, 10):
+    w, b = learn(train, C); e, i, m = report(w, b, train); t, _, _ = report(w, b, test)
+    print(f&quot;{C:5} {w[0]:7.2f} {w[1]:7.2f} {b:7.2f} {e:10}/200 {t:13}/100 {i:12} {m:17.3f}&quot;)
+
+print(&quot;\nclaps are c, whistles are w, the line is |&quot;)
+w, b = learn(train, 1)
+grid = [[&quot; &quot;] * 61 for _ in range(16)]
+for r in range(16):
+    for c in range(61):
+        f = [-4 + c / 12, r / 12]
+        if abs(w[0] * f[0] + w[1] * f[1] + b) &lt; 0.12 * math.hypot(*w): grid[r][c] = &quot;|&quot;
+for f, y in test:
+    c, r = round((f[0] + 4) * 12), round(f[1] * 12)
+    if 0 &lt;= r &lt; 16 and 0 &lt;= c &lt; 61: grid[r][c] = &quot;c&quot; if y &gt; 0 else &quot;w&quot;
+for r in reversed(range(16)): print(f&quot;{r / 12:4.1f} &quot; + &quot;&quot;.join(grid[r]))
+print(&quot;     &quot; + &quot;-4 = nothing left at the end&quot;.ljust(40) + &quot;just as loud: 1&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> Half of everything is wrong. All sounds have the same features: 0 and 0.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: two features</strong></label><div class="sc-body"><p>a: how much is left at the end, compared with the start, as a power of ten. b: how uneven the zero crossings are.</p><p class="check"><strong>✅ Done when:</strong> On the map, the claps lie on the left, and the whistles near 0 on the right.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: learn</strong></label><div class="sc-body"><p>Only points on the wrong side or inside the gap push the line. All the others are ignored.</p><p class="check"><strong>✅ Done when:</strong> With C = 1: 0 of 200 wrong when learning, and 5 of 100 on new sounds. The weights are −2.39, 1.02 and −2.45.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>What does C do?</strong></label><div class="sc-body"><p>Compare the last column.</p><details class="sc-why"><summary>Check your answer</summary><p>A small C gives a wide gap (1.14) and accepts mistakes. A large C fights for each point, and the gap shrinks to 0.27. It's the same bargain as the penalty in the last unit.</p></details><p class="check"><strong>✅ Done when:</strong> One sentence.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-k4.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># Clap or whistle? Find the line that keeps the widest gap between the two.
+import math, random
+random.seed(5)
+RATE = 8000
+
+def sound(clap):                                 # 100 ms of a pretend sound
+    out = []
+    f, d = random.uniform(700, 2500), random.uniform(8, 120)
+    size = random.uniform(0.3, 1)
+    fade = random.uniform(0, 25)
+    noisy = random.uniform(0.05, 1.2)
+    for n in range(800):
+        t = n / RATE
+        if clap: v = random.gauss(0, 0.6) * math.exp(-t * d) + 0.02 * random.gauss(0, 1)
+        else: v = 0.6 * math.sin(2 * math.pi * f * t) * min(1, t * 40) * math.exp(-t * fade) + noisy * random.gauss(0, 0.4)
+        out.append(size * v)
+    return out
+
+def features(x):                                 # two numbers that don&#x27;t depend on how loud it is
+    first, last = sum(v * v for v in x[:200]), sum(v * v for v in x[600:])
+    a = math.log10((last + 1e-6) / (first + 1e-6))
+    at = [n for n in range(1, len(x)) if x[n - 1] &lt; 0 &lt;= x[n]]
+    gaps = [q - p for p, q in zip(at, at[1:])] or [1]
+    m = sum(gaps) / len(gaps); b = math.sqrt(sum((g - m) ** 2 for g in gaps) / len(gaps)) / m
+    return [a, b]
+
+data = [(features(sound(k % 2 == 0)), 1 if k % 2 == 0 else -1) for k in range(300)]
+train, test = data[:200], data[200:]
+
+def learn(train, C):                             # hinge loss: push only those that are inside the gap
+    w, b = [0.0, 0.0], 0.0; n = len(train); step = 0
+    for _ in range(300):
+        for f, y in train:
+            step += 1; r = 1 / (step / n + 20)
+            w = [v - r * v / (C * n) for v in w]
+            if y * (w[0] * f[0] + w[1] * f[1] + b) &lt; 1:
+                w = [v + r * y * u for v, u in zip(w, f)]; b += r * y
+    return w, b
+
+def report(w, b, data):
+    size = math.hypot(*w) or 1e-9
+    wrong = sum(y * (w[0] * f[0] + w[1] * f[1] + b) &lt;= 0 for f, y in data)
+    inside = sum(y * (w[0] * f[0] + w[1] * f[1] + b) &lt; 1 for f, y in data)
+    return wrong, inside, 1 / size
+
+print(&quot;   C     w1      w2       b     wrong (learned)  wrong (new)  touching the gap   half the gap&quot;)
+for C in (0.01, 0.1, 1, 10):
+    w, b = learn(train, C); e, i, m = report(w, b, train); t, _, _ = report(w, b, test)
+    print(f&quot;{C:5} {w[0]:7.2f} {w[1]:7.2f} {b:7.2f} {e:10}/200 {t:13}/100 {i:12} {m:17.3f}&quot;)
+
+print(&quot;\nclaps are c, whistles are w, the line is |&quot;)
+w, b = learn(train, 1)
+grid = [[&quot; &quot;] * 61 for _ in range(16)]
+for r in range(16):
+    for c in range(61):
+        f = [-4 + c / 12, r / 12]
+        if abs(w[0] * f[0] + w[1] * f[1] + b) &lt; 0.12 * math.hypot(*w): grid[r][c] = &quot;|&quot;
+for f, y in test:
+    c, r = round((f[0] + 4) * 12), round(f[1] * 12)
+    if 0 &lt;= r &lt; 16 and 0 &lt;= c &lt; 61: grid[r][c] = &quot;c&quot; if y &gt; 0 else &quot;w&quot;
+for r in reversed(range(16)): print(f&quot;{r / 12:4.1f} &quot; + &quot;&quot;.join(grid[r]))
+print(&quot;     &quot; + &quot;-4 = nothing left at the end&quot;.ljust(40) + &quot;just as loud: 1&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Six lines and four lines.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Only those at the edge count</summary><pre class="snip"><code>if y * (w[0] * f[0] + w[1] * f[1] + b) &lt; 1:</code></pre><p>The points that touch the gap hold the line up. They're called support vectors. You could delete all the others.</p></details><details class="sc-why"><summary>Three numbers</summary><pre class="snip"><code>const float W1 = -2.39, W2 = 1.02, B = -2.45;</code></pre><p>That's all that the Uno needs from the learning. The hard work was done elsewhere.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: score = 0.4. What does the Uno say? (“not sure”.)</p></div></li></ol><h2>🛠️ Part B: On the Uno</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>🎤 MAX4466 microphone module</summary><p><strong>What it is:</strong> A round microphone, with a small screw at the back for the volume.</p><p><strong>Why it's here:</strong> Hears you.</p></details><details class="sc-why"><summary>💡 LED and 330 Ω resistor</summary><p><strong>What it is:</strong> Orange-orange-brown.</p><p><strong>Why it's here:</strong> Your lamp.</p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>MAX4466 microphone module</td><td>1</td><td>£3</td></tr><tr><td>LED and 330 Ω resistor</td><td>1</td><td>10p</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Run it with pretend sounds</strong></label><div class="sc-body"><p>In Wokwi or on a bare Uno.</p><details class="g-code" open><summary>⌨️ deg-k4.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Clap or whistle? Two features and one line, learnt in Python, decide on an Uno.
+// Board: Arduino Uno. Microphone module: VCC to 5V, GND to GND, OUT to A0. An LED with 330 ohm on pin 9.
+
+const bool SIMULATE = true;                      // true: pretend sounds. false: the microphone
+
+const float W1 = -2.39, W2 = 1.02, B = -2.45;    // from your Python program, with C = 1
+const int N = 800;                               // 100 ms at 8,000 a second
+
+int pretend(int n, bool clap) {
+  float t = n / 8000.0;
+  return clap ? random(-200, 201) * exp(-t * 60) + random(-4, 5) : 150 * sin(6.2832 * 1200 * t) + random(-20, 21);
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(9, OUTPUT);
+  ADCSRA = (ADCSRA &amp; ~7) | 5;                    // converter clock 500 kHz: one reading takes 26 us
+}
+
+void loop() {
+  static bool clap = false;
+  static float rest = 512;
+  if (SIMULATE) { clap = !clap; delay(1000); }
+  else {                                         // wait for something loud
+    int v = analogRead(A0);
+    rest += (v - rest) * 0.001;
+    if (abs(v - rest) &lt; 60) return;
+  }
+  // No room for 800 samples and no need: everything is added up on the way
+  float first = 0, last = 0, sum = 0, squares = 0;
+  int before = 0, lastUp = -1, gaps = 0;
+  unsigned long next = micros();
+  for (int n = 0; n &lt; N; n++) {
+    int v = SIMULATE ? pretend(n, clap) : analogRead(A0) - (int)rest;
+    if (n &lt; 200) first += (float)v * v;
+    if (n &gt;= 600) last += (float)v * v;
+    if (before &lt; 0 &amp;&amp; v &gt;= 0) {                  // it crossed zero, going up
+      if (lastUp &gt;= 0) { float g = n - lastUp; sum += g; squares += g * g; gaps++; }
+      lastUp = n;
+    }
+    before = v;
+    if (!SIMULATE) { while (micros() - next &lt; 125) { } next += 125; }
+  }
+  if (gaps &lt; 3) return;
+  float a = log10((last + 1) / (first + 1));                     // how much is left at the end
+  float m = sum / gaps, b = sqrt(max(squares / gaps - m * m, 0.0f)) / m;     // how uneven the crossings are
+  float score = W1 * a + W2 * b + B;
+  Serial.print(&quot;left &quot;); Serial.print(a, 2); Serial.print(&quot;  uneven &quot;); Serial.print(b, 2);
+  Serial.print(&quot;  score &quot;); Serial.print(score, 2);
+  if (score &gt; 1) { Serial.println(&quot;  CLAP&quot;); digitalWrite(9, !digitalRead(9)); }
+  else if (score &lt; -1) Serial.println(&quot;  whistle&quot;);
+  else Serial.println(&quot;  not sure&quot;);                             // inside the gap: better to do nothing
+  delay(300);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> CLAP and whistle, in turn. The LED changes with each clap.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Wire it</strong></label><div class="sc-body"><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Microphone VCC</td><td>Uno 5V</td></tr><tr><td>Microphone GND</td><td>GND</td></tr><tr><td>Microphone OUT</td><td>Uno A0</td></tr><tr><td>Uno 9</td><td>330 Ω, LED's long leg; short leg to GND</td></tr></table><p class="check"><strong>✅ Done when:</strong> Set <code>SIMULATE</code> to <code>false</code> and upload.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Write down real features</strong></label><div class="sc-body"><p>Clap ten times and whistle ten times. Note “left” and “uneven” each time.</p><p class="why">🤔 <strong>It reacts to everything</strong> Raise the 60 in the sketch. If it never reacts, turn the small screw.</p><p class="check"><strong>✅ Done when:</strong> Two groups of numbers. They won't lie exactly where Python's did.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Learn from your own</strong></label><div class="sc-body"><p>Put your 20 pairs into the Python program in place of <code>train</code>, and copy the new W1, W2 and B into the sketch.</p><p class="check"><strong>✅ Done when:</strong> Now it's tuned to your room and your hands.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Try to fool it</strong></label><div class="sc-body"><p>Say “pah”, snap your fingers, drop a pencil, play music.</p><p class="check"><strong>✅ Done when:</strong> “pah” is often a clap. It only knows two worlds. That's why a third answer, “not sure”, is worth so much.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="15"><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Nothing dangerous. Don't clap right beside someone's ear, or beside the microphone at full volume.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Switch a real lamp through a smart plug, and never through a relay on the bare mains.</li><li>Use it in a costume: clap twice, and the eyes light up.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Take two claps within a second as one command.</li><li>Add a third class with a second line.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-k4">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-k4";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

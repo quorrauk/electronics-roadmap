@@ -382,7 +382,7 @@ test("learning check script is loaded by the app shell", () => {
 });
 
 // ---------- Maths track ----------
-for (const f of ["eqb.js", "bb.js", "maths-data.js", "degree-data.js", "degree-kit.js", "degree-maths1.js", "degree-maths2.js", "degree-digital.js", "degree-devices.js", "degree-programming.js", "degree-project1.js", "degree-circuits.js", "degree-maths3.js", "degree-signals.js", "degree-systems.js", "degree-control.js", "degree-comms.js", "degree-fields.js", "degree-power.js", "degree-project2.js", "degree-analogue.js", "degree-dsp.js", "degree-bio.js"]) vm.runInContext(fs.readFileSync(new URL(`../app/js/${f}`, import.meta.url), "utf8"), ctx, { filename: f });
+for (const f of ["eqb.js", "bb.js", "maths-data.js", "degree-data.js", "degree-kit.js", "degree-maths1.js", "degree-maths2.js", "degree-digital.js", "degree-devices.js", "degree-programming.js", "degree-project1.js", "degree-circuits.js", "degree-maths3.js", "degree-signals.js", "degree-systems.js", "degree-control.js", "degree-comms.js", "degree-fields.js", "degree-power.js", "degree-project2.js", "degree-analogue.js", "degree-dsp.js", "degree-bio.js", "degree-ml.js", "degree-embedded.js", "degree-instruments.js"]) vm.runInContext(fs.readFileSync(new URL(`../app/js/${f}`, import.meta.url), "utf8"), ctx, { filename: f });
 
 test("equation builder works out the value and the unit", () => {
   const Q = EB.EQ, vars = { Vs: { v: 3, u: "V" }, Vf: { v: 2, u: "V" }, I: { v: 0.015, u: "A" } };

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A network from nothing · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-k3">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 3 · Machine Learning, unit 3</span></div>
+    <h1>A network from nothing</h1>
+    <p class="lede-left">33 numbers, no library. They begin at random, and after a second they know the shape of a ring. You write the part that learns.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Builds a network with 8 cells.</li><li>Checks your maths with tiny steps.</li><li>Squeezes the result into 8, 6 and 4 bits.</li></ul><p class="muted">Lab for <a href="degree.html#mlr3">Machine Learning, unit 3</a>. Time: an hour and a half. Cost: nothing.</p></section>
+    <h2>🐍 Let it learn</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>Points inside a ring are 1, all others are 0. Can a straight line separate them?</p><details class="sc-why"><summary>Check your answer</summary><p>No. That's why you need cells that bend, and several of them.</p></details><p class="check"><strong>✅ Done when:</strong> No.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-k3-net.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># A neural network from scratch: 2 inputs, 8 cells, 1 output. It learns a ring that no straight line can cut out.
+import math, random
+random.seed(1)
+
+def point():
+    x, y = random.uniform(-1, 1), random.uniform(-1, 1)
+    return (x, y), 1.0 if 0.35 &lt; math.hypot(x, y) &lt; 0.8 else 0.0
+
+train, test = [point() for _ in range(400)], [point() for _ in range(400)]
+H = 8
+W = [[random.gauss(0, 1.5) for _ in range(3)] for _ in range(H)]          # each cell: two weights and a bias
+V = [random.gauss(0, 0.5) for _ in range(H + 1)]                          # the output: H weights and a bias
+
+def forward(p):
+    x, y = p
+    h = [math.tanh(w[0] * x + w[1] * y + w[2]) for w in W]
+    s = sum(v * a for v, a in zip(V, h)) + V[H]
+    return h, 1 / (1 + math.exp(-max(-30, min(30, s))))
+
+def loss(data):
+    e = 0
+    for p, t in data:
+        o = min(1 - 1e-9, max(1e-9, forward(p)[1])); e -= t * math.log(o) + (1 - t) * math.log(1 - o)
+    return e / len(data)
+
+def gradients(p, t):                                                      # how the loss changes with each weight
+    h, o = forward(p)
+    gV = [0.0] * (H + 1); gW = [[0.0] * 3 for _ in range(H)]
+    # TODO: d = o - t. gV[i] = d * h[i], and the bias gets d. Then back through each cell: e = d * V[i] * (1 - h[i]**2), and gW[i] = [e * x, e * y, e]
+    return gW, gV
+
+def check():                                                              # compare with tiny steps: is your maths right?
+    p, t = train[0]; gW, gV = gradients(p, t); worst = 0
+    for i in range(H):
+        for j in range(3):
+            W[i][j] += 1e-5; a = loss([(p, t)]); W[i][j] -= 2e-5; b = loss([(p, t)]); W[i][j] += 1e-5
+            worst = max(worst, abs((a - b) / 2e-5 - gW[i][j]))
+    for i in range(H + 1):
+        V[i] += 1e-5; a = loss([(p, t)]); V[i] -= 2e-5; b = loss([(p, t)]); V[i] += 1e-5
+        worst = max(worst, abs((a - b) / 2e-5 - gV[i]))
+    return worst
+
+def right(data): return sum((forward(p)[1] &gt; 0.5) == (t &gt; 0.5) for p, t in data) / len(data)
+
+w = check(); print(f&quot;gradient check: the worst difference is {w:.1e}&quot;, &quot;OK&quot; if w &lt; 1e-6 else &quot;NOT RIGHT YET&quot;)
+RATE = 0.3
+print(&quot;round   loss    learned   new&quot;)
+for r in range(151):
+    if r % 25 == 0: print(f&quot;{r:5} {loss(train):7.3f} {100 * right(train):7.0f}% {100 * right(test):5.0f}%&quot;)
+    random.shuffle(train)
+    for k in range(0, len(train), 10):                                    # ten points at a time
+        sW = [[0.0] * 3 for _ in range(H)]; sV = [0.0] * (H + 1)
+        for p, t in train[k:k + 10]:
+            gW, gV = gradients(p, t)
+            for i in range(H):
+                for j in range(3): sW[i][j] += gW[i][j]
+            for i in range(H + 1): sV[i] += gV[i]
+        for i in range(H):
+            for j in range(3): W[i][j] -= RATE * sW[i][j] / 10
+        for i in range(H + 1): V[i] -= RATE * sV[i] / 10
+
+print(&quot;\nwhat it learned (# = inside the ring):&quot;)
+for y in range(10, -11, -2):
+    print(&quot;   &quot; + &quot;&quot;.join(&quot;#&quot; if forward((x / 20, y / 10))[1] &gt; 0.5 else &quot;.&quot; for x in range(-20, 21)))
+
+print(&quot;\nsqueezed for a small chip:&quot;)
+big = max(abs(v) for row in W for v in row); big = max(big, max(abs(v) for v in V)); keepW, keepV = [r[:] for r in W], V[:]
+for bits in (8, 6, 4, 3):
+    step = big / (2 ** (bits - 1) - 1)
+    W = [[round(v / step) * step for v in r] for r in keepW]; V = [round(v / step) * step for v in keepV]
+    print(f&quot;  {bits} bits for each of the {H * 3 + H + 1} weights: {100 * right(test):.0f}% right&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> “NOT RIGHT YET”, and the loss stays at 0.806. The network can answer, but it can't learn.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Count the weights</strong></label><div class="sc-body"><p>2 inputs and a bias for each of the 8 cells. Then 8 and a bias for the output.</p><details class="sc-why"><summary>Check your answer</summary><p>8 × 3 + 9 = <strong>33</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> 33.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO: send the error back</strong></label><div class="sc-body"><p>The output was too high by d. Each weight gets its share of the blame: d times what went into it. For the first layer, the blame first goes through the cell.</p><p class="why">🤔 <strong>“NOT RIGHT YET”</strong> The check nudges each weight a tiny bit and looks at the loss. If one of your lines is off, the worst difference is large. Look at the bias weights first: they have the input 1.</p><p class="check"><strong>✅ Done when:</strong> “gradient check: … OK”. Then the loss falls from 0.81 to 0.26.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Read the learning</strong></label><div class="sc-body"><p>Compare both columns at the end.</p><p class="check"><strong>✅ Done when:</strong> 87% on what it learned and 86% on new points. Close together, so it didn't learn by heart.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Look at the picture</strong></label><div class="sc-body"><p class="check"><strong>✅ Done when:</strong> A ring of #, a bit lumpy, with a gap at the top. Each cell draws one soft straight edge, and eight of them make the shape.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Squeeze it</strong></label><div class="sc-body"><p>Read the last table.</p><p class="check"><strong>✅ Done when:</strong> 8 and 6 bits: still 86%. 4 bits: 82%. 3 bits: 58%. So a network fits into a small chip as bytes, at a quarter of the memory.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-k3.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># A neural network from scratch: 2 inputs, 8 cells, 1 output. It learns a ring that no straight line can cut out.
+import math, random
+random.seed(1)
+
+def point():
+    x, y = random.uniform(-1, 1), random.uniform(-1, 1)
+    return (x, y), 1.0 if 0.35 &lt; math.hypot(x, y) &lt; 0.8 else 0.0
+
+train, test = [point() for _ in range(400)], [point() for _ in range(400)]
+H = 8
+W = [[random.gauss(0, 1.5) for _ in range(3)] for _ in range(H)]          # each cell: two weights and a bias
+V = [random.gauss(0, 0.5) for _ in range(H + 1)]                          # the output: H weights and a bias
+
+def forward(p):
+    x, y = p
+    h = [math.tanh(w[0] * x + w[1] * y + w[2]) for w in W]
+    s = sum(v * a for v, a in zip(V, h)) + V[H]
+    return h, 1 / (1 + math.exp(-max(-30, min(30, s))))
+
+def loss(data):
+    e = 0
+    for p, t in data:
+        o = min(1 - 1e-9, max(1e-9, forward(p)[1])); e -= t * math.log(o) + (1 - t) * math.log(1 - o)
+    return e / len(data)
+
+def gradients(p, t):                                                      # how the loss changes with each weight
+    h, o = forward(p)
+    gV = [0.0] * (H + 1); gW = [[0.0] * 3 for _ in range(H)]
+    d = o - t
+    for i in range(H):
+        gV[i] = d * h[i]
+        e = d * V[i] * (1 - h[i] ** 2)
+        gW[i] = [e * p[0], e * p[1], e]
+    gV[H] = d
+    return gW, gV
+
+def check():                                                              # compare with tiny steps: is your maths right?
+    p, t = train[0]; gW, gV = gradients(p, t); worst = 0
+    for i in range(H):
+        for j in range(3):
+            W[i][j] += 1e-5; a = loss([(p, t)]); W[i][j] -= 2e-5; b = loss([(p, t)]); W[i][j] += 1e-5
+            worst = max(worst, abs((a - b) / 2e-5 - gW[i][j]))
+    for i in range(H + 1):
+        V[i] += 1e-5; a = loss([(p, t)]); V[i] -= 2e-5; b = loss([(p, t)]); V[i] += 1e-5
+        worst = max(worst, abs((a - b) / 2e-5 - gV[i]))
+    return worst
+
+def right(data): return sum((forward(p)[1] &gt; 0.5) == (t &gt; 0.5) for p, t in data) / len(data)
+
+w = check(); print(f&quot;gradient check: the worst difference is {w:.1e}&quot;, &quot;OK&quot; if w &lt; 1e-6 else &quot;NOT RIGHT YET&quot;)
+RATE = 0.3
+print(&quot;round   loss    learned   new&quot;)
+for r in range(151):
+    if r % 25 == 0: print(f&quot;{r:5} {loss(train):7.3f} {100 * right(train):7.0f}% {100 * right(test):5.0f}%&quot;)
+    random.shuffle(train)
+    for k in range(0, len(train), 10):                                    # ten points at a time
+        sW = [[0.0] * 3 for _ in range(H)]; sV = [0.0] * (H + 1)
+        for p, t in train[k:k + 10]:
+            gW, gV = gradients(p, t)
+            for i in range(H):
+                for j in range(3): sW[i][j] += gW[i][j]
+            for i in range(H + 1): sV[i] += gV[i]
+        for i in range(H):
+            for j in range(3): W[i][j] -= RATE * sW[i][j] / 10
+        for i in range(H + 1): V[i] -= RATE * sV[i] / 10
+
+print(&quot;\nwhat it learned (# = inside the ring):&quot;)
+for y in range(10, -11, -2):
+    print(&quot;   &quot; + &quot;&quot;.join(&quot;#&quot; if forward((x / 20, y / 10))[1] &gt; 0.5 else &quot;.&quot; for x in range(-20, 21)))
+
+print(&quot;\nsqueezed for a small chip:&quot;)
+big = max(abs(v) for row in W for v in row); big = max(big, max(abs(v) for v in V)); keepW, keepV = [r[:] for r in W], V[:]
+for bits in (8, 6, 4, 3):
+    step = big / (2 ** (bits - 1) - 1)
+    W = [[round(v / step) * step for v in r] for r in keepW]; V = [round(v / step) * step for v in keepV]
+    print(f&quot;  {bits} bits for each of the {H * 3 + H + 1} weights: {100 * right(test):.0f}% right&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Seven lines. All of today's AI learns with this.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>A cell that bends</summary><pre class="snip"><code>math.tanh(</code></pre><p>A weighted sum, bent into the range from −1 to 1. Without the bend, a hundred layers would still be one straight line.</p></details><details class="sc-why"><summary>Check your own maths</summary><pre class="snip"><code>def check():</code></pre><p>Move one weight by a hair and measure. It's slow, but it can't be wrong. Whoever writes a learning rule tests it like this.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: you use 16 cells in place of 8. How many weights? (65.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="10"><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr></table></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="12"><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Nothing here can hurt you.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Try <a href="https://playground.tensorflow.org/" target="_blank" rel="noopener">playground.tensorflow.org</a>: the same thing, with sliders.</li><li>Your wearable AI builds use networks with thousands of such weights, stored in 8 bits.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Get above 93% on new points. What do you change: cells, rounds or data?</li><li>Give it a third output layer for two rings with different names.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-k3">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-k3";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

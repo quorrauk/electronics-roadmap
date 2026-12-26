@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Collect gestures, and don't fool yourself · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-k1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 3 · Machine Learning, unit 1</span></div>
+    <h1>Collect gestures, and don't fool yourself</h1>
+    <p class="lede-left">92% right sounds great, until a stranger picks it up. The way you split your data decides whether that number means anything.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Turns 150 readings into 9 useful numbers.</li><li>Shows how a careless split flatters a model.</li><li>Records and labels your own gestures.</li></ul><p class="muted">Lab for <a href="degree.html#mlr1">Machine Learning, unit 1</a>. Time: an hour, and an hour with parts. Cost: about £10 with a board.</p></section>
+    <h2>🐍 Part A: Is it any good?</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>Ten people make three gestures. You shuffle everything, learn from three quarters and test on the rest. Then you test on people that it has never seen. Which number is higher?</p><details class="sc-why"><summary>Check your answer</summary><p>The shuffled one. The test then contains the same people, with their own way of moving.</p></details><p class="check"><strong>✅ Done when:</strong> A guess.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-k1-data.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Is the model good, or did it only recognise the person? How you split the data decides.
+import math, random
+random.seed(4)
+
+GESTURES = [&quot;wave&quot;, &quot;punch&quot;, &quot;twist&quot;]
+
+def record(who, gesture):                      # one second of pretend motion: 50 readings of x, y, z
+    speed = 1 + 0.5 * math.sin(who * 2.1)     # each person moves in their own way
+    tilt = 0.9 * math.sin(who * 3.7)
+    size = 0.8 + 0.5 * math.cos(who * 1.3)
+    t0 = random.uniform(0, 0.15); out = []
+    for n in range(50):
+        t = n / 50 - t0
+        x = tilt; y = 0.2 * tilt; z = math.sqrt(max(0, 1 - tilt * tilt))
+        if gesture == 0: x += size * 0.9 * math.sin(2 * math.pi * 2.2 * speed * t)
+        if gesture == 1: y += size * 2.0 * math.exp(-((t - 0.4) * 12 / speed) ** 2) - size * 1.2 * math.exp(-((t - 0.55) * 12) ** 2)
+        if gesture == 2: z += size * 0.9 * math.sin(2 * math.pi * 1.5 * speed * t); x += 0.7 * size * math.cos(2 * math.pi * 1.5 * speed * t)
+        out.append([v + random.gauss(0, 0.3) for v in (x, y, z)])
+    return out
+
+def features(rec):                             # 150 numbers become 9
+    f = []
+    for axis in range(3):
+        v = [r[axis] for r in rec]; m = sum(v) / len(v)
+        # TODO 1: for each axis: the mean, the spread (standard deviation) and how often it crosses its own mean, divided by 10
+        f += [m, 0.0, 0.0]
+    return f
+
+data = [(who, g, features(record(who, g))) for who in range(10) for g in range(3) for _ in range(12)]
+print(len(data), &quot;recordings from 10 people&quot;)
+
+def nearest(train, f):                         # the simplest model: which known recording is the most alike?
+    return min(train, key=lambda d: sum((a - b) ** 2 for a, b in zip(d[2], f)))[1]
+
+def score(train, test):
+    table = [[0] * 3 for _ in range(3)]
+    for who, g, f in test: table[g][nearest(train, f)] += 1
+    return sum(table[i][i] for i in range(3)) / len(test), table
+
+def show(name, train, test):
+    right, table = score(train, test)
+    print(f&quot;\n{name}: {len(train)} to learn from, {len(test)} to test. Right: {100 * right:.0f}%&quot;)
+    for g, row in zip(GESTURES, table): print(f&quot;   {g:6}&quot;, row)
+
+mixed = data[:]; random.shuffle(mixed)
+show(&quot;Shuffled&quot;, mixed[:270], mixed[270:])
+
+# TODO 2: train on people 0 to 6, test on 7, 8 and 9. d[0] is the person
+train, test = mixed[:270], mixed[270:]
+show(&quot;New people&quot;, train, test)
+
+print(&quot;\nLeave one person out, each in turn:&quot;)
+parts = []
+for who in range(10):
+    r, _ = score([d for d in data if d[0] != who], [d for d in data if d[0] == who]); parts.append(r)
+print(&quot;   &quot; + &quot;  &quot;.join(f&quot;{100 * r:.0f}%&quot; for r in parts), f&quot;   mean {100 * sum(parts) / 10:.0f}%, worst {100 * min(parts):.0f}%&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> Two poor results, near 60%. The program looks only at the mean of each axis.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: better features</strong></label><div class="sc-body"><p>For each axis: the mean, the spread, and how often it crosses its own mean.</p><p class="check"><strong>✅ Done when:</strong> Shuffled: 92%. A wave crosses often, a punch rarely.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: split by person</strong></label><div class="sc-body"><p>Learn from people 0 to 6, and test on 7, 8 and 9.</p><p class="check"><strong>✅ Done when:</strong> Only <strong>84%</strong>. That's what a stranger will get. The 92% were flattery.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Leave one out</strong></label><div class="sc-body"><p>Read the last line. Each person sits out once.</p><p class="check"><strong>✅ Done when:</strong> Between 67 and 100%. For one of them it hardly works. A mean alone would hide that.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Read the table</strong></label><div class="sc-body"><p>Rows are the truth, columns are what it said. Which mistake is the most common with new people?</p><details class="sc-why"><summary>Check your answer</summary><p>A wave taken for a twist, 5 times.</p></details><p class="check"><strong>✅ Done when:</strong> One pair. That tells you what to improve.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-k1.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># Is the model good, or did it only recognise the person? How you split the data decides.
+import math, random
+random.seed(4)
+
+GESTURES = [&quot;wave&quot;, &quot;punch&quot;, &quot;twist&quot;]
+
+def record(who, gesture):                      # one second of pretend motion: 50 readings of x, y, z
+    speed = 1 + 0.5 * math.sin(who * 2.1)     # each person moves in their own way
+    tilt = 0.9 * math.sin(who * 3.7)
+    size = 0.8 + 0.5 * math.cos(who * 1.3)
+    t0 = random.uniform(0, 0.15); out = []
+    for n in range(50):
+        t = n / 50 - t0
+        x = tilt; y = 0.2 * tilt; z = math.sqrt(max(0, 1 - tilt * tilt))
+        if gesture == 0: x += size * 0.9 * math.sin(2 * math.pi * 2.2 * speed * t)
+        if gesture == 1: y += size * 2.0 * math.exp(-((t - 0.4) * 12 / speed) ** 2) - size * 1.2 * math.exp(-((t - 0.55) * 12) ** 2)
+        if gesture == 2: z += size * 0.9 * math.sin(2 * math.pi * 1.5 * speed * t); x += 0.7 * size * math.cos(2 * math.pi * 1.5 * speed * t)
+        out.append([v + random.gauss(0, 0.3) for v in (x, y, z)])
+    return out
+
+def features(rec):                             # 150 numbers become 9
+    f = []
+    for axis in range(3):
+        v = [r[axis] for r in rec]; m = sum(v) / len(v)
+        spread = math.sqrt(sum((a - m) ** 2 for a in v) / len(v))
+        cross = sum((a - m) * (b - m) &lt; 0 for a, b in zip(v, v[1:])) / 10
+        f += [m, spread, cross]
+    return f
+
+data = [(who, g, features(record(who, g))) for who in range(10) for g in range(3) for _ in range(12)]
+print(len(data), &quot;recordings from 10 people&quot;)
+
+def nearest(train, f):                         # the simplest model: which known recording is the most alike?
+    return min(train, key=lambda d: sum((a - b) ** 2 for a, b in zip(d[2], f)))[1]
+
+def score(train, test):
+    table = [[0] * 3 for _ in range(3)]
+    for who, g, f in test: table[g][nearest(train, f)] += 1
+    return sum(table[i][i] for i in range(3)) / len(test), table
+
+def show(name, train, test):
+    right, table = score(train, test)
+    print(f&quot;\n{name}: {len(train)} to learn from, {len(test)} to test. Right: {100 * right:.0f}%&quot;)
+    for g, row in zip(GESTURES, table): print(f&quot;   {g:6}&quot;, row)
+
+mixed = data[:]; random.shuffle(mixed)
+show(&quot;Shuffled&quot;, mixed[:270], mixed[270:])
+
+train = [d for d in data if d[0] &lt; 7]
+test = [d for d in data if d[0] &gt;= 7]
+show(&quot;New people&quot;, train, test)
+
+print(&quot;\nLeave one person out, each in turn:&quot;)
+parts = []
+for who in range(10):
+    r, _ = score([d for d in data if d[0] != who], [d for d in data if d[0] == who]); parts.append(r)
+print(&quot;   &quot; + &quot;  &quot;.join(f&quot;{100 * r:.0f}%&quot; for r in parts), f&quot;   mean {100 * sum(parts) / 10:.0f}%, worst {100 * min(parts):.0f}%&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Three lines and two lines.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Features carry the knowledge</summary><pre class="snip"><code>def features(rec):</code></pre><p>You know what makes a gesture special, so you hand over that, and not 150 raw numbers. With little data, this beats a bigger model.</p></details><details class="sc-why"><summary>A table says more than a percentage</summary><pre class="snip"><code>table[g][nearest(train, f)] += 1</code></pre><p>It shows which gestures get mixed up. That's where you look next.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: you record only yourself, 200 times. Will it work for a friend? (Probably badly.)</p></div></li></ol><h2>🛠️ Part B: Your own data</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details><details class="sc-why"><summary>📡 XIAO ESP32-S3 with its antenna</summary><p><strong>What it is:</strong> With pins soldered on.</p><p><strong>Why it's here:</strong> Runs the program.</p></details><details class="sc-why"><summary>🧭 MPU6050 motion sensor</summary><p><strong>What it is:</strong> A small blue board with 8 pins.</p><p><strong>Why it's here:</strong> Feels every push and turn.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr><tr><td>XIAO ESP32-S3 with its antenna</td><td>1</td><td>£7</td></tr><tr><td>MPU6050 motion sensor</td><td>1</td><td>£3</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Try it in Wokwi first</strong></label><div class="sc-body"><p>Open <a href='https://wokwi.com/projects/new/esp32-s3' target='_blank' rel='noopener'>a new ESP32-S3 project in Wokwi</a>. Replace what's in <code>diagram.json</code> with this:</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1, &quot;author&quot;: &quot;&quot;, &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;led&quot;, &quot;top&quot;: -60, &quot;left&quot;: 120, &quot;attrs&quot;: { &quot;color&quot;: &quot;green&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r&quot;, &quot;top&quot;: 40, &quot;left&quot;: 120, &quot;attrs&quot;: { &quot;value&quot;: &quot;330&quot; } }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;xiao:TX&quot;, &quot;$serialMonitor:RX&quot;, &quot;&quot;, [] ], [ &quot;xiao:RX&quot;, &quot;$serialMonitor:TX&quot;, &quot;&quot;, [] ],
+    [ &quot;xiao:D2&quot;, &quot;r:1&quot;, &quot;green&quot;, [] ], [ &quot;r:2&quot;, &quot;led:A&quot;, &quot;green&quot;, [] ], [ &quot;led:C&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ]
+}</code></pre></details><p>Then replace what's in <code>sketch.ino</code> with the program, and press ▶.</p><details class="g-code" open><summary>⌨️ deg-k1.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Records gestures with their labels, as lines that you can paste into a file.
+// Board: XIAO ESP32-S3. MPU6050: VCC to 3V3, GND to GND, SDA to D4, SCL to D5.
+// Type a person and a label, for example &quot;2 wave&quot;. Then make the gesture. Each one starts by itself.
+
+#include &lt;Wire.h&gt;
+#define SIMULATE 1                             // 1: pretend motion, for Wokwi. 0: the real sensor
+
+const int MPU = 0x68;
+const int POINTS = 50;                         // one second
+int person = 1, count = 0;
+char label[12] = &quot;wave&quot;;
+
+void readMotion(float v[3]) {
+  if (SIMULATE) {
+    float t = millis() / 1000.0; bool busy = fmod(t, 4) &gt; 2.5 &amp;&amp; fmod(t, 4) &lt; 3.6;
+    v[0] = (busy ? 0.9 * sin(6.28 * 3 * t) : 0) + random(-50, 51) / 1000.0;
+    v[1] = random(-50, 51) / 1000.0; v[2] = 1 + random(-50, 51) / 1000.0;
+    return;
+  }
+  Wire.beginTransmission(MPU); Wire.write(0x3B); Wire.endTransmission(false);
+  Wire.requestFrom(MPU, 6);
+  for (int i = 0; i &lt; 3; i++) { int hi = Wire.read(), lo = Wire.read(); v[i] = (int16_t)(hi &lt;&lt; 8 | lo) / 8192.0; }   // in g
+}
+
+void setup() {
+  Serial.begin(115200);
+  if (!SIMULATE) {
+    Wire.begin();
+    Wire.beginTransmission(MPU); Wire.write(0x6B); Wire.write(0); Wire.endTransmission();        // wake up
+    Wire.beginTransmission(MPU); Wire.write(0x1C); Wire.write(0x08); Wire.endTransmission();     // up to 4 g
+  }
+  Serial.println(&quot;person,label,number, then 50 times x y z&quot;);
+}
+
+void loop() {
+  if (Serial.available()) {
+    String line = Serial.readStringUntil(&#x27;\n&#x27;); line.trim();
+    int space = line.indexOf(&#x27; &#x27;);
+    if (space &gt; 0) { person = line.substring(0, space).toInt(); line.substring(space + 1).toCharArray(label, sizeof label); count = 0; }
+    Serial.printf(&quot;# now recording person %d, %s\n&quot;, person, label);
+  }
+  float v[3]; readMotion(v);
+  float size = sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+  delay(20);
+  if (fabs(size - 1) &lt; 0.3 &amp;&amp; fabs(v[0]) &lt; 0.4) return;           // resting: about 1 g, whichever way it points
+  Serial.printf(&quot;%d,%s,%d&quot;, person, label, ++count);
+  unsigned long next = millis();
+  for (int n = 0; n &lt; POINTS; n++) {
+    readMotion(v);
+    Serial.printf(&quot;,%.2f,%.2f,%.2f&quot;, v[0], v[1], v[2]);
+    next += 20;
+    while ((long)(millis() - next) &lt; 0) delay(1);
+  }
+  Serial.println();
+  delay(800);                                                      // so that you can get back to rest
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> Every few seconds, a line with a person, a label, a number and 150 values.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Set up the Arduino IDE</strong></label><div class="sc-body"><p>In Arduino IDE: <strong>File → Preferences</strong>, add <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code> to the board manager URLs. In <strong>Tools → Board → Boards Manager</strong>, install <strong>esp32 by Espressif Systems</strong>. Choose the board <strong>XIAO_ESP32S3</strong>.</p><p class="check"><strong>✅ Done when:</strong> The board and its port are chosen.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Wire it</strong></label><div class="sc-body"><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>MPU6050 VCC</td><td>XIAO 3V3</td></tr><tr><td>MPU6050 GND</td><td>XIAO GND</td></tr><tr><td>MPU6050 SDA</td><td>XIAO D4</td></tr><tr><td>MPU6050 SCL</td><td>XIAO D5</td></tr></table><p class="check"><strong>✅ Done when:</strong> Four wires.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Upload it</strong></label><div class="sc-body"><p>Set <code>SIMULATE</code> to 0 and upload. Tape sensor and board to a stick, a glove or a wand.</p><p class="check"><strong>✅ Done when:</strong> Quiet at rest. A line for each movement.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Make a plan first</strong></label><div class="sc-body"><p>Three gestures, 20 of each, in mixed order, standing and sitting. Write down the rule for each: where it starts, where it ends.</p><p class="check"><strong>✅ Done when:</strong> Half a page. Another person could follow it.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Record</strong></label><div class="sc-body"><p>Type <code>1 wave</code> and make it 20 times. Then <code>1 punch</code>, and so on. Copy everything into a file.</p><p class="check"><strong>✅ Done when:</strong> 60 lines from you.</p></div></li><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>Ask a second person</strong></label><div class="sc-body"><p>They type <code>2 wave</code>. Ask first if you may keep their data, and use a number and no name.</p><p class="check"><strong>✅ Done when:</strong> 60 more lines.</p></div></li><li class="g-step" data-n="18"><label class="tick"><input type="checkbox" data-step="18"> <strong>Test on the other person</strong></label><div class="sc-body"><p>Read the file with <code>line.split(",")</code>, and hand the 50 points of each line to <code>features</code>. Learn from one of you, and test on the other.</p><p class="check"><strong>✅ Done when:</strong> An honest percentage of your own.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="19"><li class="g-step" data-n="19"><label class="tick"><input type="checkbox" data-step="19"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Recordings of people are personal data. Ask, keep them to yourself, and delete them when they want.</li><li>Make room before you punch the air.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Keep this file. You need it again in the last unit.</li><li>What else could leak? The time of day, the way you hold it, the state of the battery …</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Add one feature that lifts the worst person above 80%.</li><li>How many people do you need before the number stops changing?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-k1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-k1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

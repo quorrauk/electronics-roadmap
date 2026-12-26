@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A number that you can defend · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-x2">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 3 · Instrumentation, unit 1</span></div>
+    <h1>A number that you can defend</h1>
+    <p class="lede-left">“4.7 kilohms” is a guess. “(4.70 ± 0.08) kilohms” is a measurement. Learn the four lines that turn one into the other.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Reads the accuracy out of a meter's manual.</li><li>Joins scatter and manual into one number.</li><li>Writes a one-page lab report.</li></ul><p class="muted">Lab for <a href="degree.html#ins1">Instrumentation, unit 1</a>. Time: an hour, and an hour for the report. Cost: nothing if you have a meter.</p></section>
+    <h2>🐍 Part A: The budget</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>The manual says ±(0.5% + 2 digits). You read 4.71 V on a range with two decimals. How far off may that be?</p><details class="sc-why"><summary>Check your answer</summary><p>0.5% of 4.71 = 0.024, plus 2 × 0.01 = 0.02. So <strong>±0.044 V</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> A number.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-x2-budget.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># From a few readings to one honest line: R = (value ± uncertainty).
+import math, random
+
+# what the multimeter&#x27;s manual says: ± (percent of the reading + digits of the last place)
+METER = {&quot;2 V&quot;: (0.5, 2, 0.001), &quot;20 V&quot;: (0.5, 2, 0.01), &quot;2 mA&quot;: (1.0, 2, 0.001), &quot;20 mA&quot;: (1.0, 2, 0.01)}
+
+def limit(reading, rng):                              # how far off the meter may be
+    percent, digits, last = METER[rng]
+    # TODO 1: percent of the reading, plus the digits times the size of the last place
+    return 0.0
+
+def standard(limit): return limit / math.sqrt(3)      # any place inside the limits is equally likely
+
+volts = [4.71, 4.70, 4.71, 4.72, 4.70]                # five readings, in V, on the 20 V range
+amps = [1.003, 1.001, 1.004, 1.002, 1.002]            # and in mA, on the 2 mA range
+
+def summary(readings, rng):
+    n = len(readings); m = sum(readings) / n
+    s = math.sqrt(sum((r - m) ** 2 for r in readings) / (n - 1))
+    a = s / math.sqrt(n)                              # from the scatter
+    b = standard(limit(m, rng))                       # from the manual
+    # TODO 2: add both as squares, and take the root
+    u = a
+    print(f&quot;  mean {m:.4f}   scatter {a:.4f}   manual {b:.4f}   together {u:.4f}&quot;)
+    return m, u
+
+print(&quot;voltage, in V&quot;); V, uV = summary(volts, &quot;20 V&quot;)
+print(&quot;current, in mA&quot;); I, uI = summary(amps, &quot;2 mA&quot;)
+
+R = V / I * 1000
+# TODO 3: for a product or a quotient, add the relative uncertainties as squares
+uR = 0.0
+print(f&quot;\nR = {R:.1f} ohm, with a standard uncertainty of {uR:.1f}&quot;)
+print(f&quot;write it like this: R = ({R / 1000:.2f} ± {2 * uR / 1000:.2f}) kilohm, k = 2&quot;)
+print(&quot;the ring colours say 4.7 k ± 5%:&quot;, &quot;that fits&quot; if abs(R - 4700) &lt;= 0.05 * 4700 + 2 * uR else &quot;that doesn&#x27;t fit&quot;)
+
+random.seed(1)                                        # check it with 20,000 pretend experiments
+r = []
+for _ in range(20000):
+    v = V + random.uniform(-1, 1) * limit(V, &quot;20 V&quot;); i = I + random.uniform(-1, 1) * limit(I, &quot;2 mA&quot;)
+    r.append(v / i * 1000)
+m = sum(r) / len(r); print(f&quot;\n20,000 pretend experiments: spread {math.sqrt(sum((x - m) ** 2 for x in r) / len(r)):.1f} ohm&quot;)
+
+print(&quot;\nwhich range is better for 1.5 V?&quot;)
+for rng in (&quot;2 V&quot;, &quot;20 V&quot;): print(f&quot;  {rng:5} range: ± {limit(1.5, rng) * 1000:.1f} mV&quot;)
+part = [(uV / V) ** 2, (uI / I) ** 2]
+if sum(part): print(f&quot;\nthe current causes {100 * part[1] / sum(part):.0f}% of the uncertainty. Improve that first.&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> An uncertainty of 0.0 Ω. The program believes that the meter is perfect.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: the manual</strong></label><div class="sc-body"><p>A percentage of the reading, plus the digits times the last place.</p><p class="check"><strong>✅ Done when:</strong> The two ranges for 1.5 V: ±9.5 mV and ±27.5 mV. So always take the smallest range that fits.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: join them</strong></label><div class="sc-body"><p>Scatter and manual have nothing to do with each other, so they add up as squares.</p><p class="check"><strong>✅ Done when:</strong> 0.0254 for the voltage. The scatter hardly matters. More readings wouldn't help here.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>TODO 3: the quotient</strong></label><div class="sc-body"><p>R = V ÷ I. For products and quotients, the <strong>relative</strong> uncertainties add up as squares.</p><p class="check"><strong>✅ Done when:</strong> 41.3 Ω. The 20,000 pretend experiments say 41.4.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Write it down</strong></label><div class="sc-body"><p>Why does the last line but one say 0.08, and not 0.0826?</p><details class="sc-why"><summary>Check your answer</summary><p>An uncertainty is itself only a rough number. One or two digits are enough, and the value stops at the same place. k = 2 means: the truth lies inside with about 95%.</p></details><p class="check"><strong>✅ Done when:</strong> R = (4.70 ± 0.08) kΩ, k = 2.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>What would you improve?</strong></label><div class="sc-body"><p class="check"><strong>✅ Done when:</strong> The current causes 62%. A better ammeter helps, and a better voltmeter hardly does.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-x2.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># From a few readings to one honest line: R = (value ± uncertainty).
+import math, random
+
+# what the multimeter&#x27;s manual says: ± (percent of the reading + digits of the last place)
+METER = {&quot;2 V&quot;: (0.5, 2, 0.001), &quot;20 V&quot;: (0.5, 2, 0.01), &quot;2 mA&quot;: (1.0, 2, 0.001), &quot;20 mA&quot;: (1.0, 2, 0.01)}
+
+def limit(reading, rng):                              # how far off the meter may be
+    percent, digits, last = METER[rng]
+    return reading * percent / 100 + digits * last
+
+def standard(limit): return limit / math.sqrt(3)      # any place inside the limits is equally likely
+
+volts = [4.71, 4.70, 4.71, 4.72, 4.70]                # five readings, in V, on the 20 V range
+amps = [1.003, 1.001, 1.004, 1.002, 1.002]            # and in mA, on the 2 mA range
+
+def summary(readings, rng):
+    n = len(readings); m = sum(readings) / n
+    s = math.sqrt(sum((r - m) ** 2 for r in readings) / (n - 1))
+    a = s / math.sqrt(n)                              # from the scatter
+    b = standard(limit(m, rng))                       # from the manual
+    u = math.hypot(a, b)
+    print(f&quot;  mean {m:.4f}   scatter {a:.4f}   manual {b:.4f}   together {u:.4f}&quot;)
+    return m, u
+
+print(&quot;voltage, in V&quot;); V, uV = summary(volts, &quot;20 V&quot;)
+print(&quot;current, in mA&quot;); I, uI = summary(amps, &quot;2 mA&quot;)
+
+R = V / I * 1000
+uR = R * math.hypot(uV / V, uI / I)
+print(f&quot;\nR = {R:.1f} ohm, with a standard uncertainty of {uR:.1f}&quot;)
+print(f&quot;write it like this: R = ({R / 1000:.2f} ± {2 * uR / 1000:.2f}) kilohm, k = 2&quot;)
+print(&quot;the ring colours say 4.7 k ± 5%:&quot;, &quot;that fits&quot; if abs(R - 4700) &lt;= 0.05 * 4700 + 2 * uR else &quot;that doesn&#x27;t fit&quot;)
+
+random.seed(1)                                        # check it with 20,000 pretend experiments
+r = []
+for _ in range(20000):
+    v = V + random.uniform(-1, 1) * limit(V, &quot;20 V&quot;); i = I + random.uniform(-1, 1) * limit(I, &quot;2 mA&quot;)
+    r.append(v / i * 1000)
+m = sum(r) / len(r); print(f&quot;\n20,000 pretend experiments: spread {math.sqrt(sum((x - m) ** 2 for x in r) / len(r)):.1f} ohm&quot;)
+
+print(&quot;\nwhich range is better for 1.5 V?&quot;)
+for rng in (&quot;2 V&quot;, &quot;20 V&quot;): print(f&quot;  {rng:5} range: ± {limit(1.5, rng) * 1000:.1f} mV&quot;)
+part = [(uV / V) ** 2, (uI / I) ** 2]
+if sum(part): print(f&quot;\nthe current causes {100 * part[1] / sum(part):.0f}% of the uncertainty. Improve that first.&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Three short lines.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Why the root of 3?</summary><pre class="snip"><code>return limit / math.sqrt(3)</code></pre><p>The manual gives a hard limit, and any place inside is equally likely. The usual spread of that is the limit ÷ √3.</p></details><details class="sc-why"><summary>Test the formula</summary><pre class="snip"><code>random.uniform(-1, 1) * limit(V, &quot;20 V&quot;)</code></pre><p>It plays the experiment 20,000 times with random errors. If your formula is right, the spread must agree.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: two independent errors of 3 and 4 mV. Together? (5 mV.)</p></div></li></ol><h2>📝 Part B: A real report</h2><ol class="sc-steps" start="10"><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details><details class="sc-why"><summary>📏 Multimeter</summary><p><strong>What it is:</strong> Measures voltage, current and resistance.</p><p><strong>Why it's here:</strong> Checks your prediction.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>〰️ Resistors: 4.7 kΩ and 1 kΩ</summary><p><strong>What it is:</strong> Any 5% ones.</p><p><strong>Why it's here:</strong> The thing you measure.</p></details><details class="sc-why"><summary>🔋 9 V block battery with a clip</summary><p><strong>What it is:</strong> Or 5 V from the Uno.</p><p><strong>Why it's here:</strong> The source.</p></details></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr><tr><td>Multimeter</td><td>1</td><td>£10–15</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Resistors: 4.7 kΩ and 1 kΩ</td><td>2</td><td>10p</td></tr><tr><td>9 V block battery with a clip</td><td>1</td><td>£2</td></tr></table></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Aim</strong></label><div class="sc-body"><p>One sentence: what do you want to know, and how well?</p><p class="check"><strong>✅ Done when:</strong> “The resistance of one resistor, to better than 2%, without the ohm range.”</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Method</strong></label><div class="sc-body"><p>Resistor on the battery, one meter reading at a time: voltage across it, then the current in line. Draw the circuit. Name your meter and its ranges.</p><p class="why">🤔 <strong>Look up the manual</strong> Search for your meter's name and “accuracy”. For a cheap DT830: about ±(0.5% + 2) for volts and ±(1% + 2) for current.</p><p class="check"><strong>✅ Done when:</strong> Someone else could repeat it.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Results</strong></label><div class="sc-body"><p>Five readings each, in a table with units.</p><p class="check"><strong>✅ Done when:</strong> Ten numbers, also those that you don't like.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Work it out</strong></label><div class="sc-body"><p>Put your numbers and your meter into the program.</p><p class="check"><strong>✅ Done when:</strong> One line: value ± uncertainty, k = 2.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Check it another way</strong></label><div class="sc-body"><p>Now use the ohm range.</p><p class="check"><strong>✅ Done when:</strong> Do both ranges overlap? If not, one of them has an error that you haven't thought of. That's the interesting case.</p></div></li><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>Conclusion</strong></label><div class="sc-body"><p>Two sentences: the answer to the aim, and what you'd improve first.</p><p class="check"><strong>✅ Done when:</strong> One page, dated, in your notebook.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="18"><li class="g-step" data-n="18"><label class="tick"><input type="checkbox" data-step="18"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Current is measured in line. Never put a meter in its current range across a battery.</li><li>Move the red lead back to the V socket afterwards.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>This page is a model for all reports in the group project.</li><li>Free to read: the UK's National Physical Laboratory has “A Beginner's Guide to Uncertainty of Measurement”.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Do it for a capacitor that you time with an Uno.</li><li>Find a published number without an uncertainty, and work out what it could be.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-x2">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-x2";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>
