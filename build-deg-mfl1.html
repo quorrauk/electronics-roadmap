@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mixing without stirring · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-mfl1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Extras · Microfluidics and Lab-on-a-Chip, unit 2</span></div>
+    <h1>Mixing without stirring</h1>
+    <p class="lede-left">Two bottles, no pump, no moving part: a chip with channels as thin as a hair makes five strengths of a dye. First you work it out like a circuit. Then you build a small cousin from paper and crayon.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Solves a network of channels with Ohm and Kirchhoff.</li><li>Sets five strengths by nothing but lengths.</li><li>Shows why it won't mix, and what helps.</li></ul><p class="muted">Lab for <a href="degree.html#mfl2">Microfluidics and Lab-on-a-Chip, unit 2</a>. Time: an hour and a half, then half an hour with paper. Cost: about £2.</p></section>
+    <h2>🐍 Part A: Work out the chip</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>A channel gets half as high. How many times the pressure do you need for the same flow?</p><details class="sc-why"><summary>Check your answer</summary><p>About 8 times: height counts to the third power. The exact number here is 6.5, since the side walls matter less when it's flat.</p></details><p class="check"><strong>✅ Done when:</strong> A number.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-mfl1-chip.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># A chip with channels as thin as a hair. It mixes five strengths out of two bottles, without a pump inside, without stirring.
+import math
+ETA = 1.0e-3                                      # how thick water is, in Pa s
+W, H = 100e-6, 50e-6                              # channels: 100 µm wide, 50 µm high
+D = 5e-10                                         # how quickly a small dye spreads, in m² a second
+
+def resist(length, w=W, h=H):                     # pressure for each m³ a second, like ohms
+    # TODO 1: 12 eta L / (w h³ (1 − 0.63 h / w))
+    return 1e15
+def solve(A, b):                                  # Gauss, as in Year 1
+    n = len(b); M = [r[:] + [v] for r, v in zip(A, b)]
+    for i in range(n):
+        p = max(range(i, n), key=lambda k: abs(M[k][i])); M[i], M[p] = M[p], M[i]
+        for k in range(n):
+            if k != i: f = M[k][i] / M[i][i]; M[k] = [x - f * y for x, y in zip(M[k], M[i])]
+    return [M[i][n] / M[i][i] for i in range(n)]
+
+def flow(nodes, pipes, fixed):                    # pipes: (from, to, length). Same as a net of resistors
+    ix = {n: i for i, n in enumerate(nodes)}; A = [[0.0] * len(nodes) for _ in nodes]; b = [0.0] * len(nodes)
+    for a, z, L in pipes:
+        g = 1 / resist(L)
+        for u, v in ((a, z), (z, a)): A[ix[u]][ix[u]] += g; A[ix[u]][ix[v]] -= g
+    for n, p in fixed.items(): A[ix[n]] = [float(k == ix[n]) for k in range(len(nodes))]; b[ix[n]] = p
+    p = dict(zip(nodes, solve(A, b))); return {(a, z): (p[a] - p[z]) / resist(L) for a, z, L in pipes}
+
+mm = 1e-3; HEAD = 1000 * 9.81 * 0.10              # Pa: two bottles, 10 cm above the chip
+# TODO 2: five mixers. Each gets water through one channel and dye through another. The SHORT one gives more. Lengths for a share s of dye: dye 8 mm ÷ s, water 8 mm ÷ (1 − s)
+want = [0.5, 0.5, 0.5]
+nodes = [&quot;water&quot;, &quot;dye&quot;, &quot;out&quot;] + [f&quot;m{i}&quot; for i in range(len(want))]; pipes = []
+for i, s in enumerate(want): pipes += [(&quot;dye&quot;, f&quot;m{i}&quot;, 8 * mm / s), (&quot;water&quot;, f&quot;m{i}&quot;, 8 * mm / (1 - s)), (f&quot;m{i}&quot;, &quot;out&quot;, 20 * mm)]
+Q = flow(nodes, pipes, {&quot;water&quot;: HEAD, &quot;dye&quot;: HEAD, &quot;out&quot;: 0.0})
+print(&quot;mixer   dye %   nl a second   speed    seconds to mix   length needed&quot;)
+for i, s in enumerate(want):
+    q = Q[(f&quot;m{i}&quot;, &quot;out&quot;)]; dye = Q[(&quot;dye&quot;, f&quot;m{i}&quot;)] / q; v = q / (W * H)
+    # TODO 3: dye must spread across the width: t = w² / (2 D). How far does the water get in that time?
+    t = 0.0
+    print(f&quot;  {i + 1}     {100 * dye:5.1f}   {q * 1e12:8.2f}    {v * 1000:5.2f} mm/s   {t:6.1f}        {v * t * 1000:6.1f} mm&quot;)
+def spread(w, folds): return (w / folds) ** 2 / (2 * D)
+print(f&quot;\nBut the channel behind each mixer is only 20 mm long. Split into 4 thin stripes, side by side: {spread(W, 4):.2f} s, or {1000 * v * spread(W, 4):.1f} mm&quot;)
+print(f&quot;In a tea cup (4 cm wide), without stirring: {spread(0.04, 1) / 86400:.0f} days&quot;)
+Re = 1000 * v * (2 * W * H / (W + H)) / ETA
+print(f&quot;Reynolds number {Re:.2f}: far below 2,000, so it never swirls. All stays in lanes&quot;)
+print(f&quot;A channel half as high needs {resist(1, h=H / 2) / resist(1):.1f} times the pressure&quot;)
+blocked = dict(Q); pipes[0] = (&quot;dye&quot;, &quot;m0&quot;, 1e3); Q2 = flow(nodes, pipes, {&quot;water&quot;: HEAD, &quot;dye&quot;: HEAD, &quot;out&quot;: 0.0})
+print(f&quot;A bubble blocks the dye of mixer 1: it gives {100 * Q2[(&#x27;dye&#x27;, &#x27;m0&#x27;)] / Q2[(&#x27;m0&#x27;, &#x27;out&#x27;)]:.1f}% now, mixer 5 still {100 * Q2[(&#x27;dye&#x27;, f&#x27;m{len(want) - 1}&#x27;)] / Q2[(f&#x27;m{len(want) - 1}&#x27;, &#x27;out&#x27;)]:.1f}%&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> Three mixers, all 50%.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: resistance</strong></label><div class="sc-body"><p>The formula is in the line.</p><p class="check"><strong>✅ Done when:</strong> <strong>25 nl</strong> a second for each mixer, at 5 mm/s.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: five strengths</strong></label><div class="sc-body"><p>Change the list to what you want: 10, 25, 50, 75 and 90%.</p><p class="check"><strong>✅ Done when:</strong> Just these come out. And all five get the same flow.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Why the same flow?</strong></label><div class="sc-body"><details class="sc-why"><summary>Check your answer</summary><p>8 ÷ s and 8 ÷ (1 − s) side by side always amount to 8 mm. That's why the lengths were chosen like this.</p></details><p class="check"><strong>✅ Done when:</strong> You've checked it for 25%: 32 and 10.7 mm.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>TODO 3: does it mix?</strong></label><div class="sc-body"><p>Time to spread across the width, and how far the water gets in it.</p><p class="check"><strong>✅ Done when:</strong> 10 s and <strong>50 mm</strong>. But only 20 mm are there!</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Rescue it</strong></label><div class="sc-body"><p>Read the line with the 4 stripes.</p><p class="check"><strong>✅ Done when:</strong> 0.62 s, or <strong>3.1 mm</strong>. Folding helps with the square.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>A bubble</strong></label><div class="sc-body"><p>Read the last line.</p><p class="check"><strong>✅ Done when:</strong> Mixer 1 gives clear water. The others don't notice: they hang on the same bottles, but each on its own.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-mfl1.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># A chip with channels as thin as a hair. It mixes five strengths out of two bottles, without a pump inside, without stirring.
+import math
+ETA = 1.0e-3                                      # how thick water is, in Pa s
+W, H = 100e-6, 50e-6                              # channels: 100 µm wide, 50 µm high
+D = 5e-10                                         # how quickly a small dye spreads, in m² a second
+
+def resist(length, w=W, h=H):                     # pressure for each m³ a second, like ohms
+    return 12 * ETA * length / (w * h ** 3 * (1 - 0.63 * h / w))
+def solve(A, b):                                  # Gauss, as in Year 1
+    n = len(b); M = [r[:] + [v] for r, v in zip(A, b)]
+    for i in range(n):
+        p = max(range(i, n), key=lambda k: abs(M[k][i])); M[i], M[p] = M[p], M[i]
+        for k in range(n):
+            if k != i: f = M[k][i] / M[i][i]; M[k] = [x - f * y for x, y in zip(M[k], M[i])]
+    return [M[i][n] / M[i][i] for i in range(n)]
+
+def flow(nodes, pipes, fixed):                    # pipes: (from, to, length). Same as a net of resistors
+    ix = {n: i for i, n in enumerate(nodes)}; A = [[0.0] * len(nodes) for _ in nodes]; b = [0.0] * len(nodes)
+    for a, z, L in pipes:
+        g = 1 / resist(L)
+        for u, v in ((a, z), (z, a)): A[ix[u]][ix[u]] += g; A[ix[u]][ix[v]] -= g
+    for n, p in fixed.items(): A[ix[n]] = [float(k == ix[n]) for k in range(len(nodes))]; b[ix[n]] = p
+    p = dict(zip(nodes, solve(A, b))); return {(a, z): (p[a] - p[z]) / resist(L) for a, z, L in pipes}
+
+mm = 1e-3; HEAD = 1000 * 9.81 * 0.10              # Pa: two bottles, 10 cm above the chip
+want = [0.1, 0.25, 0.5, 0.75, 0.9]
+nodes = [&quot;water&quot;, &quot;dye&quot;, &quot;out&quot;] + [f&quot;m{i}&quot; for i in range(len(want))]; pipes = []
+for i, s in enumerate(want): pipes += [(&quot;dye&quot;, f&quot;m{i}&quot;, 8 * mm / s), (&quot;water&quot;, f&quot;m{i}&quot;, 8 * mm / (1 - s)), (f&quot;m{i}&quot;, &quot;out&quot;, 20 * mm)]
+Q = flow(nodes, pipes, {&quot;water&quot;: HEAD, &quot;dye&quot;: HEAD, &quot;out&quot;: 0.0})
+print(&quot;mixer   dye %   nl a second   speed    seconds to mix   length needed&quot;)
+for i, s in enumerate(want):
+    q = Q[(f&quot;m{i}&quot;, &quot;out&quot;)]; dye = Q[(&quot;dye&quot;, f&quot;m{i}&quot;)] / q; v = q / (W * H)
+    t = W ** 2 / (2 * D)
+    print(f&quot;  {i + 1}     {100 * dye:5.1f}   {q * 1e12:8.2f}    {v * 1000:5.2f} mm/s   {t:6.1f}        {v * t * 1000:6.1f} mm&quot;)
+def spread(w, folds): return (w / folds) ** 2 / (2 * D)
+print(f&quot;\nBut the channel behind each mixer is only 20 mm long. Split into 4 thin stripes, side by side: {spread(W, 4):.2f} s, or {1000 * v * spread(W, 4):.1f} mm&quot;)
+print(f&quot;In a tea cup (4 cm wide), without stirring: {spread(0.04, 1) / 86400:.0f} days&quot;)
+Re = 1000 * v * (2 * W * H / (W + H)) / ETA
+print(f&quot;Reynolds number {Re:.2f}: far below 2,000, so it never swirls. All stays in lanes&quot;)
+print(f&quot;A channel half as high needs {resist(1, h=H / 2) / resist(1):.1f} times the pressure&quot;)
+blocked = dict(Q); pipes[0] = (&quot;dye&quot;, &quot;m0&quot;, 1e3); Q2 = flow(nodes, pipes, {&quot;water&quot;: HEAD, &quot;dye&quot;: HEAD, &quot;out&quot;: 0.0})
+print(f&quot;A bubble blocks the dye of mixer 1: it gives {100 * Q2[(&#x27;dye&#x27;, &#x27;m0&#x27;)] / Q2[(&#x27;m0&#x27;, &#x27;out&#x27;)]:.1f}% now, mixer 5 still {100 * Q2[(&#x27;dye&#x27;, f&#x27;m{len(want) - 1}&#x27;)] / Q2[(f&#x27;m{len(want) - 1}&#x27;, &#x27;out&#x27;)]:.1f}%&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Three places.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>A net of resistors</summary><pre class="snip"><code>g = 1 / resist(L)</code></pre><p>Node by node, all flows add up to 0. The same program solves a circuit.</p></details><details class="sc-why"><summary>Turned round</summary><pre class="snip"><code>8 * mm / s</code></pre><p>More dye means a shorter dye channel.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: dye 10 mm, water 30 mm. How many % dye? (75.)</p></div></li></ol><h2>🖍️ Part B: A chip from paper</h2><ol class="sc-steps" start="11"><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>📄 Coffee filters</summary><p><strong>What it is:</strong> White ones, or thick kitchen paper.</p><p><strong>Why it's here:</strong> The chip.</p></details><details class="sc-why"><summary>🖍️ Wax crayon</summary><p><strong>What it is:</strong> A dark one, so you can see the walls.</p><p><strong>Why it's here:</strong> The walls.</p></details><details class="sc-why"><summary>🍰 Food coloring</summary><p><strong>What it is:</strong> Two colors.</p><p><strong>Why it's here:</strong> What flows.</p></details></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Coffee filters</td><td>3</td><td>50p</td></tr><tr><td>Wax crayon</td><td>1</td><td>30p</td></tr><tr><td>Food coloring</td><td>2</td><td>£1</td></tr></table></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Draw it</strong></label><div class="sc-body"><p>A channel 5 mm wide and 8 cm long, with a fork at the top. Draw the walls with crayon, thick and without gaps, and go over them on the back as well.</p><p class="check"><strong>✅ Done when:</strong> You see the lines on both sides.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Melt it in</strong></label><div class="sc-body"><p>Lay it between two sheets of baking paper, and press an iron on it for about 10 seconds: medium heat, no steam.</p><p class="why">🤔 <strong>The channel has closed</strong> The wax runs sideways by 1 to 2 mm. Draw the channel wider.</p><p class="check"><strong>✅ Done when:</strong> The lines look glassy, and soaked through the paper. Let it cool.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Let it flow</strong></label><div class="sc-body"><p>Dip only the lower end into colored water. Start a stopwatch, and note the front after 1, 4 and 9 minutes.</p><p class="why">🤔 <strong>It leaks through the wall</strong> There's a gap in the wax. More crayon, on both sides.</p><p class="check"><strong>✅ Done when:</strong> Three lengths.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Check the root</strong></label><div class="sc-body"><p>Divide each length by the first one.</p><details class="sc-why"><summary>Check your answer</summary><p>In theory 1, 2 and 3: the front goes with the root of time. Paper that dries as it goes falls behind.</p></details><p class="check"><strong>✅ Done when:</strong> Your three numbers, and a reason why they're a bit smaller.</p></div></li><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>Two colors</strong></label><div class="sc-body"><p>Cut a new one with two feet that join into one channel. One foot into blue, the other into yellow.</p><p class="check"><strong>✅ Done when:</strong> Blue and yellow side by side, and green only slowly in the middle.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="18"><li class="g-step" data-n="18"><label class="tick"><input type="checkbox" data-step="18"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>The iron gets hot, and wax can smoke: medium heat, a protected table, and stay with it.</li><li>Food coloring stains. Use only water and food coloring, no chemicals.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>A bracelet of paper that shows how much you've sweated is built like this.</li><li>Real labs use paper chips where there's no power.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Design a chip with seven strengths, each half of the one before.</li><li>Put a bubble into the outlet of mixer 3 in the program. Who notices?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-mfl1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-mfl1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

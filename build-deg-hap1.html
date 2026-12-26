@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A wall that isn't there · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-hap1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Extras · Haptics, unit 2</span></div>
+    <h1>A wall that isn't there</h1>
+    <p class="lede-left">A motor pushes back when your hand is “inside” a wall. It feels real if the computer looks often enough. Otherwise, it buzzes. Then you put clicks into a smooth knob.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Finds the stiffest wall that stays calm.</li><li>Shows what a damper in code can and can't do.</li><li>Gives a smooth knob twelve clicks that you can feel.</li></ul><p class="muted">Lab for <a href="degree.html#hap2">Haptics, unit 2</a>. Time: an hour, then an hour with parts. Cost: about £3.</p></section>
+    <h2>🐍 Part A: Touch a wall of code</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>The computer looks 1,000 times a second. Will a stiffer wall be calmer or shakier?</p><details class="sc-why"><summary>Check your answer</summary><p>Shakier. Between two looks it goes on pushing with an old force, and the stiffer the wall, the more energy that adds.</p></details><p class="check"><strong>✅ Done when:</strong> A guess with a reason.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-hap1-wall.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># A wall that isn&#x27;t there. A motor pushes back as soon as you&#x27;re inside. Push 1,000 times a second, or it buzzes.
+import math
+STEP = 5e-5                                       # the real world, in tiny steps
+MASS = 0.05; RUB = 0.6                             # knob and finger: kg, and N for each m/s
+SEES = 0.00002                                    # the sensor knows the place only in steps of 0.02 mm
+
+def push(x, v, k, b):                             # x: how deep you&#x27;re in the wall (m). k: N for each m. b: N for each m/s
+    if x &lt;= 0: return 0.0
+    # TODO 1: a spring pushes out, k * x. A damper slows you down, b * v. But a wall never pulls: not below 0
+    return 0.0
+
+def touch(k, b=0.0, every=0.001, hand=2.0, seconds=2.5):   # a finger presses with 2 N. The computer looks only now and then
+    x, v, f, look, seen, old = -0.001, 0.0, 0.0, 0.0, [], -0.001
+    for i in range(int(seconds / STEP)):
+        t = i * STEP
+        if t &gt;= look: see = round(x / SEES) * SEES; f = push(see, (see - old) / every, k, b); old = see; look += every
+        v += (hand - f - RUB * v) / MASS * STEP; x += v * STEP
+        if t &gt; seconds - 0.3: seen.append(x)
+    return max(seen) - min(seen), sum(seen) / len(seen)
+
+def feel(shake): return &quot;solid&quot; if shake &lt; 5e-5 else &quot;tingles&quot; if shake &lt; 5e-4 else &quot;BUZZES&quot;
+def edge(b=0.0, every=0.001):                     # the stiffest calm wall, found by halving
+    lo, hi = 20.0, 30000.0
+    for _ in range(11):
+        mid = math.sqrt(lo * hi); lo, hi = (mid, hi) if touch(mid, b, every)[0] &lt; 2e-4 else (lo, mid)
+    return lo
+
+print(&quot;Looks 1,000 times a second&quot;)
+for k in (100, 200, 500, 1000, 3000):
+    s, deep = touch(k); print(f&quot;  {k:5} N/m: shakes by {1000 * s:7.3f} mm   {feel(s)}&quot; + (f&quot;, you sink in {1000 * deep:.1f} mm&quot; if s &lt; 5e-5 else &quot;&quot;))
+
+# TODO 2: theory: the wall stays calm if the rubbing is larger than k * every / 2. Solve it for k
+def stiffest(every): return 100.0
+print(&quot;How stiff can it get? It depends on how often you look&quot;)
+for hz in (100, 300, 1000, 5000): print(f&quot;  {hz:5} times a second: theory {stiffest(1 / hz):6.0f} N/m, tried out {edge(every=1 / hz):6.0f}&quot;)
+print(&quot;A damper in code, at 1,000 times a second&quot;)
+for b in (0, 2, 5, 20, 80): print(f&quot;  b = {b:3}: up to {edge(b):6.0f} N/m&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> BUZZES everywhere, since the finger falls through: there's no wall yet.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: push</strong></label><div class="sc-body"><p>A spring and a damper. But never less than 0.</p><p class="check"><strong>✅ Done when:</strong> 100 to 500 N/m are solid, <strong>1,000</strong> tingles, 3,000 buzzes.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>How deep?</strong></label><div class="sc-body"><p>2 N of finger against 200 N/m. Check the line.</p><p class="check"><strong>✅ Done when:</strong> 10.0 mm. That's a cushion, not a wall.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>TODO 2: theory</strong></label><div class="sc-body"><p>Rubbing = k × every ÷ 2. Solve it for k.</p><p class="check"><strong>✅ Done when:</strong> For 1,000 looks: theory 1,200, tried out <strong>949</strong> N/m. For 100 looks: only 70.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Why less than theory?</strong></label><div class="sc-body"><details class="sc-why"><summary>Check your answer</summary><p>The sensor only knows steps of 0.02 mm. In between, the computer is wrong about the depth.</p></details><p class="check"><strong>✅ Done when:</strong> One reason.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>A damper</strong></label><div class="sc-body"><p>Read the last five lines.</p><p class="check"><strong>✅ Done when:</strong> Even b = 2 makes it five times stiffer. But from 20 to 80 it gets worse again.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-hap1.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># A wall that isn&#x27;t there. A motor pushes back as soon as you&#x27;re inside. Push 1,000 times a second, or it buzzes.
+import math
+STEP = 5e-5                                       # the real world, in tiny steps
+MASS = 0.05; RUB = 0.6                             # knob and finger: kg, and N for each m/s
+SEES = 0.00002                                    # the sensor knows the place only in steps of 0.02 mm
+
+def push(x, v, k, b):                             # x: how deep you&#x27;re in the wall (m). k: N for each m. b: N for each m/s
+    if x &lt;= 0: return 0.0
+    return max(0.0, k * x + b * v)
+
+def touch(k, b=0.0, every=0.001, hand=2.0, seconds=2.5):   # a finger presses with 2 N. The computer looks only now and then
+    x, v, f, look, seen, old = -0.001, 0.0, 0.0, 0.0, [], -0.001
+    for i in range(int(seconds / STEP)):
+        t = i * STEP
+        if t &gt;= look: see = round(x / SEES) * SEES; f = push(see, (see - old) / every, k, b); old = see; look += every
+        v += (hand - f - RUB * v) / MASS * STEP; x += v * STEP
+        if t &gt; seconds - 0.3: seen.append(x)
+    return max(seen) - min(seen), sum(seen) / len(seen)
+
+def feel(shake): return &quot;solid&quot; if shake &lt; 5e-5 else &quot;tingles&quot; if shake &lt; 5e-4 else &quot;BUZZES&quot;
+def edge(b=0.0, every=0.001):                     # the stiffest calm wall, found by halving
+    lo, hi = 20.0, 30000.0
+    for _ in range(11):
+        mid = math.sqrt(lo * hi); lo, hi = (mid, hi) if touch(mid, b, every)[0] &lt; 2e-4 else (lo, mid)
+    return lo
+
+print(&quot;Looks 1,000 times a second&quot;)
+for k in (100, 200, 500, 1000, 3000):
+    s, deep = touch(k); print(f&quot;  {k:5} N/m: shakes by {1000 * s:7.3f} mm   {feel(s)}&quot; + (f&quot;, you sink in {1000 * deep:.1f} mm&quot; if s &lt; 5e-5 else &quot;&quot;))
+
+def stiffest(every): return 2 * RUB / every
+print(&quot;How stiff can it get? It depends on how often you look&quot;)
+for hz in (100, 300, 1000, 5000): print(f&quot;  {hz:5} times a second: theory {stiffest(1 / hz):6.0f} N/m, tried out {edge(every=1 / hz):6.0f}&quot;)
+print(&quot;A damper in code, at 1,000 times a second&quot;)
+for b in (0, 2, 5, 20, 80): print(f&quot;  b = {b:3}: up to {edge(b):6.0f} N/m&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Two places.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>A wall never pulls</summary><pre class="snip"><code>max(0.0, k * x + b * v)</code></pre><p>On the way out, the damper would hold you back. Then it feels like honey instead of a wall.</p></details><details class="sc-why"><summary>Old news</summary><pre class="snip"><code>if t &gt;= look:</code></pre><p>The force is only worked out now and then. Everything that's hard about haptics comes from this line.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: it looks twice as often. How much stiffer may the wall be? (Twice.)</p></div></li></ol><h2>🎛️ Part B: Clicks in a smooth knob</h2><ol class="sc-steps" start="10"><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>🎛️ Potentiometer, 10 kΩ</summary><p><strong>What it is:</strong> With a smooth knob.</p><p><strong>Why it's here:</strong> The knob without clicks.</p></details><details class="sc-why"><summary>🪙 Coin vibration motor, 3 V</summary><p><strong>What it is:</strong> Like in phones, up to 100 mA.</p><p><strong>Why it's here:</strong> The clicks.</p></details><details class="sc-why"><summary>🔺 2N2222 and a 1N4148 diode</summary><p><strong>What it is:</strong> A small transistor and a diode.</p><p><strong>Why it's here:</strong> Switch the motor, and catch its spike.</p></details><details class="sc-why"><summary>🟫 1 kΩ and 33 Ω</summary><p><strong>What it is:</strong> The 33 Ω one goes in series with the motor.</p><p><strong>Why it's here:</strong> Protect transistor and motor.</p></details></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Potentiometer, 10 kΩ</td><td>1</td><td>£1</td></tr><tr><td>Coin vibration motor, 3 V</td><td>1</td><td>£1.50</td></tr><tr><td>2N2222 and a 1N4148 diode</td><td>1 each</td><td>15p</td></tr><tr><td>1 kΩ and 33 Ω</td><td>1 each</td><td>10p</td></tr></table></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Run it in Wokwi</strong></label><div class="sc-body"><p>Open <a href="https://wokwi.com/projects/new/arduino-uno" target="_blank" rel="noopener">a new Uno project in Wokwi</a>, replace what's in <code>sketch.ino</code> with this, and press ▶.</p><details class="g-code" open><summary>⌨️ deg-hap1-start.ino (yours to finish)</summary><button type="button" class="copy">Copy</button><pre><code>// A smooth knob with clicks that aren&#x27;t there. Board: Arduino Uno.
+// Knob: outer legs to 5V and GND, middle leg to A0. Pin 9: LED with 220 ohm in Wokwi. For real: 1 kohm to a 2N2222, which switches a coin vibration motor.
+const int KNOB = A0, MOTOR = 9;
+const int CLICKS = 12;                            // over the whole turn
+const int KICK_MS = 12;                           // longer: a thud. Shorter: a tick
+int now = 0; long count = 0; unsigned long until = 0;
+int read4() { long s = 0; for (int i = 0; i &lt; 4; i++) s += analogRead(KNOB); return s / 4; }
+void setup() { pinMode(MOTOR, OUTPUT); Serial.begin(115200); now = read4() * (long)CLICKS / 1024; }
+void loop() {
+  int raw = read4(); int width = 1024 / CLICKS;
+  // TODO 1: which click are we in? But only change if you&#x27;re at least a sixth of a width past the edge
+  int next = raw / width;
+  if (next != now) {
+    int d = next - now; now = next; count++;
+    // TODO 2: kick: motor fully on, and remember when to stop (millis() + KICK_MS). At both ends kick three times as long
+    Serial.print(&quot;click &quot;); Serial.print(count); Serial.print(d &gt; 0 ? &quot;  up to &quot; : &quot;  down to &quot;); Serial.println(now);
+  }
+  if (until &amp;&amp; (long)(millis() - until) &gt;= 0) { digitalWrite(MOTOR, LOW); until = 0; }
+}</code></pre></details><p>Add a potentiometer (outer legs to 5V and GND, middle to A0) and an LED with 220 Ω at pin 9, in place of the motor.</p><p class="check"><strong>✅ Done when:</strong> Numbers when you turn the knob. If you stop just at an edge, they go on and on.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>TODO 1: past the edge</strong></label><div class="sc-body"><p>Only change if you're a sixth of a width past the edge of the present click.</p><details class="sc-why"><summary>Stuck? A hint</summary><p>Work out the lower and upper edge of <code>now</code>, move both outwards by <code>width / 6</code>, and only look for a new click if you're outside.</p></details><p class="check"><strong>✅ Done when:</strong> In our test with a slowly turned, slightly noisy knob, 56 clicks became <strong>6</strong>.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>TODO 2: kick</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished sketch</summary><details class="g-code" open><summary>⌨️ deg-hap1.ino (finished)</summary><button type="button" class="copy">Copy</button><pre><code>// A smooth knob with clicks that aren&#x27;t there. Board: Arduino Uno.
+// Knob: outer legs to 5V and GND, middle leg to A0. Pin 9: LED with 220 ohm in Wokwi. For real: 1 kohm to a 2N2222, which switches a coin vibration motor.
+const int KNOB = A0, MOTOR = 9;
+const int CLICKS = 12;                            // over the whole turn
+const int KICK_MS = 12;                           // longer: a thud. Shorter: a tick
+int now = 0; long count = 0; unsigned long until = 0;
+int read4() { long s = 0; for (int i = 0; i &lt; 4; i++) s += analogRead(KNOB); return s / 4; }
+void setup() { pinMode(MOTOR, OUTPUT); Serial.begin(115200); now = read4() * (long)CLICKS / 1024; }
+void loop() {
+  int raw = read4(); int width = 1024 / CLICKS;
+  int next = now, low = now * width - width / 6, high = (now + 1) * width + width / 6;
+  if (raw &lt; low || raw &gt;= high) next = constrain(raw / width, 0, CLICKS - 1);
+  if (next != now) {
+    int d = next - now; now = next; count++;
+    bool end = now == 0 || now == CLICKS - 1;
+    digitalWrite(MOTOR, HIGH); until = millis() + (end ? 3 * KICK_MS : KICK_MS);
+    Serial.print(&quot;click &quot;); Serial.print(count); Serial.print(d &gt; 0 ? &quot;  up to &quot; : &quot;  down to &quot;); Serial.println(now);
+  }
+  if (until &amp;&amp; (long)(millis() - until) &gt;= 0) { digitalWrite(MOTOR, LOW); until = 0; }
+}</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> The LED blinks briefly at each click, and longer at both ends.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Build it</strong></label><div class="sc-body"><p>Pin 9 to 1 kΩ to the base of the 2N2222. Emitter to GND. The motor from 5V through 33 Ω to the collector. The diode across the motor, with its stripe on the 5 V side.</p><p class="why">🤔 <strong>Why the 33 Ω?</strong> The motor wants 3 V. The resistor takes the rest.</p><p class="check"><strong>✅ Done when:</strong> A short buzz at each click. Tape the motor to the back of the knob's panel.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Tune it</strong></label><div class="sc-body"><p>Try <code>KICK_MS</code> from 8 to 60.</p><p class="why">🤔 <strong>I feel nothing at 12</strong> A coin motor needs time to spin up. Take 30 to 50. An LRA from a phone is quicker.</p><p class="check"><strong>✅ Done when:</strong> The shortest pulse that you can still feel, with your eyes shut.</p></div></li><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>Test it honestly</strong></label><div class="sc-body"><p>Someone else turns the knob, with music in their ears, and says how many clicks they've felt.</p><p class="check"><strong>✅ Done when:</strong> Their number and the real one, ten times.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="18"><li class="g-step" data-n="18"><label class="tick"><input type="checkbox" data-step="18"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Never join a motor directly to an Arduino pin: it takes too much current.</li><li>A small motor can't hurt you. Stronger ones need a stop button and a limit on their force.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Dials on electric cookers and in cars work like this. The clicks can change with the menu.</li><li>A glove that taps when somebody calls you uses the same circuit.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Let the clicks be far apart at one end and close together at the other. What could that be good for?</li><li>Which two of your pulses do people mix up? Make a table of 40 tries.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-hap1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-hap1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

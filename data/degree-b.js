@@ -1097,6 +1097,141 @@
       ],
       quiz: [Q("Which transistor must be the weakest?", ["The PMOS", "The door"], 0, "Or writing fails.")],
       challenge: "Lower the voltage until it fails." },
+    { id: "deg-hma1", after: 19, title: "A box that clicks", summary: "A program draws a box for any size, sheet and laser, and its fingers hold without glue.",
+      skills: ["Kerf", "Press fits", "Parametric drawing"], parts: ["Python (online or on your computer)", "Optional: a laser cutter at a makerspace"],
+      online: { mode: "online", parts: [], note: "Draw it in your browser. Cutting it needs a makerspace, or cardboard and a knife." },
+      steps: [
+        S("Predict", "<p>Fingers and gaps are drawn 10 mm wide. The beam eats 0.16 mm. How much play is there?</p>", "0.32 mm.", "The finger shrinks and the gap grows."),
+        S("Prototype: draw a box", "<p>Odd numbers of fingers, and make up for the beam.</p>", "A squeeze of 0.08 mm.", "Fingers wider, gaps narrower.", { why: "A case for any build, in one evening." })
+      ],
+      quiz: [Q("Your sheet is 2.7 mm, not 3. What changes?", ["THICK", "KERF"], 0, "Measure each sheet.")],
+      challenge: "Add a hole for a socket." },
+    { id: "deg-hap1", after: 19, title: "A wall that isn't there", summary: "A motor makes a wall that you can feel, as long as the computer looks often enough.",
+      skills: ["Force feedback", "Sampled stiffness", "Hysteresis"], parts: ["Python (online or on your computer)", "Wokwi (free, in the browser)", "Optional: potentiometer, coin motor, 2N2222"],
+      online: { mode: "online", parts: [], note: "Python first, then an Uno in Wokwi with an LED as the motor." },
+      steps: [
+        S("Predict", "<p>A stiffer wall of code: calmer or shakier?</p>", "Shakier.", "It pushes with old news."),
+        S("Prototype: clicks in a knob", "<p>Change only past the edge, then kick.</p>", "6 clicks where there were 56.", "A sixth of a width past the edge.", { why: "Dials that feel different in every menu." })
+      ],
+      quiz: [Q("How often do haptic loops run?", ["About 1,000 times a second", "About 60 times"], 0, "Fingers are quicker than eyes.")],
+      challenge: "Test three patterns on a friend." },
+    { id: "deg-imr1", after: 19, title: "Lost in a flat", summary: "A robot with a map but no idea where it is. 1,500 guesses find out.",
+      skills: ["Particle filter", "Sensor model", "Resampling"], parts: ["Python (online or on your computer)"],
+      online: { mode: "online", parts: [], note: "Run it all in your browser." },
+      steps: [
+        S("Look", "<p>Find two places in the plan that look alike to four echo sensors.</p>", "There are several.", "Then only driving on can help."),
+        S("Prototype: survive", "<p>Weigh each guess, then draw again.</p>", "It finds itself in about 9 of 10 drives.", "If I were there, what would I see?", { why: "How robot vacuums know your home." })
+      ],
+      quiz: [Q("Somebody carries it away. What helps?", ["A few new random guesses each time", "More weight for the old ones"], 0, "Otherwise none is ever near.")],
+      challenge: "Use only one eye." },
+    { id: "deg-imr2", after: 19, title: "From here to there", summary: "Write A*, keep it from cutting corners, and make it shy of walls.",
+      skills: ["A* search", "Heuristics", "Cost maps"], parts: ["Python (online or on your computer)"],
+      online: { mode: "online", parts: [], note: "Run it all in your browser." },
+      steps: [
+        S("By hand", "<p>Find the shortest way from S to G on the plan.</p>", "About 28 squares.", "Slanted steps count 1.41."),
+        S("Prototype: a way finder", "<p>Straight-line guess, no cut corners, dear walls.</p>", "28.0 squares, 109 tried in place of 196.", "Never guess too much.", { why: "Your robot, and every game." })
+      ],
+      quiz: [Q("The guess is larger than the real way. What may happen?", ["It misses the shortest way", "It never ends"], 0, "It throws the best one away too early.")],
+      challenge: "Draw your own flat." },
+    { id: "deg-rkd1", after: 19, title: "Which motor does an arm need?", summary: "Holding, moving, and what's left of the number in the advert.",
+      skills: ["Torque", "Inertia", "Servo choice"], parts: ["Python (online or on your computer)", "Optional: a servo and a kitchen scale"],
+      online: { mode: "online", parts: [], note: "Run the Python part in your browser. A servo and a kitchen scale are optional." },
+      steps: [
+        S("Predict", "<p>Which pose is worst for the shoulder?</p>", "Stretched out level.", "Sideways distance counts."),
+        S("Prototype: choose a servo", "<p>Torque to hold, plus torque to speed up.</p>", "2.80 at rest, 4.38 for 80° in half a second.", "Half the time, four times the push.", { why: "So your animatronic arm doesn't sag." })
+      ],
+      quiz: [Q("“20 kg·cm”: when does it have that?", ["While it stands still", "At full speed"], 0, "At full speed there's nothing left.")],
+      challenge: "Let a spring carry the arm." },
+    { id: "deg-sec1", after: 19, title: "A lock that gives itself away", summary: "Your own make-believe lock leaks its code through the time it takes. Listen, then make it silent.",
+      skills: ["Side channels", "Averaging", "Constant-time code"], parts: ["Python (online or on your computer)", "Wokwi (free, in the browser)"],
+      online: { mode: "online", parts: [], note: "Python first, then an Uno in Wokwi." },
+      steps: [
+        S("Predict", "<p>Six digits, and the lock lets slip which place was wrong. How many guesses at most?</p>", "60.", "10 for each place."),
+        S("Prototype: a silent lock", "<p>Look at all digits, then judge.</p>", "It stays shut after 30,000 questions.", "Collect differences with |= and ^.", { why: "Logins, badges and prop safes." })
+      ],
+      quiz: [Q("What hides the time best?", ["Always the same work", "A random pause"], 0, "The mean sees through random pauses.")],
+      challenge: "Lengthen the wait after each wrong code." },
+    { id: "deg-sec2", after: 19, title: "A key that never says the same thing twice", summary: "A thief records everything and plays it back. Counters and questions stop them.",
+      skills: ["Message seals (HMAC)", "Rolling counters", "Challenge and response"], parts: ["Python (online or on your computer)"],
+      online: { mode: "online", parts: [], note: "Run it all in your browser." },
+      steps: [
+        S("Predict", "<p>An encrypted “open”, played back. What happens?</p>", "It opens.", "The lock sees what it always sees."),
+        S("Prototype: three keys", "<p>A seal, then a counter, then a fresh question.</p>", "Two of the three locks are safe.", "Each message only once.", { why: "Team badges that nobody can fake." })
+      ],
+      quiz: [Q("What should be secret?", ["Only the key", "The method too"], 0, "Methods leak out.")],
+      challenge: "Make the counter survive a new battery." },
+    { id: "deg-ens1", after: 19, title: "Who's in charge?", summary: "Seven lamps choose a leader by radio, and get over a dead leader and a split hall.",
+      skills: ["Leader election", "Majorities", "Partitions"], parts: ["Python (online or on your computer)"],
+      online: { mode: "online", parts: [], note: "Run it all in your browser." },
+      steps: [
+        S("Predict", "<p>2 lamps here, 5 there. Which side gets a leader?</p>", "Only the 5.", "More than half of all."),
+        S("Prototype: an election", "<p>Dice, majority, newer term wins.</p>", "All agree on 100 of 100 evenings.", "Two majorities always share a member.", { why: "A light show that goes on when one goes home." })
+      ],
+      quiz: [Q("How many of 7 are a majority?", ["4", "3"], 0, "More than 3.5.")],
+      challenge: "Try it with 40% loss." },
+    { id: "deg-rtc1", after: 19, title: "A robot on Mars", summary: "Rebuild the famous fault of 1997: three tasks, one lock, and a cure.",
+      skills: ["Priority inversion", "Rank inheritance", "Earliest deadline first"], parts: ["Python (online or on your computer)"],
+      online: { mode: "online", parts: [], note: "Run it all in your browser." },
+      steps: [
+        S("Predict", "<p>The alarm waits for a lock held for 8 ms. Can it take longer than that?</p>", "Yes, if a middle task pushes in.", "Who pushes the holder aside?"),
+        S("Prototype: lend a rank", "<p>The holder borrows the best rank among those who wait.</p>", "35 ms become 10.", "min over all that want the bus.", { why: "Smooth motors beside slow displays." })
+      ],
+      quiz: [Q("Which FreeRTOS lock lends ranks?", ["A mutex", "A binary semaphore"], 0, "They look alike, but only one lends.")],
+      challenge: "Add a fourth task." },
+    { id: "deg-grn1", after: 19, title: "A sensor that lives from light", summary: "A small solar cell, a capacitor, and a rule that never runs dry.",
+      skills: ["Energy harvesting", "Supercapacitors", "Energy budgets"], parts: ["Python (online or on your computer)"],
+      online: { mode: "online", parts: [], note: "Run it all in your browser." },
+      steps: [
+        S("Predict", "<p>A cell of 5 × 8 cm in a living room: how many µW on average?</p>", "About 130.", "Rooms are far darker than they look."),
+        S("Prototype: spend wisely", "<p>Look at the tank each hour.</p>", "236 readings a day, never dead.", "Above 70%: spend. Below: save.", { why: "Sensors that you never open again." })
+      ],
+      quiz: [Q("The plan fits on average, but it dies at weekends. Why?", ["The tank is too small for the gap", "The cell is broken"], 0, "Averages don't store energy.")],
+      challenge: "Move to Norway." },
+    { id: "deg-bsd1", after: 19, title: "A sugar meter, make-believe", summary: "The program plays strip and drop. You turn a few µA into a number that's right in the cold, too.",
+      skills: ["Enzyme curves", "Calibration", "Limit of detection"], parts: ["Python (online or on your computer)"],
+      online: { mode: "online", parts: [], note: "Run it all in your browser. No blood, no needles." },
+      steps: [
+        S("Predict", "<p>Twice the sugar: twice the current?</p>", "Only when there's little.", "Enzymes can be busy."),
+        S("Prototype: write the meter", "<p>A calm part of the curve, a bent calibration, and the warmth.</p>", "0.7% error in place of 33%.", "1/i over 1/s is a straight line.", { why: "Any gas, light or humidity sensor." })
+      ],
+      quiz: [Q("What do you measure to find the limit of detection?", ["Plain water, many times", "A strong sample once"], 0, "What does the sensor say about nothing?")],
+      challenge: "Let the strips age." },
+    { id: "deg-pho1", after: 19, title: "A mirror made of glass", summary: "Clear layers thinner than a wave make shine vanish, or a mirror better than silver.",
+      skills: ["Interference", "Thin films", "Transfer matrices"], parts: ["Python (online or on your computer)"],
+      online: { mode: "online", parts: [], note: "Run it all in your browser." },
+      steps: [
+        S("Predict", "<p>A clear layer on glass: more shine or less?</p>", "Less, with the right thickness.", "Two echoes can cancel."),
+        S("Prototype: any stack of layers", "<p>A quarter wave each, then layer by layer from the back.</p>", "1.26% for the coating, 8 pairs for 99.9%.", "Same maths as waves on a cable.", { why: "Lens coatings, lasers, filters for sensors." })
+      ],
+      quiz: [Q("You tilt such a mirror. Where does its color go?", ["Toward blue", "Toward red"], 0, "Shorter waves fit now.")],
+      challenge: "Design a coating with two layers." },
+    { id: "deg-qco1", after: 19, title: "A quantum computer in forty lines", summary: "Play qubits on your own computer, link two, and find a needle with few questions.",
+      skills: ["Qubits and gates", "Entanglement", "Grover's search"], parts: ["Python (online or on your computer)"],
+      online: { mode: "online", parts: [], note: "Run it all in your browser." },
+      steps: [
+        S("Predict", "<p>The gate H twice, starting from 0. What do you see?</p>", "Always 0.", "Signs can cancel."),
+        S("Prototype: a simulator", "<p>One rule for all gates, the odds, then an oracle.</p>", "94.5% after 2 questions among 8.", "Work out both new numbers from the old ones.", { why: "Reading quantum news with a clear head." })
+      ],
+      quiz: [Q("Twice as many rounds as needed. What happens?", ["It gets much worse", "It gets surer"], 0, "It turns past the goal.")],
+      challenge: "Two needles in the haystack." },
+    { id: "deg-mfl1", after: 19, title: "Mixing without stirring", summary: "A chip makes five strengths from two bottles. Work it out like a circuit, then build one from paper.",
+      skills: ["Flow as a circuit", "Diffusion", "Paper chips"], parts: ["Python (online or on your computer)", "Optional: coffee filters, crayon, food coloring"],
+      online: { mode: "online", parts: [], note: "The design runs in your browser. The paper chip needs only things from the kitchen." },
+      steps: [
+        S("Predict", "<p>A channel half as high: how many times the pressure?</p>", "About 8, here 6.5.", "Height counts to the third power."),
+        S("Prototype: five strengths", "<p>Resistance of a channel, lengths for each share, time to mix.</p>", "10, 25, 50, 75 and 90%.", "The shorter channel gives more.", { why: "Tests that need no lab." })
+      ],
+      quiz: [Q("Two streams in a hair-thin channel. What mixes them?", ["Only diffusion", "Swirls"], 0, "The Reynolds number is far below 2,000.")],
+      challenge: "Seven strengths, each half of the last." },
+    { id: "deg-nan1", after: 19, title: "Feel a surface", summary: "A make-believe needle feels gold balls, trenches and steps as high as one layer of atoms.",
+      skills: ["Force microscopy", "Tip effects", "Averaging"], parts: ["Python (online or on your computer)"],
+      online: { mode: "online", parts: [], note: "Run it all in your browser." },
+      steps: [
+        S("Predict", "<p>A ball of 10 nm under a round tip: wider or higher?</p>", "Wider.", "The height stays right."),
+        S("Prototype: needle and loop", "<p>Where does it touch first? Then follow with a gain, then average.</p>", "0.34 nm, give or take 0.007.", "The highest contact decides.", { why: "Knowing which part of a picture is real." })
+      ],
+      quiz: [Q("Each speck in your picture has the same odd shape. What is it?", ["Your broken needle", "A crystal"], 0, "Each speck draws the needle.")],
+      challenge: "Work out the ball's true width." },
     { id: "deg-p1", after: 8, title: "Motor drivers and H-bridges", summary: "Drive motors forwards and backwards and control their speed, first with a simulator, then with a real driver.",
       skills: ["H-bridges", "PWM speed control", "MOSFETs as switches", "Back-EMF"], parts: ["Tinkercad", "Optional: DRV8833 or L293D, small DC motor"],
       online: { mode: "mixed", parts: [4], note: `${F.tinkercad} has an L293D and DC motors. Step 4 uses a real driver board.` },

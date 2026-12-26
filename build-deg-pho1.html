@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A mirror made of glass · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-pho1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Extras · Photonics, unit 1</span></div>
+    <h1>A mirror made of glass</h1>
+    <p class="lede-left">Clear layers, thinner than a wave of light. One makes the shine go away. Sixteen make a better mirror than silver. And two mirrors with a gap let just one color through.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Works out what comes back from any stack of layers.</li><li>Designs a lens coating and a 99.9% mirror.</li><li>Shows why such colors change when you tilt them.</li></ul><p class="muted">Lab for <a href="degree.html#pho1">Photonics, unit 1</a>. Time: an hour and a half. Cost: nothing.</p></section>
+    <h2>🐍 Light meets itself</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>Glass sends back 4%. You put a clear layer on it, so there are two borders now. More shine or less?</p><details class="sc-why"><summary>Check your answer</summary><p>Less, if it has the right thickness: the two echoes cancel.</p></details><p class="check"><strong>✅ Done when:</strong> A guess.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-pho1-layers.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Mirrors without metal, and glass that doesn&#x27;t shine. Just thin layers, and light that meets itself.
+import cmath, math
+AIR, LOW, GLASS, HIGH = 1.00, 1.38, 1.52, 2.35    # how much each slows down light: air, magnesium fluoride, glass, titanium dioxide
+
+def quarter(n, nm=550):                           # a layer in which light of this color fits exactly a quarter of its wave
+    # TODO 1: nm / (4 n)
+    return nm
+
+def shines(layers, nm, back=GLASS):               # share of the light that comes back. layers from the air side: (n, thickness in nm)
+    B, C = 1, back
+    for n, d in reversed(layers):                 # start at the glass, and go outwards
+        # TODO 2: the wave turns by delta = 2 pi n d / nm. Then: B, C = B cos + C j sin / n,  B j n sin + C cos
+        pass
+    r = (AIR * B - C) / (AIR * B + C); return abs(r) ** 2
+
+def mean(layers): return sum(shines(layers, nm) for nm in range(420, 681, 10)) / 27
+def picture(name, layers):
+    print(f&quot;\n{name}: {len(layers)} layers, {sum(d for _, d in layers):.0f} nm thick&quot;)
+    for nm, color in ((420, &quot;violet&quot;), (470, &quot;blue&quot;), (510, &quot;green&quot;), (550, &quot;green&quot;), (590, &quot;yellow&quot;), (630, &quot;red&quot;), (680, &quot;dark red&quot;)):
+        R = shines(layers, nm); print(f&quot;  {nm} nm {color:9} {100 * R:6.2f}% {&#x27;#&#x27; * round(40 * R)}&quot;)
+
+print(f&quot;Bare glass sends back {100 * shines([], 550):.2f}%&quot;)
+picture(&quot;Lens coating&quot;, [(LOW, quarter(LOW))])
+pair = [(HIGH, quarter(HIGH)), (LOW, quarter(LOW))]
+picture(&quot;Mirror of 4 pairs&quot;, pair * 4)
+# TODO 3: how many pairs for a mirror of at least 99.9% at 550 nm? Count up
+need = 0
+print(f&quot;\nPairs for 99.9%: {need}. A bathroom mirror: about 90%&quot;)
+# a filter: two mirrors with a gap of half a wave between them
+m = pair * 4; gap = [(HIGH, quarter(HIGH)), (LOW, 2 * quarter(LOW))] ; filt = pair * 3 + gap + [(h, d) for h, d in reversed(pair * 3 + [(HIGH, quarter(HIGH))])]
+through = [(nm / 10, 1 - shines(filt, nm / 10)) for nm in range(5000, 6001)]; best = max(through, key=lambda x: x[1]); wide = [nm for nm, t in through if t &gt; best[1] / 2]
+print(f&quot;Two mirrors with a gap: {100 * best[1]:.0f}% of the light at {best[0]:.1f} nm goes THROUGH, in a band only {max(wide) - min(wide):.1f} nm wide&quot;)
+# soap film and bent phones: look at the mirror from the side
+def tilted(layers, angle): return [(n, d * math.sqrt(1 - (math.sin(math.radians(angle)) / n) ** 2)) for n, d in layers]
+for a in (0, 30, 60):
+    f = tilted(filt, a); print(f&quot;  seen from {a:2} degrees, it lets through {max(range(4000, 6001), key=lambda nm: 1 - shines(f, nm / 10) if nm &gt; 4600 else 0) / 10:.0f} nm&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> 4.26% everywhere: the layers don't do anything yet.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: a quarter</strong></label><div class="sc-body"><p>Inside the layer, the wave is n times shorter. Take a quarter of that.</p><p class="check"><strong>✅ Done when:</strong> The coating is <strong>100 nm</strong> thick: a thousandth of a sheet of paper.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: one layer</strong></label><div class="sc-body"><p>Work out how far the wave turns in the layer. Then the new B and C. Both at once, from the old ones.</p><details class="sc-why"><summary>Stuck? A hint</summary><p><code>B, C = B * co + C * si / n, B * si * n + C * co</code>, where <code>si</code> already has the j in it.</p></details><p class="check"><strong>✅ Done when:</strong> The coating: <strong>1.26%</strong> for green. The mirror: <strong>96.35%</strong>.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Read the colors</strong></label><div class="sc-body"><p>Where does the mirror stop being one?</p><p class="check"><strong>✅ Done when:</strong> At violet, only 9% come back. It's a mirror for a band of colors.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>TODO 3: how many pairs?</strong></label><div class="sc-body"><p>Count up until 99.9% are reached.</p><p class="check"><strong>✅ Done when:</strong> <strong>8 pairs</strong>, about 1.3 µm in all.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>A door for one color</strong></label><div class="sc-body"><p>Read “Two mirrors with a gap”.</p><p class="why">🤔 <strong>How can light pass two mirrors?</strong> Between them, it runs to and fro. If a half wave fits exactly, all the echoes to the front cancel, and it goes through.</p><p class="check"><strong>✅ Done when:</strong> 96% of the light at 550 nm, in a band only <strong>3.8 nm</strong> wide.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Tilt it</strong></label><div class="sc-body"><p class="check"><strong>✅ Done when:</strong> 550 nm from the front, 522 from 30°, 460 from 60°: from green to blue.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-pho1.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># Mirrors without metal, and glass that doesn&#x27;t shine. Just thin layers, and light that meets itself.
+import cmath, math
+AIR, LOW, GLASS, HIGH = 1.00, 1.38, 1.52, 2.35    # how much each slows down light: air, magnesium fluoride, glass, titanium dioxide
+
+def quarter(n, nm=550):                           # a layer in which light of this color fits exactly a quarter of its wave
+    return nm / (4 * n)
+
+def shines(layers, nm, back=GLASS):               # share of the light that comes back. layers from the air side: (n, thickness in nm)
+    B, C = 1, back
+    for n, d in reversed(layers):                 # start at the glass, and go outwards
+        delta = 2 * math.pi * n * d / nm; co, si = math.cos(delta), 1j * math.sin(delta)
+        B, C = B * co + C * si / n, B * si * n + C * co
+    r = (AIR * B - C) / (AIR * B + C); return abs(r) ** 2
+
+def mean(layers): return sum(shines(layers, nm) for nm in range(420, 681, 10)) / 27
+def picture(name, layers):
+    print(f&quot;\n{name}: {len(layers)} layers, {sum(d for _, d in layers):.0f} nm thick&quot;)
+    for nm, color in ((420, &quot;violet&quot;), (470, &quot;blue&quot;), (510, &quot;green&quot;), (550, &quot;green&quot;), (590, &quot;yellow&quot;), (630, &quot;red&quot;), (680, &quot;dark red&quot;)):
+        R = shines(layers, nm); print(f&quot;  {nm} nm {color:9} {100 * R:6.2f}% {&#x27;#&#x27; * round(40 * R)}&quot;)
+
+print(f&quot;Bare glass sends back {100 * shines([], 550):.2f}%&quot;)
+picture(&quot;Lens coating&quot;, [(LOW, quarter(LOW))])
+pair = [(HIGH, quarter(HIGH)), (LOW, quarter(LOW))]
+picture(&quot;Mirror of 4 pairs&quot;, pair * 4)
+need = 1
+while shines(pair * need, 550) &lt; 0.999: need += 1
+print(f&quot;\nPairs for 99.9%: {need}. A bathroom mirror: about 90%&quot;)
+# a filter: two mirrors with a gap of half a wave between them
+m = pair * 4; gap = [(HIGH, quarter(HIGH)), (LOW, 2 * quarter(LOW))] ; filt = pair * 3 + gap + [(h, d) for h, d in reversed(pair * 3 + [(HIGH, quarter(HIGH))])]
+through = [(nm / 10, 1 - shines(filt, nm / 10)) for nm in range(5000, 6001)]; best = max(through, key=lambda x: x[1]); wide = [nm for nm, t in through if t &gt; best[1] / 2]
+print(f&quot;Two mirrors with a gap: {100 * best[1]:.0f}% of the light at {best[0]:.1f} nm goes THROUGH, in a band only {max(wide) - min(wide):.1f} nm wide&quot;)
+# soap film and bent phones: look at the mirror from the side
+def tilted(layers, angle): return [(n, d * math.sqrt(1 - (math.sin(math.radians(angle)) / n) ** 2)) for n, d in layers]
+for a in (0, 30, 60):
+    f = tilted(filt, a); print(f&quot;  seen from {a:2} degrees, it lets through {max(range(4000, 6001), key=lambda nm: 1 - shines(f, nm / 10) if nm &gt; 4600 else 0) / 10:.0f} nm&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Three places.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>From the back</summary><pre class="snip"><code>for n, d in reversed(layers):</code></pre><p>You begin at the glass, where it's simple, and add one layer after the other.</p></details><details class="sc-why"><summary>Complex, as in AC</summary><pre class="snip"><code>1j * math.sin(delta)</code></pre><p>It's the same maths as for a cable with waves on it. The refractive index takes the place of the conductance.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: a coating for infrared at 850 nm, with n = 1.38. How thick? (154 nm.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="11"><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr></table></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="13"><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Never look into a laser, or into a mirror that a laser is pointed at. This lab needs none.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Hold a CD, a soap bubble and an old pair of coated glasses to a lamp, and tilt them. Which way do the colors go?</li><li>3D cinema glasses of one kind use such filters: three narrow bands for each eye.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Two layers for the lens: get below 0.1% at 550 nm. Which n do you need?</li><li>Make one layer 5% too thick. What happens to the narrow filter?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-pho1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-pho1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

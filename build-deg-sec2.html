@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A key that never says the same thing twice · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-sec2">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Extras · Secure Hardware and Embedded Devices, unit 2</span></div>
+    <h1>A key that never says the same thing twice</h1>
+    <p class="lede-left">Three keys, three locks, and a thief who records each word. The thief doesn't understand anything, and still opens one of them.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Makes a seal that only the key can make.</li><li>Shows how a counter and a fresh question stop playback.</li><li>Finds the one trick that a counter can't stop.</li></ul><p class="muted">Lab for <a href="degree.html#sec2">Secure Hardware and Embedded Devices, unit 2</a>. Time: an hour. Cost: nothing.</p></section>
+    <h2>🐍 Three keys and a thief</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>The key sends a perfectly encrypted “open”. The thief records it and plays it back. What happens?</p><details class="sc-why"><summary>Check your answer</summary><p>It opens. The lock sees what it has always seen.</p></details><p class="check"><strong>✅ Done when:</strong> A guess.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-sec2-key.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># A key that says something else each time. Someone listens in and plays it back. Which locks fall for it?
+import hashlib, hmac, os, random
+random.seed(1)
+SHARED = b&quot;only key and lock know this&quot;           # in a real build: random, and never on GitHub
+
+def seal(message):                                # a short proof that only someone with the secret can make
+    # TODO 1: hmac.new(SHARED, message, hashlib.sha256).digest()[:8]
+    return b&quot;open sesame&quot;
+
+class Always:                                     # says the same thing each time
+    def key(self, lock): return b&quot;open&quot;, seal(b&quot;open&quot;)
+    def lock_takes(self, m, s): return m == b&quot;open&quot; and hmac.compare_digest(s, seal(m))
+class Counting:                                   # a number that only goes up, as in car keys
+    def __init__(self): self.n = 0; self.seen = 0
+    def key(self, lock): self.n += 1; m = b&quot;open&quot; + self.n.to_bytes(4, &quot;big&quot;); return m, seal(m)
+    def lock_takes(self, m, s):
+        n = int.from_bytes(m[4:], &quot;big&quot;)
+        # TODO 2: only take it if the seal is right AND n is larger than self.seen (by at most 1000). Then remember n
+        return hmac.compare_digest(s, seal(m))
+class Asking:                                     # the lock asks a fresh question, the key answers just that one
+    question = b&quot;&quot;
+    def ask(self): self.question = os.urandom(8); return self.question
+    def key(self, lock): q = self.ask(); return q, seal(q)
+    def lock_takes(self, m, s):
+        # TODO 3: the answer must be for MY last question, and each question counts once: forget it afterwards
+        return hmac.compare_digest(s, seal(m))
+
+def attack(kind):
+    out = []
+    k = kind(); m, s = k.key(k); out.append(k.lock_takes(m, s))                      # the owner
+    out.append(k.lock_takes(m, s))                                                    # a thief plays back what they&#x27;ve heard
+    if kind is Asking: k.ask()
+    out.append(k.lock_takes(m, s) if kind is Asking else k.lock_takes(m[:-1] + bytes([m[-1] ^ 3]), s))      # later once more, or with one byte changed
+    k = kind(); heard = k.key(k)                                                      # the thief blocks the owner&#x27;s signal and keeps it …
+    if kind is Asking: k.ask()                                                        # … and the owner presses again
+    m, s = k.key(k); k.lock_takes(m, s); out.append(k.lock_takes(*heard))
+    return out
+print(&quot;                 owner   played back   changed or later   kept back, used after&quot;)
+for kind in (Always, Counting, Asking):
+    r = attack(kind); print(f&quot;  {kind.__name__:12}&quot; + &quot;&quot;.join(f&quot;{(&#x27;opens&#x27; if v else &#x27;shut&#x27;):&gt;12}&quot; for v in r) + (&quot;      safe&quot; if r == [True, False, False, False] else &quot;      NOT safe&quot;))
+k = Counting(); held = k.key(k)
+print(&quot;Kept back and used BEFORE the owner presses again:&quot;, &quot;opens. A counter can&#x27;t stop that&quot; if k.lock_takes(*held) else &quot;shut&quot;)
+print(f&quot;Guessing a seal of 8 bytes at 1,000 tries a second: {2 ** 64 / 1000 / 3.15e7:.0e} years. One of 2 bytes: {2 ** 16 / 1000:.0f} seconds&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> Counting and Asking are “NOT safe”. Each column says “opens”.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: the seal</strong></label><div class="sc-body"><p>Message and secret in, 8 bytes out. Python has it built in: <code>hmac</code>.</p><p class="check"><strong>✅ Done when:</strong> Always and Counting refuse a <strong>changed</strong> message now. Played back, all three still open.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: a counter</strong></label><div class="sc-body"><p>Two conditions: the seal is right, and the number is new. What must you store after that?</p><details class="sc-why"><summary>Stuck? A hint</summary><p>The number itself, in <code>self.seen</code>. And not more than 1,000 ahead, so that nobody can jump to the end.</p></details><p class="check"><strong>✅ Done when:</strong> Counting: opens, shut, shut, shut. <strong>Safe</strong>.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>TODO 3: a question</strong></label><div class="sc-body"><p>The answer must fit the last question, and each question counts once.</p><p class="check"><strong>✅ Done when:</strong> Asking is <strong>safe</strong> too, and needs no stored number.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>The hole that stays</strong></label><div class="sc-body"><p>Read the line “Kept back and used BEFORE …”.</p><p class="why">🤔 <strong>How can that be?</strong> The thief jams the radio while they record. The lock never hears that number, so it's still new. The owner presses again. The thief now has a fresh code.</p><p class="check"><strong>✅ Done when:</strong> Only the question helps, or a time stamp that expires within a second.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Guess a seal</strong></label><div class="sc-body"><p>Read the last line.</p><p class="check"><strong>✅ Done when:</strong> 2 bytes: <strong>66 seconds</strong>. 8 bytes: 600 million years.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-sec2.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># A key that says something else each time. Someone listens in and plays it back. Which locks fall for it?
+import hashlib, hmac, os, random
+random.seed(1)
+SHARED = b&quot;only key and lock know this&quot;           # in a real build: random, and never on GitHub
+
+def seal(message):                                # a short proof that only someone with the secret can make
+    return hmac.new(SHARED, message, hashlib.sha256).digest()[:8]
+
+class Always:                                     # says the same thing each time
+    def key(self, lock): return b&quot;open&quot;, seal(b&quot;open&quot;)
+    def lock_takes(self, m, s): return m == b&quot;open&quot; and hmac.compare_digest(s, seal(m))
+class Counting:                                   # a number that only goes up, as in car keys
+    def __init__(self): self.n = 0; self.seen = 0
+    def key(self, lock): self.n += 1; m = b&quot;open&quot; + self.n.to_bytes(4, &quot;big&quot;); return m, seal(m)
+    def lock_takes(self, m, s):
+        n = int.from_bytes(m[4:], &quot;big&quot;)
+        if not hmac.compare_digest(s, seal(m)) or not self.seen &lt; n &lt;= self.seen + 1000: return False
+        self.seen = n; return True
+class Asking:                                     # the lock asks a fresh question, the key answers just that one
+    question = b&quot;&quot;
+    def ask(self): self.question = os.urandom(8); return self.question
+    def key(self, lock): q = self.ask(); return q, seal(q)
+    def lock_takes(self, m, s):
+        ok = self.question != b&quot;&quot; and hmac.compare_digest(m, self.question) and hmac.compare_digest(s, seal(m))
+        self.question = b&quot;&quot;; return ok
+
+def attack(kind):
+    out = []
+    k = kind(); m, s = k.key(k); out.append(k.lock_takes(m, s))                      # the owner
+    out.append(k.lock_takes(m, s))                                                    # a thief plays back what they&#x27;ve heard
+    if kind is Asking: k.ask()
+    out.append(k.lock_takes(m, s) if kind is Asking else k.lock_takes(m[:-1] + bytes([m[-1] ^ 3]), s))      # later once more, or with one byte changed
+    k = kind(); heard = k.key(k)                                                      # the thief blocks the owner&#x27;s signal and keeps it …
+    if kind is Asking: k.ask()                                                        # … and the owner presses again
+    m, s = k.key(k); k.lock_takes(m, s); out.append(k.lock_takes(*heard))
+    return out
+print(&quot;                 owner   played back   changed or later   kept back, used after&quot;)
+for kind in (Always, Counting, Asking):
+    r = attack(kind); print(f&quot;  {kind.__name__:12}&quot; + &quot;&quot;.join(f&quot;{(&#x27;opens&#x27; if v else &#x27;shut&#x27;):&gt;12}&quot; for v in r) + (&quot;      safe&quot; if r == [True, False, False, False] else &quot;      NOT safe&quot;))
+k = Counting(); held = k.key(k)
+print(&quot;Kept back and used BEFORE the owner presses again:&quot;, &quot;opens. A counter can&#x27;t stop that&quot; if k.lock_takes(*held) else &quot;shut&quot;)
+print(f&quot;Guessing a seal of 8 bytes at 1,000 tries a second: {2 ** 64 / 1000 / 3.15e7:.0e} years. One of 2 bytes: {2 ** 16 / 1000:.0f} seconds&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Three places.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Compare silently</summary><pre class="snip"><code>hmac.compare_digest(s, seal(m))</code></pre><p>The patient lock from lab 1, ready-made.</p></details><details class="sc-why"><summary>Forget the question</summary><pre class="snip"><code>self.question = b&quot;&quot;</code></pre><p>Otherwise the same answer would work twice.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: a window of 1,000. The lock last saw 40. Does it take 1,041? (No. 1,040 is the last.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="10"><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr></table></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="12"><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Put no real secret into code that goes on GitHub. If it happens, make a new one: deleting doesn't help.</li><li>Record and play back only your own devices. Jamming radio is against the law everywhere.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Put a counter and 8 bytes of seal on your team badges' messages. Then nobody can fake a color.</li><li>Your phone's passkeys work with a fresh question, too.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Store the counter so that it survives a new battery, but write to flash only every 100th time.</li><li>Let two keys share one lock. What must the message say now?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-sec2">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-sec2";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

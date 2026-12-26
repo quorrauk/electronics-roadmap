@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A sensor that lives from light · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-grn1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Extras · Green Electronics, unit 2</span></div>
+    <h1>A sensor that lives from light</h1>
+    <p class="lede-left">No plug, no battery to change: a small solar cell on the shelf, and a capacitor as a tank. Write the rule that spends as much as possible, and never runs dry.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Adds up what the light of a room can give.</li><li>Runs a sensor through eight weeks with weekends away.</li><li>Lets it decide each hour what it can afford.</li></ul><p class="muted">Lab for <a href="degree.html#grn2">Green Electronics, unit 2</a>. Time: an hour and a half. Cost: nothing.</p></section>
+    <h2>🐍 Eight weeks on a shelf</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Look at the numbers</strong></label><div class="sc-body"><p>Cell, tank, sleep and cost of a reading are at the top of the program. The light is a rough model: a window by day, lamps in the evening, and three days away every second week.</p><p class="check"><strong>✅ Done when:</strong> You know which number you'd measure at home.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Predict</strong></label><div class="sc-body"><p>A cell of 5 × 8 cm in your living room: how many µW, day and night on average?</p><details class="sc-why"><summary>Check your answer</summary><p>About 130, after the charging chip. The same cell in full sun would give more than a thousand times as much.</p></details><p class="check"><strong>✅ Done when:</strong> A guess.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-grn1-light.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># A sensor that lives from the light of your room, for ever. It must decide each hour how much it can afford.
+import math, random
+CELL = 0.004                                      # m², a solar cell of 5 x 8 cm, made for indoors
+GOOD = 0.10                                       # how much of the light it turns into power
+CHARGER = 0.7                                     # what&#x27;s left after the charging chip
+CAP, FULL, EMPTY = 2.0, 5.0, 2.2                  # a supercapacitor: farad, and the volts between which it works
+SLEEP = 15e-6 * 3.3; SEND = 0.030                 # W asleep with leaks, and J for one reading, sent
+LUX = 1 / 120                                     # W for each m² and lux, for white LED light: a rough figure
+
+def lux(hour):                                    # a living room: a window by day, lamps in the evening. At weekends, nobody&#x27;s in
+    h = hour % 24; day = 250 * max(0, math.sin((h - 8) / 9 * math.pi)) if 8 &lt;= h &lt;= 17 else 0
+    weather = 0.3 + 0.7 * random.random(); away = (hour // 24) % 14 in (5, 6, 7)
+    return day * weather * (0.25 if away else 1) + (0 if away or not 18 &lt;= h &lt; 23 else 150)
+
+def store(volts):                                 # J that can be used, above the lowest voltage
+    # TODO 1: half of C times (V² − EMPTY²)
+    return 1.0
+MOST = store(FULL)
+
+def live(choose, days=56):
+    random.seed(8); E = MOST / 2; sent = dead = 0; got_mean = 0.0; low = E; gaps = 0; pic = &quot;&quot;
+    for hour in range(days * 24):
+        got = lux(hour) * LUX * CELL * GOOD * CHARGER * 3600; got_mean += (got - got_mean) / (24 * 7) if hour &gt; 24 else (got - got_mean) / (hour + 1)
+        n = choose(E, got_mean); cost = SLEEP * 3600 + n * SEND
+        E = min(MOST, E + got - cost)
+        if E &lt;= 0: E = 0.0; dead += 1; n = 0
+        sent += n; low = min(low, E); gaps += n == 0
+        if hour % 12 == 0: pic += &quot;_.:-=+*#&quot;[min(7, int(8 * E / MOST))]
+    return sent / days, dead, 100 * low / MOST, gaps, pic
+
+def fixed(n): return lambda E, mean: n
+def clever(E, mean):
+    # TODO 2: spend what comes in on average, minus sleep. More if the store is above 70%, less if below. At least 1 an hour, at most 60
+    return 1
+
+random.seed(8); year = [lux(h) for h in range(56 * 24)]; mean = sum(year) / len(year); power = mean * LUX * CELL * GOOD * CHARGER
+print(f&quot;Light: {mean:.0f} lux on average. That gives {1e6 * power:.0f} µW. Sleeping takes {1e6 * SLEEP:.0f} µW&quot;)
+print(f&quot;The store holds {MOST:.1f} J: enough for {MOST / SLEEP / 86400:.1f} days of sleep&quot;)
+# TODO 3: how many readings an hour can it afford for ever? (power − SLEEP) in J an hour, divided by SEND
+afford = 0
+print(f&quot;Affordable: {afford:.1f} readings an hour\n&quot;)
+for name, how in ((&quot;one a minute&quot;, fixed(60)), (&quot;as affordable, always&quot;, fixed(max(1, int(afford)))), (&quot;one an hour&quot;, fixed(1)), (&quot;clever&quot;, clever)):
+    s, dead, low, gaps, pic = live(how); print(f&quot;{name:24} {s:6.0f} a day   {dead:4} hours dead   lowest {low:3.0f}%\n   |{pic}|&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> 133 µW come in and 50 go for sleep. All plans die for hundreds of hours.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 1: the tank</strong></label><div class="sc-body"><p>Energy between the present voltage and the lowest one.</p><p class="check"><strong>✅ Done when:</strong> <strong>20.2 J</strong>: 4.7 days of sleep.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>TODO 3: affordable</strong></label><div class="sc-body"><p>Do this one first. What's left after sleep, in J an hour, divided by the cost of a reading.</p><p class="check"><strong>✅ Done when:</strong> <strong>10</strong> readings an hour.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>And yet it dies</strong></label><div class="sc-body"><p>Read “as affordable, always”. Each sign in the picture is half a day: # is full, _ is empty.</p><details class="sc-why"><summary>Check your answer</summary><p>The average is right, but the long weekend is longer than the tank.</p></details><p class="check"><strong>✅ Done when:</strong> 130 hours dead.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>TODO 2: a clever plan</strong></label><div class="sc-body"><p>What comes in on average, minus sleep, plus something for a full tank, or minus for a low one.</p><details class="sc-why"><summary>Stuck? A hint</summary><p>Tank above 70%: spend the surplus within the next 12 hours. Below: save up at the same pace.</p></details><p class="check"><strong>✅ Done when:</strong> <strong>236</strong> readings a day, and never dead. The timid plan makes 24.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-grn1.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># A sensor that lives from the light of your room, for ever. It must decide each hour how much it can afford.
+import math, random
+CELL = 0.004                                      # m², a solar cell of 5 x 8 cm, made for indoors
+GOOD = 0.10                                       # how much of the light it turns into power
+CHARGER = 0.7                                     # what&#x27;s left after the charging chip
+CAP, FULL, EMPTY = 2.0, 5.0, 2.2                  # a supercapacitor: farad, and the volts between which it works
+SLEEP = 15e-6 * 3.3; SEND = 0.030                 # W asleep with leaks, and J for one reading, sent
+LUX = 1 / 120                                     # W for each m² and lux, for white LED light: a rough figure
+
+def lux(hour):                                    # a living room: a window by day, lamps in the evening. At weekends, nobody&#x27;s in
+    h = hour % 24; day = 250 * max(0, math.sin((h - 8) / 9 * math.pi)) if 8 &lt;= h &lt;= 17 else 0
+    weather = 0.3 + 0.7 * random.random(); away = (hour // 24) % 14 in (5, 6, 7)
+    return day * weather * (0.25 if away else 1) + (0 if away or not 18 &lt;= h &lt; 23 else 150)
+
+def store(volts):                                 # J that can be used, above the lowest voltage
+    return 0.5 * CAP * (volts ** 2 - EMPTY ** 2)
+MOST = store(FULL)
+
+def live(choose, days=56):
+    random.seed(8); E = MOST / 2; sent = dead = 0; got_mean = 0.0; low = E; gaps = 0; pic = &quot;&quot;
+    for hour in range(days * 24):
+        got = lux(hour) * LUX * CELL * GOOD * CHARGER * 3600; got_mean += (got - got_mean) / (24 * 7) if hour &gt; 24 else (got - got_mean) / (hour + 1)
+        n = choose(E, got_mean); cost = SLEEP * 3600 + n * SEND
+        E = min(MOST, E + got - cost)
+        if E &lt;= 0: E = 0.0; dead += 1; n = 0
+        sent += n; low = min(low, E); gaps += n == 0
+        if hour % 12 == 0: pic += &quot;_.:-=+*#&quot;[min(7, int(8 * E / MOST))]
+    return sent / days, dead, 100 * low / MOST, gaps, pic
+
+def fixed(n): return lambda E, mean: n
+def clever(E, mean):
+    spare = mean - SLEEP * 3600 + (E - 0.7 * MOST) / 12
+    return max(1, min(60, int(spare / SEND)))
+
+random.seed(8); year = [lux(h) for h in range(56 * 24)]; mean = sum(year) / len(year); power = mean * LUX * CELL * GOOD * CHARGER
+print(f&quot;Light: {mean:.0f} lux on average. That gives {1e6 * power:.0f} µW. Sleeping takes {1e6 * SLEEP:.0f} µW&quot;)
+print(f&quot;The store holds {MOST:.1f} J: enough for {MOST / SLEEP / 86400:.1f} days of sleep&quot;)
+afford = (power - SLEEP) * 3600 / SEND
+print(f&quot;Affordable: {afford:.1f} readings an hour\n&quot;)
+for name, how in ((&quot;one a minute&quot;, fixed(60)), (&quot;as affordable, always&quot;, fixed(max(1, int(afford)))), (&quot;one an hour&quot;, fixed(1)), (&quot;clever&quot;, clever)):
+    s, dead, low, gaps, pic = live(how); print(f&quot;{name:24} {s:6.0f} a day   {dead:4} hours dead   lowest {low:3.0f}%\n   |{pic}|&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Three places.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>A slow mean</summary><pre class="snip"><code>got_mean += (got - got_mean) / (24 * 7)</code></pre><p>It remembers about a week, so one dark day doesn't scare it.</p></details><details class="sc-why"><summary>Overflow</summary><pre class="snip"><code>E = min(MOST, E + got - cost)</code></pre><p>What doesn't fit into the tank is lost. So a full tank is wasteful, too.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: the cell is half as large. What comes in, and how many readings are left? (66 µW, and about 2 an hour.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="10"><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr></table></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="12"><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Supercapacitors give all they have at once: don't short them, and mind which leg is plus.</li><li>Don't charge lithium cells directly from a solar cell: they need a charging chip.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>A window sensor or plant sensor that you never have to open again.</li><li>Measure the light in your room with a phone app, and put your numbers in.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Move to Norway: no daylight for eight weeks. How large must the cell be?</li><li>Send nothing at night. How much smaller may the tank be?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-grn1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-grn1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

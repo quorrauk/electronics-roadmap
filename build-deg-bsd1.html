@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A sugar meter, make-believe · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-bsd1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Extras · Biosensors and Diagnostics, unit 1</span></div>
+    <h1>A sugar meter, make-believe</h1>
+    <p class="lede-left">The program plays a test strip: a drop falls on it, and a current of a few µA flows, with a spike, noise and moods. You turn that into a number that's right on a cold hill, too.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Finds the useful part of a messy curve.</li><li>Calibrates a sensor that isn't straight.</li><li>Takes out the warmth, and works out the smallest amount it can see.</li></ul><p class="muted">Lab for <a href="degree.html#bsd1">Biosensors and Diagnostics, unit 1</a>. Time: an hour and a half. Cost: nothing. No blood, no needles.</p></section>
+    <h2>🐍 From drop to number</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>The enzyme can only take so much. With twice the sugar, will the current double?</p><details class="sc-why"><summary>Check your answer</summary><p>With little sugar, nearly. With a lot, no: all enzymes are busy.</p></details><p class="check"><strong>✅ Done when:</strong> A guess.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-bsd1-strip.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># A test strip for sugar, make-believe. No blood: the program plays the drop, you write the meter.
+import math, random
+random.seed(4)
+TOP, HALF = 40.0, 20.0                            # the enzyme: µA at most, and the sugar (mmol/l) that gives half of it
+
+def drop(sugar, temp=25.0, seconds=8, noise=0.15):         # what flows, sampled 20 times a second
+    full = TOP * sugar / (HALF + sugar) * (1 + 0.03 * (temp - 25))           # 3% more for each degree
+    return [full / math.sqrt(1 + t / 20) + (30 * math.exp(-t / 6)) + random.gauss(0, noise) for t in range(20 * seconds)]     # fades slowly, with a spike at the start
+
+def current(trace):                               # one number from the whole curve
+    # TODO 1: the first second is only a spike. Take the mean of the samples from 4 s to 6 s
+    return trace[0]
+
+KNOWN = [2, 4, 6, 10, 15, 20, 25]                 # drops that somebody has mixed exactly
+cal = [(s, sum(current(drop(s)) for _ in range(5)) / 5) for s in KNOWN]
+def line(points):
+    n = len(points); mx = sum(x for x, _ in points) / n; my = sum(y for _, y in points) / n
+    k = sum((x - mx) * (y - my) for x, y in points) / sum((x - mx) ** 2 for x, _ in points); return k, my - k * mx
+
+k, c = line(cal)
+def straight(i): return (i - c) / k
+# TODO 2: the enzyme saturates: i = top × s ÷ (half + s). Turned round, 1/i is a straight line over 1/s. Fit it, then solve for s
+curved = straight
+def warm(i, temp):
+    # TODO 3: take out the 3% for each degree away from 25
+    return i
+
+print(&quot;true    straight line    curve        (mmol/l)&quot;)
+for s in (3, 5, 8, 12, 22): i = current(drop(s)); print(f&quot;{s:4}    {straight(i):8.1f}    {curved(i):10.1f}&quot;)
+def error(how, temp_too, tries=400):              # mean error in %, over many drops, in the cold and in the heat
+    e = []
+    for _ in range(tries):
+        s, t = random.uniform(3, 22), random.uniform(10, 38); i = current(drop(s, t)); e.append(abs(how(warm(i, t) if temp_too else i) - s) / s * 100)
+    e.sort(); return sum(e) / len(e), 100 * sum(x &lt;= 15 for x in e) / len(e)
+print(&quot;\nBetween 10 and 38 °C:     mean error   within 15%&quot;)
+for name, how, w in ((&quot;line&quot;, straight, False), (&quot;curve&quot;, curved, False), (&quot;curve, warmth taken out&quot;, curved, True)): m, ok = error(how, w); print(f&quot;  {name:24} {m:6.1f}%      {ok:5.0f}%&quot;)
+blank = [current(drop(0)) for _ in range(200)]; m = sum(blank) / 200; sd = math.sqrt(sum((b - m) ** 2 for b in blank) / 199); slope = TOP / HALF / math.sqrt(1 + 5)
+print(f&quot;\nPlain water wobbles by {1000 * sd:.0f} nA. Smallest amount that you can tell from water: {3 * sd / slope:.2f} mmol/l&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> Two columns that are the same, and errors of about 33%.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: a calm part</strong></label><div class="sc-body"><p>The first second is only a spike. Take the mean from 4 s to 6 s. There are 20 samples a second.</p><details class="sc-why"><summary>Stuck? A hint</summary><p>Samples 80 to 119: <code>trace[80:120]</code>.</p></details><p class="check"><strong>✅ Done when:</strong> Water wobbles by 27 nA in place of 153. The smallest amount: <strong>0.10</strong> mmol/l in place of 0.56.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: a curve</strong></label><div class="sc-body"><p>Fit a line through 1/s and 1/i with the <code>line</code> that's there. Then turn it round.</p><details class="sc-why"><summary>Stuck? A hint</summary><p>1/i = kk ÷ s + cc. So s = kk ÷ (1/i − cc).</p></details><p class="check"><strong>✅ Done when:</strong> 3.0, 5.0, 8.0, 11.9 and 22.2. The straight line says 1.8 for 3.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>And still 35%?</strong></label><div class="sc-body"><p>Look at the lower table. The curve is no better than the line.</p><details class="sc-why"><summary>Check your answer</summary><p>The table goes from 10 to 38 °C. Warmth spoils both of them, far more than the bend does.</p></details><p class="check"><strong>✅ Done when:</strong> The largest error comes first. Mending the small one hardly shows.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>TODO 3: warmth</strong></label><div class="sc-body"><p>Divide by the factor that the drop used.</p><p class="check"><strong>✅ Done when:</strong> <strong>0.7%</strong>, and all drops within 15%.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Take only one</strong></label><div class="sc-body"><p>Undo TODO 2 and keep TODO 3.</p><p class="check"><strong>✅ Done when:</strong> Better than before, but the small values are wrong. You need both.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-bsd1.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># A test strip for sugar, make-believe. No blood: the program plays the drop, you write the meter.
+import math, random
+random.seed(4)
+TOP, HALF = 40.0, 20.0                            # the enzyme: µA at most, and the sugar (mmol/l) that gives half of it
+
+def drop(sugar, temp=25.0, seconds=8, noise=0.15):         # what flows, sampled 20 times a second
+    full = TOP * sugar / (HALF + sugar) * (1 + 0.03 * (temp - 25))           # 3% more for each degree
+    return [full / math.sqrt(1 + t / 20) + (30 * math.exp(-t / 6)) + random.gauss(0, noise) for t in range(20 * seconds)]     # fades slowly, with a spike at the start
+
+def current(trace):                               # one number from the whole curve
+    part = trace[80:120]
+    return sum(part) / len(part)
+
+KNOWN = [2, 4, 6, 10, 15, 20, 25]                 # drops that somebody has mixed exactly
+cal = [(s, sum(current(drop(s)) for _ in range(5)) / 5) for s in KNOWN]
+def line(points):
+    n = len(points); mx = sum(x for x, _ in points) / n; my = sum(y for _, y in points) / n
+    k = sum((x - mx) * (y - my) for x, y in points) / sum((x - mx) ** 2 for x, _ in points); return k, my - k * mx
+
+k, c = line(cal)
+def straight(i): return (i - c) / k
+kk, cc = line([(1 / s, 1 / i) for s, i in cal])
+def curved(i): return kk / max(1e-6, 1 / i - cc)
+def warm(i, temp):
+    return i / (1 + 0.03 * (temp - 25))
+
+print(&quot;true    straight line    curve        (mmol/l)&quot;)
+for s in (3, 5, 8, 12, 22): i = current(drop(s)); print(f&quot;{s:4}    {straight(i):8.1f}    {curved(i):10.1f}&quot;)
+def error(how, temp_too, tries=400):              # mean error in %, over many drops, in the cold and in the heat
+    e = []
+    for _ in range(tries):
+        s, t = random.uniform(3, 22), random.uniform(10, 38); i = current(drop(s, t)); e.append(abs(how(warm(i, t) if temp_too else i) - s) / s * 100)
+    e.sort(); return sum(e) / len(e), 100 * sum(x &lt;= 15 for x in e) / len(e)
+print(&quot;\nBetween 10 and 38 °C:     mean error   within 15%&quot;)
+for name, how, w in ((&quot;line&quot;, straight, False), (&quot;curve&quot;, curved, False), (&quot;curve, warmth taken out&quot;, curved, True)): m, ok = error(how, w); print(f&quot;  {name:24} {m:6.1f}%      {ok:5.0f}%&quot;)
+blank = [current(drop(0)) for _ in range(200)]; m = sum(blank) / 200; sd = math.sqrt(sum((b - m) ** 2 for b in blank) / 199); slope = TOP / HALF / math.sqrt(1 + 5)
+print(f&quot;\nPlain water wobbles by {1000 * sd:.0f} nA. Smallest amount that you can tell from water: {3 * sd / slope:.2f} mmol/l&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Three places.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Bend it straight</summary><pre class="snip"><code>line([(1 / s, 1 / i) for s, i in cal])</code></pre><p>A curve that you can turn into a line is a gift: you already know how to fit lines.</p></details><details class="sc-why"><summary>A blank</summary><pre class="snip"><code>blank = [current(drop(0)) for _ in range(200)]</code></pre><p>Plain water, 200 times. What the sensor says about nothing is its limit.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: the reading is 10 µA at 35 °C, with 3% for each degree. What would it be at 25 °C? (7.7 µA.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="10"><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr></table></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="12"><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>This is a model. It says nothing about anyone's health. If you need to know your blood sugar, use a tested meter and ask a doctor or pharmacist.</li><li>Never prick yourself or others for a lab like this.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>The same three steps (calm part, curve, warmth) work for each gas, light or humidity sensor.</li><li>NTC thermometers need 1/T over ln R: again a curve turned into a line.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Let the strips age: 2% less each month. How would your meter notice?</li><li>Give a warning if the curve looks odd, say if the drop was too small.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-bsd1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-bsd1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A quantum computer in forty lines · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-qco1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Extras · Introduction to Quantum Computing, unit 2</span></div>
+    <h1>A quantum computer in forty lines</h1>
+    <p class="lede-left">Three qubits are eight numbers. You write the one rule that all gates share. Then you link two, find a needle in a haystack, and watch what small slips do.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Plays up to eight qubits on an ordinary computer.</li><li>Finds one of 256 patterns with 12 questions.</li><li>Shows why real machines struggle.</li></ul><p class="muted">Lab for <a href="degree.html#qco2">Introduction to Quantum Computing, unit 2</a>. Time: two hours. Cost: nothing.</p></section>
+    <h2>🐍 Eight numbers</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>A coin tossed twice is still 50/50. The gate H, used twice, gives …?</p><details class="sc-why"><summary>Check your answer</summary><p>Always 0 again. The two ways to 1 have opposite signs and cancel.</p></details><p class="check"><strong>✅ Done when:</strong> A guess.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-qco1-qubits.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># A quantum computer, played on an ordinary one. Three qubits are eight numbers. That&#x27;s all, and it&#x27;s already strange.
+import cmath, math, random
+random.seed(2)
+class Qubits:
+    def __init__(self, n): self.n = n; self.a = [0j] * 2 ** n; self.a[0] = 1 + 0j         # one number for each pattern, all start as 000
+    def gate(self, q, m, control=()):              # m turns the pair (q is 0, q is 1). With control: only where those are 1
+        for i in range(len(self.a)):
+            if i &gt;&gt; q &amp; 1 or any(not i &gt;&gt; c &amp; 1 for c in control): continue
+            j = i | 1 &lt;&lt; q
+            # TODO 1: x, y = the pair a[i], a[j]. New: m00 x + m01 y  and  m10 x + m11 y
+            x = y = 0
+    def h(self, q): s = 1 / math.sqrt(2); self.gate(q, ((s, s), (s, -s)))                  # half and half
+    def x(self, q, *control): self.gate(q, ((0, 1), (1, 0)), control)                      # flip
+    def z(self, q, *control): self.gate(q, ((1, 0), (0, -1)), control)                     # turn the sign of &quot;1&quot;
+    def chance(self):
+        # TODO 2: the chance of each pattern is the size of its number, squared
+        return [abs(v) for v in self.a]
+    def look(self): return random.choices(range(len(self.a)), self.chance())[0]
+def show(q): return &quot;  &quot;.join(f&quot;{i:0{q.n}b}: {100 * p:.0f}%&quot; for i, p in enumerate(q.chance()) if p &gt; 0.001)
+
+q = Qubits(1); q.h(0); print(&quot;One H:       &quot;, show(q)); q.h(0); print(&quot;A second H:  &quot;, show(q), &quot;  a coin tossed twice doesn&#x27;t do that&quot;)
+def pair(): q = Qubits(2); q.h(0); q.x(1, 0); return q
+print(&quot;Linked pair: &quot;, show(pair())); print(&quot;Looked at 12 times:&quot;, &quot; &quot;.join(f&quot;{pair().look():02b}&quot; for _ in range(12)))
+
+def search(secret, n, rounds, error=0.0):          # find the one pattern that the oracle marks
+    q = Qubits(n); everyone = range(n)
+    def slip():
+        for k in everyone:
+            if random.random() &lt; error: random.choice((q.x, q.z))(k)
+    for k in everyone: q.h(k)
+    for _ in range(rounds):
+        # TODO 3: the oracle. Turn the sign of the secret pattern only: x on each qubit that is 0 in it, z on the last with all others as control, then the x again
+        pass
+        slip()
+        for k in everyone: q.h(k); q.x(k)          # mirror all numbers at their mean
+        q.z(n - 1, *range(n - 1))
+        for k in everyone: q.x(k); q.h(k)
+        slip()
+    return q.chance()[secret]
+print(&quot;\nOne of 8 patterns is right. The chance to see it:&quot;)
+for r in range(6): p = search(5, 3, r); print(f&quot;  after {r} questions {100 * p:5.1f}% {&#x27;#&#x27; * round(40 * p)}&quot;)
+for n in (4, 6, 8): r = int(math.pi / 4 * math.sqrt(2 ** n)); print(f&quot;  {2 ** n:4} patterns: {r:2} questions, then {100 * search(3, n, r):.1f}%. By hand: {2 ** n // 2} on average&quot;)
+print(&quot;\nReal qubits slip. 6 qubits, 6 rounds:&quot;)
+for e in (0, 0.001, 0.01, 0.05): print(f&quot;  {100 * e:4.1f}% slips at each step: {100 * sum(search(11, 6, 6, e) for _ in range(60)) / 60:3.0f}% right&quot;)
+print(f&quot;\n50 qubits would need {2 ** 50 * 16 / 1e15:.0f} million GB here. That&#x27;s why one builds real ones&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> All 0%, or 100% for 0: nothing happens yet.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: a gate</strong></label><div class="sc-body"><p>Two numbers go in, two come out, each a mix of both.</p><p class="why">🤔 <strong>My second one comes out wrong</strong> Work out both from the <strong>old</strong> x and y, and only then store them.</p><p class="check"><strong>✅ Done when:</strong> One H: 71% and 71%. More than 100% together, so something's still missing.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: the chance</strong></label><div class="sc-body"><p>Not the size, but the size …</p><details class="sc-why"><summary>Stuck? A hint</summary><p>… squared: <code>abs(v) ** 2</code>.</p></details><p class="check"><strong>✅ Done when:</strong> 50% and 50%. A second H: 100% for 0. The linked pair: only 00 and 11.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Look twelve times</strong></label><div class="sc-body"><p class="check"><strong>✅ Done when:</strong> Always 00 or 11, by chance, never 01.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>TODO 3: the oracle</strong></label><div class="sc-body"><p>It turns the sign of just one pattern. A Z on the last qubit, with all others as control, hits only 111. So first flip all that are 0 in the secret, and afterwards flip them back.</p><details class="sc-why"><summary>Stuck? A hint</summary><p>Three lines: X on each k where <code>not secret &gt;&gt; k &amp; 1</code>. Then <code>q.z(n - 1, *range(n - 1))</code>. Then the first line again.</p></details><p class="check"><strong>✅ Done when:</strong> 12.5%, 78.1%, <strong>94.5%</strong>, then down to 33.0% and 1.2%.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Why down again?</strong></label><div class="sc-body"><details class="sc-why"><summary>Check your answer</summary><p>Each round turns the state by the same angle. After two rounds it points almost at the goal. The third one goes past.</p></details><p class="check"><strong>✅ Done when:</strong> You can say when to stop.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Larger</strong></label><div class="sc-body"><p class="check"><strong>✅ Done when:</strong> 256 patterns: 12 questions, 100.0%. By hand, 128 on average.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Let it slip</strong></label><div class="sc-body"><p>Read the last table.</p><p class="check"><strong>✅ Done when:</strong> With 1% slips at each step, about <strong>6 of 10</strong> runs are still right. With 5%, about 1 in 8.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-qco1.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># A quantum computer, played on an ordinary one. Three qubits are eight numbers. That&#x27;s all, and it&#x27;s already strange.
+import cmath, math, random
+random.seed(2)
+class Qubits:
+    def __init__(self, n): self.n = n; self.a = [0j] * 2 ** n; self.a[0] = 1 + 0j         # one number for each pattern, all start as 000
+    def gate(self, q, m, control=()):              # m turns the pair (q is 0, q is 1). With control: only where those are 1
+        for i in range(len(self.a)):
+            if i &gt;&gt; q &amp; 1 or any(not i &gt;&gt; c &amp; 1 for c in control): continue
+            j = i | 1 &lt;&lt; q
+            x, y = self.a[i], self.a[j]
+            self.a[i], self.a[j] = m[0][0] * x + m[0][1] * y, m[1][0] * x + m[1][1] * y
+    def h(self, q): s = 1 / math.sqrt(2); self.gate(q, ((s, s), (s, -s)))                  # half and half
+    def x(self, q, *control): self.gate(q, ((0, 1), (1, 0)), control)                      # flip
+    def z(self, q, *control): self.gate(q, ((1, 0), (0, -1)), control)                     # turn the sign of &quot;1&quot;
+    def chance(self):
+        return [abs(v) ** 2 for v in self.a]
+    def look(self): return random.choices(range(len(self.a)), self.chance())[0]
+def show(q): return &quot;  &quot;.join(f&quot;{i:0{q.n}b}: {100 * p:.0f}%&quot; for i, p in enumerate(q.chance()) if p &gt; 0.001)
+
+q = Qubits(1); q.h(0); print(&quot;One H:       &quot;, show(q)); q.h(0); print(&quot;A second H:  &quot;, show(q), &quot;  a coin tossed twice doesn&#x27;t do that&quot;)
+def pair(): q = Qubits(2); q.h(0); q.x(1, 0); return q
+print(&quot;Linked pair: &quot;, show(pair())); print(&quot;Looked at 12 times:&quot;, &quot; &quot;.join(f&quot;{pair().look():02b}&quot; for _ in range(12)))
+
+def search(secret, n, rounds, error=0.0):          # find the one pattern that the oracle marks
+    q = Qubits(n); everyone = range(n)
+    def slip():
+        for k in everyone:
+            if random.random() &lt; error: random.choice((q.x, q.z))(k)
+    for k in everyone: q.h(k)
+    for _ in range(rounds):
+        for k in everyone:
+            if not secret &gt;&gt; k &amp; 1: q.x(k)
+        q.z(n - 1, *range(n - 1))
+        for k in everyone:
+            if not secret &gt;&gt; k &amp; 1: q.x(k)
+        slip()
+        for k in everyone: q.h(k); q.x(k)          # mirror all numbers at their mean
+        q.z(n - 1, *range(n - 1))
+        for k in everyone: q.x(k); q.h(k)
+        slip()
+    return q.chance()[secret]
+print(&quot;\nOne of 8 patterns is right. The chance to see it:&quot;)
+for r in range(6): p = search(5, 3, r); print(f&quot;  after {r} questions {100 * p:5.1f}% {&#x27;#&#x27; * round(40 * p)}&quot;)
+for n in (4, 6, 8): r = int(math.pi / 4 * math.sqrt(2 ** n)); print(f&quot;  {2 ** n:4} patterns: {r:2} questions, then {100 * search(3, n, r):.1f}%. By hand: {2 ** n // 2} on average&quot;)
+print(&quot;\nReal qubits slip. 6 qubits, 6 rounds:&quot;)
+for e in (0, 0.001, 0.01, 0.05): print(f&quot;  {100 * e:4.1f}% slips at each step: {100 * sum(search(11, 6, 6, e) for _ in range(60)) / 60:3.0f}% right&quot;)
+print(f&quot;\n50 qubits would need {2 ** 50 * 16 / 1e15:.0f} million GB here. That&#x27;s why one builds real ones&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Three places.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>In pairs</summary><pre class="snip"><code>j = i | 1 &lt;&lt; q</code></pre><p>Two patterns that differ only in qubit q belong together. A gate mixes just those two numbers.</p></details><details class="sc-why"><summary>Twice as long</summary><pre class="snip"><code>[0j] * 2 ** n</code></pre><p>Each qubit more doubles the list. At about 45, all the memory of the largest computers is full.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: 16 patterns. How many rounds? (0.785 × 4 = 3.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="12"><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr></table></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="14"><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>No quantum computer breaks the encryption of your bank today. Be wary of anyone who sells you fear of it, or shares in it.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Some makers of real machines let you run small circuits online for free. Try the linked pair, and count how often 01 turns up.</li><li>The free Qiskit library draws and runs the same circuits.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Two needles in the haystack. How many rounds now?</li><li>Build teleportation: three qubits, two looks, two corrections.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-qco1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-qco1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>
