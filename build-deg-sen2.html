@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Air that needs changing · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-sen2">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 4 · Sensors, unit 2</span></div>
+    <h1>Air that needs changing</h1>
+    <p class="lede-left">You can't smell CO₂, but you get tired from it. Find out how often the air in your room is replaced, by watching a number fall.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Finds the air changes from a falling curve.</li><li>Predicts the air in your bedroom tomorrow morning.</li><li>Talks to a CO₂ sensor and catches faulty messages.</li></ul><p class="muted">Lab for <a href="degree.html#sen2">Sensors, unit 2</a>. Time: an hour and a half. Cost: nothing, or about £20 for the sensor.</p></section>
+    <h2>🐍 Part A: The room as a leaking tank</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>A person breathes out about 18 litres of CO₂ in an hour. Two people sleep in a room of 30 m³ with the window shut. Outside it has 425 ppm. What will it be in the morning?</p><p class="check"><strong>✅ Done when:</strong> A number, for comparing later.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-sen2-air.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># How often does the air in your room change? CO2 tells you.
+import math, random
+random.seed(9)
+
+OUTSIDE = 425                                     # ppm, 2026
+def simulate(people, changes, hours, start, volume=30.0, step=5):          # changes: how many times an hour the air is replaced
+    c, out = start, []
+    for k in range(int(hours * 60 / step)):
+        out.append((k * step / 60, c + random.gauss(0, 12)))
+        for _ in range(step): c += (people * 18 / volume * 1000 - changes * (c - OUTSIDE)) / 60      # each person: 18 litres an hour
+    return out
+
+def changes_an_hour(data):                        # nobody in the room: what&#x27;s above the outside air falls like e^(-n t)
+    # TODO 1: points (t, ln(c - OUTSIDE)) for all c more than 60 above OUTSIDE. The slope of the best line, times -1
+    return 1.0
+
+def level(people, n, volume=30.0):                # where it ends up, with people in the room
+    # TODO 2: what they breathe out (18 litres each an hour), divided by the volume and by n, in ppm, plus OUTSIDE
+    return OUTSIDE
+
+print(&quot;You leave the room at night. The sensor writes on:&quot;)
+rooms = ((&quot;window shut&quot;, 0.35), (&quot;window tilted&quot;, 1.6), (&quot;wide open&quot;, 9.0))
+for name, n in rooms:
+    data = simulate(0, n, 3 if n &lt; 5 else 0.6, 1800); got = changes_an_hour(data)
+    print(f&quot;  {name:14} {data[0][1]:5.0f} ppm at first, {data[-1][1]:5.0f} at the end. The air changes {got:4.1f} times an hour (really {n})&quot;)
+
+print(&quot;\nWhat will it be in the morning, with two people in 30 cubic metres?&quot;)
+for name, n in rooms: print(f&quot;  {name:14} {level(2, n):6.0f} ppm&quot;)
+print(f&quot;\nTo stay below 1,000 ppm, you need {2 * 18 / 30 * 1000 / (1000 - OUTSIDE):.1f} changes an hour&quot;)
+
+print(&quot;\nHow does the sensor see it? CO2 swallows infrared light of 4.26 micrometres:&quot;)
+for ppm in (400, 1000, 5000):
+    print(f&quot;  {ppm:5} ppm over 2 cm: {100 * (1 - math.exp(-1.2e-5 * ppm * 2)):4.1f}% of the light is missing&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> It claims one air change an hour, for every window.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: how fast does it fall?</strong></label><div class="sc-body"><p>With nobody in the room, what's <strong>above the outside air</strong> falls by the same share each hour. Take the logarithm of that part, and find the slope.</p><p class="why">🤔 <strong>Why only above 60 ppm?</strong> Near the outside level, noise is larger than what's left. A logarithm turns such small rests into large errors.</p><p class="check"><strong>✅ Done when:</strong> About <strong>0.3, 1.6 and 9.1</strong> changes an hour.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: where does it end?</strong></label><div class="sc-body"><p>In the end, as much goes out as people breathe out.</p><p class="check"><strong>✅ Done when:</strong> In the morning: <strong>3,854</strong> ppm shut, 1,175 tilted, 558 wide open.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>How much is enough?</strong></label><div class="sc-body"><p>Many guides call 1,000 ppm a sign of stale air. How often must the air change for two people?</p><p class="check"><strong>✅ Done when:</strong> 2.1 times an hour.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Inside the sensor</strong></label><div class="sc-body"><p>CO₂ swallows infrared light at one color. Read the last lines. Why are these sensors not cheap?</p><details class="sc-why"><summary>Check your answer</summary><p>At 1,000 ppm, only 2.4% of the light is missing over 2 cm. The SCD4x is smaller still: it <strong>listens</strong>. The gas gets warm in flashes of light, expands, and a tiny microphone hears it.</p></details><p class="check"><strong>✅ Done when:</strong> 2.4%.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-sen2.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># How often does the air in your room change? CO2 tells you.
+import math, random
+random.seed(9)
+
+OUTSIDE = 425                                     # ppm, 2026
+def simulate(people, changes, hours, start, volume=30.0, step=5):          # changes: how many times an hour the air is replaced
+    c, out = start, []
+    for k in range(int(hours * 60 / step)):
+        out.append((k * step / 60, c + random.gauss(0, 12)))
+        for _ in range(step): c += (people * 18 / volume * 1000 - changes * (c - OUTSIDE)) / 60      # each person: 18 litres an hour
+    return out
+
+def changes_an_hour(data):                        # nobody in the room: what&#x27;s above the outside air falls like e^(-n t)
+    p = [(t, math.log(c - OUTSIDE)) for t, c in data if c &gt; OUTSIDE + 60]
+    mt, my = sum(t for t, _ in p) / len(p), sum(y for _, y in p) / len(p)
+    return -sum((t - mt) * (y - my) for t, y in p) / sum((t - mt) ** 2 for t, _ in p)
+
+def level(people, n, volume=30.0):                # where it ends up, with people in the room
+    return OUTSIDE + people * 18 / volume * 1000 / n
+
+print(&quot;You leave the room at night. The sensor writes on:&quot;)
+rooms = ((&quot;window shut&quot;, 0.35), (&quot;window tilted&quot;, 1.6), (&quot;wide open&quot;, 9.0))
+for name, n in rooms:
+    data = simulate(0, n, 3 if n &lt; 5 else 0.6, 1800); got = changes_an_hour(data)
+    print(f&quot;  {name:14} {data[0][1]:5.0f} ppm at first, {data[-1][1]:5.0f} at the end. The air changes {got:4.1f} times an hour (really {n})&quot;)
+
+print(&quot;\nWhat will it be in the morning, with two people in 30 cubic metres?&quot;)
+for name, n in rooms: print(f&quot;  {name:14} {level(2, n):6.0f} ppm&quot;)
+print(f&quot;\nTo stay below 1,000 ppm, you need {2 * 18 / 30 * 1000 / (1000 - OUTSIDE):.1f} changes an hour&quot;)
+
+print(&quot;\nHow does the sensor see it? CO2 swallows infrared light of 4.26 micrometres:&quot;)
+for ppm in (400, 1000, 5000):
+    print(f&quot;  {ppm:5} ppm over 2 cm: {100 * (1 - math.exp(-1.2e-5 * ppm * 2)):4.1f}% of the light is missing&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Three lines.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Above the outside</summary><pre class="snip"><code>c - OUTSIDE</code></pre><p>The air doesn't become empty, it becomes like the air outside. Only the difference dies away.</p></details><details class="sc-why"><summary>A check byte</summary><pre class="snip"><code>crc8(d + i, 2) != d[i + 2]</code></pre><p>Two bytes and a third that's worked out from them. If one bit flips on the wire, they don't fit together, and you throw the reading away.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: a room is at 1,425 ppm, and the air changes once an hour. What is it after one hour? (425 + 368 = 793.)</p></div></li></ol><h2>📡 Part B: A monitor that knows your window</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>📡 XIAO ESP32-S3 with its antenna</summary><p><strong>What it is:</strong> With pins soldered on.</p><p><strong>Why it's here:</strong> Runs the program.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>🫁 SCD40 or SCD41 sensor board</summary><p><strong>What it is:</strong> A small board with VCC, GND, SDA and SCL.</p><p><strong>Why it's here:</strong> Measures real CO₂, temperature and humidity.</p></details><details class="sc-why"><summary>💡 LED and 330 Ω resistor</summary><p><strong>What it is:</strong> Orange-orange-brown.</p><p><strong>Why it's here:</strong> Says “open the window”.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>XIAO ESP32-S3 with its antenna</td><td>1</td><td>£7</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>SCD40 or SCD41 sensor board</td><td>1</td><td>about £20</td></tr><tr><td>LED and 330 Ω resistor</td><td>1</td><td>10p</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Run it in Wokwi</strong></label><div class="sc-body"><p>Open <a href='https://wokwi.com/projects/new/esp32-s3' target='_blank' rel='noopener'>a new ESP32-S3 project in Wokwi</a>. Replace what's in <code>diagram.json</code> with this:</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1, &quot;author&quot;: &quot;&quot;, &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;led&quot;, &quot;top&quot;: -60, &quot;left&quot;: 120, &quot;attrs&quot;: { &quot;color&quot;: &quot;green&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r&quot;, &quot;top&quot;: 40, &quot;left&quot;: 120, &quot;attrs&quot;: { &quot;value&quot;: &quot;330&quot; } }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;xiao:TX&quot;, &quot;$serialMonitor:RX&quot;, &quot;&quot;, [] ], [ &quot;xiao:RX&quot;, &quot;$serialMonitor:TX&quot;, &quot;&quot;, [] ],
+    [ &quot;xiao:D2&quot;, &quot;r:1&quot;, &quot;green&quot;, [] ], [ &quot;r:2&quot;, &quot;led:A&quot;, &quot;green&quot;, [] ], [ &quot;led:C&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ]
+}</code></pre></details><p>Then replace what's in <code>sketch.ino</code> with the program, and press ▶.</p><details class="g-code" open><summary>⌨️ deg-sen2-start.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// An air monitor that tells you how often the air changes. Talks to the SCD40/SCD41 without a library.
+// Board: XIAO ESP32-S3. Sensor: 3V3, GND, SDA to D4, SCL to D5. Lamp with 330 ohm on D2.
+#include &lt;Wire.h&gt;
+const bool PRETEND = true;                        // true: a room that airs out, one minute in each second. false: the sensor
+const byte ADDRESS = 0x62;
+const float OUTSIDE = 425;
+
+byte crc8(const byte* d, int n) {                 // the sensor sends a check byte after every two bytes
+  byte c = 0xFF;
+  for (int i = 0; i &lt; n; i++) {
+    c ^= d[i];
+    // TODO 1: eight times: shift c left by one, and if its top bit was 1, also xor it with 0x31
+  }
+  return c;
+}
+
+void command(uint16_t c) { Wire.beginTransmission(ADDRESS); Wire.write(c &gt;&gt; 8); Wire.write(c &amp; 255); Wire.endTransmission(); }
+
+bool readSensor(float&amp; co2, float&amp; temperature, float&amp; humidity) {
+  byte d[9];
+  if (PRETEND) {                                  // the same nine bytes that a sensor would send
+    static float t = 0; t++;
+    uint16_t raw[3] = { (uint16_t)(OUTSIDE + 1375 * exp(-1.6 * t / 60) + random(-10, 11)), 25200, 32100 };
+    for (int i = 0; i &lt; 3; i++) { d[3 * i] = raw[i] &gt;&gt; 8; d[3 * i + 1] = raw[i] &amp; 255; d[3 * i + 2] = crc8(d + 3 * i, 2); }
+    if ((int)t % 25 == 0) d[1] ^= 4;              // now and then, noise on the wire
+  } else {
+    command(0xE4B8); delay(1);                    // is there something new?
+    if (Wire.requestFrom(ADDRESS, (byte)3) != 3) return false;
+    int ready = Wire.read() &lt;&lt; 8 | Wire.read(); Wire.read();
+    if (!(ready &amp; 0x7FF)) return false;
+    command(0xEC05); delay(1);                    // then give it to me
+    if (Wire.requestFrom(ADDRESS, (byte)9) != 9) return false;
+    for (byte&amp; b : d) b = Wire.read();
+  }
+  for (int i = 0; i &lt; 9; i += 3) if (crc8(d + i, 2) != d[i + 2]) { Serial.println(&quot;a check byte is wrong: thrown away&quot;); return false; }
+  co2 = d[0] &lt;&lt; 8 | d[1];
+  temperature = -45 + 175.0 * (d[3] &lt;&lt; 8 | d[4]) / 65535;
+  humidity = 100.0 * (d[6] &lt;&lt; 8 | d[7]) / 65535;
+  return true;
+}
+
+const int KEEP = 12;                              // the last twelve readings
+float level[KEEP], when_[KEEP]; int count = 0;
+
+float changesAnHour() {                           // the slope of ln(c - OUTSIDE) over the time in hours
+  float mt = 0, my = 0, up = 0, down = 0;
+  for (int i = 0; i &lt; KEEP; i++) { mt += when_[i] / KEEP; my += log(max(level[i] - OUTSIDE, 10.0f)) / KEEP; }
+  // TODO 2: up = sum of (time - mt)(ln - my), down = sum of (time - mt) squared
+  down = 1;
+  return -up / down;
+}
+
+void setup() {
+  Serial.begin(115200); pinMode(D2, OUTPUT); Wire.begin(); delay(1000);
+  if (!PRETEND) { command(0x3F86); delay(500); command(0x21B1); }           // stop, and measure every 5 s
+}
+
+void loop() {
+  float c, t, h; static int minute = 0; minute++;
+  if (readSensor(c, t, h)) {
+    float hours = PRETEND ? minute / 60.0 : millis() / 3.6e6;
+    for (int i = 1; i &lt; KEEP; i++) { level[i - 1] = level[i]; when_[i - 1] = when_[i]; }
+    level[KEEP - 1] = c; when_[KEEP - 1] = hours; count++;
+    digitalWrite(D2, c &gt; 1000);
+    Serial.printf(&quot;%5.0f ppm  %.1f C  %.0f %%&quot;, c, t, h);
+    if (count &gt;= KEEP &amp;&amp; level[0] - c &gt; 60) Serial.printf(&quot;   the air changes %.1f times an hour&quot;, changesAnHour());
+    Serial.println();
+  }
+  delay(PRETEND ? 1000 : 5000);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> Every line says that a check byte is wrong.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>TODO 1: the check byte</strong></label><div class="sc-body"><p>The datasheet gives an example: BE EF must give 92.</p><p class="check"><strong>✅ Done when:</strong> Readings appear. In one of 25 the check byte is wrong: that's built in, as noise on the wire.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>TODO 2: the slope</strong></label><div class="sc-body"><p>As in Python, but with only the last twelve readings.</p><details class="sc-why"><summary>Show me the finished sketch</summary><details class="g-code" open><summary>⌨️ deg-sen2.ino (finished)</summary><button type="button" class="copy">Copy</button><pre><code>// An air monitor that tells you how often the air changes. Talks to the SCD40/SCD41 without a library.
+// Board: XIAO ESP32-S3. Sensor: 3V3, GND, SDA to D4, SCL to D5. Lamp with 330 ohm on D2.
+#include &lt;Wire.h&gt;
+const bool PRETEND = true;                        // true: a room that airs out, one minute in each second. false: the sensor
+const byte ADDRESS = 0x62;
+const float OUTSIDE = 425;
+
+byte crc8(const byte* d, int n) {                 // the sensor sends a check byte after every two bytes
+  byte c = 0xFF;
+  for (int i = 0; i &lt; n; i++) {
+    c ^= d[i];
+    for (int b = 0; b &lt; 8; b++) c = c &amp; 0x80 ? (c &lt;&lt; 1) ^ 0x31 : c &lt;&lt; 1;
+  }
+  return c;
+}
+
+void command(uint16_t c) { Wire.beginTransmission(ADDRESS); Wire.write(c &gt;&gt; 8); Wire.write(c &amp; 255); Wire.endTransmission(); }
+
+bool readSensor(float&amp; co2, float&amp; temperature, float&amp; humidity) {
+  byte d[9];
+  if (PRETEND) {                                  // the same nine bytes that a sensor would send
+    static float t = 0; t++;
+    uint16_t raw[3] = { (uint16_t)(OUTSIDE + 1375 * exp(-1.6 * t / 60) + random(-10, 11)), 25200, 32100 };
+    for (int i = 0; i &lt; 3; i++) { d[3 * i] = raw[i] &gt;&gt; 8; d[3 * i + 1] = raw[i] &amp; 255; d[3 * i + 2] = crc8(d + 3 * i, 2); }
+    if ((int)t % 25 == 0) d[1] ^= 4;              // now and then, noise on the wire
+  } else {
+    command(0xE4B8); delay(1);                    // is there something new?
+    if (Wire.requestFrom(ADDRESS, (byte)3) != 3) return false;
+    int ready = Wire.read() &lt;&lt; 8 | Wire.read(); Wire.read();
+    if (!(ready &amp; 0x7FF)) return false;
+    command(0xEC05); delay(1);                    // then give it to me
+    if (Wire.requestFrom(ADDRESS, (byte)9) != 9) return false;
+    for (byte&amp; b : d) b = Wire.read();
+  }
+  for (int i = 0; i &lt; 9; i += 3) if (crc8(d + i, 2) != d[i + 2]) { Serial.println(&quot;a check byte is wrong: thrown away&quot;); return false; }
+  co2 = d[0] &lt;&lt; 8 | d[1];
+  temperature = -45 + 175.0 * (d[3] &lt;&lt; 8 | d[4]) / 65535;
+  humidity = 100.0 * (d[6] &lt;&lt; 8 | d[7]) / 65535;
+  return true;
+}
+
+const int KEEP = 12;                              // the last twelve readings
+float level[KEEP], when_[KEEP]; int count = 0;
+
+float changesAnHour() {                           // the slope of ln(c - OUTSIDE) over the time in hours
+  float mt = 0, my = 0, up = 0, down = 0;
+  for (int i = 0; i &lt; KEEP; i++) { mt += when_[i] / KEEP; my += log(max(level[i] - OUTSIDE, 10.0f)) / KEEP; }
+  for (int i = 0; i &lt; KEEP; i++) { up += (when_[i] - mt) * (log(max(level[i] - OUTSIDE, 10.0f)) - my); down += (when_[i] - mt) * (when_[i] - mt); }
+  return -up / down;
+}
+
+void setup() {
+  Serial.begin(115200); pinMode(D2, OUTPUT); Wire.begin(); delay(1000);
+  if (!PRETEND) { command(0x3F86); delay(500); command(0x21B1); }           // stop, and measure every 5 s
+}
+
+void loop() {
+  float c, t, h; static int minute = 0; minute++;
+  if (readSensor(c, t, h)) {
+    float hours = PRETEND ? minute / 60.0 : millis() / 3.6e6;
+    for (int i = 1; i &lt; KEEP; i++) { level[i - 1] = level[i]; when_[i - 1] = when_[i]; }
+    level[KEEP - 1] = c; when_[KEEP - 1] = hours; count++;
+    digitalWrite(D2, c &gt; 1000);
+    Serial.printf(&quot;%5.0f ppm  %.1f C  %.0f %%&quot;, c, t, h);
+    if (count &gt;= KEEP &amp;&amp; level[0] - c &gt; 60) Serial.printf(&quot;   the air changes %.1f times an hour&quot;, changesAnHour());
+    Serial.println();
+  }
+  delay(PRETEND ? 1000 : 5000);
+}</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Around <strong>1.6</strong> changes an hour. With twelve readings it wanders by a few tenths.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Set up the Arduino IDE</strong></label><div class="sc-body"><p>In Arduino IDE: <strong>File → Preferences</strong>, add <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code> to the board manager URLs. In <strong>Tools → Board → Boards Manager</strong>, install <strong>esp32 by Espressif Systems</strong>. Choose the board <strong>XIAO_ESP32S3</strong>.</p><p class="check"><strong>✅ Done when:</strong> The board and its port are chosen.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Connect the sensor</strong></label><div class="sc-body"><p>VCC to 3V3, GND to GND, SDA to D4, SCL to D5. Set <code>PRETEND</code> to false. It gives a reading every 5 seconds.</p><p class="check"><strong>✅ Done when:</strong> Near an open window: about 400 to 500 ppm.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Your own room</strong></label><div class="sc-body"><p>Sit in it with the door shut for an hour. Then leave, and let it write on for an hour or two.</p><p class="check"><strong>✅ Done when:</strong> A falling curve, and your own number of changes.</p></div></li><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>Tilt or wide open?</strong></label><div class="sc-body"><p>Do it again with the window tilted, and once wide open.</p><p class="check"><strong>✅ Done when:</strong> Three numbers. You'll air your room differently from now on.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="18"><li class="g-step" data-n="18"><label class="tick"><input type="checkbox" data-step="18"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>This is a comfort meter. It is <strong>no alarm</strong> for carbon monoxide or gas. For those, buy tested alarms.</li><li>Don't breathe at the sensor from close up, and don't use CO₂ from bottles or dry ice in a closed room.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Use it in a workshop, as a reminder to open the door while you glue.</li><li>Send the values over MQTT, as in Embedded Systems.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>How many people are in the room? Work it out from how fast it rises.</li><li>The SCD4x sets itself to 400 ppm once a week. When does that go wrong?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-sen2">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-sen2";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

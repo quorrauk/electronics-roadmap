@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sort it out, then wire it · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-soc3">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 4 · Digital VLSI System-on-Chip Design, unit 3</span></div>
+    <h1>Sort it out, then wire it</h1>
+    <p class="lede-left">25 cells and 19 nets. There are more ways to place them than there are grains of sand. A cooling metal shows how to find a good one.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Places cells so that wires stay short.</li><li>Finds a way for each wire, on two layers.</li><li>Lets you see why shorter isn't always better.</li></ul><p class="muted">Lab for <a href="degree.html#soc3">Digital VLSI System-on-Chip Design, unit 3</a>. Time: an hour and a half. Cost: nothing.</p></section>
+    <h2>🐍 Part A: Place and route</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>You sort by swapping two cells, and keep each swap that helps. Will you find the best order?</p><details class="sc-why"><summary>Check your answer</summary><p>Hardly ever. You end up in a place where no single swap helps, though two together would.</p></details><p class="check"><strong>✅ Done when:</strong> Yes or no.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-soc3-route.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Place and route: find good places for 25 cells, and then a way for each wire.
+import math, random
+from collections import deque
+random.seed(1)
+
+NAMES = &quot;ABCDEFGHIJKLMNOPQRSTUVWXY&quot;
+NETS = [&quot;AFK&quot;, &quot;BGT&quot;, &quot;CLP&quot;, &quot;DAN&quot;, &quot;EJ&quot;, &quot;FOU&quot;, &quot;GMC&quot;, &quot;HKW&quot;, &quot;IDX&quot;, &quot;JPB&quot;, &quot;LEV&quot;, &quot;MHQ&quot;, &quot;NIR&quot;, &quot;OS&quot;, &quot;PY&quot;, &quot;QT&quot;, &quot;RUX&quot;, &quot;SVY&quot;, &quot;WS&quot;]        # which cells are joined
+SIDE = 5                                             # 5 x 5 places
+
+def length(place, net):                              # half of the way around the box that holds all its cells
+    xs, ys = [place[c][0] for c in net], [place[c][1] for c in net]
+    return max(xs) - min(xs) + max(ys) - min(ys)
+def total(place): return sum(length(place, n) for n in NETS)
+
+def anneal(place, hot=3.0, cold=0.05, tries=15000):
+    place = dict(place); now = total(place)
+    for k in range(tries):
+        T = hot * (cold / hot) ** (k / tries); a, b = random.sample(NAMES, 2)
+        place[a], place[b] = place[b], place[a]; new = total(place)
+        # TODO 1: keep the swap if new &lt;= now, or by luck: random.random() &lt; exp(-(new - now) / T)
+        keep = new &lt;= now
+        if keep: now = new
+        else: place[a], place[b] = place[b], place[a]
+    return place, now
+
+start = {c: (i % SIDE, i // SIDE) for i, c in enumerate(NAMES)}
+print(f&quot;In the order of the alphabet: {total(start)} units of wire&quot;)
+only_better = [anneal(start, hot=1e-9, cold=1e-9, tries=4000)[1] for _ in range(10)]
+print(f&quot;Only swaps that help, 10 tries: between {min(only_better)} and {max(only_better)}&quot;)
+best, wire = min((anneal(start) for _ in range(3)), key=lambda r: r[1])
+print(f&quot;Hot at first, then cooling:    {wire}&quot;)
+for y in range(SIDE): print(&quot;   &quot;, &quot; &quot;.join(next(c for c in NAMES if best[c] == (x, y)) for x in range(SIDE)))
+
+# Now the wires. Each cell has four pins, one for each of its nets. Two layers: 0 runs left and right, 1 up and down
+GRID = 7 * SIDE - 1
+def corner(c): return best[c][0] * 7 + 1, best[c][1] * 7 + 1
+def pin(c, net):
+    k = [n for n in NETS if c in n].index(net); x, y = corner(c)
+    return x + 3 * (k % 2), y + 3 * (k // 2)
+def route(nets):
+    used, paths = {}, {}
+    pins = {pin(c, n): n for n in NETS for c in n}
+    for net in nets:
+        tree = {(*pin(net[0], net), 0), (*pin(net[0], net), 1)}
+        for c in net[1:]:
+            goal = pin(c, net); came = {s: None for s in tree}; todo = deque(tree); end = None
+            while todo:                              # a wave runs out from the wire that&#x27;s there, until it finds the goal
+                s = todo.popleft(); x, y, z = s
+                if (x, y) == goal: end = s; break
+                # TODO 2: the neighbours: on layer 0 left and right, on layer 1 up and down, and in both cases the same place on the other layer
+                near = []
+                for q in near:
+                    if 0 &lt;= q[0] &lt; GRID and 0 &lt;= q[1] &lt; GRID and q not in came and used.get(q, net) == net and pins.get(q[:2], net) == net: came[q] = s; todo.append(q)
+            if end is None: return net, paths
+            while end is not None: tree.add(end); end = came[end]
+        for s in tree: used[s] = net
+        paths[net] = tree
+    return None, paths
+
+order = sorted(NETS, key=lambda n: length(best, n)); fail, paths = route(order)
+for _ in range(200):                                 # if one doesn&#x27;t fit: let it go first, and begin again
+    if fail is None: break
+    order.remove(fail); order.insert(0, fail); fail, paths = route(order)
+print(f&quot;\n{len(paths)} of {len(NETS)} nets are routed&quot; + (&quot;&quot; if fail is None else f&quot;, {fail} doesn&#x27;t fit&quot;))
+print(f&quot;Squares of wire: {sum(len({s for s in t}) for t in paths.values())}, holes between the layers: {sum(sum((x, y, 1) in t for x, y, z in t if z == 0) for t in paths.values())}&quot;)
+show = {}
+for net, t in paths.items():
+    for x, y, z in t: show[x, y] = &quot;+&quot; if (x, y, 1 - z) in t else &quot;-&quot; if z == 0 else &quot;|&quot; if show.get((x, y)) != &quot;-&quot; else &quot;#&quot;
+for y in range(GRID): print(&quot;   &quot;, &quot;&quot;.join(next((c for c in NAMES if (corner(c)[0] + 1, corner(c)[1] + 1) == (x, y)), show.get((x, y), &quot;.&quot;)) for x in range(GRID)))</code></pre></details><p class="check"><strong>✅ Done when:</strong> 0 of 19 nets are routed.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: be foolish at first</strong></label><div class="sc-body"><p>Take a swap that makes it worse now and then: often while it's hot, and hardly ever when it's cold.</p><p class="check"><strong>✅ Done when:</strong> From <strong>78</strong> units of wire in the alphabet's order down to <strong>37</strong>. Only swaps that help: 37 to 42.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Is it always better?</strong></label><div class="sc-body"><p>Give <code>random.seed</code> another number, three times.</p><details class="sc-why"><summary>Check your answer</summary><p>No. It's luck, but better luck: on average you save one or two units. In real chips with a million cells, the difference is much larger.</p></details><p class="check"><strong>✅ Done when:</strong> Three results.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>TODO 2: a wave</strong></label><div class="sc-body"><p>Wires on layer 0 only run left and right, those on layer 1 only up and down. A hole joins the two. Give the wave its neighbours.</p><p class="check"><strong>✅ Done when:</strong> <strong>19 of 19</strong> nets, 410 squares of wire and 66 holes.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Look at the picture</strong></label><div class="sc-body"><p><code>-</code> is layer 0, <code>|</code> layer 1, <code>+</code> a hole, and <code>#</code> two wires crossing without touching. Follow one net with your finger.</p><p class="check"><strong>✅ Done when:</strong> You came out at the right cell.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-soc3.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># Place and route: find good places for 25 cells, and then a way for each wire.
+import math, random
+from collections import deque
+random.seed(1)
+
+NAMES = &quot;ABCDEFGHIJKLMNOPQRSTUVWXY&quot;
+NETS = [&quot;AFK&quot;, &quot;BGT&quot;, &quot;CLP&quot;, &quot;DAN&quot;, &quot;EJ&quot;, &quot;FOU&quot;, &quot;GMC&quot;, &quot;HKW&quot;, &quot;IDX&quot;, &quot;JPB&quot;, &quot;LEV&quot;, &quot;MHQ&quot;, &quot;NIR&quot;, &quot;OS&quot;, &quot;PY&quot;, &quot;QT&quot;, &quot;RUX&quot;, &quot;SVY&quot;, &quot;WS&quot;]        # which cells are joined
+SIDE = 5                                             # 5 x 5 places
+
+def length(place, net):                              # half of the way around the box that holds all its cells
+    xs, ys = [place[c][0] for c in net], [place[c][1] for c in net]
+    return max(xs) - min(xs) + max(ys) - min(ys)
+def total(place): return sum(length(place, n) for n in NETS)
+
+def anneal(place, hot=3.0, cold=0.05, tries=15000):
+    place = dict(place); now = total(place)
+    for k in range(tries):
+        T = hot * (cold / hot) ** (k / tries); a, b = random.sample(NAMES, 2)
+        place[a], place[b] = place[b], place[a]; new = total(place)
+        keep = new &lt;= now or random.random() &lt; math.exp(-(new - now) / T)
+        if keep: now = new
+        else: place[a], place[b] = place[b], place[a]
+    return place, now
+
+start = {c: (i % SIDE, i // SIDE) for i, c in enumerate(NAMES)}
+print(f&quot;In the order of the alphabet: {total(start)} units of wire&quot;)
+only_better = [anneal(start, hot=1e-9, cold=1e-9, tries=4000)[1] for _ in range(10)]
+print(f&quot;Only swaps that help, 10 tries: between {min(only_better)} and {max(only_better)}&quot;)
+best, wire = min((anneal(start) for _ in range(3)), key=lambda r: r[1])
+print(f&quot;Hot at first, then cooling:    {wire}&quot;)
+for y in range(SIDE): print(&quot;   &quot;, &quot; &quot;.join(next(c for c in NAMES if best[c] == (x, y)) for x in range(SIDE)))
+
+# Now the wires. Each cell has four pins, one for each of its nets. Two layers: 0 runs left and right, 1 up and down
+GRID = 7 * SIDE - 1
+def corner(c): return best[c][0] * 7 + 1, best[c][1] * 7 + 1
+def pin(c, net):
+    k = [n for n in NETS if c in n].index(net); x, y = corner(c)
+    return x + 3 * (k % 2), y + 3 * (k // 2)
+def route(nets):
+    used, paths = {}, {}
+    pins = {pin(c, n): n for n in NETS for c in n}
+    for net in nets:
+        tree = {(*pin(net[0], net), 0), (*pin(net[0], net), 1)}
+        for c in net[1:]:
+            goal = pin(c, net); came = {s: None for s in tree}; todo = deque(tree); end = None
+            while todo:                              # a wave runs out from the wire that&#x27;s there, until it finds the goal
+                s = todo.popleft(); x, y, z = s
+                if (x, y) == goal: end = s; break
+                near = [(x - 1, y, 0), (x + 1, y, 0)] if z == 0 else [(x, y - 1, 1), (x, y + 1, 1)]
+                near.append((x, y, 1 - z))
+                for q in near:
+                    if 0 &lt;= q[0] &lt; GRID and 0 &lt;= q[1] &lt; GRID and q not in came and used.get(q, net) == net and pins.get(q[:2], net) == net: came[q] = s; todo.append(q)
+            if end is None: return net, paths
+            while end is not None: tree.add(end); end = came[end]
+        for s in tree: used[s] = net
+        paths[net] = tree
+    return None, paths
+
+order = sorted(NETS, key=lambda n: length(best, n)); fail, paths = route(order)
+for _ in range(200):                                 # if one doesn&#x27;t fit: let it go first, and begin again
+    if fail is None: break
+    order.remove(fail); order.insert(0, fail); fail, paths = route(order)
+print(f&quot;\n{len(paths)} of {len(NETS)} nets are routed&quot; + (&quot;&quot; if fail is None else f&quot;, {fail} doesn&#x27;t fit&quot;))
+print(f&quot;Squares of wire: {sum(len({s for s in t}) for t in paths.values())}, holes between the layers: {sum(sum((x, y, 1) in t for x, y, z in t if z == 0) for t in paths.values())}&quot;)
+show = {}
+for net, t in paths.items():
+    for x, y, z in t: show[x, y] = &quot;+&quot; if (x, y, 1 - z) in t else &quot;-&quot; if z == 0 else &quot;|&quot; if show.get((x, y)) != &quot;-&quot; else &quot;#&quot;
+for y in range(GRID): print(&quot;   &quot;, &quot;&quot;.join(next((c for c in NAMES if (corner(c)[0] + 1, corner(c)[1] + 1) == (x, y)), show.get((x, y), &quot;.&quot;)) for x in range(GRID)))</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Three lines.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Hot and cold</summary><pre class="snip"><code>math.exp(-(new - now) / T)</code></pre><p>While T is large, even bad swaps pass. Then it cools down, slowly enough for order to form. Smiths have done that with steel for three thousand years.</p></details><details class="sc-why"><summary>A wave finds the shortest way</summary><pre class="snip"><code>todo.popleft()</code></pre><p>All squares at distance 1 come first, then those at 2, and so on. So the first time it touches the goal, no shorter way exists.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: a net has cells at (0, 0), (3, 1) and (1, 4). How long is half of the way around its box? (3 + 4 = 7.)</p></div></li></ol><h2>🧩 Part B: Make it hard</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Too narrow</strong></label><div class="sc-body"><p>The 7 in <code>GRID</code> and (twice) in <code>corner</code> is the distance between cells. Set all three to 6, then to 5.</p><p class="check"><strong>✅ Done when:</strong> With 6, all 19 still fit, on only 366 squares. With 5, <code>SVY doesn't fit</code>: the pins now stand wall to wall.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Who goes first?</strong></label><div class="sc-body"><p>Set it back to 7. Turn the order round, so that the longest nets go first. Compare squares and holes.</p><details class="sc-why"><summary>Check your answer</summary><p>Here there's room enough for both. When it gets tight, the short nets should go first: they have only one good way, while a long one can go round.</p></details><p class="check"><strong>✅ Done when:</strong> Two pairs of numbers, and a rule.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>A net in a hurry</strong></label><div class="sc-body"><p>One net is on your slowest path. Let it count <strong>five times</strong> in <code>total</code>.</p><p class="check"><strong>✅ Done when:</strong> It gets shorter, and all the others a little longer.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Your own</strong></label><div class="sc-body"><p>Put in the nets of one of your circuits: one letter for each part.</p><p class="check"><strong>✅ Done when:</strong> A placement that you could take into KiCad.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="15"><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Nothing here has a voltage.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>The free tool OpenROAD does this for real chips. It was used for thousands of small ones.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Which cooling is best? Plot the result over the number of tries.</li><li>Let the wave prefer squares far away from other wires. What does that do to crosstalk?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-soc3">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-soc3";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

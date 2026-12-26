@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your light among a thousand · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-sen4">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 4 · Sensors, unit 4</span></div>
+    <h1>Your light among a thousand</h1>
+    <p class="lede-left">Your LED gives one millivolt. The sun and the lamps give forty, and they wobble. A lock-in amplifier finds the one that's yours.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Pulls 1 mV out of 21 mV of wobble.</li><li>Shows which blinking speeds are foolish.</li><li>Builds a light barrier that works in full sun.</li></ul><p class="muted">Lab for <a href="degree.html#sen4">Sensors, unit 4</a>. Time: an hour and a half. Cost: nothing in Wokwi, 60p for real.</p></section>
+    <h2>🐍 Part A: Find one millivolt</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>In a full hall, a friend claps. You can't hear them. How could you pick them out with a recording, if you know <strong>when</strong> they clap?</p><details class="sc-why"><summary>Check your answer</summary><p>Add up the sound at the moments with a clap, and take away the sound at the moments without. Everything else comes out about equal and cancels.</p></details><p class="check"><strong>✅ Done when:</strong> An idea.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-sen4-lockin.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># A lock-in amplifier: find 1 millivolt of your own light under 50 times as much of everybody else&#x27;s.
+import math, random
+random.seed(2)
+
+RATE = 8000                                       # samples a second
+def bench(signal, seconds, f=440.0, late=0.6):    # what the photodiode gives, in mV
+    out = []
+    for k in range(int(seconds * RATE)):
+        t = k / RATE
+        mine = signal if math.sin(2 * math.pi * f * t - late) &gt; 0 else 0.0                     # my LED blinks. It arrives a little late
+        lamp = 40 + 25 * math.sin(2 * math.pi * 100 * t) + 6 * math.sin(2 * math.pi * 300 * t)  # daylight and a lamp on the mains
+        out.append(mine + lamp + random.gauss(0, 10))
+    return out
+
+def lock_in(x, f):                                # how much of x blinks in step with f, whatever its delay
+    # TODO 1: multiply each sample with sin(2 pi f k / RATE), and also with cos. Take both means. Then the root of their squares added
+    return 0.0
+    # TODO 2: a square wave from 0 to A gives A / pi. So turn it back into A
+    pass
+
+x = bench(1.0, 10)
+mean = sum(x) / len(x); rms = math.sqrt(sum((v - mean) ** 2 for v in x) / len(x))
+print(f&quot;On the oscilloscope: {mean:.0f} mV on average, and it wobbles by {rms:.0f} mV&quot;)
+print(&quot;\nMy LED gives 1 mV, blinking at 440 Hz:&quot;)
+for s in (0.1, 1, 10): print(f&quot;  after {s:4} s: {lock_in(x[:int(s * RATE)], 440):.2f} mV&quot;)
+print(f&quot;  with the LED covered, 10 s: {lock_in(bench(0, 10), 440):.2f} mV&quot;)
+
+print(&quot;\nWhich blinking is wise? The same without my LED, 2 s each:&quot;)
+dark = bench(0, 2)
+for f in (100, 150, 300, 440, 1000): print(f&quot;  {f:4} Hz: {lock_in(dark, f):5.2f} mV that aren&#x27;t mine&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> 40 mV that wobble by 21, and zero for your LED.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: in step</strong></label><div class="sc-body"><p>Multiply each reading with a sine in step with your blinking, and take the mean. Do the same with a cosine, since you don't know the delay. Then put both together like the sides of a right triangle.</p><p class="check"><strong>✅ Done when:</strong> About 0.3 mV.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: the right size</strong></label><div class="sc-body"><p>A square wave from 0 to A gives A / π.</p><p class="check"><strong>✅ Done when:</strong> After 0.1 s: 2.12 mV. After 1 s: 0.90. After 10 s: <strong>1.04</strong>. With the LED covered: 0.16.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Longer is better</strong></label><div class="sc-body"><p>How much better is it to look 100 times longer?</p><details class="sc-why"><summary>Check your answer</summary><p>About ten times: the noise shrinks with the root of the time. That's why it takes patience, not a better chip.</p></details><p class="check"><strong>✅ Done when:</strong> A factor.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Which blinking is wise?</strong></label><div class="sc-body"><p>Look at the last table. Why is 100 Hz so bad?</p><details class="sc-why"><summary>Check your answer</summary><p>Lamps on the mains get brighter and darker 100 times a second (120 in the USA), and also at 200, 300 and so on. At 100 Hz they're in step with you: 39 mV that aren't yours. 440 lies safely in a gap.</p></details><p class="check"><strong>✅ Done when:</strong> Two foolish numbers: 100 and 300.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-sen4.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># A lock-in amplifier: find 1 millivolt of your own light under 50 times as much of everybody else&#x27;s.
+import math, random
+random.seed(2)
+
+RATE = 8000                                       # samples a second
+def bench(signal, seconds, f=440.0, late=0.6):    # what the photodiode gives, in mV
+    out = []
+    for k in range(int(seconds * RATE)):
+        t = k / RATE
+        mine = signal if math.sin(2 * math.pi * f * t - late) &gt; 0 else 0.0                     # my LED blinks. It arrives a little late
+        lamp = 40 + 25 * math.sin(2 * math.pi * 100 * t) + 6 * math.sin(2 * math.pi * 300 * t)  # daylight and a lamp on the mains
+        out.append(mine + lamp + random.gauss(0, 10))
+    return out
+
+def lock_in(x, f):                                # how much of x blinks in step with f, whatever its delay
+    s = sum(v * math.sin(2 * math.pi * f * k / RATE) for k, v in enumerate(x)) / len(x)
+    c = sum(v * math.cos(2 * math.pi * f * k / RATE) for k, v in enumerate(x)) / len(x)
+    r = math.hypot(s, c)
+    return r * math.pi
+
+x = bench(1.0, 10)
+mean = sum(x) / len(x); rms = math.sqrt(sum((v - mean) ** 2 for v in x) / len(x))
+print(f&quot;On the oscilloscope: {mean:.0f} mV on average, and it wobbles by {rms:.0f} mV&quot;)
+print(&quot;\nMy LED gives 1 mV, blinking at 440 Hz:&quot;)
+for s in (0.1, 1, 10): print(f&quot;  after {s:4} s: {lock_in(x[:int(s * RATE)], 440):.2f} mV&quot;)
+print(f&quot;  with the LED covered, 10 s: {lock_in(bench(0, 10), 440):.2f} mV&quot;)
+
+print(&quot;\nWhich blinking is wise? The same without my LED, 2 s each:&quot;)
+dark = bench(0, 2)
+for f in (100, 150, 300, 440, 1000): print(f&quot;  {f:4} Hz: {lock_in(dark, f):5.2f} mV that aren&#x27;t mine&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Four lines.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Whatever the delay</summary><pre class="snip"><code>math.hypot(s, c)</code></pre><p>If your light arrives a quarter of a beat late, the sine gives nothing and the cosine everything. Together they always give the same.</p></details><details class="sc-why"><summary>In turns</summary><pre class="snip"><code>if (i &amp; 1)</code></pre><p>On-off, off-on, on-off. If the sun slowly gets brighter, the error of one pair cancels that of the next.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: you want half as much noise. How much longer do you look? (Four times.)</p></div></li></ol><h2>🛠️ Part B: A light barrier in the sun</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>🔴 Bright red or infrared LED and 220 Ω</summary><p><strong>What it is:</strong> Red-red-brown.</p><p><strong>Why it's here:</strong> Your own light.</p></details><details class="sc-why"><summary>👁️ Photodiode, such as BPW34</summary><p><strong>What it is:</strong> Two legs, one of them marked.</p><p><strong>Why it's here:</strong> Sees the light.</p></details><details class="sc-why"><summary>🟫 47 kΩ resistor</summary><p><strong>What it is:</strong> Yellow-violet-orange.</p><p><strong>Why it's here:</strong> Turns its current into a voltage.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Bright red or infrared LED and 220 Ω</td><td>1</td><td>20p</td></tr><tr><td>Photodiode, such as BPW34</td><td>1</td><td>80p</td></tr><tr><td>47 kΩ resistor</td><td>1</td><td>5p</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Run it in Wokwi</strong></label><div class="sc-body"><p>Open <a href="https://wokwi.com/projects/new/arduino-uno" target="_blank" rel="noopener">a new Uno project in Wokwi</a>, replace what's in <code>sketch.ino</code> with this, and press ▶.</p><details class="g-code" open><summary>⌨️ deg-sen4-start.ino (yours to finish)</summary><button type="button" class="copy">Copy</button><pre><code>// A light barrier that works in full sun: a lock-in amplifier in an Uno.
+// Board: Arduino Uno. LED with 220 ohm on D9. Photodiode: cathode to 5V, anode to A0, and 47k from A0 to GND. Red lamp on D13.
+const bool PRETEND = true;                        // true: a pretend room with sun and a lamp, and a hand each few seconds. false: the parts
+const byte LED = 9;
+
+int sampleWhile(bool on) {                        // switches the LED, waits a little, and looks
+  digitalWrite(LED, on);
+  delayMicroseconds(PRETEND ? 50 : 300);          // the photodiode needs time
+  if (!PRETEND) return analogRead(A0);
+  float t = micros() / 1e6;
+  bool hand = (millis() / 3000) % 2;              // three seconds free, three seconds with a hand in the way
+  return constrain(420 + 150 * sin(2 * PI * 100 * t) + random(-12, 13) + (on &amp;&amp; !hand ? 4 : 0), 0, 1023);
+}
+
+float lockIn(int pairs) {                         // how much brighter is it with my own light, in steps of the converter?
+  long sum = 0;
+  for (int i = 0; i &lt; pairs; i++) {
+    // TODO: look with the LED on and add it to sum. Then look with the LED off and take it away
+    sampleWhile(true); sampleWhile(false);
+  }
+  return (float)sum / pairs;
+}
+
+void setup() { Serial.begin(115200); pinMode(LED, OUTPUT); pinMode(13, OUTPUT); Serial.println(&quot;raw   mine&quot;); }
+
+void loop() {
+  int raw = sampleWhile(true);
+  float mine = lockIn(500);
+  digitalWrite(13, mine &lt; 2);
+  Serial.print(raw); Serial.print(&quot;   &quot;); Serial.print(mine, 2); Serial.println(mine &lt; 2 ? &quot;   somebody&#x27;s there&quot; : &quot;&quot;);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> The first column jumps about. The second is 0 and always says that somebody's there.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>TODO: on minus off</strong></label><div class="sc-body"><p>Add with the LED on, take away with the LED off. 500 times.</p><details class="sc-why"><summary>Show me the finished sketch</summary><details class="g-code" open><summary>⌨️ deg-sen4.ino (finished)</summary><button type="button" class="copy">Copy</button><pre><code>// A light barrier that works in full sun: a lock-in amplifier in an Uno.
+// Board: Arduino Uno. LED with 220 ohm on D9. Photodiode: cathode to 5V, anode to A0, and 47k from A0 to GND. Red lamp on D13.
+const bool PRETEND = true;                        // true: a pretend room with sun and a lamp, and a hand each few seconds. false: the parts
+const byte LED = 9;
+
+int sampleWhile(bool on) {                        // switches the LED, waits a little, and looks
+  digitalWrite(LED, on);
+  delayMicroseconds(PRETEND ? 50 : 300);          // the photodiode needs time
+  if (!PRETEND) return analogRead(A0);
+  float t = micros() / 1e6;
+  bool hand = (millis() / 3000) % 2;              // three seconds free, three seconds with a hand in the way
+  return constrain(420 + 150 * sin(2 * PI * 100 * t) + random(-12, 13) + (on &amp;&amp; !hand ? 4 : 0), 0, 1023);
+}
+
+float lockIn(int pairs) {                         // how much brighter is it with my own light, in steps of the converter?
+  long sum = 0;
+  for (int i = 0; i &lt; pairs; i++) {
+    if (i &amp; 1) { sum += sampleWhile(true); sum -= sampleWhile(false); }
+    else       { sum -= sampleWhile(false); sum += sampleWhile(true); }       // in turns, so that a slow change cancels out
+  }
+  return (float)sum / pairs;
+}
+
+void setup() { Serial.begin(115200); pinMode(LED, OUTPUT); pinMode(13, OUTPUT); Serial.println(&quot;raw   mine&quot;); }
+
+void loop() {
+  int raw = sampleWhile(true);
+  float mine = lockIn(500);
+  digitalWrite(13, mine &lt; 2);
+  Serial.print(raw); Serial.print(&quot;   &quot;); Serial.print(mine, 2); Serial.println(mine &lt; 2 ? &quot;   somebody&#x27;s there&quot; : &quot;&quot;);
+}</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> About <strong>4</strong> with the way free, and near 0 with a hand in it, changing every 3 seconds. The raw value jumps between 260 and 580 all the time.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Build it</strong></label><div class="sc-body"><p>LED with 220 Ω from D9 to GND. Photodiode: cathode (marked) to 5V, anode to A0, and 47 kΩ from A0 to GND. Point them at each other from 10 cm.</p><p class="check"><strong>✅ Done when:</strong> With <code>PRETEND</code> false, a clear number, and less when you put your hand in.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Too bright?</strong></label><div class="sc-body"><p>Hold it in the sun. If the raw value is above 1,000, the converter is full, and no trick helps.</p><details class="sc-why"><summary>Check your answer</summary><p>Take a smaller resistor (4.7 kΩ), or a black straw in front of the photodiode. First keep the strong light out, then calculate.</p></details><p class="check"><strong>✅ Done when:</strong> A raw value between 100 and 900 in your brightest place.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>How far?</strong></label><div class="sc-body"><p>Move them apart until it fails. Then raise 500 to 4000, and try again.</p><p class="check"><strong>✅ Done when:</strong> Two distances, and an idea of what the longer time buys you.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="16"><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>No lasers. An LED does the job.</li><li>Bright infrared LEDs can't be seen: don't look into them from close up.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>A finish line for your robots, outdoors.</li><li>The pulse sensor on your finger does the same to get rid of the daylight.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Two barriers side by side: choose two blinking speeds that don't see each other.</li><li>Make it send letters through full sunlight.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-sen4">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-sen4";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

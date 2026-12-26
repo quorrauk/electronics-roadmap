@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A sensor made of a black bag · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-sen3">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 4 · Sensors, unit 3</span></div>
+    <h1>A sensor made of a black bag</h1>
+    <p class="lede-left">Two strips of foil and a piece of black plastic feel how hard you step. It costs pennies and lies a little. Find out how much.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Turns a resistance into newtons.</li><li>Tests the calibration with a second weight.</li><li>Counts steps, with the peak and push of each.</li></ul><p class="muted">Lab for <a href="degree.html#sen3">Sensors, unit 3</a>. Time: an hour and a half. Cost: nothing in Wokwi, about £4 for real.</p></section>
+    <h2>💻 Part A: A pretend foot</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>Black antistatic film conducts better when it's pressed. Plot its <strong>resistance</strong> over the force, and you get a steep curve. Which quantity gives nearly a straight line?</p><details class="sc-why"><summary>Check your answer</summary><p>The conductance, 1 / R. Twice the force makes about twice as many tiny contacts, and contacts side by side add up.</p></details><p class="check"><strong>✅ Done when:</strong> One word.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run it in Wokwi</strong></label><div class="sc-body"><p>Open <a href="https://wokwi.com/projects/new/arduino-uno" target="_blank" rel="noopener">a new Uno project in Wokwi</a>, replace what's in <code>sketch.ino</code> with this, and press ▶.</p><details class="g-code" open><summary>⌨️ deg-sen3-start.ino (yours to finish)</summary><button type="button" class="copy">Copy</button><pre><code>// A pressure sensor made of black foil: calibrate it, see how far you can trust it, and count steps.
+// Board: Arduino Uno. 5V -&gt; foil sensor -&gt; A0 -&gt; 1k -&gt; GND.
+const bool PRETEND = true;                        // true: somebody walks. false: your own sensor
+const float FIXED = 1.0;                          // kilo-ohms
+
+float pretendForce(unsigned long ms) {            // newtons: first the calibration with two weights, and then ten steps
+  if (ms &lt; 2000) return 0;
+  if (ms &lt; 4000) return 5;
+  if (ms &lt; 5800) return 20;
+  if (ms &lt; 7000 || ms &gt; 17000) return 0;
+  float p = fmod((ms - 7000) / 1000.0, 1.0);      // one step each second
+  return p &lt; 0.6 ? 25 * sin(PI * p / 0.6) + 5 * sin(3 * PI * p / 0.6) : 0;
+}
+
+float conductance() {                             // in millisiemens: 1 / kilo-ohms
+  float volts;
+  if (PRETEND) {
+    static float slow = 0;                        // the foil creeps after the force
+    float g = 0.02 + 0.055 * pretendForce(millis());
+    slow += 0.05 * (g - slow);
+    float mix = 0.9 * g + 0.1 * slow;
+    volts = 5 * mix * FIXED / (1 + mix * FIXED) + random(-5, 6) / 1000.0;
+  } else {
+    long sum = 0;
+    for (byte i = 0; i &lt; 16; i++) sum += analogRead(A0);
+    volts = sum / 16.0 * 5 / 1023;
+  }
+  // TODO 1: the current through FIXED is volts / FIXED. The foil has 5 - volts across it. Conductance = current / voltage
+  return volts;
+}
+
+float zero = 0, gain = 1;                         // newtons = (conductance - zero) * gain
+float settled(int ms) {                           // the mean of the last part of a wait
+  float sum = 0; int n = 0; unsigned long t0 = millis();
+  while (millis() - t0 &lt; (unsigned long)ms) { float g = conductance(); if (millis() - t0 &gt; ms / 2UL) { sum += g; n++; } delay(20); }
+  return sum / n;
+}
+
+void setup() {
+  Serial.begin(115200);
+  Serial.println(&quot;Nothing on the sensor...&quot;);           zero = settled(1900); delay(200);
+  Serial.println(&quot;Now 500 g on it...&quot;); float g5 = settled(1700); delay(200);
+  Serial.println(&quot;Now 2 kg on it...&quot;);                         float g20 = settled(1800);
+  // TODO 2: gain from the 2 kg (20 N) and zero
+  gain = 1;
+  float check = (g5 - zero) * gain;
+  Serial.print(&quot;Gain &quot;); Serial.print(gain, 2); Serial.print(&quot; N for each mS. The 500 g now read &quot;); Serial.print(check, 1); Serial.println(&quot; N instead of 5&quot;);
+}
+
+void loop() {
+  static bool down = false; static int steps = 0; static float peak = 0, area = 0; static unsigned long last = millis();
+  float n = (conductance() - zero) * gain;
+  float dt = (millis() - last) / 1000.0; last = millis();
+  // TODO 3: a step begins above 8 N and ends below 3 N. While down, keep the highest n in peak and add n * dt to area
+  if (n &gt; 8) { steps++; }
+  delay(10);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> “Gain 1.00”, and later far too many steps, or none.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: conductance</strong></label><div class="sc-body"><p>The Uno sees the voltage over the fixed 1 kΩ. So you know the current. The foil has the rest of the 5 V. In mA, V and kΩ it all fits together.</p><details class="sc-why"><summary>Stuck? A hint</summary><p>current = volts / FIXED, and the foil has 5 − volts. So <code>volts / FIXED / (5 - volts)</code>, in millisiemens.</p></details><p class="check"><strong>✅ Done when:</strong> The readings no longer bend at the top.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: the gain</strong></label><div class="sc-body"><p>2 kg push down with 20 N.</p><p class="check"><strong>✅ Done when:</strong> About <strong>18.2 N for each mS</strong>, and the 500 g read <strong>5.0 N</strong>.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Why test with 500 g?</strong></label><div class="sc-body"><details class="sc-why"><summary>Check your answer</summary><p>Any two points lie on a line. Only a <strong>third</strong> one tells you if it really is a line. Real foil will be off by 10 to 20% here.</p></details><p class="check"><strong>✅ Done when:</strong> You know what the third weight is for.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>TODO 3: steps</strong></label><div class="sc-body"><p>A step begins above 8 N and ends below 3 N. While it lasts, keep the peak, and add up force × time.</p><details class="sc-why"><summary>Show me the finished sketch</summary><details class="g-code" open><summary>⌨️ deg-sen3.ino (finished)</summary><button type="button" class="copy">Copy</button><pre><code>// A pressure sensor made of black foil: calibrate it, see how far you can trust it, and count steps.
+// Board: Arduino Uno. 5V -&gt; foil sensor -&gt; A0 -&gt; 1k -&gt; GND.
+const bool PRETEND = true;                        // true: somebody walks. false: your own sensor
+const float FIXED = 1.0;                          // kilo-ohms
+
+float pretendForce(unsigned long ms) {            // newtons: first the calibration with two weights, and then ten steps
+  if (ms &lt; 2000) return 0;
+  if (ms &lt; 4000) return 5;
+  if (ms &lt; 5800) return 20;
+  if (ms &lt; 7000 || ms &gt; 17000) return 0;
+  float p = fmod((ms - 7000) / 1000.0, 1.0);      // one step each second
+  return p &lt; 0.6 ? 25 * sin(PI * p / 0.6) + 5 * sin(3 * PI * p / 0.6) : 0;
+}
+
+float conductance() {                             // in millisiemens: 1 / kilo-ohms
+  float volts;
+  if (PRETEND) {
+    static float slow = 0;                        // the foil creeps after the force
+    float g = 0.02 + 0.055 * pretendForce(millis());
+    slow += 0.05 * (g - slow);
+    float mix = 0.9 * g + 0.1 * slow;
+    volts = 5 * mix * FIXED / (1 + mix * FIXED) + random(-5, 6) / 1000.0;
+  } else {
+    long sum = 0;
+    for (byte i = 0; i &lt; 16; i++) sum += analogRead(A0);
+    volts = sum / 16.0 * 5 / 1023;
+  }
+  return volts / FIXED / (5 - volts);
+}
+
+float zero = 0, gain = 1;                         // newtons = (conductance - zero) * gain
+float settled(int ms) {                           // the mean of the last part of a wait
+  float sum = 0; int n = 0; unsigned long t0 = millis();
+  while (millis() - t0 &lt; (unsigned long)ms) { float g = conductance(); if (millis() - t0 &gt; ms / 2UL) { sum += g; n++; } delay(20); }
+  return sum / n;
+}
+
+void setup() {
+  Serial.begin(115200);
+  Serial.println(&quot;Nothing on the sensor...&quot;);           zero = settled(1900); delay(200);
+  Serial.println(&quot;Now 500 g on it...&quot;); float g5 = settled(1700); delay(200);
+  Serial.println(&quot;Now 2 kg on it...&quot;);                         float g20 = settled(1800);
+  gain = 20 / (g20 - zero);
+  float check = (g5 - zero) * gain;
+  Serial.print(&quot;Gain &quot;); Serial.print(gain, 2); Serial.print(&quot; N for each mS. The 500 g now read &quot;); Serial.print(check, 1); Serial.println(&quot; N instead of 5&quot;);
+}
+
+void loop() {
+  static bool down = false; static int steps = 0; static float peak = 0, area = 0; static unsigned long last = millis();
+  float n = (conductance() - zero) * gain;
+  float dt = (millis() - last) / 1000.0; last = millis();
+  if (!down &amp;&amp; n &gt; 8) { down = true; peak = area = 0; }
+  if (down) {
+    if (n &gt; peak) peak = n;
+    area += n * dt;
+    if (n &lt; 3) {
+      down = false; steps++;
+      Serial.print(&quot;step &quot;); Serial.print(steps); Serial.print(&quot;: peak &quot;); Serial.print(peak, 0); Serial.print(&quot; N, push &quot;); Serial.print(area, 1); Serial.println(&quot; Ns&quot;);
+    }
+  }
+  delay(10);
+}</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> <strong>Ten</strong> steps, each with a peak of about 21 N and a push of about 9.8 Ns.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Break it</strong></label><div class="sc-body"><p>Let a step begin <strong>and</strong> end at 8 N. Then set the noise in <code>pretendForce</code> higher.</p><p class="check"><strong>✅ Done when:</strong> One step sometimes counts twice. Two limits cure that.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Two limits</summary><pre class="snip"><code>n &gt; 8 … n &lt; 3</code></pre><p>Between them, nothing changes. So a trembling signal can't switch back and forth. You know it from the Schmitt trigger.</p></details><details class="sc-why"><summary>Force times time</summary><pre class="snip"><code>area += n * dt</code></pre><p>The peak says how hard, the area how much. A heel that lands hard and a slow push can have the same area.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: the foil has 2 kΩ, the fixed resistor 1 kΩ. What does A0 see? (1.67 V.)</p></div></li></ol><h2>🛠️ Part B: Make it</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>⬛ Velostat, or a black antistatic bag</summary><p><strong>What it is:</strong> A conductive black film.</p><p><strong>Why it's here:</strong> Changes its resistance under pressure.</p></details><details class="sc-why"><summary>🪙 Aluminium foil or copper tape</summary><p><strong>What it is:</strong> Two pieces, 3 × 3 cm.</p><p><strong>Why it's here:</strong> The electrodes.</p></details><details class="sc-why"><summary>🟫 1 kΩ resistor</summary><p><strong>What it is:</strong> Brown-black-red.</p><p><strong>Why it's here:</strong> The other half of the divider.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Velostat, or a black antistatic bag</td><td>1 sheet</td><td>£3</td></tr><tr><td>Aluminium foil or copper tape</td><td>1</td><td>£1</td></tr><tr><td>1 kΩ resistor</td><td>1</td><td>5p</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>The sandwich</strong></label><div class="sc-body"><p>Foil, black film, foil. The film must be <strong>larger</strong> than the foil, so that the two foils never touch. Tape a wire to each. Wrap it in tape.</p><p class="why">🤔 <strong>It always reads the full value</strong> The foils touch at an edge. Cut the film larger.</p><p class="check"><strong>✅ Done when:</strong> Several kΩ without pressure, and well below 1 kΩ when you press hard.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Connect it</strong></label><div class="sc-body"><p>5V to one foil. The other foil to A0, and 1 kΩ from A0 to GND. Set <code>PRETEND</code> to false.</p><p class="check"><strong>✅ Done when:</strong> The program asks for the weights.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Calibrate</strong></label><div class="sc-body"><p>Put a small flat plate on it, so that the weight always presses on the same area. Then half a litre of water in a bottle, and then two litres. Make the waiting times longer if you need to.</p><p class="check"><strong>✅ Done when:</strong> A gain, and what the 500 g read. Is it within 20%?</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Creep</strong></label><div class="sc-body"><p>Leave the two litres on it for five minutes. Read again.</p><details class="sc-why"><summary>Check your answer</summary><p>It goes on rising, often by 10%. The film gives way slowly. So use it for “steps” and “sits or stands”, not as a scale.</p></details><p class="check"><strong>✅ Done when:</strong> A percentage for your own datasheet.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Into a shoe</strong></label><div class="sc-body"><p>Tape it under an insole, with thin wires to your ankle. Run the Uno from a power bank.</p><p class="check"><strong>✅ Done when:</strong> It counts to 20 with you.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="16"><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>No sharp edges or bare wires against the skin. Take it off if it rubs.</li><li>Run it from a power bank, not from a laptop on the mains, while you wear it.</li><li>It's a toy for learning, not for judging an injury.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Boots that light up with each step, brighter if you stamp.</li><li>Four of them under a prop show which way you lean.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Heel and toe: two sensors. Which comes first when you walk backwards?</li><li>Correct the creep: take away a tenth of a slow mean.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-sen3">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-sen3";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

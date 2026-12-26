@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Help, but don't take over · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-rob2">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 4 · Human-Centered Robotics, unit 2</span></div>
+    <h1>Help, but don't take over</h1>
+    <p class="lede-left">A hand trembles on a joystick. The robot guesses what it wants and helps. Until one day it wants something else.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Guesses a goal with Bayes' rule.</li><li>Helps more, the surer it is.</li><li>Shows the harm that a helpful robot can do.</li></ul><p class="muted">Lab for <a href="degree.html#rob2">Human-Centered Robotics, unit 2</a>. Time: an hour and a half. Cost: nothing.</p></section>
+    <h2>🐍 Part A: A robot that guesses</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>Three things lie on a table. You steer an arm with a joystick, but your hand trembles. When should the robot begin to help?</p><p class="check"><strong>✅ Done when:</strong> A rule in one sentence.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-rob2-help.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># A robot that helps without taking over: it guesses what you want, and helps as much as it&#x27;s sure.
+import math, random
+
+THINGS = {&quot;cup&quot;: (300, 200), &quot;phone&quot;: (320, 0), &quot;book&quot;: (250, -220)}         # mm, on the table
+
+def drive(want, helps, seed, shake=0.7, listed=True):
+    rnd = random.Random(seed); x = y = 0.0; belief = {n: 1 / len(THINGS) for n in THINGS}; path = 0.0
+    goal = THINGS[want] if listed else (120, 280)                            # something the robot doesn&#x27;t know about
+    for step in range(1, 400):
+        a = math.atan2(goal[1] - y, goal[0] - x) + rnd.gauss(0, shake)       # what the hand on the stick says, with a tremor
+        ux, uy = math.cos(a), math.sin(a)
+        for n, (gx, gy) in THINGS.items():
+            d = math.hypot(gx - x, gy - y) or 1; fits = ((gx - x) * ux + (gy - y) * uy) / d       # 1: straight at it. -1: away from it
+            # TODO 1: Bayes: multiply belief[n] by exp(2 * fits)
+            pass
+        total = sum(belief.values()); belief = {n: max(b / total, 0.01) for n, b in belief.items()}
+        best = max(belief, key=belief.get); gx, gy = THINGS[best]; d = math.hypot(gx - x, gy - y) or 1
+        # TODO 2: how much to help: 0 if belief[best] is below 0.5, rising to 0.8 when it&#x27;s 1
+        much = 0.0
+        vx, vy = (1 - much) * ux + much * (gx - x) / d, (1 - much) * uy + much * (gy - y) / d
+        x += 5 * vx; y += 5 * vy; path += 5 * math.hypot(vx, vy)
+        if math.hypot(goal[0] - x, goal[1] - y) &lt; 12: return step, path, best, belief[best]
+    return None, path, best, belief[best]
+
+def many(want, helps, **k):
+    r = [drive(want, helps, s, **k) for s in range(200)]; ok = [q for q in r if q[0]]
+    return 100 * len(ok) / len(r), sum(q[0] for q in ok) / len(ok) if ok else 0, sum(q[1] for q in ok) / len(ok) if ok else 0
+
+print(&quot;200 tries with a trembling hand. Steps to the goal, and the length of the way:&quot;)
+for want in THINGS:
+    straight = math.hypot(*THINGS[want])
+    for helps in (False, True):
+        ok, steps, path = many(want, helps)
+        print(f&quot;  {want:6} {&#x27;with help   &#x27; if helps else &#x27;without help&#x27;} {ok:4.0f}% get there, {steps:4.0f} steps, {path / straight:.2f} times the straight way&quot;)
+
+print(&quot;\nHow soon does it know?&quot;)
+rnd = [drive(&quot;cup&quot;, True, s) for s in range(200)]
+print(f&quot;  at the end it named the cup in {100 * sum(r[2] == &#x27;cup&#x27; for r in rnd) / 200:.0f}% of tries&quot;)
+
+print(&quot;\nAnd if you want something it doesn&#x27;t know?&quot;)
+for helps in (False, True):
+    ok, steps, _ = many(&quot;cup&quot;, helps, listed=False)
+    print(f&quot;  {&#x27;with help   &#x27; if helps else &#x27;without help&#x27;} {ok:4.0f}% get there&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> With and without help, the numbers are the same: about 90, 80 and 84 steps.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: what do you want?</strong></label><div class="sc-body"><p>The robot keeps a belief for each thing. Whenever the stick points towards one, its belief grows. Use e to the power of 2 × fits.</p><p class="why">🤔 <strong>Why multiply?</strong> That's Bayes: new belief = old belief × how well the new hint fits, then divide so that all add up to 1.</p><p class="check"><strong>✅ Done when:</strong> At the end it names the right thing, nearly always.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: how much?</strong></label><div class="sc-body"><p>No help below a belief of 0.5. Above that, more and more, up to 0.8.</p><p class="check"><strong>✅ Done when:</strong> About <strong>75, 68 and 69</strong> steps, and the way is nearly straight (1.00 instead of 1.26).</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Why never 100%?</strong></label><div class="sc-body"><details class="sc-why"><summary>Check your answer</summary><p>With 0.8, the person can still pull it away. A robot that you can't overrule isn't a helper.</p></details><p class="check"><strong>✅ Done when:</strong> A reason.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>The nasty case</strong></label><div class="sc-body"><p>Now read the last two lines. The person wants something that <strong>isn't on the list</strong>.</p><details class="sc-why"><summary>Check your answer</summary><p>Without help, all 200 get there. With help, <strong>none</strong>. The robot is sure of the wrong thing and pulls the hand towards it, politely and always.</p></details><p class="check"><strong>✅ Done when:</strong> 0%.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-rob2.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># A robot that helps without taking over: it guesses what you want, and helps as much as it&#x27;s sure.
+import math, random
+
+THINGS = {&quot;cup&quot;: (300, 200), &quot;phone&quot;: (320, 0), &quot;book&quot;: (250, -220)}         # mm, on the table
+
+def drive(want, helps, seed, shake=0.7, listed=True):
+    rnd = random.Random(seed); x = y = 0.0; belief = {n: 1 / len(THINGS) for n in THINGS}; path = 0.0
+    goal = THINGS[want] if listed else (120, 280)                            # something the robot doesn&#x27;t know about
+    for step in range(1, 400):
+        a = math.atan2(goal[1] - y, goal[0] - x) + rnd.gauss(0, shake)       # what the hand on the stick says, with a tremor
+        ux, uy = math.cos(a), math.sin(a)
+        for n, (gx, gy) in THINGS.items():
+            d = math.hypot(gx - x, gy - y) or 1; fits = ((gx - x) * ux + (gy - y) * uy) / d       # 1: straight at it. -1: away from it
+            belief[n] *= math.exp(2 * fits)
+        total = sum(belief.values()); belief = {n: max(b / total, 0.01) for n, b in belief.items()}
+        best = max(belief, key=belief.get); gx, gy = THINGS[best]; d = math.hypot(gx - x, gy - y) or 1
+        much = max(0.0, (belief[best] - 0.5) * 1.6) if helps else 0.0
+        vx, vy = (1 - much) * ux + much * (gx - x) / d, (1 - much) * uy + much * (gy - y) / d
+        x += 5 * vx; y += 5 * vy; path += 5 * math.hypot(vx, vy)
+        if math.hypot(goal[0] - x, goal[1] - y) &lt; 12: return step, path, best, belief[best]
+    return None, path, best, belief[best]
+
+def many(want, helps, **k):
+    r = [drive(want, helps, s, **k) for s in range(200)]; ok = [q for q in r if q[0]]
+    return 100 * len(ok) / len(r), sum(q[0] for q in ok) / len(ok) if ok else 0, sum(q[1] for q in ok) / len(ok) if ok else 0
+
+print(&quot;200 tries with a trembling hand. Steps to the goal, and the length of the way:&quot;)
+for want in THINGS:
+    straight = math.hypot(*THINGS[want])
+    for helps in (False, True):
+        ok, steps, path = many(want, helps)
+        print(f&quot;  {want:6} {&#x27;with help   &#x27; if helps else &#x27;without help&#x27;} {ok:4.0f}% get there, {steps:4.0f} steps, {path / straight:.2f} times the straight way&quot;)
+
+print(&quot;\nHow soon does it know?&quot;)
+rnd = [drive(&quot;cup&quot;, True, s) for s in range(200)]
+print(f&quot;  at the end it named the cup in {100 * sum(r[2] == &#x27;cup&#x27; for r in rnd) / 200:.0f}% of tries&quot;)
+
+print(&quot;\nAnd if you want something it doesn&#x27;t know?&quot;)
+for helps in (False, True):
+    ok, steps, _ = many(&quot;cup&quot;, helps, listed=False)
+    print(f&quot;  {&#x27;with help   &#x27; if helps else &#x27;without help&#x27;} {ok:4.0f}% get there&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Two lines.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Never quite zero</summary><pre class="snip"><code>max(b / total, 0.01)</code></pre><p>A belief of 0 stays 0 forever, whatever you multiply it by. With 0.01, the robot can still change its mind.</p></details><details class="sc-why"><summary>A mix of two</summary><pre class="snip"><code>(1 - much) * ux + much * (gx - x) / d</code></pre><p>The hand and the robot each give a direction. The robot's share grows with its belief.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: the belief is 0.75. How much does the robot help? (0.4.)</p></div></li></ol><h2>🧭 Part B: Your design</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Find a cure</strong></label><div class="sc-body"><p>Change the program so that at least 95% reach the unknown thing, <strong>and</strong> the others keep most of their help. Try it for an hour before you look. No answers unless you open them.</p><details class="sc-why"><summary>I want ideas</summary><p>Three ways, from simple to clever: (1) Let the help fade while the hand keeps pulling <strong>against</strong> it. (2) Add a fourth belief, “none of them”, which fits all directions equally badly. (3) Let the person switch it off with a button.</p></details><p class="check"><strong>✅ Done when:</strong> Two numbers: the unknown thing, and the steps to the cup.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>What did it cost?</strong></label><div class="sc-body"><p>How many steps more do the three known things take now?</p><p class="check"><strong>✅ Done when:</strong> Your trade-off in one sentence.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Ask someone</strong></label><div class="sc-body"><p>Who decides how much help is right: you, or the person with the trembling hand? How would they tell the robot?</p><p class="check"><strong>✅ Done when:</strong> One control on your drawing that lets them.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Try it with a hand</strong></label><div class="sc-body"><p>A friend draws a line to a goal with the wrong hand. You guide their wrist, first a little, then a lot. Ask them how each felt. Then change places.</p><p class="check"><strong>✅ Done when:</strong> Words from another person, not your own.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="15"><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Ask before you touch someone, and stop at the first “stop”.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Wheelchairs that pass doors, prostheses and surgical robots all work with this trade-off.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Let it learn: someone who often takes the cup gets a higher belief from the start. What's the danger?</li><li>Show the belief to the person with three small lamps. Does it help?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-rob2">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-rob2";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

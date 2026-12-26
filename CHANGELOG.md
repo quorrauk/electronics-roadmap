@@ -2,6 +2,14 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
+## Degree Year 4, part 1 (Sparkbench 1.33.0)
+
+- Year 4 has begun: Sensors, Human-Centered Robotics and Digital VLSI System-on-Chip Design, with 12 units and a lab for each.
+- Write the datasheet of a nameless sensor, find out how often your room's air is replaced, and pull 1 mV out of a sunny room.
+- An arm that draws, a robot that helps without taking over, a servo that gives way, and one that learns from showing.
+- Read a chip drawing, find its slowest path, place and route 25 cells, and find 39 of 40 faults with a scan chain.
+- The offline cache name is `sparkbench-v56`.
+
 ## Degree syllabus: Year 3 is complete (Sparkbench 1.32.0)
 
 - **Digital Systems Design** (5 units): a memory-mapped LED block, a shift-and-add multiplier, a data mover, crossing between two clocks, and a CORDIC sine engine, all in Verilog with tests that mark them.
