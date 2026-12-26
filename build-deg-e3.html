@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Four jobs at once · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-e3">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 3 · Embedded Systems, unit 4</span></div>
+    <h1>Four jobs at once</h1>
+    <p class="lede-left">One reads, one shows, one logs, and one listens to you. None of them knows the others. A queue and a lock keep the peace.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Runs four tasks on one chip.</li><li>Passes readings through a queue.</li><li>Shows what happens without a lock.</li></ul><p class="muted">Lab for <a href="degree.html#ems4">Embedded Systems, unit 4</a>. Time: an hour. Cost: nothing in Wokwi.</p></section>
+    <h2>💻 Part A: Run and break it</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>The sensor makes 10 readings a second. The display takes 250 ms for each. A queue holds 8. When is it full?</p><details class="sc-why"><summary>Check your answer</summary><p>10 come in and 4 go out, so 6 more each second. After about <strong>1.3 s</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> A time.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run it</strong></label><div class="sc-body"><p>Open <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">a new ESP32-S3 project in Wokwi</a>. Replace what's in <code>diagram.json</code> with this:</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1, &quot;author&quot;: &quot;&quot;, &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;led&quot;, &quot;top&quot;: -60, &quot;left&quot;: 120, &quot;attrs&quot;: { &quot;color&quot;: &quot;green&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r&quot;, &quot;top&quot;: 40, &quot;left&quot;: 120, &quot;attrs&quot;: { &quot;value&quot;: &quot;330&quot; } },
+    { &quot;type&quot;: &quot;wokwi-potentiometer&quot;, &quot;id&quot;: &quot;pot&quot;, &quot;top&quot;: 120, &quot;left&quot;: 120, &quot;attrs&quot;: {} }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;xiao:TX&quot;, &quot;$serialMonitor:RX&quot;, &quot;&quot;, [] ], [ &quot;xiao:RX&quot;, &quot;$serialMonitor:TX&quot;, &quot;&quot;, [] ],
+    [ &quot;xiao:D2&quot;, &quot;r:1&quot;, &quot;green&quot;, [] ], [ &quot;r:2&quot;, &quot;led:A&quot;, &quot;green&quot;, [] ], [ &quot;led:C&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;pot:SIG&quot;, &quot;xiao:D0&quot;, &quot;orange&quot;, [] ], [ &quot;pot:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ], [ &quot;pot:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ]
+}</code></pre></details><p>Then replace what's in <code>sketch.ino</code>, and press ▶.</p><details class="g-code" open><summary>⌨️ deg-e3.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Four jobs at once: read a knob, show the value, log it, and answer the keyboard. A queue and a lock keep them apart.
+// Board: XIAO ESP32-S3. Potentiometer on D0. LED with 330 ohm on D2.
+// Type: l = lock on or off, s = slow display on or off, m = how much memory each job has left
+
+struct Reading { uint32_t ms; int value; };
+
+QueueHandle_t readings;
+SemaphoreHandle_t serialLock;
+volatile bool useLock = true, slowDisplay = false;
+volatile uint32_t lost = 0;
+TaskHandle_t tasks[3];
+
+void say(const char* who, const char* what) {      // everything goes out through here
+  if (useLock) xSemaphoreTake(serialLock, portMAX_DELAY);
+  Serial.print(who); vTaskDelay(1); Serial.print(&quot;: &quot;); vTaskDelay(1); Serial.println(what);      // slow on purpose
+  if (useLock) xSemaphoreGive(serialLock);
+}
+
+void sensorTask(void*) {
+  TickType_t next = xTaskGetTickCount();
+  for (;;) {
+    Reading r = {millis(), analogRead(D0)};
+    if (xQueueSend(readings, &amp;r, 0) != pdTRUE) lost++;       // full? Never wait here: count it and go on
+    vTaskDelayUntil(&amp;next, pdMS_TO_TICKS(100));              // every 100 ms exactly, however long this took
+  }
+}
+
+void displayTask(void*) {
+  Reading r; char line[60]; int n = 0;
+  for (;;) {
+    xQueueReceive(readings, &amp;r, portMAX_DELAY);              // sleeps until there&#x27;s something to do
+    analogWrite(D2, r.value &gt;&gt; 4);
+    uint32_t late = millis() - r.ms;
+    if (++n % 10 == 0) {
+      snprintf(line, sizeof line, &quot;knob %d, %lu ms old, %u waiting, %lu lost&quot;, r.value, (unsigned long)late, (unsigned)uxQueueMessagesWaiting(readings), (unsigned long)lost);
+      say(&quot;display&quot;, line);
+    }
+    if (slowDisplay) vTaskDelay(pdMS_TO_TICKS(250));
+  }
+}
+
+void logTask(void*) {
+  for (;;) { say(&quot;log&quot;, &quot;all is well&quot;); vTaskDelay(pdMS_TO_TICKS(700)); }
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(D2, OUTPUT);
+  readings = xQueueCreate(8, sizeof(Reading));
+  serialLock = xSemaphoreCreateMutex();
+  xTaskCreate(sensorTask, &quot;sensor&quot;, 3072, nullptr, 3, &amp;tasks[0]);        // name, memory, priority: 3 is the most urgent
+  xTaskCreate(displayTask, &quot;display&quot;, 3072, nullptr, 2, &amp;tasks[1]);
+  xTaskCreate(logTask, &quot;log&quot;, 3072, nullptr, 1, &amp;tasks[2]);
+}
+
+void loop() {                                                // this is a task too, with priority 1
+  if (Serial.available()) {
+    char c = Serial.read();
+    if (c == &#x27;l&#x27;) { useLock = !useLock; say(&quot;you&quot;, useLock ? &quot;lock on&quot; : &quot;lock off&quot;); }
+    if (c == &#x27;s&#x27;) { slowDisplay = !slowDisplay; say(&quot;you&quot;, slowDisplay ? &quot;slow display&quot; : &quot;fast display&quot;); }
+    if (c == &#x27;m&#x27;) for (int i = 0; i &lt; 3; i++) {
+      char line[50]; snprintf(line, sizeof line, &quot;%u bytes never used&quot;, (unsigned)uxTaskGetStackHighWaterMark(tasks[i]));
+      say(pcTaskGetName(tasks[i]), line);
+    }
+  }
+  vTaskDelay(pdMS_TO_TICKS(20));
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> Tidy lines from “display” and “log”. The LED follows the knob.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Open the lock</strong></label><div class="sc-body"><p>Type <code>l</code>.</p><p class="check"><strong>✅ Done when:</strong> “displaylog: : …”. Two tasks write into each other's lines. Type <code>l</code> again: tidy.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Make the display slow</strong></label><div class="sc-body"><p>Type <code>s</code>. Watch “waiting”, “ms old” and “lost”.</p><p class="check"><strong>✅ Done when:</strong> The queue fills up to 7 or 8. The readings get nearly 2 seconds old, and from then on some are lost. The sensor itself is never late.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Which is worse?</strong></label><div class="sc-body"><p>Old readings or lost ones? Would you make the queue longer?</p><details class="sc-why"><summary>Check your answer</summary><p>A longer queue only makes the readings <strong>older</strong>. For a display, a queue of length 1 that is overwritten (<code>xQueueOverwrite</code>) is best: always the newest. For a log, you want every reading, so there you must get faster.</p></details><p class="check"><strong>✅ Done when:</strong> Two different answers for two jobs.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>How much memory?</strong></label><div class="sc-body"><p>Type <code>m</code>.</p><p class="check"><strong>✅ Done when:</strong> Each task has some hundred bytes left at least. If this ever reached 0, the chip would crash in odd ways.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Starve someone</strong></label><div class="sc-body"><p>Take out <code>vTaskDelayUntil</code> in the sensor task.</p><p class="check"><strong>✅ Done when:</strong> Nothing else runs any more, and after some seconds the watchdog restarts the chip. The most urgent task must sleep now and then.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Never wait here</summary><pre class="snip"><code>xQueueSend(readings, &amp;r, 0) != pdTRUE</code></pre><p>The 0 means: don't wait if it's full. The sensor has a rhythm to keep. It counts the loss, so that you'll know.</p></details><details class="sc-why"><summary>Asleep until there's work</summary><pre class="snip"><code>xQueueReceive(readings, &amp;r, portMAX_DELAY)</code></pre><p>A waiting task takes no computing time at all.</p></details><details class="sc-why"><summary>Exactly every 100 ms</summary><pre class="snip"><code>vTaskDelayUntil(&amp;next, pdMS_TO_TICKS(100))</code></pre><p>It counts from the last planned time, not from “now”. So the work itself doesn't shift the rhythm.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: two tasks need two locks each, and take them in a different order. What can happen? (Both wait for ever.)</p></div></li></ol><h2>🛠️ Part B: Your own firmware</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>📡 XIAO ESP32-S3 with its antenna</summary><p><strong>What it is:</strong> With pins soldered on.</p><p><strong>Why it's here:</strong> Runs the program.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>🎛️ 10 kΩ potentiometer</summary><p><strong>What it is:</strong> Three legs.</p><p><strong>Why it's here:</strong> The sensor.</p></details><details class="sc-why"><summary>💡 LED and 330 Ω resistor</summary><p><strong>What it is:</strong> Orange-orange-brown.</p><p><strong>Why it's here:</strong> The display.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>XIAO ESP32-S3 with its antenna</td><td>1</td><td>£7</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>10 kΩ potentiometer</td><td>1</td><td>60p</td></tr><tr><td>LED and 330 Ω resistor</td><td>1</td><td>10p</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Set up the Arduino IDE</strong></label><div class="sc-body"><p>In Arduino IDE: <strong>File → Preferences</strong>, add <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code> to the board manager URLs. In <strong>Tools → Board → Boards Manager</strong>, install <strong>esp32 by Espressif Systems</strong>. Choose the board <strong>XIAO_ESP32S3</strong>.</p><p class="check"><strong>✅ Done when:</strong> The board and its port are chosen.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Run it on the board</strong></label><div class="sc-body"><p>Knob: outer legs to 3V3 and GND, middle leg to D0. LED on D2.</p><p class="check"><strong>✅ Done when:</strong> The same as in Wokwi.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Choose a build of yours</strong></label><div class="sc-body"><p>Your badge, a wrist terminal, a helmet. List its jobs.</p><p class="check"><strong>✅ Done when:</strong> Three to six jobs, each with how often and how urgent.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Draw it</strong></label><div class="sc-body"><p>A box for each task, and an arrow for each queue. Next to the arrow: what's in it, and what happens if it's full.</p><p class="check"><strong>✅ Done when:</strong> One page. No box reaches into another one's variables.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Move one job</strong></label><div class="sc-body"><p>Take the display out of <code>loop()</code> and give it its own task and queue.</p><p class="check"><strong>✅ Done when:</strong> The buttons react at once, even while the screen draws.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="16"><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Low voltage only.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>The ESP32 has two cores. <code>xTaskCreatePinnedToCore</code> chooses one.</li><li>In the next unit you prove that all tasks are in time.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Build a deadlock with two locks on purpose. Then find a rule that makes it impossible.</li><li>Replace the lock by a single task that prints, with a queue of lines.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-e3">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-e3";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

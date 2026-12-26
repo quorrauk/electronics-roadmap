@@ -2,6 +2,14 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
+## Degree Year 3, part 2: Machine learning, Embedded systems and Instrumentation (Sparkbench 1.31.0)
+
+- **Machine Learning** (5 units): honest test data, overfitting, a neural network from nothing, support vector machines, and nearest neighbours with PCA and clustering.
+- **Embedded Systems** (5 units): reading an I²C bus bit by bit, MQTT, interrupts, an RTOS with queues, and proving that deadlines are met.
+- **Instrumentation** (5 units): error budgets, strain gauge bridges, sigma-delta converters, frequency counters, and finding an echo in noise.
+- 11 new levels and 15 new exact build pages, including a gesture recogniser that learns while you watch, a synthesiser, a scale made from a ruler, and a bench meter that checks itself.
+- The offline cache name is `sparkbench-v54`.
+
 ## Degree Year 3, part 1: Analogue chips, Signal processing and Biomedical (Sparkbench 1.30.0)
 
 - **Analogue Integrated Circuits** (5 units): current mirrors, the differential pair, a CMOS op-amp from seven transistors, current feedback, switched capacitors and charge pumps.

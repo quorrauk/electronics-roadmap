@@ -656,6 +656,105 @@
       ],
       quiz: [Q("It misses a beat. What should it show?", ["A slightly low number", "No number"], 1, "No number is better than a wrong one.")],
       challenge: "Let it last a year." },
+    { id: "deg-k1", after: 17, title: "Teach it, and don't fool yourself", summary: "A program that seems 92% right drops to 84% when you ask it fairly.",
+      skills: ["Labelled data", "Honest splits", "Precision and recall"], parts: ["Python (online or on your computer)", "Optional: XIAO ESP32-S3, MPU6050"],
+      online: { mode: "online", parts: [], note: "Run the Python part in your browser. The parts are optional." },
+      steps: [
+        S("Predict", "<p>A rare event happens 10 times in 1,000. A program always says “no”. How accurate is it?</p>", "99%, and it's useless.", "990 ÷ 1,000."),
+        S("Prototype: your own data", "<p>Record 20 examples each of three gestures, from more than one person.</p>", "A file with a label in every line.", "Mix the order and the conditions.", { why: "What you collect decides more than which model you use." })
+      ],
+      quiz: [Q("How do you split the data for a product for strangers?", ["By person", "At random"], 0, "Strangers are new people.")],
+      challenge: "Add a fourth gesture that looks like one of the others." },
+    { id: "deg-k2", after: 17, title: "Break a model on purpose", summary: "Give a curve too many knobs, watch it go wild, then tame it.",
+      skills: ["Overfitting", "Regularisation", "Cross-validation"], parts: ["Python (online or on your computer)"],
+      online: { mode: "online", parts: [], note: "Run the Python part in your browser. The parts are optional." },
+      steps: [
+        S("Predict", "<p>15 points and a curve with 13 knobs. How large is its error on new points?</p>", "Enormous.", "It fits the noise."),
+        S("Prototype: tame it", "<p>Find the penalty that works best, without looking at the test data.</p>", "About 0.01, and an error near 0.39.", "Cut the data into five parts.", { why: "It's the most common mistake in machine learning." })
+      ],
+      quiz: [Q("How often may you use the test data?", ["Once, at the end", "After each change"], 0, "Otherwise they become part of the learning.")],
+      challenge: "Find out how many points make degree 12 harmless without a penalty." },
+    { id: "deg-k3", after: 17, title: "A brain with 33 numbers", summary: "Write a small neural network from nothing and teach it to see a ring.",
+      skills: ["Neural networks", "Backpropagation", "Quantisation"], parts: ["Python (online or on your computer)"],
+      online: { mode: "online", parts: [], note: "Run the Python part in your browser. The parts are optional." },
+      steps: [
+        S("Predict", "<p>2 inputs, 8 cells, 1 output. How many weights?</p>", "33.", "24 + 9."),
+        S("Prototype: teach it", "<p>Write the backward pass, check it with tiny steps, and train it.</p>", "More than 80% right on new points.", "If it learns nothing, check the slopes first.", { why: "Large models learn in the very same way." })
+      ],
+      quiz: [Q("What do you need to store on the chip?", ["The weights", "The learning data"], 0, "The learning happened elsewhere.")],
+      challenge: "Get to 90% with fewer than 60 weights." },
+    { id: "deg-k4", after: 17, title: "Clap on, whistle off", summary: "Two features, three numbers, and an Uno that tells sounds apart.",
+      skills: ["Support vector machines", "Features", "Sound"], parts: ["Python (online or on your computer)", "Optional: Uno, microphone module"],
+      online: { mode: "online", parts: [], note: "Run the Python part in your browser. The parts are optional." },
+      steps: [
+        S("Predict", "<p>A clap or a whistle: which one crosses zero more often?</p>", "The whistle.", "It's a high, steady tone."),
+        S("Prototype: a listening lamp", "<p>Train the line and copy its three numbers to an Uno.</p>", "It answers correctly at least 8 times out of 10.", "Scale the features with the numbers from learning.", { why: "The same idea wakes a smart speaker." })
+      ],
+      quiz: [Q("Why the widest gap?", ["It leaves room for new points", "It's the fastest"], 0, "New data always differ a little.")],
+      challenge: "Add a third class: a finger snap." },
+    { id: "deg-k5", after: 17, title: "It learns while you watch", summary: "Show a XIAO each gesture a few times, and it knows them at once.",
+      skills: ["Nearest neighbours", "PCA", "Clustering"], parts: ["Python (online or on your computer)", "Wokwi (XIAO ESP32-S3)", "Optional: MPU6050"],
+      online: { mode: "online", parts: [], note: "Try the program with its pretend signal first. The parts come second." },
+      steps: [
+        S("Predict", "<p>The three nearest say: circle, circle, shake. What's the answer?</p>", "Circle.", "They vote."),
+        S("Prototype: teach it live", "<p>Teach it three gestures, five times each, and test it.</p>", "At least 8 of 10 right.", "Always hold the sensor the same way round.", { why: "A glove or a wand that learns its wearer." })
+      ],
+      quiz: [Q("What does the glove say to a movement it has never seen?", ["The nearest one", "“I don't know that one”"], 1, "Check the distance, not only the vote.")],
+      challenge: "Let it use its answer to switch the colour of an LED." },
+    { id: "deg-l1", after: 17, title: "A sensor that posts", summary: "Build a message of 22 bytes by hand, and let a XIAO send it.",
+      skills: ["MQTT", "Topics", "Last will"], parts: ["Python (online or on your computer)", "Wokwi (XIAO ESP32-S3)", "Optional: a light sensor"],
+      online: { mode: "online", parts: [], note: "Try the program with its pretend signal first. The parts come second." },
+      steps: [
+        S("Predict", "<p>Does house/+/temp match house/attic/box/temp?</p>", "No.", "A + is exactly one level."),
+        S("Prototype: pull the plug", "<p>Let your board post, then cut its power.</p>", "After a while, the broker posts “offline”.", "Use a topic name that nobody else has.", { why: "Most home automation speaks MQTT." })
+      ],
+      quiz: [Q("Why does a sensor post, and not call each listener?", ["It sends once, whoever listens", "It's more secret"], 0, "The broker does the copying.")],
+      challenge: "Let a second board show the value on an LED." },
+    { id: "deg-l2", after: 17, title: "A synthesiser with proof", summary: "Show on paper that the sound never stutters, then build it.",
+      skills: ["Scheduling", "Worst case", "Audio"], parts: ["Python (online or on your computer)", "Wokwi (XIAO ESP32-S3)", "Optional: MAX98357A, speaker"],
+      online: { mode: "online", parts: [], note: "Try the program with its pretend signal first. The parts come second." },
+      steps: [
+        S("Predict", "<p>256 samples at 44,100 a second. How long do you have for each block?</p>", "5.8 ms.", "Divide."),
+        S("Prototype: play it", "<p>Run the tasks and compare the measured times with your sums.</p>", "Never later than you worked out.", "Shortest period first.", { why: "Drones, brakes and medical pumps need such a proof." })
+      ],
+      quiz: [Q("Which task gets the highest priority?", ["The one with the shortest period", "The one you care about most"], 0, "No fixed order does better.")],
+      challenge: "Add a second voice and prove that it still fits." },
+    { id: "deg-o1", after: 17, title: "Weigh with a ruler", summary: "A bridge shows a change of a tenth of a percent.",
+      skills: ["Strain gauges", "Wheatstone bridge", "Calibration"], parts: ["LTspice (free)", "Optional: Uno, load cell with HX711"],
+      online: { mode: "online", parts: [], note: "Simulate it in LTspice. The parts are optional." },
+      steps: [
+        S("Predict", "<p>One gauge at 1,000 microstrain, 5 V. How many mV?</p>", "2.5 mV.", "5 × 2 × 0.001 ÷ 4."),
+        S("Prototype: a scale", "<p>Calibrate with a known weight, then weigh something else.</p>", "Within a few grams.", "Water is a good weight: 100 ml is 100 g.", { why: "Every electronic scale works like this." })
+      ],
+      quiz: [Q("Why two gauges and not one?", ["Heat cancels out", "It looks better"], 0, "And the signal doubles.")],
+      challenge: "Tell two coins apart by their weight." },
+    { id: "deg-o2", after: 17, title: "One bit is enough", summary: "Build a 14-bit converter from two resistors and a capacitor.",
+      skills: ["Oversampling", "Noise shaping", "Sigma-delta"], parts: ["Python (online or on your computer)", "Optional: Uno, resistors, capacitors"],
+      online: { mode: "online", parts: [], note: "Run the Python part in your browser. The parts are optional." },
+      steps: [
+        S("Predict", "<p>How many readings do you average for four more bits?</p>", "256.", "4 for each bit."),
+        S("Prototype: the converter", "<p>Let the Uno flip one pin and count.</p>", "Within about 1% of your multimeter.", "Compare with your meter, not with the setting.", { why: "Your phone's microphone works this way." })
+      ],
+      quiz: [Q("The input is steady, with no noise. What does averaging bring?", ["Nothing", "More bits"], 0, "The same number again and again.")],
+      challenge: "Watch a temperature move by a tenth of a degree." },
+    { id: "deg-o3", after: 17, title: "A counter that beats its own ruler", summary: "Three ways to measure a frequency, and one that's always good.",
+      skills: ["Frequency", "Reciprocal counting", "Quartz"], parts: ["Uno", "1 wire"],
+      online: { mode: "online", parts: [], note: "Try the program with its pretend signal first. The parts come second." },
+      steps: [
+        S("Predict", "<p>You count 50 Hz for one second. How large is an error of one?</p>", "2%.", "1 of 50."),
+        S("Prototype: compare all three", "<p>Feed it slow and fast signals, and note which method wins.</p>", "The reciprocal one is always as good as the best.", "Join the test pin to the input.", { why: "Many sensors give a frequency." })
+      ],
+      quiz: [Q("Why can't the test signal show the quartz's error?", ["It comes from the same quartz", "It's too slow"], 0, "Both are wrong by the same factor.")],
+      challenge: "Find out how far off your board is, with a watch and a whole day." },
+    { id: "deg-o4", after: 17, title: "A meter that knows its own faults", summary: "Find an echo in noise, then build a meter that checks itself.",
+      skills: ["Correlation", "Reflectometry", "Self-calibration"], parts: ["Python (online or on your computer)", "Uno", "A few resistors and capacitors"],
+      online: { mode: "online", parts: [], note: "Try the program with its pretend signal first. The parts come second." },
+      steps: [
+        S("Predict", "<p>An echo comes back after 100 ns, at 200 m each µs. How far is the break?</p>", "10 m.", "There and back."),
+        S("Prototype: the bench meter", "<p>Measure a battery, a resistor and a capacitor, each with its doubt.</p>", "Your multimeter's value lies inside the range.", "Only for batteries, never for mains.", { why: "A tool you'll use for every later build." })
+      ],
+      quiz: [Q("How does the Uno find out its own supply voltage?", ["It measures its inner reference", "It asks the USB port"], 0, "The reference hardly changes.")],
+      challenge: "Add a page that warns when a battery is nearly empty." },
     { id: "deg-p1", after: 8, title: "Motor drivers and H-bridges", summary: "Drive motors forwards and backwards and control their speed, first with a simulator, then with a real driver.",
       skills: ["H-bridges", "PWM speed control", "MOSFETs as switches", "Back-EMF"], parts: ["Tinkercad", "Optional: DRV8833 or L293D, small DC motor"],
       online: { mode: "mixed", parts: [4], note: `${F.tinkercad} has an L293D and DC motors. Step 4 uses a real driver board.` },

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Never miss a press · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-e2">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 3 · Embedded Systems, unit 3</span></div>
+    <h1>Never miss a press</h1>
+    <p class="lede-left">The chip is busy, and you press five times. Looked at now and then, it saw one. With an interrupt it saw eleven. The right answer needs one more thought.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Compares three ways to count.</li><li>Blinks from a timer, without loop().</li><li>Measures how much faster a register is.</li></ul><p class="muted">Lab for <a href="degree.html#ems3">Embedded Systems, unit 3</a>. Time: an hour. Cost: nothing in Wokwi.</p></section>
+    <h2>💻 Part A: Three counters</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p><code>loop()</code> looks at the button once in 400 ms. You press ten times in two seconds. How many does it count?</p><details class="sc-why"><summary>Check your answer</summary><p>At most 3 to 5, since it only looks five times.</p></details><p class="check"><strong>✅ Done when:</strong> A number.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run it</strong></label><div class="sc-body"><p>Open <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">a new ESP32-S3 project in Wokwi</a>. Replace what's in <code>diagram.json</code> with this:</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1, &quot;author&quot;: &quot;&quot;, &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;led&quot;, &quot;top&quot;: -60, &quot;left&quot;: 120, &quot;attrs&quot;: { &quot;color&quot;: &quot;green&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r&quot;, &quot;top&quot;: 40, &quot;left&quot;: 120, &quot;attrs&quot;: { &quot;value&quot;: &quot;330&quot; } },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;b&quot;, &quot;top&quot;: 120, &quot;left&quot;: 120, &quot;attrs&quot;: { &quot;color&quot;: &quot;red&quot; } }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;xiao:TX&quot;, &quot;$serialMonitor:RX&quot;, &quot;&quot;, [] ], [ &quot;xiao:RX&quot;, &quot;$serialMonitor:TX&quot;, &quot;&quot;, [] ],
+    [ &quot;xiao:D2&quot;, &quot;r:1&quot;, &quot;green&quot;, [] ], [ &quot;r:2&quot;, &quot;led:A&quot;, &quot;green&quot;, [] ], [ &quot;led:C&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;b:1.l&quot;, &quot;xiao:D1&quot;, &quot;yellow&quot;, [] ], [ &quot;b:2.l&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ]
+}</code></pre></details><p>Then replace what's in <code>sketch.ino</code>, and press ▶.</p><details class="g-code" open><summary>⌨️ deg-e2.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Three ways to count presses while the chip is busy: looking now and then, an interrupt, and an interrupt with a dead time.
+// Board: XIAO ESP32-S3. Button from D1 to GND. LED with 330 ohm on D2.
+
+#include &lt;soc/gpio_struct.h&gt;                       // the names of the pin registers
+
+const int BUTTON = D1, LAMP = D2;
+
+volatile uint32_t rawEdges = 0, presses = 0, lastMicros = 0;      // shared with the interrupt: always read fresh
+uint32_t looked = 0;
+
+void IRAM_ATTR onPress() {                       // runs within microseconds of the edge, whatever loop() does
+  rawEdges++;
+  uint32_t now = micros();
+  if (now - lastMicros &gt; 30000) presses++;       // 30 ms after the last edge: it&#x27;s a new press, not a bounce
+  lastMicros = now;
+}
+
+hw_timer_t* timer = nullptr;
+void IRAM_ATTR everyTenth() {                    // a timer that needs no attention: the LED blinks steadily
+  static bool on = false;
+  on = !on;
+  if (on) GPIO.out_w1ts = 1UL &lt;&lt; LAMP; else GPIO.out_w1tc = 1UL &lt;&lt; LAMP;      // straight to the register
+}
+
+void race() {                                    // how long does one write to a pin take?
+  const int N = 10000;
+  noInterrupts();
+  uint32_t t0 = ESP.getCycleCount();
+  for (int i = 0; i &lt; N; i++) digitalWrite(LAMP, i &amp; 1);
+  uint32_t t1 = ESP.getCycleCount();
+  for (int i = 0; i &lt; N / 2; i++) { GPIO.out_w1ts = 1UL &lt;&lt; LAMP; GPIO.out_w1tc = 1UL &lt;&lt; LAMP; }
+  uint32_t t2 = ESP.getCycleCount();
+  interrupts();
+  Serial.printf(&quot;digitalWrite: %.1f cycles.  Register: %.1f cycles\n&quot;, (t1 - t0) / (float)N, (t2 - t1) / (float)N);
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(BUTTON, INPUT_PULLUP);
+  pinMode(LAMP, OUTPUT);
+  delay(500);
+  race();
+  attachInterrupt(digitalPinToInterrupt(BUTTON), onPress, FALLING);
+  timer = timerBegin(1000000);                   // counts microseconds
+  timerAttachInterrupt(timer, &amp;everyTenth);
+  timerAlarm(timer, 100000, true, 0);            // every 100,000 of them, again and again
+  Serial.println(&quot;Press the button quickly, as often as you like.&quot;);
+}
+
+void loop() {
+  static bool before = false;
+  bool now = digitalRead(BUTTON) == LOW;         // way 1: look once in a while
+  if (now &amp;&amp; !before) looked++;
+  before = now;
+  delay(400);                                    // pretend work
+
+  noInterrupts();                                // copy all of them together, so that they fit
+  uint32_t r = rawEdges, p = presses;
+  interrupts();
+  static uint32_t shown = 0;
+  if (r != shown) {
+    shown = r;
+    Serial.printf(&quot;looked: %lu   every edge: %lu   with a dead time: %lu\n&quot;, (unsigned long)looked, (unsigned long)r, (unsigned long)p);
+  }
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> Two numbers of cycles, then an LED that blinks evenly, though nothing in <code>loop()</code> does that.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Press ten times, quickly</strong></label><div class="sc-body"><p class="check"><strong>✅ Done when:</strong> Three counters: “looked” is too low, “every edge” is too high, and “with a dead time” says 10.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Why too high?</strong></label><div class="sc-body"><details class="sc-why"><summary>Check your answer</summary><p>A button <strong>bounces</strong>: its metal opens and closes several times within a few ms. The interrupt is so fast that it counts each one.</p></details><p class="check"><strong>✅ Done when:</strong> One word.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Read the interrupt</strong></label><div class="sc-body"><p>Why does <code>lastMicros = now</code> stand outside the <code>if</code>?</p><details class="sc-why"><summary>Check your answer</summary><p>Each bounce starts the 30 ms anew. Only after 30 quiet ms does a new press count.</p></details><p class="check"><strong>✅ Done when:</strong> A reason.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Break it: forget volatile</strong></label><div class="sc-body"><p>Take away <code>volatile</code> from all three. Then think: what may the compiler do?</p><details class="sc-why"><summary>Check your answer</summary><p>It may read the variable once, keep it in a register, and never look again. Sometimes it still works, and that makes this fault so nasty: it shows up when you change something else.</p></details><p class="check"><strong>✅ Done when:</strong> Put it back.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Registers</strong></label><div class="sc-body"><p>How many times faster is the register than <code>digitalWrite</code>?</p><p class="check"><strong>✅ Done when:</strong> Several times. On a real board you'll see something like 40 to 60 cycles against fewer than 10. Wokwi's numbers can differ.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Short, and in RAM</summary><pre class="snip"><code>void IRAM_ATTR onPress()</code></pre><p>While it runs, much else waits. So it only notes what happened, and loop() does the work. IRAM_ATTR keeps it ready even while the flash is busy.</p></details><details class="sc-why"><summary>All together</summary><pre class="snip"><code>noInterrupts();</code></pre><p>If the interrupt came between the two copies, the numbers wouldn't fit together. So you close the door for a microsecond.</p></details><details class="sc-why"><summary>Only one bit changes</summary><pre class="snip"><code>GPIO.out_w1ts = 1UL &lt;&lt; LAMP</code></pre><p>“Write one to set.” The other pins stay as they are, with no need to read them first.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: a button bounces for 3 ms. How long must the dead time be at least? (More than 3 ms. 20 to 30 is usual.)</p></div></li></ol><h2>🛠️ Part B: A real button</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>📡 XIAO ESP32-S3 with its antenna</summary><p><strong>What it is:</strong> With pins soldered on.</p><p><strong>Why it's here:</strong> Runs the program.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>🔘 Push button</summary><p><strong>What it is:</strong> Four legs.</p><p><strong>Why it's here:</strong> Bounces for real.</p></details><details class="sc-why"><summary>💡 LED and 330 Ω resistor</summary><p><strong>What it is:</strong> Orange-orange-brown.</p><p><strong>Why it's here:</strong> Blinks from the timer.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>XIAO ESP32-S3 with its antenna</td><td>1</td><td>£7</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Push button</td><td>1</td><td>10p</td></tr><tr><td>LED and 330 Ω resistor</td><td>1</td><td>10p</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Set up the Arduino IDE</strong></label><div class="sc-body"><p>In Arduino IDE: <strong>File → Preferences</strong>, add <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code> to the board manager URLs. In <strong>Tools → Board → Boards Manager</strong>, install <strong>esp32 by Espressif Systems</strong>. Choose the board <strong>XIAO_ESP32S3</strong>.</p><p class="check"><strong>✅ Done when:</strong> The board and its port are chosen.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Wire it</strong></label><div class="sc-body"><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Button, one side</td><td>XIAO D1</td></tr><tr><td>Button, other side</td><td>XIAO GND</td></tr><tr><td>XIAO D2</td><td>330 Ω, LED's long leg; short leg to GND</td></tr></table><p class="check"><strong>✅ Done when:</strong> Upload the same sketch.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Look at real bounce</strong></label><div class="sc-body"><p>Press 20 times. Divide “every edge” by 20.</p><p class="check"><strong>✅ Done when:</strong> 1.2 to 5 edges a press, and worse with an old button.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Measure the bounce</strong></label><div class="sc-body"><p>In the interrupt, store the time of each edge in an array of 50, and print the gaps from <code>loop()</code>.</p><p class="check"><strong>✅ Done when:</strong> Gaps of 10 µs to 3 ms. Now you know why 30 ms is safe, and what the shortest dead time could be.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Try to beat it</strong></label><div class="sc-body"><p>How fast can you press? Compare with the dead time.</p><p class="check"><strong>✅ Done when:</strong> About 7 to 10 presses a second. That leaves 100 ms for each. No conflict.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="16"><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Low voltage only. Unplug the USB before you change wires.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Use the same interrupt for a rotary knob or a flow meter.</li><li>Wake a sleeping chip with it: <code>esp_sleep_enable_ext0_wakeup</code>.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Count with the chip's own pulse counter (PCNT), with no interrupt at all.</li><li>Measure how long it takes from the edge to the first line of your interrupt.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-e2">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-e2";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

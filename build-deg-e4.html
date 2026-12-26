@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Read a bus with your own eyes · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-e4">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 3 · Embedded Systems, unit 1</span></div>
+    <h1>Read a bus with your own eyes</h1>
+    <p class="lede-left">When a sensor stays silent, don't guess. Look at the wire. After this lab you can read I²C, UART and SPI like a sentence.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Writes an I²C decoder.</li><li>Finds what's wrong with three buses.</li><li>Captures all three buses in Wokwi and in real life.</li></ul><p class="muted">Lab for <a href="degree.html#ems1">Embedded Systems, unit 1</a>. Time: an hour and a half. Cost: nothing, or £8 for a real analyser.</p></section>
+    <h2>🐍 Part A: Write a decoder</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>I²C has a clock line, SCL, and a data line, SDA. A 1 or a 0 counts while SCL is high. What could it mean if SDA changes <strong>while</strong> SCL is high?</p><details class="sc-why"><summary>Check your answer</summary><p>Something special: falling is a START, rising is a STOP. In normal data, SDA only changes while SCL is low.</p></details><p class="check"><strong>✅ Done when:</strong> Two special signs.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-e4-decode.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Decode a bus from nothing but zeros and ones, and find out what&#x27;s wrong with three of them.
+def wire(bits, noise=None):                        # turns bytes into levels: (SCL, SDA), several samples for each
+    out = [(1, 1)] * 3
+    for b in bits:
+        if b == &quot;S&quot;: out += [(1, 1), (1, 0), (0, 0)]           # start: SDA falls while SCL is high
+        elif b == &quot;Sr&quot;: out += [(0, 1), (1, 1), (1, 0), (0, 0)]
+        elif b == &quot;P&quot;: out += [(0, 0), (1, 0), (1, 1)]          # stop: SDA rises while SCL is high
+        else: out += [(0, b), (0, b), (1, b), (1, b), (0, b)]
+    return out + [(1, 1)] * 2
+
+def byte(v, ack): return [v &gt;&gt; i &amp; 1 for i in range(7, -1, -1)] + [0 if ack else 1]     # ACK pulls the line low
+
+captures = {
+    &quot;asking an MPU6050 who it is&quot;: wire([&quot;S&quot;] + byte(0xD0, 1) + byte(0x75, 1) + [&quot;Sr&quot;] + byte(0xD1, 1) + byte(0x68, 0) + [&quot;P&quot;]),
+    &quot;a display that stays dark&quot;: wire([&quot;S&quot;] + byte(0x7A, 0) + [&quot;P&quot;]),
+    &quot;a temperature sensor&quot;: wire([&quot;S&quot;] + byte(0x90, 1) + byte(0x00, 1) + [&quot;Sr&quot;] + byte(0x91, 1) + byte(0x19, 1) + byte(0x80, 0) + [&quot;P&quot;]),
+    &quot;a bus that hangs&quot;: wire([&quot;S&quot;] + byte(0xD0, 1) + byte(0x3B, 1))[:-2] + [(1, 0)] * 40,
+}
+
+def decode(samples):                               # returns a list like [&quot;START&quot;, (0xD0, True), ..., &quot;STOP&quot;]
+    out, bits = [], []
+    # TODO 1: go through neighbouring samples. SCL high in both and SDA falls: START. SDA rises: STOP. SCL goes from 0 to 1: that&#x27;s a bit. Nine bits: a byte and its ACK (0 = yes)
+    return out
+
+def explain(events):
+    first = False
+    for e in events:
+        if isinstance(e, str): print(f&quot;   {e}&quot;); first = e == &quot;START&quot;; continue
+        v, ack = e
+        if first: print(f&quot;   address 0x{v &gt;&gt; 1:02X}, {&#x27;read&#x27; if v &amp; 1 else &#x27;write&#x27;}   {&#x27;yes&#x27; if ack else &#x27;NOBODY ANSWERS&#x27;}&quot;)
+        else: print(f&quot;   0x{v:02X}   {&#x27;yes&#x27; if ack else &#x27;no more&#x27;}&quot;)
+        first = False
+
+for name, samples in captures.items():
+    print(&quot;\n&quot; + name)
+    print(&quot;   SCL &quot; + &quot;&quot;.join(str(c) for c, _ in samples[:70]) + &quot;\n   SDA &quot; + &quot;&quot;.join(str(d) for _, d in samples[:70]))
+    events = decode(samples); explain(events)
+    if events and events[-1] != &quot;STOP&quot;: print(&quot;   no STOP: SDA stays&quot;, samples[-1][1])
+
+raw = 0x19 &lt;&lt; 8 | 0x80
+# TODO 2: the two bytes of the temperature sensor are 0x19 and 0x80. The first is whole degrees, the second is 256ths
+t = 0
+print(&quot;\ntemperature:&quot;, t, &quot;degrees&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> Four captures as zeros and ones. No decoding yet.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: decode</strong></label><div class="sc-body"><p>Look at two neighbouring samples each time. Collect a bit whenever SCL goes from 0 to 1. After nine bits you have a byte and its “yes” (a 0 from the other side).</p><p class="check"><strong>✅ Done when:</strong> The first capture: address 0x68, write, register 0x75, a second START, read, 0x68.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>The dark display</strong></label><div class="sc-body"><p>What's wrong in the second capture?</p><details class="sc-why"><summary>Check your answer</summary><p>Nobody answers at <strong>0x3D</strong>. Most of these displays live at 0x3C. The program has the wrong address.</p></details><p class="check"><strong>✅ Done when:</strong> A cause and a fix.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>The bus that hangs</strong></label><div class="sc-body"><p>And in the fourth?</p><details class="sc-why"><summary>Check your answer</summary><p>SDA stays at 0 and no STOP comes. A device still waits for clocks, perhaps because the chip was reset in the middle. The cure: send nine clocks by hand, then a STOP.</p></details><p class="check"><strong>✅ Done when:</strong> A cause and a cure.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>TODO 2: what does it say?</strong></label><div class="sc-body"><p>0x19 and 0x80 from the temperature sensor.</p><p class="check"><strong>✅ Done when:</strong> 25.5 degrees.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-e4.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># Decode a bus from nothing but zeros and ones, and find out what&#x27;s wrong with three of them.
+def wire(bits, noise=None):                        # turns bytes into levels: (SCL, SDA), several samples for each
+    out = [(1, 1)] * 3
+    for b in bits:
+        if b == &quot;S&quot;: out += [(1, 1), (1, 0), (0, 0)]           # start: SDA falls while SCL is high
+        elif b == &quot;Sr&quot;: out += [(0, 1), (1, 1), (1, 0), (0, 0)]
+        elif b == &quot;P&quot;: out += [(0, 0), (1, 0), (1, 1)]          # stop: SDA rises while SCL is high
+        else: out += [(0, b), (0, b), (1, b), (1, b), (0, b)]
+    return out + [(1, 1)] * 2
+
+def byte(v, ack): return [v &gt;&gt; i &amp; 1 for i in range(7, -1, -1)] + [0 if ack else 1]     # ACK pulls the line low
+
+captures = {
+    &quot;asking an MPU6050 who it is&quot;: wire([&quot;S&quot;] + byte(0xD0, 1) + byte(0x75, 1) + [&quot;Sr&quot;] + byte(0xD1, 1) + byte(0x68, 0) + [&quot;P&quot;]),
+    &quot;a display that stays dark&quot;: wire([&quot;S&quot;] + byte(0x7A, 0) + [&quot;P&quot;]),
+    &quot;a temperature sensor&quot;: wire([&quot;S&quot;] + byte(0x90, 1) + byte(0x00, 1) + [&quot;Sr&quot;] + byte(0x91, 1) + byte(0x19, 1) + byte(0x80, 0) + [&quot;P&quot;]),
+    &quot;a bus that hangs&quot;: wire([&quot;S&quot;] + byte(0xD0, 1) + byte(0x3B, 1))[:-2] + [(1, 0)] * 40,
+}
+
+def decode(samples):                               # returns a list like [&quot;START&quot;, (0xD0, True), ..., &quot;STOP&quot;]
+    out, bits = [], []
+    for (c0, d0), (c1, d1) in zip(samples, samples[1:]):
+        if c0 and c1 and d0 and not d1: out.append(&quot;START&quot;); bits = []
+        elif c0 and c1 and d1 and not d0: out.append(&quot;STOP&quot;); bits = []
+        elif c1 and not c0:
+            bits.append(d1)
+            if len(bits) == 9:
+                v = 0
+                for b in bits[:8]: v = v * 2 + b
+                out.append((v, bits[8] == 0)); bits = []
+    return out
+
+def explain(events):
+    first = False
+    for e in events:
+        if isinstance(e, str): print(f&quot;   {e}&quot;); first = e == &quot;START&quot;; continue
+        v, ack = e
+        if first: print(f&quot;   address 0x{v &gt;&gt; 1:02X}, {&#x27;read&#x27; if v &amp; 1 else &#x27;write&#x27;}   {&#x27;yes&#x27; if ack else &#x27;NOBODY ANSWERS&#x27;}&quot;)
+        else: print(f&quot;   0x{v:02X}   {&#x27;yes&#x27; if ack else &#x27;no more&#x27;}&quot;)
+        first = False
+
+for name, samples in captures.items():
+    print(&quot;\n&quot; + name)
+    print(&quot;   SCL &quot; + &quot;&quot;.join(str(c) for c, _ in samples[:70]) + &quot;\n   SDA &quot; + &quot;&quot;.join(str(d) for _, d in samples[:70]))
+    events = decode(samples); explain(events)
+    if events and events[-1] != &quot;STOP&quot;: print(&quot;   no STOP: SDA stays&quot;, samples[-1][1])
+
+raw = 0x19 &lt;&lt; 8 | 0x80
+t = raw / 256
+print(&quot;\ntemperature:&quot;, t, &quot;degrees&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Ten lines.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>A yes is a 0</summary><pre class="snip"><code>bits[8] == 0</code></pre><p>Everyone lets go of the line, and it floats up to 1. Whoever wants to say “yes” pulls it down. So silence and “no” look the same.</p></details><details class="sc-why"><summary>The address is seven bits</summary><pre class="snip"><code>v &gt;&gt; 1</code></pre><p>The first byte holds the address and, in its last bit, read or write. That's why some datasheets say 0x68 and others 0xD0.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: the first byte is 0x91. Which address, and read or write? (0x48, read.)</p></div></li></ol><h2>🔍 Part B: Real buses</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>🧭 MPU6050 motion sensor</summary><p><strong>What it is:</strong> A small blue board.</p><p><strong>Why it's here:</strong> Something that answers.</p></details><details class="sc-why"><summary>🔍 USB logic analyser, 8 channels, 24 MHz</summary><p><strong>What it is:</strong> A small black box with ten pins.</p><p><strong>Why it's here:</strong> Shows the wires on your screen.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>MPU6050 motion sensor</td><td>1</td><td>£3</td></tr><tr><td>USB logic analyser, 8 channels, 24 MHz</td><td>1</td><td>£8</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>In Wokwi</strong></label><div class="sc-body"><p>A new Uno project. Add an <strong>MPU6050</strong> (SDA to A4, SCL to A5, VCC to 5V, GND to GND) and a <strong>Logic Analyzer</strong>: D0 to pin 1, D1 to A4, D2 to A5, D3 to 13, D4 to 11, D5 to 10.</p><details class="g-code" open><summary>⌨️ deg-e4.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Three buses at once, for a logic analyser. In Wokwi, it writes a file that PulseView can open.
+// Board: Arduino Uno. MPU6050: SDA to A4, SCL to A5. Analyser: D0 to TX(1), D1 to A4, D2 to A5, D3 to 13, D4 to 11, D5 to 10.
+
+#include &lt;Wire.h&gt;
+#include &lt;SPI.h&gt;
+
+int ask(byte address, byte reg) {                // returns the byte, or -1 if nobody says “yes”
+  Wire.beginTransmission(address);
+  Wire.write(reg);
+  if (Wire.endTransmission(false) != 0) { Wire.endTransmission(); return -1; }
+  Wire.requestFrom(address, (byte)1);
+  return Wire.available() ? Wire.read() : -1;
+}
+
+void setup() {
+  Serial.begin(9600);
+  Wire.begin();
+  pinMode(10, OUTPUT); digitalWrite(10, HIGH);
+  SPI.begin();
+}
+
+void loop() {
+  Serial.print(&#x27;A&#x27;);                             // UART: 0x41
+  Serial.flush();
+  delay(2);
+  int who = ask(0x68, 0x75);                     // I2C: “who are you?” An MPU6050 answers 0x68
+  delay(2);
+  int nobody = ask(0x23, 0x00);                  // and an address where nobody lives
+  delay(2);
+  SPI.beginTransaction(SPISettings(1000000, MSBFIRST, SPI_MODE0));
+  digitalWrite(10, LOW); SPI.transfer(0xA5); digitalWrite(10, HIGH);
+  SPI.endTransaction();
+  Serial.print(&quot; who=&quot;); Serial.print(who, HEX); Serial.print(&quot; nobody=&quot;); Serial.println(nobody);
+  delay(1000);
+}</code></pre></details><p>Run it for three seconds and stop. Wokwi downloads a file, <code>wokwi-logic.vcd</code>.</p><p class="check"><strong>✅ Done when:</strong> “A who=68 nobody=-1”, and a file.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Open it</strong></label><div class="sc-body"><p>Install <a href="https://sigrok.org/wiki/PulseView" target="_blank" rel="noopener">PulseView</a>, which is free. <strong>Open → Import Value Change Dump</strong>. Set the downsampling factor to 50.</p><p class="check"><strong>✅ Done when:</strong> Six lines with activity, once a second.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Decode UART by hand</strong></label><div class="sc-body"><p>Zoom in on D0. At 9,600 baud a bit takes 104 µs. A start bit (0), then 8 bits with the lowest first, then a stop bit.</p><details class="sc-why"><summary>Check your answer</summary><p>A is 0x41 = 01000001. On the wire: 0, 1 0 0 0 0 0 1 0, 1.</p></details><p class="check"><strong>✅ Done when:</strong> You've read a letter off a wire.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Let PulseView do it</strong></label><div class="sc-body"><p>Click the decoder icon and add <strong>UART</strong>, <strong>I²C</strong> and <strong>SPI</strong>.</p><p class="check"><strong>✅ Done when:</strong> 0x41, address 0x68, and 0xA5 on SPI. At the address 0x23: NACK.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>The real thing</strong></label><div class="sc-body"><p>Build the same with parts and the USB analyser. Join the grounds. Choose a sampling rate of 1 MHz or more.</p><p class="why">🤔 <strong>PulseView doesn't find it</strong> On Windows, the analyser needs the WinUSB driver. Zadig comes with PulseView.</p><p class="check"><strong>✅ Done when:</strong> The same picture, from real wires.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="16"><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Connect the analyser only to signals of 0 to 5 V.</li><li>The analyser and your laptop share their ground with your circuit. Never use them on anything that's joined to the mains.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Hang it on a display while it draws: you can see each letter being sent.</li><li>An IR remote on one channel shows its code.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Write the decoder for UART as well.</li><li>Free a hanging bus from a sketch: nine clocks and a STOP.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-e4">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-e4";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

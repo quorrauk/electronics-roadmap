@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A meter that knows its own faults · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-o4">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 3 · Instrumentation, unit 5</span></div>
+    <h1>A meter that knows its own faults</h1>
+    <p class="lede-left">It measures volts, ohms and farads, says how sure it is, and puts itself right against one known voltage. In the first half you find echoes that no eye can see.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Finds a break in a cable from its echo.</li><li>Builds a meter for V, Ω and F.</li><li>Calibrates it and keeps the result.</li></ul><p class="muted">Lab for <a href="degree.html#ins5">Instrumentation, unit 5</a>. Time: an hour, and an hour with parts. Cost: under £1 if you have an Uno.</p></section>
+    <h2>🐍 Part A: Hear an echo in the noise</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>A pulse runs down a cable at 200,000 km/s and comes back from a break after 234 ns. How far away is it?</p><details class="sc-why"><summary>Check your answer</summary><p>2 × 10⁸ × 234 n ÷ 2 = <strong>23.4 m</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> 23.4 m.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-o4-echo.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Find an echo that&#x27;s buried in noise, and with it a fault in a cable. All it takes is one sum.
+import math, random
+random.seed(6)
+RATE = 200e6                                         # 200 million samples a second: 5 ns each
+SPEED = 2e8                                          # in the cable, in m/s
+
+def random_code(n): return [random.choice((-1, 1)) for _ in range(n)]
+def stretch(code, k): return [c for c in code for _ in range(k)]
+
+def cable(sent, metres, strength, noise, n=1500):    # what comes back: the echo and noise. The start is cut out
+    delay = 2 * metres / SPEED * RATE; out = [random.gauss(0, noise) for _ in range(n)]
+    whole, part = int(delay), delay - int(delay)
+    for i, v in enumerate(sent):
+        out[i + whole] += strength * v * (1 - part); out[i + whole + 1] += strength * v * part
+    return out
+
+def correlate(sent, got):
+    # TODO 1: for each delay d: multiply what was sent with what came back d samples later, and add it all up
+    return [0.0] * (len(got) - len(sent))
+
+def best(c):                                         # the highest point, and between the samples
+    k = max(range(1, len(c) - 1), key=lambda i: abs(c[i]))
+    # TODO 2: a parabola through the three highest points: k + (a - b) / (2 * (a - 2 * m + b)), with a = left, m = middle, b = right
+    return float(k)
+
+pulse = [1.0] * 4
+code = stretch(random_code(127), 4)
+for name, sent in ((&quot;one short pulse&quot;, pulse), (&quot;a code of 127 bits&quot;, code)):
+    print(&quot;\n&quot; + name)
+    for metres, strength, noise in ((23.4, 0.5, 0.05), (23.4, 0.5, 0.5), (71.3, -0.3, 1.0)):
+        got = cable(sent, metres, strength, noise); c = correlate(sent, got); d = best(c)
+        others = sorted(abs(v) for i, v in enumerate(c) if abs(i - d) &gt; 8); clear = abs(c[round(d)]) / (others[-1] or 1)
+        print(f&quot;  a fault at {metres} m, noise {noise:4}: found {d / RATE * SPEED / 2:6.2f} m,&quot;, (&quot;open end&quot; if c[round(d)] &gt; 0 else &quot;short circuit&quot;), f&quot;  ({clear:.1f} times above the rest)&quot; + (&quot;&quot; if clear &gt; 1.5 else &quot;  can&#x27;t be trusted&quot;))
+
+print(&quot;\nHow much a longer code gains:&quot;)
+for n in (1, 7, 31, 127):
+    sent = stretch(random_code(n), 4); hits = 0
+    for _ in range(12):
+        d = best(correlate(sent, cable(sent, 40, 0.3, 0.6, 1100))); hits += abs(d - 80) &lt; 2
+    print(f&quot;  {n:4} bits: right {hits:2} times out of 12&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> Everything is at 0.50 m. The sum is missing.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: correlate</strong></label><div class="sc-body"><p>Shift what you sent, multiply it with what came back, and add it all up. Where they fit, everything adds. Elsewhere it cancels.</p><p class="check"><strong>✅ Done when:</strong> With a single pulse and much noise: nonsense, and it says so. With a code of 127 bits: 23.4 and 71.3 m, though the echo is far weaker than the noise.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: between the samples</strong></label><div class="sc-body"><p>One sample is half a metre. Lay a parabola through the three highest points.</p><p class="check"><strong>✅ Done when:</strong> 23.44 and 71.25 m: a few centimetres off.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>What does the sign say?</strong></label><div class="sc-body"><p class="check"><strong>✅ Done when:</strong> Plus: an open end. Minus: a short circuit. You saw that in the cable lab last year.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>What does a longer code buy?</strong></label><div class="sc-body"><p class="check"><strong>✅ Done when:</strong> Right in 0, 5, 11 and 12 of 12 tries, for 1, 7, 31 and 127 bits. GPS uses 1,023 and more, and that's how your phone hears satellites far below the noise.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-o4.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># Find an echo that&#x27;s buried in noise, and with it a fault in a cable. All it takes is one sum.
+import math, random
+random.seed(6)
+RATE = 200e6                                         # 200 million samples a second: 5 ns each
+SPEED = 2e8                                          # in the cable, in m/s
+
+def random_code(n): return [random.choice((-1, 1)) for _ in range(n)]
+def stretch(code, k): return [c for c in code for _ in range(k)]
+
+def cable(sent, metres, strength, noise, n=1500):    # what comes back: the echo and noise. The start is cut out
+    delay = 2 * metres / SPEED * RATE; out = [random.gauss(0, noise) for _ in range(n)]
+    whole, part = int(delay), delay - int(delay)
+    for i, v in enumerate(sent):
+        out[i + whole] += strength * v * (1 - part); out[i + whole + 1] += strength * v * part
+    return out
+
+def correlate(sent, got):
+    return [sum(s * got[d + i] for i, s in enumerate(sent)) for d in range(len(got) - len(sent))]
+
+def best(c):                                         # the highest point, and between the samples
+    k = max(range(1, len(c) - 1), key=lambda i: abs(c[i]))
+    a, m, b = c[k - 1], c[k], c[k + 1]
+    return k + (a - b) / (2 * (a - 2 * m + b))
+
+pulse = [1.0] * 4
+code = stretch(random_code(127), 4)
+for name, sent in ((&quot;one short pulse&quot;, pulse), (&quot;a code of 127 bits&quot;, code)):
+    print(&quot;\n&quot; + name)
+    for metres, strength, noise in ((23.4, 0.5, 0.05), (23.4, 0.5, 0.5), (71.3, -0.3, 1.0)):
+        got = cable(sent, metres, strength, noise); c = correlate(sent, got); d = best(c)
+        others = sorted(abs(v) for i, v in enumerate(c) if abs(i - d) &gt; 8); clear = abs(c[round(d)]) / (others[-1] or 1)
+        print(f&quot;  a fault at {metres} m, noise {noise:4}: found {d / RATE * SPEED / 2:6.2f} m,&quot;, (&quot;open end&quot; if c[round(d)] &gt; 0 else &quot;short circuit&quot;), f&quot;  ({clear:.1f} times above the rest)&quot; + (&quot;&quot; if clear &gt; 1.5 else &quot;  can&#x27;t be trusted&quot;))
+
+print(&quot;\nHow much a longer code gains:&quot;)
+for n in (1, 7, 31, 127):
+    sent = stretch(random_code(n), 4); hits = 0
+    for _ in range(12):
+        d = best(correlate(sent, cable(sent, 40, 0.3, 0.6, 1100))); hits += abs(d - 80) &lt; 2
+    print(f&quot;  {n:4} bits: right {hits:2} times out of 12&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Two lines.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>A ratio needs no reference</summary><pre class="snip"><code>float part = mean16(1) / 65472.0</code></pre><p>Resistor and converter hang on the same 5 V. If they sag, both sag, and the ratio stays.</p></details><details class="sc-why"><summary>Turn the question round</summary><pre class="snip"><code>return cal.bandgap * 65472.0 / mean16(14)</code></pre><p>It measures the known inner reference against the unknown 5 V. From that it works out the 5 V.</p></details><details class="sc-why"><summary>It keeps what it learned</summary><pre class="snip"><code>EEPROM.put(0, cal)</code></pre><p>The calibration survives when you unplug it. The magic number shows whether there is one at all.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: the sent code is twice as long. By how much does the echo rise above the noise? (√2 times.)</p></div></li></ol><h2>🛠️ Part B: The meter</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>📏 Multimeter</summary><p><strong>What it is:</strong> Measures voltage, current and resistance.</p><p><strong>Why it's here:</strong> Checks your prediction.</p></details><details class="sc-why"><summary>〰️ Resistors: three 10 kΩ, one 100 kΩ, one 47 kΩ, 1% if possible</summary><p><strong>What it is:</strong> Brown-black-orange and so on.</p><p><strong>Why it's here:</strong> Known values.</p></details><details class="sc-why"><summary>🥫 Capacitors to test</summary><p><strong>What it is:</strong> 1 µF to 100 µF.</p><p><strong>Why it's here:</strong> Unknown values.</p></details><details class="sc-why"><summary>🔋 9 V block battery</summary><p><strong>What it is:</strong> With a clip.</p><p><strong>Why it's here:</strong> A voltage to test.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Multimeter</td><td>1</td><td>£10–15</td></tr><tr><td>Resistors: three 10 kΩ, one 100 kΩ, one 47 kΩ, 1% if possible</td><td>5</td><td>15p</td></tr><tr><td>Capacitors to test</td><td>3</td><td>30p</td></tr><tr><td>9 V block battery</td><td>1</td><td>£2</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Wire it</strong></label><div class="sc-body"><p>Unplug the USB.</p><table class="sc-table"><tr><th>Part</th><th>From</th><th>To</th></tr><tr><td>Volts</td><td>test lead +</td><td>100 kΩ, to A0; from A0 47 kΩ to GND</td></tr><tr><td>Volts</td><td>test lead −</td><td>GND</td></tr><tr><td>Ohms</td><td>Uno 7</td><td>10 kΩ, to A1; the unknown resistor from A1 to GND</td></tr><tr><td>Farads</td><td>Uno 8</td><td>10 kΩ, to A2; the unknown capacitor from A2 to GND (stripe to GND)</td></tr></table><p class="check"><strong>✅ Done when:</strong> Three corners on the breadboard. Label them.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-o4.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// A bench meter that calibrates itself: volts, ohms and farads, each with its uncertainty.
+// Board: Arduino Uno. See the page for the wiring.
+// A0: volts (through 100k and 47k). A1: ohms (10k to pin 7, part to GND). A2: farads (10k from pin 8, capacitor to GND)
+// Type: v, r or c to measure. k 4.983 = the real voltage at the 5V pin, from a good meter
+
+#include &lt;EEPROM.h&gt;
+
+const float DIVIDER = (100.0 + 47.0) / 47.0;
+const float RKNOWN = 10000, RCAP = 10000;
+struct Cal { unsigned int magic; float bandgap; } cal;         // the inner reference: about 1.1 V, different in every chip
+
+unsigned int mean16(byte channel) {                            // 64 readings, added up: 1023 becomes 65472
+  ADMUX = bit(REFS0) | channel; delay(channel == 14 ? 5 : 1);
+  unsigned int s = 0;
+  for (byte i = 0; i &lt; 64; i++) { ADCSRA |= bit(ADSC); while (ADCSRA &amp; bit(ADSC)) { } s += ADC; }
+  return s;
+}
+
+float supply() { return cal.bandgap * 65472.0 / mean16(14); }  // measure the known one against the unknown 5 V
+
+void show(float v, float u, const char* unit) {
+  const char* p = &quot;&quot;; float f = 1;
+  if (v &lt; 1e-6) { p = &quot;n&quot;; f = 1e9; } else if (v &lt; 1e-3) { p = &quot;u&quot;; f = 1e6; } else if (v &lt; 1) { p = &quot;m&quot;; f = 1e3; } else if (v &gt;= 1e3) { p = &quot;k&quot;; f = 1e-3; }
+  Serial.print(v * f, 3); Serial.print(&quot; +- &quot;); Serial.print(u * f, 3); Serial.print(&#x27; &#x27;); Serial.print(p); Serial.println(unit);
+}
+
+void volts() {
+  float vcc = supply(), v = mean16(0) / 65472.0 * vcc * DIVIDER;
+  show(v, sqrt(sq(v * 0.004) + sq(vcc / 1023 / 2 * DIVIDER)), &quot;V&quot;);           // reference and divider, half a step
+}
+
+void ohms() {
+  pinMode(7, OUTPUT); digitalWrite(7, HIGH); delay(5);
+  float part = mean16(1) / 65472.0;                            // a ratio: the 5 V don&#x27;t matter at all
+  digitalWrite(7, LOW);
+  if (part &gt; 0.995) { Serial.println(&quot;open&quot;); return; }
+  float r = RKNOWN * part / (1 - part);
+  show(r, r * sqrt(sq(0.01) + sq(0.0005 / (part * (1 - part)))), &quot;ohm&quot;);      // the 1% resistor, half a step
+}
+
+void farads() {
+  pinMode(8, OUTPUT); digitalWrite(8, LOW);
+  unsigned long t0 = millis();
+  while (analogRead(A2) &gt; 2 &amp;&amp; millis() - t0 &lt; 5000) { }       // empty it
+  digitalWrite(8, HIGH); t0 = micros();
+  while (analogRead(A2) &lt; 647 &amp;&amp; micros() - t0 &lt; 10000000UL) { }      // 63.2%: one time constant
+  unsigned long t = micros() - t0;
+  digitalWrite(8, LOW);
+  float c = t * 1e-6 / RCAP;
+  if (t &lt; 300) { Serial.println(&quot;too small for this meter&quot;); return; }
+  show(c, c * sqrt(sq(0.015) + sq(112.0 / t)), &quot;F&quot;);           // the resistor and pin, and one reading of 112 us
+}
+
+void setup() {
+  Serial.begin(115200);
+  EEPROM.get(0, cal);
+  if (cal.magic != 0xCA1B || !(cal.bandgap &gt; 0.9 &amp;&amp; cal.bandgap &lt; 1.3)) { cal.magic = 0xCA1B; cal.bandgap = 1.1; Serial.println(&quot;not calibrated yet: up to 10% off&quot;); }
+  Serial.print(&quot;supply: &quot;); Serial.print(supply(), 3); Serial.println(&quot; V.  Type v, r, c or k&quot;);
+}
+
+void loop() {
+  if (!Serial.available()) return;
+  char c = Serial.read();
+  if (c == &#x27;v&#x27;) volts();
+  if (c == &#x27;r&#x27;) ohms();
+  if (c == &#x27;c&#x27;) farads();
+  if (c == &#x27;k&#x27;) {
+    float real = Serial.parseFloat();
+    if (real &gt; 4 &amp;&amp; real &lt; 5.5) {
+      cal.bandgap = real * mean16(14) / 65472.0; EEPROM.put(0, cal);
+      Serial.print(&quot;inner reference: &quot;); Serial.print(cal.bandgap, 4); Serial.println(&quot; V, saved&quot;);
+    } else Serial.println(&quot;type k and the voltage at the 5V pin, such as k 4.983&quot;);
+  }
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> “not calibrated yet: up to 10% off”, and your supply's voltage as it sees it.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Calibrate</strong></label><div class="sc-body"><p>Measure the Uno's 5V pin with your good meter, for example 4.983. Type <code>k 4.983</code>.</p><p class="check"><strong>✅ Done when:</strong> “inner reference: 1.0960 V, saved”. Yours will be between 1.0 and 1.2.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Volts</strong></label><div class="sc-body"><p>Test lead on the 9 V battery. Type <code>v</code>.</p><p class="why">🤔 <strong>What's the largest voltage?</strong> 5 V × 147 ÷ 47 = 15.6 V. Never go above it.</p><p class="check"><strong>✅ Done when:</strong> For example 8.958 ± 0.037 V. Does your good meter agree within that?</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Ohms</strong></label><div class="sc-body"><p>Try 1 kΩ, 4.7 kΩ and 100 kΩ. Type <code>r</code>.</p><p class="check"><strong>✅ Done when:</strong> 4.677 ± 0.048 kΩ. The uncertainty grows if the value is far from 10 kΩ. Why?</p><details class="sc-why"><summary>Check your answer</summary><p>The ratio then sits near 0 or 1, where one step of the converter means a lot.</p></details></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Farads</strong></label><div class="sc-body"><p>Type <code>c</code>.</p><p class="check"><strong>✅ Done when:</strong> 10.0 ± 0.2 µF, for example. Electrolytics may be 20% off their label, so don't blame the meter.</p></div></li><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>Unplug and plug in</strong></label><div class="sc-body"><p class="check"><strong>✅ Done when:</strong> No “not calibrated yet”. It remembers.</p></div></li><li class="g-step" data-n="18"><label class="tick"><input type="checkbox" data-step="18"> <strong>Test its honesty</strong></label><div class="sc-body"><p>Measure ten things with this meter and with the good one. How often do they agree within the stated uncertainty?</p><p class="check"><strong>✅ Done when:</strong> At least 6 or 7 of 10. If it's fewer, your meter boasts. If it's 10 with room to spare, it's too shy.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="19"><li class="g-step" data-n="19"><label class="tick"><input type="checkbox" data-step="19"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>At most 15 V, and only from batteries. Never measure the mains or anything that's plugged into it.</li><li>Discharge capacitors before you put them in.</li><li>Mind the stripe on electrolytic capacitors: it goes to GND.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Solder it onto a board with an OLED: your own instrument.</li><li>Use the correlation to find the distance to a wall with two microphones, or the speed of a rover.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Add three more known resistors and switch the range by itself.</li><li>Send the code with the Uno and an ultrasound module. How much farther does it reach?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-o4">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-o4";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

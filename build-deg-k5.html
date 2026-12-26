@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>It learns while you watch · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-k5">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 3 · Machine Learning, unit 5</span></div>
+    <h1>It learns while you watch</h1>
+    <p class="lede-left">No training on a big computer. Show it a gesture five times, and it knows it. It simply asks the nearest memories to vote.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Lets neighbours vote.</li><li>Squeezes 45 numbers into 3.</li><li>Finds groups that nobody has named.</li><li>Learns gestures on a XIAO.</li></ul><p class="muted">Lab for <a href="degree.html#mlr5">Machine Learning, unit 5</a>. Time: an hour and a half, and an hour with parts. Cost: about £10 with a board.</p></section>
+    <h2>🐍 Part A: Neighbours, directions, groups</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>80 recordings of four gestures. You let the 79 nearest ones vote. What comes out?</p><details class="sc-why"><summary>Check your answer</summary><p>Nearly everybody votes, so the largest class always wins. That's useless.</p></details><p class="check"><strong>✅ Done when:</strong> A guess.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-k5-groups.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Forty-five numbers for each gesture. Squeeze them into two, find groups without any labels, and let neighbours vote.
+import math, random
+random.seed(7)
+NAMES = [&quot;circle&quot;, &quot;zigzag&quot;, &quot;stab&quot;, &quot;shake&quot;]
+
+def gesture(k):                                      # 15 steps of x, y, z
+    size, wind, late = random.uniform(0.7, 1.3), random.uniform(0.9, 1.1), random.uniform(-0.05, 0.05)
+    out = []
+    for n in range(15):
+        t = n / 15 + late; w = 2 * math.pi * t * wind
+        x, y, z = [(math.sin(w), math.cos(w), 0), (math.sin(2 * w), 0.3, 0.2 * math.sin(4 * w)),
+                   (0, 1.8 * math.exp(-((t - 0.4) * 8) ** 2) - math.exp(-((t - 0.65) * 8) ** 2), 0), (0.9 * math.sin(4 * w), 0, 0.9 * math.sin(4 * w))][k]
+        out += [size * v + random.gauss(0, 0.2) for v in (x, y, z)]
+    return out
+
+data = [(gesture(k), k) for k in range(4) for _ in range(30)]
+random.shuffle(data); train, test = data[:80], data[80:]
+
+def far(a, b): return sum((p - q) ** 2 for p, q in zip(a, b))
+
+def vote(train, f, k):
+    # TODO 1: take the k nearest recordings, and return the label that comes up most often
+    return 0
+
+print(&quot;neighbours   right on new gestures&quot;)
+for k in (1, 3, 5, 15, 79): print(f&quot;{k:6} {100 * sum(vote(train, f, k) == l for f, l in test) / len(test):16.0f}%&quot;)
+
+# PCA: find the directions in which the recordings differ the most
+D = 45; mean = [sum(f[i] for f, _ in train) / len(train) for i in range(D)]
+centred = [[v - m for v, m in zip(f, mean)] for f, _ in train]
+total = sum(sum(v * v for v in f) for f in centred); axes = []
+for _ in range(4):
+    a = [random.gauss(0, 1) for _ in range(D)]
+    for _ in range(60):                              # pull the arrow towards the longest direction, again and again
+        # TODO 2: s = for each recording, its dot product with a. New a = the sum of s x recording
+        break
+        for b in axes:                               # stay at a right angle to those already found
+            d = sum(p * q for p, q in zip(a, b)); a = [p - d * q for p, q in zip(a, b)]
+        n = math.sqrt(sum(v * v for v in a)); a = [v / n for v in a]
+    n = math.sqrt(sum(v * v for v in a)); axes.append([v / n for v in a])
+flat = lambda f, k: [sum((v - m) * a for v, m, a in zip(f, mean, ax)) for ax in axes[:k]]
+print(&quot;\ndirections   how much of the differences they keep   right with 3 neighbours&quot;)
+for k in (1, 2, 3, 4):
+    kept = sum(sum(v * v for v in flat(f, k)) for f, _ in train) / total
+    small = [(flat(f, k), l) for f, l in train]
+    print(f&quot;{k:6} {100 * kept:26.0f}% {100 * sum(vote(small, flat(f, k), 3) == l for f, l in test) / len(test):31.0f}%&quot;)
+
+grid = [[&quot; &quot;] * 61 for _ in range(19)]
+for f, l in train:
+    x, y = flat(f, 2); r, c = 9 - round(y * 2), 30 + round(x * 5)
+    if 0 &lt;= r &lt; 19 and 0 &lt;= c &lt; 61: grid[r][c] = &quot;czts&quot;[l]
+print(&quot;\nthe two best directions (c circle, z zigzag, t stab, s shake):&quot;)
+for row in grid: print(&quot;   &quot; + &quot;&quot;.join(row).rstrip())
+
+# k-means: groups without labels
+best = None
+for _ in range(10):                                  # it may start badly, so try ten times
+    mid = [f for f, _ in random.sample(train, 4)]
+    for _ in range(20):
+        group = [min(range(4), key=lambda g: far(f, mid[g])) for f, _ in train]
+        # TODO 3: move each middle to the mean of its group (leave it if the group is empty)
+        pass
+    cost = sum(far(f, mid[g]) for (f, _), g in zip(train, group))
+    if best is None or cost &lt; best[0]: best = (cost, group)
+print(&quot;\ngroups that it found by itself (rows), and what was in them:&quot;)
+print(&quot;        &quot; + &quot;&quot;.join(f&quot;{n:&gt;8}&quot; for n in NAMES))
+for g in range(4): print(f&quot;group {g + 1} &quot; + &quot;&quot;.join(f&quot;{sum(1 for (f, l), q in zip(train, best[1]) if q == g and l == k):8}&quot; for k in range(4)))</code></pre></details><p class="check"><strong>✅ Done when:</strong> 20% right, an empty map and one large group. Three parts are missing.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: vote</strong></label><div class="sc-body"><p>Sort by distance, take the first k, and count.</p><p class="check"><strong>✅ Done when:</strong> 100% from 1 to 15 neighbours, and 12% with 79.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: directions</strong></label><div class="sc-body"><p>45 numbers for each gesture, but many of them move together. Look for the direction in which the recordings differ the most. Then the next one, at a right angle to it.</p><p class="check"><strong>✅ Done when:</strong> Two directions keep 49% of the differences, and that's already enough for 98% right. This is PCA.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Look at the map</strong></label><div class="sc-body"><p class="check"><strong>✅ Done when:</strong> Four clouds. The s of the shakes lie in two clouds, because some began a bit earlier.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>TODO 3: groups without names</strong></label><div class="sc-body"><p>Move each middle to the mean of its group, again and again. This is k-means.</p><p class="check"><strong>✅ Done when:</strong> Circles and stabs are found cleanly. The shakes are split, and some of them end up with the zigzags. It finds groups, but not always yours.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-k5.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># Forty-five numbers for each gesture. Squeeze them into two, find groups without any labels, and let neighbours vote.
+import math, random
+random.seed(7)
+NAMES = [&quot;circle&quot;, &quot;zigzag&quot;, &quot;stab&quot;, &quot;shake&quot;]
+
+def gesture(k):                                      # 15 steps of x, y, z
+    size, wind, late = random.uniform(0.7, 1.3), random.uniform(0.9, 1.1), random.uniform(-0.05, 0.05)
+    out = []
+    for n in range(15):
+        t = n / 15 + late; w = 2 * math.pi * t * wind
+        x, y, z = [(math.sin(w), math.cos(w), 0), (math.sin(2 * w), 0.3, 0.2 * math.sin(4 * w)),
+                   (0, 1.8 * math.exp(-((t - 0.4) * 8) ** 2) - math.exp(-((t - 0.65) * 8) ** 2), 0), (0.9 * math.sin(4 * w), 0, 0.9 * math.sin(4 * w))][k]
+        out += [size * v + random.gauss(0, 0.2) for v in (x, y, z)]
+    return out
+
+data = [(gesture(k), k) for k in range(4) for _ in range(30)]
+random.shuffle(data); train, test = data[:80], data[80:]
+
+def far(a, b): return sum((p - q) ** 2 for p, q in zip(a, b))
+
+def vote(train, f, k):
+    near = [label for _, label in sorted((far(f, g), label) for g, label in train)[:k]]
+    return max(set(near), key=near.count)
+
+print(&quot;neighbours   right on new gestures&quot;)
+for k in (1, 3, 5, 15, 79): print(f&quot;{k:6} {100 * sum(vote(train, f, k) == l for f, l in test) / len(test):16.0f}%&quot;)
+
+# PCA: find the directions in which the recordings differ the most
+D = 45; mean = [sum(f[i] for f, _ in train) / len(train) for i in range(D)]
+centred = [[v - m for v, m in zip(f, mean)] for f, _ in train]
+total = sum(sum(v * v for v in f) for f in centred); axes = []
+for _ in range(4):
+    a = [random.gauss(0, 1) for _ in range(D)]
+    for _ in range(60):                              # pull the arrow towards the longest direction, again and again
+        s = [sum(p * q for p, q in zip(f, a)) for f in centred]
+        a = [sum(si * f[i] for si, f in zip(s, centred)) for i in range(D)]
+        for b in axes:                               # stay at a right angle to those already found
+            d = sum(p * q for p, q in zip(a, b)); a = [p - d * q for p, q in zip(a, b)]
+        n = math.sqrt(sum(v * v for v in a)); a = [v / n for v in a]
+    n = math.sqrt(sum(v * v for v in a)); axes.append([v / n for v in a])
+flat = lambda f, k: [sum((v - m) * a for v, m, a in zip(f, mean, ax)) for ax in axes[:k]]
+print(&quot;\ndirections   how much of the differences they keep   right with 3 neighbours&quot;)
+for k in (1, 2, 3, 4):
+    kept = sum(sum(v * v for v in flat(f, k)) for f, _ in train) / total
+    small = [(flat(f, k), l) for f, l in train]
+    print(f&quot;{k:6} {100 * kept:26.0f}% {100 * sum(vote(small, flat(f, k), 3) == l for f, l in test) / len(test):31.0f}%&quot;)
+
+grid = [[&quot; &quot;] * 61 for _ in range(19)]
+for f, l in train:
+    x, y = flat(f, 2); r, c = 9 - round(y * 2), 30 + round(x * 5)
+    if 0 &lt;= r &lt; 19 and 0 &lt;= c &lt; 61: grid[r][c] = &quot;czts&quot;[l]
+print(&quot;\nthe two best directions (c circle, z zigzag, t stab, s shake):&quot;)
+for row in grid: print(&quot;   &quot; + &quot;&quot;.join(row).rstrip())
+
+# k-means: groups without labels
+best = None
+for _ in range(10):                                  # it may start badly, so try ten times
+    mid = [f for f, _ in random.sample(train, 4)]
+    for _ in range(20):
+        group = [min(range(4), key=lambda g: far(f, mid[g])) for f, _ in train]
+        for g in range(4):
+            mine = [f for (f, _), q in zip(train, group) if q == g]
+            if mine: mid[g] = [sum(c) / len(mine) for c in zip(*mine)]
+    cost = sum(far(f, mid[g]) for (f, _), g in zip(train, group))
+    if best is None or cost &lt; best[0]: best = (cost, group)
+print(&quot;\ngroups that it found by itself (rows), and what was in them:&quot;)
+print(&quot;        &quot; + &quot;&quot;.join(f&quot;{n:&gt;8}&quot; for n in NAMES))
+for g in range(4): print(f&quot;group {g + 1} &quot; + &quot;&quot;.join(f&quot;{sum(1 for (f, l), q in zip(train, best[1]) if q == g and l == k):8}&quot; for k in range(4)))</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Two lines, two lines and three lines.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Nothing is learnt in advance</summary><pre class="snip"><code>near = [label for _, label in sorted(</code></pre><p>It just remembers the examples. New ones count at once. The price: each question means a look at all of them.</p></details><details class="sc-why"><summary>Ten starts</summary><pre class="snip"><code>for _ in range(10):</code></pre><p>k-means can get stuck in a bad arrangement. So you start it ten times and keep the best.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: you have 1,000 recordings of 45 bytes. How much memory is that? (45 KB.)</p></div></li></ol><h2>🛠️ Part B: On the XIAO</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details><details class="sc-why"><summary>📡 XIAO ESP32-S3 with its antenna</summary><p><strong>What it is:</strong> With pins soldered on.</p><p><strong>Why it's here:</strong> Runs the program.</p></details><details class="sc-why"><summary>🧭 MPU6050 motion sensor</summary><p><strong>What it is:</strong> A small blue board with 8 pins.</p><p><strong>Why it's here:</strong> Feels every push and turn.</p></details><details class="sc-why"><summary>💡 LED and 330 Ω resistor</summary><p><strong>What it is:</strong> Orange-orange-brown.</p><p><strong>Why it's here:</strong> Blinks the number of the gesture.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr><tr><td>XIAO ESP32-S3 with its antenna</td><td>1</td><td>£7</td></tr><tr><td>MPU6050 motion sensor</td><td>1</td><td>£3</td></tr><tr><td>LED and 330 Ω resistor</td><td>1</td><td>10p</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Try it in Wokwi</strong></label><div class="sc-body"><p>Open <a href='https://wokwi.com/projects/new/esp32-s3' target='_blank' rel='noopener'>a new ESP32-S3 project in Wokwi</a>. Replace what's in <code>diagram.json</code> with this:</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1, &quot;author&quot;: &quot;&quot;, &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;led&quot;, &quot;top&quot;: -60, &quot;left&quot;: 120, &quot;attrs&quot;: { &quot;color&quot;: &quot;green&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r&quot;, &quot;top&quot;: 40, &quot;left&quot;: 120, &quot;attrs&quot;: { &quot;value&quot;: &quot;330&quot; } }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;xiao:TX&quot;, &quot;$serialMonitor:RX&quot;, &quot;&quot;, [] ], [ &quot;xiao:RX&quot;, &quot;$serialMonitor:TX&quot;, &quot;&quot;, [] ],
+    [ &quot;xiao:D2&quot;, &quot;r:1&quot;, &quot;green&quot;, [] ], [ &quot;r:2&quot;, &quot;led:A&quot;, &quot;green&quot;, [] ], [ &quot;led:C&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ]
+}</code></pre></details><p>Then replace what's in <code>sketch.ino</code> with the program, and press ▶.</p><details class="g-code" open><summary>⌨️ deg-k5.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Learns your gestures while you wait: show each one five times, and it recognises them from then on.
+// Board: XIAO ESP32-S3. MPU6050: VCC to 3V3, GND to GND, SDA to D4, SCL to D5. LED with 330 ohm on D2.
+// Type 1, 2 or 3 to teach the next five gestures. 0 forgets everything.
+
+#include &lt;Wire.h&gt;
+#define SIMULATE 1                             // 1: pretend motion, for Wokwi. 0: the real sensor
+
+const int MPU = 0x68, LAMP = D2;
+const int STEPS = 15, D = STEPS * 3, ROOM = 30, K = 3;
+int8_t known[ROOM][D]; uint8_t labels[ROOM]; int have = 0;
+int teaching = 0, left_ = 0;
+int pretendKind = 1;
+
+void readMotion(float v[3]) {
+  if (SIMULATE) {                              // every 3 s a gesture: 1 a circle, 2 a stab, 3 a shake
+    static int last = -1; int turn = millis() / 3000;
+    float t = (millis() % 3000) / 1000.0 - 1.5;
+    if (turn != last) { last = turn; pretendKind = turn &lt; 15 ? turn / 5 + 1 : random(1, 4); }
+    v[0] = v[1] = 0; v[2] = 1;
+    if (t &gt; 0 &amp;&amp; t &lt; 0.75) {
+      float w = 6.283 * t / 0.75;
+      if (pretendKind == 1) { v[0] += sin(w); v[1] += cos(w); }
+      if (pretendKind == 2) v[1] += 1.8 * exp(-sq((t - 0.3) * 9)) - exp(-sq((t - 0.48) * 9));
+      if (pretendKind == 3) { v[0] += 0.9 * sin(4 * w); v[2] += 0.9 * sin(4 * w); }
+    }
+    for (int i = 0; i &lt; 3; i++) v[i] += random(-80, 81) / 1000.0;
+    return;
+  }
+  Wire.beginTransmission(MPU); Wire.write(0x3B); Wire.endTransmission(false);
+  Wire.requestFrom(MPU, 6);
+  for (int i = 0; i &lt; 3; i++) { int hi = Wire.read(), lo = Wire.read(); v[i] = (int16_t)(hi &lt;&lt; 8 | lo) / 8192.0; }
+}
+
+long far(const int8_t *a, const int8_t *b) { long s = 0; for (int i = 0; i &lt; D; i++) { int d = a[i] - b[i]; s += (long)d * d; } return s; }
+
+// The K nearest vote. Returns 0 if they don&#x27;t agree, or if even the nearest one is far away.
+int recognise(const int8_t *g) {
+  long best[K]; int who[K];
+  for (int k = 0; k &lt; K; k++) { best[k] = 2000000000; who[k] = 0; }
+  for (int i = 0; i &lt; have; i++) {
+    long d = far(g, known[i]);
+    for (int k = 0; k &lt; K; k++) if (d &lt; best[k]) {
+      for (int j = K - 1; j &gt; k; j--) { best[j] = best[j - 1]; who[j] = who[j - 1]; }
+      best[k] = d; who[k] = labels[i]; break;
+    }
+  }
+  if (sqrt(best[0] / (float)D) &gt; 22) return 0;            // on average more than 0.7 g off: that&#x27;s nothing I know
+  int votes[4] = {0};
+  for (int k = 0; k &lt; K; k++) votes[who[k]]++;
+  for (int l = 1; l &lt; 4; l++) if (votes[l] * 2 &gt; K) return l;
+  return 0;
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(LAMP, OUTPUT);
+  if (!SIMULATE) {
+    Wire.begin();
+    Wire.beginTransmission(MPU); Wire.write(0x6B); Wire.write(0); Wire.endTransmission();
+    Wire.beginTransmission(MPU); Wire.write(0x1C); Wire.write(0x08); Wire.endTransmission();
+  }
+  Serial.println(&quot;Type 1, 2 or 3, then make that gesture five times.&quot;);
+}
+
+void loop() {
+  if (SIMULATE &amp;&amp; left_ == 0 &amp;&amp; have &lt; 15) { teaching = have / 5 + 1; left_ = 5; Serial.printf(&quot;(pretend) teaching %d\n&quot;, teaching); }
+  if (Serial.available()) {
+    char c = Serial.read();
+    if (c &gt;= &#x27;1&#x27; &amp;&amp; c &lt;= &#x27;3&#x27;) { teaching = c - &#x27;0&#x27;; left_ = 5; Serial.printf(&quot;show me %d, five times\n&quot;, teaching); }
+    if (c == &#x27;0&#x27;) { have = 0; Serial.println(&quot;forgotten&quot;); }
+  }
+  static float rest[3] = {0, 0, 1};                        // where “down” is right now
+  float v[3]; readMotion(v);
+  float moved = 0;
+  for (int i = 0; i &lt; 3; i++) moved += sq(v[i] - rest[i]);
+  if (moved &lt; sq(0.35)) { for (int i = 0; i &lt; 3; i++) rest[i] += (v[i] - rest[i]) * 0.1; delay(10); return; }
+
+  int8_t g[D]; unsigned long next = millis();              // 15 points in 0.75 s
+  for (int s = 0; s &lt; STEPS; s++) {
+    float sum[3] = {0, 0, 0};
+    for (int k = 0; k &lt; 5; k++) { readMotion(v); for (int i = 0; i &lt; 3; i++) sum[i] += v[i] - rest[i]; next += 10; while ((long)(millis() - next) &lt; 0) delay(1); }
+    for (int i = 0; i &lt; 3; i++) g[s * 3 + i] = constrain(sum[i] / 5 * 32, -127, 127);          // 32 steps for each g
+  }
+  if (left_ &gt; 0) {
+    if (have &lt; ROOM) { memcpy(known[have], g, D); labels[have++] = teaching; }
+    left_--;
+    Serial.printf(&quot;learnt %d (%d to go)\n&quot;, teaching, left_);
+  } else if (have &gt;= K) {
+    int r = recognise(g);
+    if (r) Serial.printf(&quot;that&#x27;s %d\n&quot;, r); else Serial.println(&quot;don&#x27;t know that one&quot;);
+    for (int i = 0; i &lt; r; i++) { digitalWrite(LAMP, HIGH); delay(120); digitalWrite(LAMP, LOW); delay(120); }
+    if (SIMULATE) Serial.printf(&quot;   (it was %d)\n&quot;, pretendKind);
+  }
+  delay(400);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> It teaches itself three pretend gestures, then names new ones: “that's 2 (it was 2)”.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Set up the Arduino IDE</strong></label><div class="sc-body"><p>In Arduino IDE: <strong>File → Preferences</strong>, add <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code> to the board manager URLs. In <strong>Tools → Board → Boards Manager</strong>, install <strong>esp32 by Espressif Systems</strong>. Choose the board <strong>XIAO_ESP32S3</strong>.</p><p class="check"><strong>✅ Done when:</strong> The board and its port are chosen.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Wire it</strong></label><div class="sc-body"><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>MPU6050 VCC</td><td>XIAO 3V3</td></tr><tr><td>MPU6050 GND</td><td>XIAO GND</td></tr><tr><td>MPU6050 SDA</td><td>XIAO D4</td></tr><tr><td>MPU6050 SCL</td><td>XIAO D5</td></tr></table><p>And D2 → 330 Ω → LED → GND.</p><p class="check"><strong>✅ Done when:</strong> Four wires and a lamp.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Teach it</strong></label><div class="sc-body"><p>Set <code>SIMULATE</code> to 0 and upload. Type <code>1</code>, and make a circle five times. <code>2</code>: a stab. <code>3</code>: a shake.</p><p class="check"><strong>✅ Done when:</strong> “learnt 3 (0 to go)”.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Test it</strong></label><div class="sc-body"><p>Make 30 gestures in mixed order, and keep a tally.</p><p class="why">🤔 <strong>It says “don't know that one” too often</strong> Raise the 22 in <code>recognise</code>. If it recognises nonsense, lower it.</p><p class="check"><strong>✅ Done when:</strong> More than 25 of 30.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Give it to someone else</strong></label><div class="sc-body"><p class="check"><strong>✅ Done when:</strong> Worse. Let them teach it five times, and it's good again. That's the charm of this method.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="17"><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Make room before you swing anything.</li><li>Tape the sensor down well. A loose one flies.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Put it into a wand, a glove or your smart ring, and send the result to your glasses.</li><li>Compare with Edge Impulse, which builds a small network from the same recordings.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Store the examples in flash, so that they survive a restart.</li><li>Use PCA to store 3 numbers in place of 45. How many gestures fit then?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-k5">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-k5";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

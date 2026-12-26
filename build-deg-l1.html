@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A sensor that reports in · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-l1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 3 · Embedded Systems, unit 2</span></div>
+    <h1>A sensor that reports in</h1>
+    <p class="lede-left">A web request takes over 120 bytes to say “431”. MQTT needs 22, and it even tells the others when you've died.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Builds an MQTT message byte by byte.</li><li>Writes the rule for topics with wildcards.</li><li>Runs a sensor and a lamp over a real broker.</li></ul><p class="muted">Lab for <a href="degree.html#ems2">Embedded Systems, unit 2</a>. Time: an hour and a half. Cost: nothing in Wokwi.</p></section>
+    <h2>🐍 Part A: Inside the protocol</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>A sensor in a cellar reports to five phones. Should it know all five?</p><details class="sc-why"><summary>Check your answer</summary><p>Better not. It tells <strong>one</strong> broker, and the broker tells whoever asked. Then phones may come and go.</p></details><p class="check"><strong>✅ Done when:</strong> One sentence.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-l1-mqtt.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># MQTT from the inside: the bytes of a message, and a tiny broker that hands messages on.
+def text(s): b = s.encode(); return bytes([len(b) &gt;&gt; 8, len(b) &amp; 255]) + b
+
+def length(n):                                      # 7 bits a byte. The top bit says: there&#x27;s more
+    # TODO 1: while n is above 127, put out n % 128 + 128 and go on with n // 128. Then put out n
+    return bytes([n &amp; 127])
+
+def publish(topic, message, retain=False):
+    body = text(topic) + message.encode()
+    return bytes([0x30 | retain]) + length(len(body)) + body
+
+def matches(pattern, topic):                        # &quot;+&quot; stands for one level, &quot;#&quot; for all the rest
+    # TODO 2: split both at &quot;/&quot;. Compare level by level
+    return pattern == topic
+
+print(&quot;lengths:&quot;, &quot; &quot;.join(f&quot;{n}={length(n).hex()}&quot; for n in (5, 127, 128, 321, 16383)))
+p = publish(&quot;home/desk/light&quot;, &quot;431&quot;)
+print(&quot;one message:&quot;, p.hex(&quot; &quot;), f&quot;({len(p)} bytes)&quot;)
+web = &quot;POST /home/desk/light HTTP/1.1\r\nHost: example.org\r\nUser-Agent: ESP32HTTPClient\r\nConnection: close\r\nContent-Length: 3\r\n\r\n431&quot;
+print(f&quot;the same as a web request: {len(web)} bytes, plus an answer, plus a new connection each time\n&quot;)
+
+for pattern, topic, want in ((&quot;home/desk/light&quot;, &quot;home/desk/light&quot;, True), (&quot;home/+/light&quot;, &quot;home/desk/light&quot;, True), (&quot;home/+/light&quot;, &quot;home/desk/lamp&quot;, False),
+                             (&quot;home/#&quot;, &quot;home/desk/light&quot;, True), (&quot;+/light&quot;, &quot;home/desk/light&quot;, False), (&quot;home/+&quot;, &quot;home&quot;, False), (&quot;#&quot;, &quot;anything/at/all&quot;, True)):
+    print(f&quot;{pattern:16} {topic:18} {&#x27;ok&#x27; if matches(pattern, topic) == want else &#x27;WRONG&#x27;}&quot;)
+
+class Broker:
+    def __init__(self): self.subs, self.kept, self.wills = {}, {}, {}
+    def connect(self, name, will=None): self.subs[name] = []; self.wills[name] = will
+    def subscribe(self, name, pattern):
+        self.subs[name].append(pattern)
+        for t, m in self.kept.items():
+            if matches(pattern, t): print(f&quot;      {name} gets {t} = {m}   (kept from before)&quot;)
+    def publish(self, topic, message, retain=False):
+        if retain: self.kept[topic] = message
+        for name, patterns in self.subs.items():
+            if any(matches(q, topic) for q in patterns): print(f&quot;      {name} gets {topic} = {message}&quot;)
+    def lost(self, name):                           # the line went dead without a goodbye
+        will = self.wills.pop(name); del self.subs[name]
+        if will: self.publish(will[0], will[1], True)
+
+b = Broker()
+print(&quot;\nthe sensor connects, and leaves a last will&quot;)
+b.connect(&quot;sensor&quot;, (&quot;home/desk/status&quot;, &quot;offline&quot;)); b.publish(&quot;home/desk/status&quot;, &quot;online&quot;, True)
+print(&quot;it reports 431, and asks for it to be kept&quot;); b.publish(&quot;home/desk/light&quot;, &quot;431&quot;, True)
+print(&quot;the phone connects later&quot;); b.connect(&quot;phone&quot;); b.subscribe(&quot;phone&quot;, &quot;home/desk/#&quot;)
+print(&quot;the sensor reports 502&quot;); b.publish(&quot;home/desk/light&quot;, &quot;502&quot;, True)
+print(&quot;somebody pulls the plug&quot;); b.lost(&quot;sensor&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> Some lines say WRONG, and the phone gets nothing.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: the length</strong></label><div class="sc-body"><p>Seven bits in each byte. The top bit says that another one follows.</p><p class="check"><strong>✅ Done when:</strong> 128 = 8001, and 321 = c102. So short messages need only one byte for their length.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: topics</strong></label><div class="sc-body"><p><code>+</code> stands for one level, and <code>#</code> for all the rest.</p><p class="check"><strong>✅ Done when:</strong> All seven lines say ok.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Follow the story</strong></label><div class="sc-body"><p>Read the last part. Which message does the phone get, although it was sent before it connected?</p><details class="sc-why"><summary>Check your answer</summary><p>Both kept ones: “online” and 431. A new phone knows the state at once. That's what “retain” does.</p></details><p class="check"><strong>✅ Done when:</strong> You can explain “kept”.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>The last will</strong></label><div class="sc-body"><p>Who sends “offline”?</p><details class="sc-why"><summary>Check your answer</summary><p>The <strong>broker</strong>. The sensor left the message with it when it connected, like a will. A dead sensor can't say that it's dead.</p></details><p class="check"><strong>✅ Done when:</strong> The broker.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-l1.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># MQTT from the inside: the bytes of a message, and a tiny broker that hands messages on.
+def text(s): b = s.encode(); return bytes([len(b) &gt;&gt; 8, len(b) &amp; 255]) + b
+
+def length(n):                                      # 7 bits a byte. The top bit says: there&#x27;s more
+    out = []
+    while n &gt; 127: out.append(n % 128 + 128); n //= 128
+    return bytes(out + [n])
+
+def publish(topic, message, retain=False):
+    body = text(topic) + message.encode()
+    return bytes([0x30 | retain]) + length(len(body)) + body
+
+def matches(pattern, topic):                        # &quot;+&quot; stands for one level, &quot;#&quot; for all the rest
+    p, t = pattern.split(&quot;/&quot;), topic.split(&quot;/&quot;)
+    for i, part in enumerate(p):
+        if part == &quot;#&quot;: return True
+        if i &gt;= len(t) or part not in (&quot;+&quot;, t[i]): return False
+    return len(p) == len(t)
+
+print(&quot;lengths:&quot;, &quot; &quot;.join(f&quot;{n}={length(n).hex()}&quot; for n in (5, 127, 128, 321, 16383)))
+p = publish(&quot;home/desk/light&quot;, &quot;431&quot;)
+print(&quot;one message:&quot;, p.hex(&quot; &quot;), f&quot;({len(p)} bytes)&quot;)
+web = &quot;POST /home/desk/light HTTP/1.1\r\nHost: example.org\r\nUser-Agent: ESP32HTTPClient\r\nConnection: close\r\nContent-Length: 3\r\n\r\n431&quot;
+print(f&quot;the same as a web request: {len(web)} bytes, plus an answer, plus a new connection each time\n&quot;)
+
+for pattern, topic, want in ((&quot;home/desk/light&quot;, &quot;home/desk/light&quot;, True), (&quot;home/+/light&quot;, &quot;home/desk/light&quot;, True), (&quot;home/+/light&quot;, &quot;home/desk/lamp&quot;, False),
+                             (&quot;home/#&quot;, &quot;home/desk/light&quot;, True), (&quot;+/light&quot;, &quot;home/desk/light&quot;, False), (&quot;home/+&quot;, &quot;home&quot;, False), (&quot;#&quot;, &quot;anything/at/all&quot;, True)):
+    print(f&quot;{pattern:16} {topic:18} {&#x27;ok&#x27; if matches(pattern, topic) == want else &#x27;WRONG&#x27;}&quot;)
+
+class Broker:
+    def __init__(self): self.subs, self.kept, self.wills = {}, {}, {}
+    def connect(self, name, will=None): self.subs[name] = []; self.wills[name] = will
+    def subscribe(self, name, pattern):
+        self.subs[name].append(pattern)
+        for t, m in self.kept.items():
+            if matches(pattern, t): print(f&quot;      {name} gets {t} = {m}   (kept from before)&quot;)
+    def publish(self, topic, message, retain=False):
+        if retain: self.kept[topic] = message
+        for name, patterns in self.subs.items():
+            if any(matches(q, topic) for q in patterns): print(f&quot;      {name} gets {topic} = {message}&quot;)
+    def lost(self, name):                           # the line went dead without a goodbye
+        will = self.wills.pop(name); del self.subs[name]
+        if will: self.publish(will[0], will[1], True)
+
+b = Broker()
+print(&quot;\nthe sensor connects, and leaves a last will&quot;)
+b.connect(&quot;sensor&quot;, (&quot;home/desk/status&quot;, &quot;offline&quot;)); b.publish(&quot;home/desk/status&quot;, &quot;online&quot;, True)
+print(&quot;it reports 431, and asks for it to be kept&quot;); b.publish(&quot;home/desk/light&quot;, &quot;431&quot;, True)
+print(&quot;the phone connects later&quot;); b.connect(&quot;phone&quot;); b.subscribe(&quot;phone&quot;, &quot;home/desk/#&quot;)
+print(&quot;the sensor reports 502&quot;); b.publish(&quot;home/desk/light&quot;, &quot;502&quot;, True)
+print(&quot;somebody pulls the plug&quot;); b.lost(&quot;sensor&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Four lines and six lines.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Longer each time</summary><pre class="snip"><code>wait = min(wait * 2, 60000UL)</code></pre><p>If the broker is gone, a thousand devices would otherwise knock on its door all at once. So each waits 1, 2, 4 … up to 60 seconds.</p></details><details class="sc-why"><summary>Never more than fits</summary><pre class="snip"><code>if (have &lt; 99) text[have++] = c;</code></pre><p>Anybody can send you a message of any length. Reading it into 100 bytes without a check is how devices get broken into.</p></details><details class="sc-why"><summary>Only if it changed</summary><pre class="snip"><code>abs(light - lastLight) &gt; 40</code></pre><p>Less radio, less battery, less noise in the log.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: who gets a message to home/desk/light: home/#, home/+ or +/desk/light? (The first and the last.)</p></div></li></ol><h2>📡 Part B: Over the internet</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details><details class="sc-why"><summary>📡 XIAO ESP32-S3 with its antenna</summary><p><strong>What it is:</strong> With pins soldered on.</p><p><strong>Why it's here:</strong> Runs the program.</p></details><details class="sc-why"><summary>🎛️ 10 kΩ potentiometer or a light sensor</summary><p><strong>What it is:</strong> Three legs.</p><p><strong>Why it's here:</strong> Something to report.</p></details><details class="sc-why"><summary>💡 LED and 330 Ω resistor</summary><p><strong>What it is:</strong> Orange-orange-brown.</p><p><strong>Why it's here:</strong> The lamp that you switch from afar.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr><tr><td>XIAO ESP32-S3 with its antenna</td><td>1</td><td>£7</td></tr><tr><td>10 kΩ potentiometer or a light sensor</td><td>1</td><td>60p</td></tr><tr><td>LED and 330 Ω resistor</td><td>1</td><td>10p</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Run it in Wokwi</strong></label><div class="sc-body"><p>Open <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">a new ESP32-S3 project in Wokwi</a>. Replace what's in <code>diagram.json</code> with this:</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1, &quot;author&quot;: &quot;&quot;, &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-led&quot;, &quot;id&quot;: &quot;led&quot;, &quot;top&quot;: -60, &quot;left&quot;: 120, &quot;attrs&quot;: { &quot;color&quot;: &quot;green&quot; } },
+    { &quot;type&quot;: &quot;wokwi-resistor&quot;, &quot;id&quot;: &quot;r&quot;, &quot;top&quot;: 40, &quot;left&quot;: 120, &quot;attrs&quot;: { &quot;value&quot;: &quot;330&quot; } },
+    { &quot;type&quot;: &quot;wokwi-potentiometer&quot;, &quot;id&quot;: &quot;pot&quot;, &quot;top&quot;: 120, &quot;left&quot;: 120, &quot;attrs&quot;: {} }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;xiao:TX&quot;, &quot;$serialMonitor:RX&quot;, &quot;&quot;, [] ], [ &quot;xiao:RX&quot;, &quot;$serialMonitor:TX&quot;, &quot;&quot;, [] ],
+    [ &quot;xiao:D2&quot;, &quot;r:1&quot;, &quot;green&quot;, [] ], [ &quot;r:2&quot;, &quot;led:A&quot;, &quot;green&quot;, [] ], [ &quot;led:C&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;pot:SIG&quot;, &quot;xiao:D0&quot;, &quot;orange&quot;, [] ], [ &quot;pot:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ], [ &quot;pot:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ]
+}</code></pre></details><p>Then replace what's in <code>sketch.ino</code>, and press ▶.</p><details class="g-code" open><summary>⌨️ deg-l1.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Reports the light level over MQTT and obeys a lamp command. The protocol is written out here, with no library.
+// Board: XIAO ESP32-S3. A light sensor or a potentiometer on A0. LED with 330 ohm on D2.
+
+#include &lt;WiFi.h&gt;
+
+const char* WIFI = &quot;Wokwi-GUEST&quot;;                 // in Wokwi. At home: your network
+const char* PASS = &quot;&quot;;
+const char* BROKER = &quot;test.mosquitto.org&quot;;        // a public test broker: everyone can read along!
+char base[32];                                    // roadmap/ and a random number, so that you don&#x27;t meet others
+const int LAMP = D2;
+
+WiFiClient net;
+uint8_t packet[200]; int at = 0;
+
+void put(uint8_t b) { if (at &lt; (int)sizeof packet) packet[at++] = b; }
+void putText(const char* s) { int n = strlen(s); put(n &gt;&gt; 8); put(n &amp; 255); while (*s) put(*s++); }
+void sendPacket(uint8_t type) {                   // type, length (7 bits a byte), then the rest
+  net.write(type);
+  int n = at;
+  do { uint8_t b = n % 128; n /= 128; net.write((uint8_t)(n ? b | 128 : b)); } while (n);
+  net.write(packet, at);
+  at = 0;
+}
+
+void publish(const char* topic, const char* message, bool keep) {
+  putText(topic);
+  while (*message) put(*message++);
+  sendPacket(0x30 | (keep ? 1 : 0));
+}
+
+bool connectBroker() {
+  if (!net.connect(BROKER, 1883)) return false;
+  char id[24], status[48];
+  snprintf(id, sizeof id, &quot;xiao-%lu&quot;, (unsigned long)random(1000000));
+  snprintf(status, sizeof status, &quot;%s/status&quot;, base);
+  putText(&quot;MQTT&quot;); put(4);                        // version 3.1.1
+  put(0x02 | 0x04 | 0x20);                        // a fresh start, with a last will that is kept
+  put(0); put(30);                                // if I&#x27;m silent for 45 s (1.5 times 30), I&#x27;m dead
+  putText(id); putText(status); putText(&quot;offline&quot;);
+  sendPacket(0x10);
+  unsigned long t0 = millis();
+  while (net.available() &lt; 4) { if (millis() - t0 &gt; 5000) return false; delay(10); }
+  net.read(); net.read(); net.read();
+  if (net.read() != 0) return false;              // 0 means: welcome
+  publish(status, &quot;online&quot;, true);
+  char lamp[48]; snprintf(lamp, sizeof lamp, &quot;%s/lamp&quot;, base);
+  put(0); put(1); putText(lamp); put(0);          // subscribe, message number 1, “at most once”
+  sendPacket(0x82);
+  return true;
+}
+
+void receive() {                                  // one packet, if there is one
+  if (!net.available()) return;
+  auto next = [] { unsigned long t0 = millis(); while (!net.available() &amp;&amp; millis() - t0 &lt; 1000) delay(1); return net.read(); };
+  int type = next(); long n = 0; int shift = 0, b;
+  do { b = next(); if (b &lt; 0) return; n |= (long)(b &amp; 127) &lt;&lt; shift; shift += 7; } while ((b &amp; 128) &amp;&amp; shift &lt; 28);
+  char text[100]; int have = 0;
+  for (long i = 0; i &lt; n; i++) { int c = next(); if (c &lt; 0) return; if (have &lt; 99) text[have++] = c; }    // never more than fits
+  text[have] = 0;
+  if ((type &amp; 0xF0) != 0x30 || have &lt; 2) return;  // only messages matter here
+  int topic = (uint8_t)text[0] &lt;&lt; 8 | (uint8_t)text[1];
+  if (topic &gt; have - 2) return;
+  const char* message = text + 2 + topic;
+  Serial.printf(&quot;got: %s\n&quot;, message);
+  if (!strcmp(message, &quot;on&quot;)) digitalWrite(LAMP, HIGH);
+  if (!strcmp(message, &quot;off&quot;)) digitalWrite(LAMP, LOW);
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(LAMP, OUTPUT);
+  snprintf(base, sizeof base, &quot;roadmap/%06lx&quot;, (unsigned long)(ESP.getEfuseMac() &gt;&gt; 24 ^ esp_random()) &amp; 0xFFFFFF);
+  WiFi.begin(WIFI, PASS);
+  while (WiFi.status() != WL_CONNECTED) delay(200);
+  Serial.printf(&quot;Wi-Fi is up. My topics start with %s\n&quot;, base);
+}
+
+void loop() {
+  static unsigned long wait = 1000, lastSent = 0, lastPing = 0;
+  static int lastLight = -1000;
+  if (!net.connected()) {
+    if (connectBroker()) { Serial.println(&quot;connected to the broker&quot;); wait = 1000; lastLight = -1000; }
+    else {
+      Serial.printf(&quot;no broker. Next try in %lu s\n&quot;, wait / 1000);
+      net.stop(); delay(wait); wait = min(wait * 2, 60000UL);        // longer each time: don&#x27;t hammer it
+      return;
+    }
+  }
+  receive();
+  int light = analogRead(A0);
+  if (millis() - lastSent &gt; 2000 &amp;&amp; (abs(light - lastLight) &gt; 40 || millis() - lastSent &gt; 60000)) {     // only if it changed
+    char topic[48], message[12];
+    snprintf(topic, sizeof topic, &quot;%s/light&quot;, base); snprintf(message, sizeof message, &quot;%d&quot;, light);
+    publish(topic, message, true);
+    Serial.printf(&quot;sent: %s = %s\n&quot;, topic, message);
+    lastLight = light; lastSent = millis();
+  }
+  if (millis() - lastPing &gt; 20000) { sendPacket(0xC0); lastPing = millis(); }     // “I&#x27;m still here”
+  delay(5);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> “connected to the broker”, and “sent: roadmap/…/light = …” when you turn the knob.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Listen on your phone</strong></label><div class="sc-body"><p>Open an MQTT app or <a href="https://mqttx.app/web-client" target="_blank" rel="noopener">MQTTX in the browser</a>. Connect to <code>test.mosquitto.org</code>, port 1883 (in the browser: <code>wss</code>, port 8081). Subscribe to <code>roadmap/…/#</code> with your own number.</p><p class="check"><strong>✅ Done when:</strong> “online” and the last value arrive at once.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Switch the lamp</strong></label><div class="sc-body"><p>Publish <code>on</code> to <code>roadmap/…/lamp</code>.</p><p class="check"><strong>✅ Done when:</strong> The LED goes on, on the other side of the internet.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Pull the plug</strong></label><div class="sc-body"><p>Stop the simulation and wait 45 seconds.</p><p class="check"><strong>✅ Done when:</strong> “offline”.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>What's dangerous about this?</strong></label><div class="sc-body"><p>You're on a public broker, with no password and no encryption.</p><details class="sc-why"><summary>Check your answer</summary><p>Everybody can read your values and switch your lamp. For real use: your own broker at home, with a user name, a password and TLS (port 8883). Never put anything private on a test broker.</p></details><p class="check"><strong>✅ Done when:</strong> Three things that you'd change.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>At home, with the board</strong></label><div class="sc-body"><p>Enter your Wi-Fi in <code>WIFI</code> and <code>PASS</code>. Install Mosquitto on a computer or Raspberry Pi and use its address as <code>BROKER</code>.</p><p class="check"><strong>✅ Done when:</strong> The same thing, and it stays in your home.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="17"><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>The test broker is public. Send nothing that you wouldn't write on a postcard.</li><li>Don't share a sketch with your Wi-Fi password in it.</li><li>Only a lamp: never let an open broker switch heating, locks or anything that can do harm.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Home Assistant speaks MQTT. Your sensor can appear there by itself.</li><li>Let two of your badges talk through your own broker.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Add “at least once” (QoS 1): the broker confirms, and you send again if it doesn't.</li><li>Encrypt it with WiFiClientSecure and check the broker's certificate.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-l1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-l1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

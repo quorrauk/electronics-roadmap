@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A synthesiser that's never late · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-l2">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 3 · Embedded Systems, unit 5</span></div>
+    <h1>A synthesiser that's never late</h1>
+    <p class="lede-left">Every 5.8 milliseconds the next block of sound must be ready. Once too late, and you hear a crack. Trying it out isn't enough. You prove it.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Works out the worst case for each task.</li><li>Shows what one wrong priority does.</li><li>Plays four notes on a XIAO.</li></ul><p class="muted">Lab for <a href="degree.html#ems5">Embedded Systems, unit 5</a>. Time: an hour, and an hour and a half with parts. Cost: about £12 with a board.</p></section>
+    <h2>🐍 Part A: The proof</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>Audio: 1.9 ms every 5.8 ms. Keys: 0.4 every 10. Screen: 9 every 40. Log: 12 every 100. How busy is the chip?</p><details class="sc-why"><summary>Check your answer</summary><p>0.33 + 0.04 + 0.23 + 0.12 = <strong>71%</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> 71%.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-l2-deadlines.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Will every task be done in time, always? Don&#x27;t try it out. Prove it.
+import math
+
+# name, period, longest run time, deadline: all in ms. A shorter deadline gets a higher priority
+synth = [(&quot;audio block&quot;, 5.8, 1.9, 5.8), (&quot;read keys&quot;, 10, 0.4, 10), (&quot;screen&quot;, 40, 9.0, 40), (&quot;log to Serial&quot;, 100, 12.0, 100)]
+
+def worst_case(tasks, i, blocked=0.0):
+    name, T, C, D = tasks[i]
+    # TODO 1: r = C + blocked. Then again and again: r = C + blocked + the sum over all higher tasks of ceil(r / their period) x their run time, until r stops changing
+    return C
+
+def table(title, tasks, blocked=0.0):
+    tasks = sorted(tasks, key=lambda t: t[3])
+    load = sum(t[2] / t[1] for t in tasks)
+    print(f&quot;\n{title}: the chip is busy {100 * load:.0f}% of the time&quot;)
+    ok = True
+    for i, (name, T, C, D) in enumerate(tasks):
+        r = worst_case(tasks, i, blocked); ok = ok and r &lt;= D
+        print(f&quot;  {name:14} every {T:5} ms, runs {C:4} ms, done after {r:6.1f} ms at worst   {&#x27;ok&#x27; if r &lt;= D else &#x27;TOO LATE&#x27;}&quot;)
+    return ok
+
+def simulate(tasks, until=2000.0, order=None):      # and check it by running all tasks from the same moment
+    tasks = sorted(tasks, key=order or (lambda t: t[3])); step = 0.1; late = {}
+    jobs = []; worst = [0.0] * len(tasks); nxt = [0.0] * len(tasks); t = 0.0
+    while t &lt; until:
+        for i, k in enumerate(tasks):
+            if t &gt;= nxt[i] - 1e-9: jobs.append([i, t, k[2]]); nxt[i] += k[1]
+        if jobs:
+            j = min(jobs, key=lambda j: (j[0], j[1])); j[2] -= step
+            if j[2] &lt;= 1e-9: worst[j[0]] = max(worst[j[0]], t + step - j[1]); jobs.remove(j)
+        t += step
+    return {k[0]: w for k, w in zip(tasks, worst)}
+
+table(&quot;The synthesiser&quot;, synth)
+print(&quot;  simulated:&quot;, &quot;, &quot;.join(f&quot;{n} {w:.1f}&quot; for n, w in simulate(synth).items()))
+
+table(&quot;With a richer sound: 4.2 ms for each audio block&quot;, [(&quot;audio block&quot;, 5.8, 4.2, 5.8)] + synth[1:])
+
+# TODO 2: the priorities upside down: the screen above the audio. Simulate it with order = the longest period first
+pass
+
+print(&quot;\nThe log holds the shared bus for 3 ms while the audio waits for it:&quot;)
+table(&quot;  with blocking&quot;, synth, 3.0)
+print(&quot;\nHow long may the audio block run, so that everything still fits?&quot;)
+c = 0.1
+while all(worst_case(s, i) &lt;= s[i][3] for s in [sorted([(&quot;audio block&quot;, 5.8, c, 5.8)] + synth[1:], key=lambda t: t[3])] for i in range(4)): c = round(c + 0.1, 1)
+print(f&quot;  up to {c - 0.1:.1f} ms&quot; if c &lt; 5 else &quot;  (write TODO 1 first)&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> Each task is “done” after its own run time, as if it were alone. The simulated line shows 34 ms for the log. So something is missing.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: who gets in the way?</strong></label><div class="sc-body"><p>A task waits for all the more urgent ones. While it waits, they come again. So repeat the sum until nothing changes.</p><p class="check"><strong>✅ Done when:</strong> 1.9, 2.3, 15.5 and 34.0 ms, exactly as simulated. All in time.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>A richer sound</strong></label><div class="sc-body"><p>The audio now needs 4.2 ms. Read the table.</p><p class="check"><strong>✅ Done when:</strong> 111%. The log is never done. More than 100% can't work, whatever the order.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>TODO 2: the wrong order</strong></label><div class="sc-body"><p>Give the screen the highest priority.</p><p class="check"><strong>✅ Done when:</strong> The audio block is done after 24 ms in the worst case. It had 5.8. The chip is just as busy as before: only the order is wrong.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>A shared bus</strong></label><div class="sc-body"><p>The log holds a lock for 3 ms while the audio needs it.</p><p class="check"><strong>✅ Done when:</strong> The audio is done after 4.9 ms. It still fits, but hold a lock only for a moment.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>How far can you go?</strong></label><div class="sc-body"><p class="check"><strong>✅ Done when:</strong> The audio may take up to 3.3 ms, and then something else would be late.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-l2.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># Will every task be done in time, always? Don&#x27;t try it out. Prove it.
+import math
+
+# name, period, longest run time, deadline: all in ms. A shorter deadline gets a higher priority
+synth = [(&quot;audio block&quot;, 5.8, 1.9, 5.8), (&quot;read keys&quot;, 10, 0.4, 10), (&quot;screen&quot;, 40, 9.0, 40), (&quot;log to Serial&quot;, 100, 12.0, 100)]
+
+def worst_case(tasks, i, blocked=0.0):
+    name, T, C, D = tasks[i]
+    r = C + blocked
+    while True:
+        new = C + blocked + sum(math.ceil(r / t[1] - 1e-9) * t[2] for t in tasks[:i])
+        if abs(new - r) &lt; 1e-9: return r
+        if new &gt; 10 * D: return float(&quot;inf&quot;)
+        r = new
+
+def table(title, tasks, blocked=0.0):
+    tasks = sorted(tasks, key=lambda t: t[3])
+    load = sum(t[2] / t[1] for t in tasks)
+    print(f&quot;\n{title}: the chip is busy {100 * load:.0f}% of the time&quot;)
+    ok = True
+    for i, (name, T, C, D) in enumerate(tasks):
+        r = worst_case(tasks, i, blocked); ok = ok and r &lt;= D
+        print(f&quot;  {name:14} every {T:5} ms, runs {C:4} ms, done after {r:6.1f} ms at worst   {&#x27;ok&#x27; if r &lt;= D else &#x27;TOO LATE&#x27;}&quot;)
+    return ok
+
+def simulate(tasks, until=2000.0, order=None):      # and check it by running all tasks from the same moment
+    tasks = sorted(tasks, key=order or (lambda t: t[3])); step = 0.1; late = {}
+    jobs = []; worst = [0.0] * len(tasks); nxt = [0.0] * len(tasks); t = 0.0
+    while t &lt; until:
+        for i, k in enumerate(tasks):
+            if t &gt;= nxt[i] - 1e-9: jobs.append([i, t, k[2]]); nxt[i] += k[1]
+        if jobs:
+            j = min(jobs, key=lambda j: (j[0], j[1])); j[2] -= step
+            if j[2] &lt;= 1e-9: worst[j[0]] = max(worst[j[0]], t + step - j[1]); jobs.remove(j)
+        t += step
+    return {k[0]: w for k, w in zip(tasks, worst)}
+
+table(&quot;The synthesiser&quot;, synth)
+print(&quot;  simulated:&quot;, &quot;, &quot;.join(f&quot;{n} {w:.1f}&quot; for n, w in simulate(synth).items()))
+
+table(&quot;With a richer sound: 4.2 ms for each audio block&quot;, [(&quot;audio block&quot;, 5.8, 4.2, 5.8)] + synth[1:])
+
+print(&quot;\nThe screen has the highest priority by mistake:&quot;)
+w = simulate(synth, order=lambda t: -t[1])
+print(&quot;  audio block done after&quot;, round(w[&quot;audio block&quot;], 1), &quot;ms at worst, and it has 5.8: the speaker crackles&quot;)
+
+print(&quot;\nThe log holds the shared bus for 3 ms while the audio waits for it:&quot;)
+table(&quot;  with blocking&quot;, synth, 3.0)
+print(&quot;\nHow long may the audio block run, so that everything still fits?&quot;)
+c = 0.1
+while all(worst_case(s, i) &lt;= s[i][3] for s in [sorted([(&quot;audio block&quot;, 5.8, c, 5.8)] + synth[1:], key=lambda t: t[3])] for i in range(4)): c = round(c + 0.1, 1)
+print(f&quot;  up to {c - 0.1:.1f} ms&quot; if c &lt; 5 else &quot;  (write TODO 1 first)&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Six lines and three lines.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>The shorter the deadline, the more urgent</summary><pre class="snip"><code>key=lambda t: t[3]</code></pre><p>Not the more important one, but the one with the least time. It has been proven that no other fixed order does better.</p></details><details class="sc-why"><summary>Sleep until there's room</summary><pre class="snip"><code>i2s.write((uint8_t*)out, sizeof out)</code></pre><p>The I²S hardware takes the samples by itself. This call waits while its buffers are full. Meanwhile the others can run.</p></details><details class="sc-why"><summary>An oscillator in one line</summary><pre class="snip"><code>phase[k] += step[k]</code></pre><p>A 32-bit number that overflows by itself. A full round is one period.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: a block of 128 samples in place of 256. How much time is there? (2.9 ms. The keys react faster, but the safety gets smaller.)</p></div></li></ol><h2>🛠️ Part B: Play it</h2><ol class="sc-steps" start="10"><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details><details class="sc-why"><summary>📡 XIAO ESP32-S3 with its antenna</summary><p><strong>What it is:</strong> With pins soldered on.</p><p><strong>Why it's here:</strong> Runs the program.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>🔊 MAX98357 I²S amplifier</summary><p><strong>What it is:</strong> A small board with a green terminal for the speaker.</p><p><strong>Why it's here:</strong> Turns numbers into sound.</p></details><details class="sc-why"><summary>🔈 Speaker, 4 or 8 Ω, 1 to 3 W</summary><p><strong>What it is:</strong> About 4 cm.</p><p><strong>Why it's here:</strong> The voice.</p></details><details class="sc-why"><summary>🔘 Four push buttons</summary><p><strong>What it is:</strong> Four legs each.</p><p><strong>Why it's here:</strong> The keys.</p></details><details class="sc-why"><summary>🎛️ 10 kΩ potentiometer</summary><p><strong>What it is:</strong> Three legs.</p><p><strong>Why it's here:</strong> The filter.</p></details></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr><tr><td>XIAO ESP32-S3 with its antenna</td><td>1</td><td>£7</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>MAX98357 I²S amplifier</td><td>1</td><td>£3</td></tr><tr><td>Speaker, 4 or 8 Ω, 1 to 3 W</td><td>1</td><td>£2</td></tr><tr><td>Four push buttons</td><td>4</td><td>40p</td></tr><tr><td>10 kΩ potentiometer</td><td>1</td><td>60p</td></tr></table></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Set up the Arduino IDE</strong></label><div class="sc-body"><p>In Arduino IDE: <strong>File → Preferences</strong>, add <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code> to the board manager URLs. In <strong>Tools → Board → Boards Manager</strong>, install <strong>esp32 by Espressif Systems</strong>. Choose the board <strong>XIAO_ESP32S3</strong>.</p><p class="check"><strong>✅ Done when:</strong> The board and its port are chosen.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>First without sound</strong></label><div class="sc-body"><p>Open <a href="https://wokwi.com/projects/new/esp32-s3" target="_blank" rel="noopener">a new ESP32-S3 project in Wokwi</a>. Replace what's in <code>diagram.json</code> with this:</p><details class="g-code" open><summary>🔌 diagram.json</summary><button type="button" class="copy">Copy</button><pre><code>{
+  &quot;version&quot;: 1, &quot;author&quot;: &quot;&quot;, &quot;editor&quot;: &quot;wokwi&quot;,
+  &quot;parts&quot;: [
+    { &quot;type&quot;: &quot;board-xiao-esp32-s3&quot;, &quot;id&quot;: &quot;xiao&quot;, &quot;top&quot;: 0, &quot;left&quot;: 0, &quot;attrs&quot;: {} },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;b0&quot;, &quot;top&quot;: 40, &quot;left&quot;: 140, &quot;attrs&quot;: { &quot;color&quot;: &quot;blue&quot; } },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;b1&quot;, &quot;top&quot;: 90, &quot;left&quot;: 140, &quot;attrs&quot;: { &quot;color&quot;: &quot;blue&quot; } },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;b2&quot;, &quot;top&quot;: 140, &quot;left&quot;: 140, &quot;attrs&quot;: { &quot;color&quot;: &quot;blue&quot; } },
+    { &quot;type&quot;: &quot;wokwi-pushbutton&quot;, &quot;id&quot;: &quot;b3&quot;, &quot;top&quot;: 190, &quot;left&quot;: 140, &quot;attrs&quot;: { &quot;color&quot;: &quot;blue&quot; } },
+    { &quot;type&quot;: &quot;wokwi-potentiometer&quot;, &quot;id&quot;: &quot;pot&quot;, &quot;top&quot;: 260, &quot;left&quot;: 120, &quot;attrs&quot;: {} }
+  ],
+  &quot;connections&quot;: [
+    [ &quot;xiao:TX&quot;, &quot;$serialMonitor:RX&quot;, &quot;&quot;, [] ], [ &quot;xiao:RX&quot;, &quot;$serialMonitor:TX&quot;, &quot;&quot;, [] ],
+    [ &quot;b0:1.l&quot;, &quot;xiao:D0&quot;, &quot;blue&quot;, [] ], [ &quot;b0:2.l&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;b1:1.l&quot;, &quot;xiao:D1&quot;, &quot;blue&quot;, [] ], [ &quot;b1:2.l&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;b2:1.l&quot;, &quot;xiao:D2&quot;, &quot;blue&quot;, [] ], [ &quot;b2:2.l&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;b3:1.l&quot;, &quot;xiao:D3&quot;, &quot;blue&quot;, [] ], [ &quot;b3:2.l&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ],
+    [ &quot;pot:SIG&quot;, &quot;xiao:D4&quot;, &quot;orange&quot;, [] ], [ &quot;pot:VCC&quot;, &quot;xiao:3V3&quot;, &quot;red&quot;, [] ], [ &quot;pot:GND&quot;, &quot;xiao:GND&quot;, &quot;black&quot;, [] ]
+  ]
+}</code></pre></details><p>Then replace what's in <code>sketch.ino</code>, and press ▶.</p><details class="g-code" open><summary>⌨️ deg-l2.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// A pocket synthesiser: the audio task must never be late, whatever the other tasks do.
+// Board: XIAO ESP32-S3. MAX98357 amplifier: BCLK to D8, LRC to D9, DIN to D10, VIN to 5V, GND to GND. Speaker at its output.
+// Keys: buttons from D0, D1, D2, D3 to GND. Potentiometer on D4 for the filter.
+// Type: b = let another task be greedy, p = its priority above or below the audio
+
+#include &lt;ESP_I2S.h&gt;
+#define SIMULATE 1                                  // 1: no amplifier, only the timing (Wokwi). 0: sound
+
+const int RATE = 44100, BLOCK = 256;                // 256 samples: 5.8 ms
+const int KEYS[4] = {D0, D1, D2, D3};
+const float NOTES[4] = {220.0, 261.63, 329.63, 392.0};
+I2SClass i2s;
+volatile uint32_t held = 0;                         // one bit for each key: written by one task, read by another
+volatile float cutoff = 0.2;
+volatile uint32_t longest = 0, tooLate = 0, blocks = 0;
+volatile bool greedy = false;
+TaskHandle_t greedyTask_;
+int16_t sine[1024];
+
+void audioTask(void*) {
+  static int16_t out[BLOCK * 2];
+  static uint32_t phase[4] = {0}, step[4];
+  static float level[4] = {0}, low = 0;
+  for (int k = 0; k &lt; 4; k++) step[k] = NOTES[k] / RATE * 4294967296.0;
+  uint32_t deadline = micros() + 5805;
+  for (;;) {
+    uint32_t t0 = micros();
+    for (int n = 0; n &lt; BLOCK; n++) {
+      float sum = 0;
+      for (int k = 0; k &lt; 4; k++) {
+        float goal = held &gt;&gt; k &amp; 1 ? 1 : 0;
+        level[k] += (goal - level[k]) * (goal &gt; level[k] ? 0.004f : 0.0003f);           // fast in, slow out: no clicks
+        phase[k] += step[k];                                                            // it overflows by itself: one turn
+        sum += level[k] * (sine[phase[k] &gt;&gt; 22] + 0.5f * sine[phase[k] &gt;&gt; 21 &amp; 1023]);  // the note and one octave above
+      }
+      low += (sum - low) * cutoff;
+      out[2 * n] = out[2 * n + 1] = constrain(low * 0.15f, -32000.0f, 32000.0f);
+    }
+    uint32_t took = micros() - t0;
+    if (took &gt; longest) longest = took;
+    blocks++;
+    if (SIMULATE) {                                 // wait until the block would have been played
+      int32_t rest = deadline - micros();
+      if (rest &lt; 0) { tooLate++; deadline = micros(); }
+      else { vTaskDelay(pdMS_TO_TICKS(rest / 1000)); while ((int32_t)(deadline - micros()) &gt; 0) { } }
+      deadline += 5805;
+    } else i2s.write((uint8_t*)out, sizeof out);    // sleeps until there&#x27;s room
+  }
+}
+
+void keyTask(void*) {
+  TickType_t next = xTaskGetTickCount();
+  for (;;) {
+    uint32_t now = 0;
+    for (int k = 0; k &lt; 4; k++) if (digitalRead(KEYS[k]) == LOW) now |= 1 &lt;&lt; k;
+    held = now;                                     // one write of 32 bits can&#x27;t be torn apart
+    cutoff = 0.02 + analogRead(D4) / 4096.0 * 0.6;
+    vTaskDelayUntil(&amp;next, pdMS_TO_TICKS(10));
+  }
+}
+
+void greedyTask(void*) {                            // a badly written screen, for example
+  for (;;) {
+    if (greedy) { uint32_t t0 = millis(); while (millis() - t0 &lt; 9) { } }
+    vTaskDelay(pdMS_TO_TICKS(31));
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  for (int k = 0; k &lt; 4; k++) pinMode(KEYS[k], INPUT_PULLUP);
+  for (int i = 0; i &lt; 1024; i++) sine[i] = 32000 * sin(6.2831853 * i / 1024);
+  if (!SIMULATE) { i2s.setPins(D8, D9, D10); i2s.begin(I2S_MODE_STD, RATE, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO); }
+  xTaskCreatePinnedToCore(audioTask, &quot;audio&quot;, 4096, nullptr, 10, nullptr, 1);
+  xTaskCreatePinnedToCore(keyTask, &quot;keys&quot;, 3072, nullptr, 8, nullptr, 1);
+  xTaskCreatePinnedToCore(greedyTask, &quot;greedy&quot;, 3072, nullptr, 4, &amp;greedyTask_, 1);
+}
+
+void loop() {
+  static bool above = false;
+  if (Serial.available()) {
+    char c = Serial.read();
+    if (c == &#x27;b&#x27;) { greedy = !greedy; Serial.println(greedy ? &quot;a greedy task runs&quot; : &quot;all calm&quot;); }
+    if (c == &#x27;p&#x27;) { above = !above; vTaskPrioritySet(greedyTask_, above ? 12 : 4); Serial.println(above ? &quot;and it&#x27;s above the audio!&quot; : &quot;it&#x27;s below the audio&quot;); }
+  }
+  static uint32_t last = 0;
+  if (millis() - last &gt; 1000) {
+    last = millis();
+    uint32_t l = longest, n = blocks, w = tooLate; longest = 0; blocks = 0; tooLate = 0;
+    Serial.printf(&quot;%lu blocks a second, the longest took %lu us of 5805, too late: %lu\n&quot;, (unsigned long)n, (unsigned long)l, (unsigned long)w);
+  }
+  delay(20);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> About 172 blocks a second, how long the longest took, and “too late: 0”. On a slow computer, Wokwi itself may lag, so trust the board more.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Spoil it</strong></label><div class="sc-body"><p>Type <code>b</code>: a greedy task blocks for 9 ms at a time. Then <code>p</code>: it gets a higher priority than the audio.</p><p class="check"><strong>✅ Done when:</strong> With <code>b</code> alone: still 0. With <code>p</code>, dozens a second are too late.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Wire the sound</strong></label><div class="sc-body"><p>Unplug the USB.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Amplifier VIN</td><td>XIAO 5V</td></tr><tr><td>Amplifier GND</td><td>XIAO GND</td></tr><tr><td>Amplifier BCLK</td><td>XIAO D8</td></tr><tr><td>Amplifier LRC</td><td>XIAO D9</td></tr><tr><td>Amplifier DIN</td><td>XIAO D10</td></tr><tr><td>Speaker</td><td>the green terminal</td></tr><tr><td>Buttons</td><td>D0, D1, D2, D3, each to GND</td></tr><tr><td>Potentiometer</td><td>3V3, GND, middle leg to D4</td></tr></table><p class="check"><strong>✅ Done when:</strong> Set <code>SIMULATE</code> to 0 and upload.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Play</strong></label><div class="sc-body"><p>Hold several buttons at once and turn the knob.</p><p class="check"><strong>✅ Done when:</strong> A minor chord with a seventh, soft or bright.</p></div></li><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>Hear a missed deadline</strong></label><div class="sc-body"><p>Type <code>b</code>, then <code>p</code>.</p><p class="check"><strong>✅ Done when:</strong> It crackles. Now you know what 5.8 ms sound like.</p></div></li><li class="g-step" data-n="18"><label class="tick"><input type="checkbox" data-step="18"> <strong>Fill in real numbers</strong></label><div class="sc-body"><p>Put your measured audio time into the Python table.</p><p class="check"><strong>✅ Done when:</strong> A proof with your own numbers.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="19"><li class="g-step" data-n="19"><label class="tick"><input type="checkbox" data-step="19"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Start quietly, and don't hold the speaker to your ear.</li><li>Each speaker wire goes only to the amplifier. Neither may touch GND.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Add vibrato, a second waveform or the echo from the signal processing lab.</li><li>Fit it into a costume as a voice or an alarm.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Prove that eight voices still fit.</li><li>Let the second core do the screen. What changes in the proof?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-l2">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-l2";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>
