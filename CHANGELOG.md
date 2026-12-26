@@ -2,6 +2,14 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
+## Degree syllabus: Year 2 begins (Sparkbench 1.27.0)
+
+- **Mathematics for Engineers** (4 units): probability, honest error bars, eigenvalues, and how a circuit simulator works inside.
+- **Signals and Systems** (6 units): types of signals, linear systems, convolution, sampling, the FFT and z-transform, and filter design.
+- **7 new levels and 10 new step-by-step labs**, on the site and in the app. The sampling, FFT and digital filter levels now have exact pages too.
+- **The degree page on the site is shorter.** Each module is now one folded row that you open when you want it.
+- The offline cache name is `sparkbench-v50`.
+
 ## One Sparkfall story (Sparkbench 1.26.0)
 
 - **The stand-alone Bench missions are gone.** They told the same story twice, so the novel is now the only one. The Rig, the team page and salvage went with them.

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A fast tone in disguise · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-s1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 2 · Signals and Systems, unit 4</span></div>
+    <h1>A fast tone in disguise</h1>
+    <p class="lede-left">Your Arduino makes a tone of 1,040 Hz, listens to it, and swears that it's 40 Hz. One wire is all you need.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Sends six tones and samples them 1,000 times a second.</li><li>Draws what the samples look like.</li><li>Shows two different tones with the same samples.</li></ul><p class="muted">Lab for <a href="degree.html#sas4">Signals and Systems, unit 4</a>. Time: 40 minutes. Cost: nothing if you have an Uno.</p></section>
+    <h2>📐 Part A: Predict it</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Fold the axis</strong></label><div class="sc-body"><p>At 1,000 samples a second, what will these tones look like? 40, 210, 490, 790, 960 and 1,040 Hz.</p><details class="sc-why"><summary>Check your answer</summary><p>40, 210, 490, <strong>210</strong>, <strong>40</strong> and <strong>40</strong> Hz.</p></details><p class="check"><strong>✅ Done when:</strong> Six numbers. Three pairs of them are the same, or nearly.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>See it on a graph</strong></label><div class="sc-body"><p>Open <a href="https://www.desmos.com/calculator" target="_blank" rel="noopener">Desmos</a>. Type <code>y = sin(2π·1040x)</code> and <code>y = sin(2π·40x)</code>. Set the x axis from 0 to 0.03. Then add the points <code>(n/1000, sin(2π·1040·n/1000))</code> with <code>n = [0...30]</code>.</p><p class="check"><strong>✅ Done when:</strong> Every dot lies on both curves. The samples can't tell which one it was.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Never drift</summary><pre class="snip"><code>next += 1000;</code></pre><p>Each reading is planned from the last planned time and not from when it happened. A sample rate that wobbles makes frequencies of its own.</p></details><details class="sc-why"><summary>Count the rises</summary><pre class="snip"><code>if (x[k] &amp;&amp; !x[k - 1]) rises++;</code></pre><p>One rise for each period. In half a second you see half as many as in a second, so multiply by 1,000 and divide by N.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: what does 1,040 Hz look like? (40 Hz.)</p></div></li></ol><h2>🛠️ Part B: Fool yourself</h2><ol class="sc-steps" start="4"><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🟢 Three jumper wires</summary><p><strong>What it is:</strong> Any colour.</p><p><strong>Why it's here:</strong> One for the test, two for the filter.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>〰️ 10 kΩ resistor</summary><p><strong>What it is:</strong> Brown, black, orange.</p><p><strong>Why it's here:</strong> For the filter.</p></details><details class="sc-why"><summary>🔹 100 nF ceramic capacitor</summary><p><strong>What it is:</strong> Marked 104.</p><p><strong>Why it's here:</strong> For the filter.</p></details></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Three jumper wires</td><td>3</td><td>15p</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>10 kΩ resistor</td><td>1</td><td>5p</td></tr><tr><td>100 nF ceramic capacitor</td><td>1</td><td>5p</td></tr></table></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>One wire</strong></label><div class="sc-body"><p>Join <strong>pin 3</strong> to <strong>A0</strong>.</p><p class="check"><strong>✅ Done when:</strong> That's all.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-s1.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Samples its own tone at 1,000 readings a second. A fast tone comes out as a slow one.
+// Board: Arduino Uno
+// Pin 3 -&gt; A0 with one wire.
+
+const int TONES[6] = {40, 210, 490, 790, 960, 1040};     // hertz
+const int N = 500;                                       // half a second
+byte x[N];
+
+void setup() { Serial.begin(115200); }
+
+void loop() {
+  for (byte t = 0; t &lt; 6; t++) {
+    tone(3, TONES[t]);
+    delay(100);
+    unsigned long next = micros();
+    for (int k = 0; k &lt; N; k++) {
+      while ((long)(micros() - next) &lt; 0) { }
+      next += 1000;
+      x[k] = analogRead(A0) &gt; 512;
+    }
+    int rises = 0;
+    for (int k = 1; k &lt; N; k++) if (x[k] &amp;&amp; !x[k - 1]) rises++;
+    Serial.print(&quot;sent &quot;);       Serial.print(TONES[t]);
+    Serial.print(&quot; Hz, looks like &quot;); Serial.print(rises * 1000.0 / N, 0);
+    Serial.print(&quot; Hz   &quot;);
+    for (int k = 0; k &lt; 60; k++) Serial.print(x[k] ? &#x27;#&#x27; : &#x27;_&#x27;);
+    Serial.println();
+  }
+  noTone(3);
+  Serial.println();
+  delay(3000);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> Six lines with a drawing each. 1,040 Hz “looks like 40 Hz”, and its drawing is the same as the real 40 Hz one, only shifted.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Sample faster</strong></label><div class="sc-body"><p>Change <code>next += 1000</code> to <code>next += 400</code>, and <code>1000.0 / N</code> to <code>2500.0 / N</code>. Now it takes 2,500 samples a second.</p><p class="check"><strong>✅ Done when:</strong> All six tones come out right (to within about 5 Hz). Same tones, same wire: only the sampling was too slow.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Filter first</strong></label><div class="sc-body"><p>Go back to 1,000 a second. Put 10 kΩ between pin 3 and A0, and 100 nF from A0 to GND. The cut-off is 159 Hz. Print the largest minus the smallest reading for each tone.</p><details class="sc-why"><summary>What should you see?</summary><p>Use an int array and <code>analogRead(A0)</code> without the <code>&gt; 512</code>. The 40 Hz tone keeps almost its full size. 1,040 Hz is down to about a quarter. One RC isn't a sharp filter. Real systems use a better one, or sample much faster.</p></details><p class="check"><strong>✅ Done when:</strong> You've seen that the false tone gets weaker, and that a simple filter doesn't remove it completely.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="10"><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Pin 3 is an output here. Join it only to A0, never straight to GND or 5V.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Film a fan with your phone, and slow it down until the blades stand still.</li><li>Send 1,000 Hz exactly. What do you see, and why does it depend on luck?</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Build a strobe with an LED that makes your fan stand still. How accurate must the flash rate be?</li><li>A signal lies between 10,000 and 10,300 Hz. What's the lowest sample rate that keeps all of it?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-s1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-s1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

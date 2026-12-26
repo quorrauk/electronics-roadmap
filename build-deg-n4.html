@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your own time-stepping simulator · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-n4">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 2 · Mathematics for Engineers, unit 4</span></div>
+    <h1>Your own time-stepping simulator</h1>
+    <p class="lede-left">Write the heart of LTspice: a circuit that rings, solved in small steps by a poor method and by a good one.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Simulates a series L, C and R in two ways.</li><li>Compares both with the exact answer.</li><li>Solves a diode circuit by guessing and improving.</li></ul><p class="muted">Lab for <a href="degree.html#mfe4">Mathematics for Engineers, unit 4</a>. Time: an hour and a half. Cost: nothing.</p></section>
+    <h2>🐍 Part A: Write it</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>The two slopes on paper</strong></label><div class="sc-body"><p>A charged capacitor (v) drives a current i through L and R in series. How fast do v and i change?</p><details class="sc-why"><summary>Check your answer</summary><p>The current leaves the capacitor: dv/dt = <strong>−i ÷ C</strong>. What's left for the coil is v − iR: di/dt = <strong>(v − iR) ÷ L</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> Two short formulas.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-n4-start.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># A circuit simulator in small steps. L, C and R in series, with the capacitor charged to 5 V.
+import math
+L, C, R = 10e-3, 1e-6, 10.0            # henries, farads, ohms
+T = 2e-3                               # simulate 2 ms
+
+def exact(t):
+    a, w0 = R / (2 * L), 1 / math.sqrt(L * C)
+    w = math.sqrt(w0 * w0 - a * a)
+    return 5 * math.exp(-a * t) * (math.cos(w * t) + a / w * math.sin(w * t))
+
+def slope(v, i):                       # how fast the capacitor&#x27;s volts and the current change
+    # TODO 1: the current i flows out of the capacitor and through L and R
+    return 0, 0
+
+def euler(steps):
+    dt, v, i, worst = T / steps, 5.0, 0.0, 0
+    for k in range(steps):
+        dv, di = slope(v, i)
+        v, i = v + dv * dt, i + di * dt
+        worst = max(worst, abs(v - exact((k + 1) * dt)))
+    return worst
+
+def midpoint(steps):
+    # TODO 2: use the slope half way through each step, and not the one at its start
+    return 0
+
+print(&quot;steps    Euler&#x27;s worst error    midpoint&#x27;s worst error&quot;)
+for steps in (500, 1000, 2000, 4000, 8000):
+    print(f&quot;{steps:5}    {euler(steps):14.4f} V    {midpoint(steps):16.4f} V&quot;)
+
+# A diode and a resistor from 5 V: no formula gives the voltage, so guess and improve.
+def diode_volts():
+    # TODO 3: Newton&#x27;s method on f(v) = (5 - v) / 1000 - 1e-14 * (exp(v / 0.02585) - 1)
+    return 0
+print(f&quot;Diode: {diode_volts():.4f} V&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> A table with a useless 9.27 V in every row, because the slopes are still 0.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: the slopes</strong></label><div class="sc-body"><p>Put your two formulas in <code>slope()</code>.</p><p class="check"><strong>✅ Done when:</strong> Euler's error with 1,000 steps is 0.4047 V, and each time you double the steps it halves.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: midpoint</strong></label><div class="sc-body"><p>Copy the loop from <code>euler()</code>. Before the real step, take a trial half step and read the slope there.</p><details class="sc-why"><summary>Stuck? A hint</summary><p><code>dv, di = slope(v + dv * dt / 2, i + di * dt / 2)</code>, and then the full step from the old v and i.</p></details><p class="check"><strong>✅ Done when:</strong> 0.0024 V with 1,000 steps. Each time you double the steps, the error falls four times.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>TODO 3: Newton</strong></label><div class="sc-body"><p>Current through the resistor minus current through the diode must be zero. Write f and its derivative, and loop until the step is tiny.</p><p class="check"><strong>✅ Done when:</strong> 0.6925 V after 4 tries.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Break it</strong></label><div class="sc-body"><p>Start Newton from 0.5 V, and then from 2 V (allow 200 tries). Then try <code>euler(100)</code>.</p><p class="check"><strong>✅ Done when:</strong> From 0.5 V it takes 156 tries, and from 2 V it takes 55. Euler with 100 steps goes far beyond 5 V: it invents energy.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-n4.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># A circuit simulator in small steps. L, C and R in series, with the capacitor charged to 5 V.
+import math
+L, C, R = 10e-3, 1e-6, 10.0            # henries, farads, ohms
+T = 2e-3                               # simulate 2 ms
+
+def exact(t):
+    a, w0 = R / (2 * L), 1 / math.sqrt(L * C)
+    w = math.sqrt(w0 * w0 - a * a)
+    return 5 * math.exp(-a * t) * (math.cos(w * t) + a / w * math.sin(w * t))
+
+def slope(v, i):                       # how fast the capacitor&#x27;s volts and the current change
+    return -i / C, (v - R * i) / L
+
+def euler(steps):
+    dt, v, i, worst = T / steps, 5.0, 0.0, 0
+    for k in range(steps):
+        dv, di = slope(v, i)
+        v, i = v + dv * dt, i + di * dt
+        worst = max(worst, abs(v - exact((k + 1) * dt)))
+    return worst
+
+def midpoint(steps):
+    dt, v, i, worst = T / steps, 5.0, 0.0, 0
+    for k in range(steps):
+        dv, di = slope(v, i)
+        dv, di = slope(v + dv * dt / 2, i + di * dt / 2)     # the slope half way
+        v, i = v + dv * dt, i + di * dt
+        worst = max(worst, abs(v - exact((k + 1) * dt)))
+    return worst
+
+print(&quot;steps    Euler&#x27;s worst error    midpoint&#x27;s worst error&quot;)
+for steps in (500, 1000, 2000, 4000, 8000):
+    print(f&quot;{steps:5}    {euler(steps):14.4f} V    {midpoint(steps):16.4f} V&quot;)
+
+# A diode and a resistor from 5 V: no formula gives the voltage, so guess and improve.
+def diode_volts():
+    v = 0.7                                  # a sensible first guess matters
+    for tries in range(50):
+        f = (5 - v) / 1000 - 1e-14 * (math.exp(v / 0.02585) - 1)
+        df = -1 / 1000 - 1e-14 / 0.02585 * math.exp(v / 0.02585)
+        step = f / df
+        v -= step
+        print(f&quot;  try {tries + 1}: {v:.6f} V&quot;)
+        if abs(step) &lt; 1e-6:
+            return v
+print(f&quot;Diode: {diode_volts():.4f} V&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> You can say why real simulators limit how far each guess may jump.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Rest of the voltage across the coil</summary><pre class="snip"><code>(v - R * i) / L</code></pre><p>Kirchhoff's loop, solved for the coil. It turns a circuit into something that you can step.</p></details><details class="sc-why"><summary>The slope half way</summary><pre class="snip"><code>slope(v + dv * dt / 2, i + di * dt / 2)</code></pre><p>The slope in the middle is a much fairer average of the whole step than the one at its start.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: how big is Euler's worst error with 1,000 steps? (About 0.4 V out of 5.)</p></div></li></ol><h2>🧪 Part B: Check it against others</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>LTspice</strong></label><div class="sc-body"><p>Draw the same circuit in LTspice: 10 mH, 1 µF, 10 Ω, with <code>.ic V(c)=5</code> and <code>.tran 0 2m 0 1u uic</code>. Read the voltage at the first dip.</p><details class="sc-why"><summary>Check your answer</summary><p>The ringing takes 0.629 ms for one turn, and R makes it fade with e^(−500t). At 0.314 ms: −5 × e^(−0.157) = <strong>−4.27 V</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> Paper, your program and LTspice agree to 1%.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Energy</strong></label><div class="sc-body"><p>Add up ½Cv² + ½Li² at each step, and print it for both methods with R = 0.</p><p class="check"><strong>✅ Done when:</strong> It should stay at 12.5 µJ. With midpoint it nearly does. With Euler it grows, and that's how you spot a bad method without knowing the answer.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="13"><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Nothing here has a voltage.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Plot both curves as text or with a spreadsheet.</li><li>Add a square wave as the input.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Write the four-slope Runge–Kutta method. How many steps does it need for 1 mV?</li><li>Let the program choose its own step: smaller where things change fast, and larger where they don't.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-n4">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-n4";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

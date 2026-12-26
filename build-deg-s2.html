@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A live spectrum display · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-s2">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 2 · Signals and Systems, unit 5</span></div>
+    <h1>A live spectrum display</h1>
+    <p class="lede-left">Write out the FFT once, see it beat the slow way by a hundred times, then let an Arduino listen to the room with it.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Compares the FFT with its plain definition.</li><li>Finds two tones that are hidden in noise.</li><li>Lights three LEDs for low, middle and high sounds.</li></ul><p class="muted">Lab for <a href="degree.html#sas5">Signals and Systems, unit 5</a>. Time: 45 minutes in Python, an hour with parts. Cost: about £4 if you have an Uno.</p></section>
+    <h2>🐍 Part A: See how it works</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Count the steps</strong></label><div class="sc-body"><p>For N = 1,024, how many steps does the definition take (N × N)? And the FFT (N × log₂ N)?</p><details class="sc-why"><summary>Check your answer</summary><p>1,048,576 against 10,240: about <strong>100 times</strong> fewer.</p></details><p class="check"><strong>✅ Done when:</strong> A prediction for the program.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-s2-fft.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># The fast Fourier transform, written out. Then find the notes hidden in noise.
+import cmath, math, random, time
+
+def slow(x):                                    # the definition: N x N steps
+    n = len(x)
+    return [sum(x[k] * cmath.exp(-2j * cmath.pi * f * k / n) for k in range(n)) for f in range(n)]
+
+def fft(x):                                     # split into even and odd, again and again
+    n = len(x)
+    if n == 1:
+        return x
+    even, odd = fft(x[0::2]), fft(x[1::2])
+    turned = [cmath.exp(-2j * cmath.pi * f / n) * odd[f] for f in range(n // 2)]
+    return [e + t for e, t in zip(even, turned)] + [e - t for e, t in zip(even, turned)]
+
+random.seed(1)
+N, RATE = 1024, 1024
+x = [math.sin(2 * math.pi * 50 * k / RATE) + 0.5 * math.sin(2 * math.pi * 120.5 * k / RATE) + random.gauss(0, 1) for k in range(N)]
+
+a = time.perf_counter(); S = slow(x)
+b = time.perf_counter(); F = fft(x)
+c = time.perf_counter()
+print(f&quot;Biggest difference {max(abs(p - q) for p, q in zip(S, F)):.1e}.  The fast one is {(b - a) / (c - b):.0f} times faster.&quot;)
+
+def peaks(name, x):
+    size = [2 * abs(v) / N for v in fft(x)[:N // 2]]
+    print(name)
+    for f in sorted(range(1, N // 2), key=lambda f: -size[f])[:4]:
+        print(f&quot;   {f:4} Hz   size {size[f]:.2f}   &quot; + &quot;#&quot; * round(size[f] * 40))
+peaks(&quot;Four biggest, as it is:&quot;, x)
+hann = [0.5 - 0.5 * math.cos(2 * math.pi * k / N) for k in range(N)]
+peaks(&quot;With a window that fades in and out:&quot;, [2 * v * w for v, w in zip(x, hann)])</code></pre></details><p class="check"><strong>✅ Done when:</strong> The two agree to about 10⁻¹⁰, and the fast one is around 100 times faster (it varies with your computer). The 50 Hz tone stands out clearly.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>The half-way tone</strong></label><div class="sc-body"><p>The second tone is at 120.5 Hz with a size of 0.5. What does the first list show for it?</p><p class="check"><strong>✅ Done when:</strong> About 0.27 at 120 Hz and 0.24 at 121 Hz. It falls between two steps and shares itself out.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>What the window changed</strong></label><div class="sc-body"><p>Look at the second list.</p><details class="sc-why"><summary>Check your answer</summary><p>The tone at 50 Hz now also fills 49 and 51: the peak is wider. In return, far away from the peak there's much less smear, and the half-way tone rises to 0.36.</p></details><p class="check"><strong>✅ Done when:</strong> You can name one gain and one cost of a window.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Even and odd</summary><pre class="snip"><code>fft(x[0::2]), fft(x[1::2])</code></pre><p>Two half-size problems and one round of joining. Do it again for each half, and the work falls from N² to N log N.</p></details><details class="sc-why"><summary>Fade in and out</summary><pre class="snip"><code>(1 - cos(2 * PI * k / N))</code></pre><p>The recording starts and ends at 0, so it fits itself when it repeats.</p></details><details class="sc-why"><summary>Memory</summary><pre class="snip"><code>float re[N], im[N];</code></pre><p>128 × 2 × 4 bytes is 1,024 of the Uno's 2,048. A 256-point FFT with floats doesn't fit.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: how far apart are the frequencies with 4,000 samples a second and N = 128? (31.25 Hz.)</p></div></li></ol><h2>🛠️ Part B: Listen</h2><ol class="sc-steps" start="6"><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>🎤 MAX4466 microphone module</summary><p><strong>What it is:</strong> With pins soldered on. It has a small gain screw on the back.</p><p><strong>Why it's here:</strong> Hears the room.</p></details><details class="sc-why"><summary>💡 Three LEDs</summary><p><strong>What it is:</strong> Long leg +, short leg −.</p><p><strong>Why it's here:</strong> Low, middle and high.</p></details><details class="sc-why"><summary>〰️ Three 220 Ω resistors</summary><p><strong>What it is:</strong> Red, red, brown.</p><p><strong>Why it's here:</strong> One for each LED.</p></details></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>MAX4466 microphone module</td><td>1</td><td>£3</td></tr><tr><td>Three LEDs</td><td>3</td><td>30p</td></tr><tr><td>Three 220 Ω resistors</td><td>3</td><td>15p</td></tr></table></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Wire it</strong></label><div class="sc-body"><p>Unplug the USB.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Module VCC</td><td>Uno <strong>3.3V</strong> (quieter than 5V)</td></tr><tr><td>Module GND</td><td>GND</td></tr><tr><td>Module OUT</td><td>Uno A0</td></tr><tr><td>Uno 5, 6, 9</td><td>220 Ω each, then an LED's long leg</td></tr><tr><td>LED short legs</td><td>GND</td></tr></table><p class="check"><strong>✅ Done when:</strong> Three LEDs, and the microphone on 3.3V.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-s2.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Live spectrum of a microphone: 128 readings at 4,000 a second, then an FFT.
+// Board: Arduino Uno
+// Microphone module (MAX4466): OUT to A0. LEDs with 220 ohm on pins 5 (low), 6 (middle), 9 (high).
+
+const int N = 128;
+float re[N], im[N];
+
+void fft() {
+  for (int i = 1, j = 0; i &lt; N; i++) {              // shuffle into bit-reversed order
+    int bit = N &gt;&gt; 1;
+    for (; j &amp; bit; bit &gt;&gt;= 1) j ^= bit;
+    j ^= bit;
+    if (i &lt; j) { float t = re[i]; re[i] = re[j]; re[j] = t; }
+  }
+  for (int size = 2; size &lt;= N; size *= 2) {        // join pairs, then fours, then eights...
+    for (int k = 0; k &lt; size / 2; k++) {
+      float c = cos(2 * PI * k / size), s = -sin(2 * PI * k / size);
+      for (int a = k; a &lt; N; a += size) {
+        int b = a + size / 2;
+        float r = re[b] * c - im[b] * s, q = re[b] * s + im[b] * c;
+        re[b] = re[a] - r; im[b] = im[a] - q;
+        re[a] += r;        im[a] += q;
+      }
+    }
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(5, OUTPUT); pinMode(6, OUTPUT); pinMode(9, OUTPUT);
+}
+
+void loop() {
+  unsigned long next = micros();
+  float mean = 0;
+  for (int k = 0; k &lt; N; k++) {
+    while ((long)(micros() - next) &lt; 0) { }
+    next += 250;
+    re[k] = analogRead(A0); im[k] = 0;
+    mean += re[k] / N;
+  }
+  for (int k = 0; k &lt; N; k++) re[k] = (re[k] - mean) * (1 - cos(2 * PI * k / N));   // window
+  fft();
+  float band[3] = {0, 0, 0}, top = 0;
+  int best = 0;
+  for (int f = 2; f &lt; N / 2; f++) {                 // each step is 31.25 Hz
+    float size = 2 * sqrt(re[f] * re[f] + im[f] * im[f]) / N;
+    byte b = f &lt; 10 ? 0 : f &lt; 26 ? 1 : 2;           // below 310 Hz, below 810 Hz, above
+    if (size &gt; band[b]) band[b] = size;
+    if (size &gt; top) { top = size; best = f; }
+  }
+  analogWrite(5, min(band[0] * 4, 255.0));
+  analogWrite(6, min(band[1] * 4, 255.0));
+  analogWrite(9, min(band[2] * 4, 255.0));
+  if (top &gt; 5) {
+    Serial.print(&quot;strongest near &quot;); Serial.print(best * 31.25, 0);
+    Serial.print(&quot; Hz   size &quot;);     Serial.println(top, 0);
+  }
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> Whistle: “strongest near … Hz” follows you, in steps of 31 Hz.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Check it with a known tone</strong></label><div class="sc-body"><p>Play 440 Hz from a tone generator app or website.</p><p class="check"><strong>✅ Done when:</strong> “strongest near 438 Hz”. That's step 14 × 31.25, the closest there is.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Play some music</strong></label><div class="sc-body"><p>Turn the gain screw until loud parts light the LEDs fully and quiet ones hardly do.</p><p class="check"><strong>✅ Done when:</strong> Bass, voices and cymbals light different LEDs.</p><p class="why">🤔 <strong>Why nothing above 2,000 Hz?</strong> You take 4,000 samples a second. Higher sounds are there as aliases, and this module has no filter against them.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="12"><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Keep test tones quiet, above all with headphones.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Swap the LEDs for a NeoPixel strip, one light for each step.</li><li>Put it in a costume that reacts to the bass.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Make a guitar tuner that's good to 1 Hz. The FFT's step is far too wide, so what else could you measure?</li><li>Write the FFT with 16-bit whole numbers, and get 256 points into the same memory.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-s2">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-s2";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

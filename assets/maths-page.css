@@ -5,3 +5,8 @@ body.maths-page main { max-width: 860px; }
 .mp-mod > summary { cursor: pointer; display: flex; gap: .7rem; align-items: center; }
 .mp-mod > summary h2 { margin: 0; font-size: 1.15rem; }
 .mp-mod .mcard { background: var(--panel-2); }
+
+/* Degree syllabus: one folded row for each module, so that the page stays short on a phone. */
+.mp-group { border-top: 1px solid var(--line, #333); margin: 0; }
+.mp-group > summary { cursor: pointer; padding: 14px 4px; }
+.mp-group[open] > summary { margin-bottom: 8px; }

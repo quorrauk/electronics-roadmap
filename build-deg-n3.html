@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Two linked circuits, two natural speeds · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-n3">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 2 · Mathematics for Engineers, unit 3</span></div>
+    <h1>Two linked circuits, two natural speeds</h1>
+    <p class="lede-left">Join two identical RC circuits. Out come two time constants that belong to neither one, and the golden ratio.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Finds both speeds and both patterns from a 2 × 2 matrix.</li><li>Shows how any start turns into the slow pattern.</li><li>Measures the slow one with an Arduino.</li></ul><p class="muted">Lab for <a href="degree.html#mfe3">Mathematics for Engineers, unit 3</a>. Time: 40 minutes in Python, 40 with parts. Cost: about £1 if you have an Uno.</p></section>
+    <h2>🐍 Part A: From the matrix</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Set it up on paper</strong></label><div class="sc-body"><p>Pin (0 V) — 10 kΩ — A — 10 kΩ — B. From A and from B, 100 µF each to ground. Write dA/dt and dB/dt.</p><details class="sc-why"><summary>Check your answer</summary><p>RC = 1 s. dA/dt = (0 − A) + (B − A) = <strong>−2A + B</strong>. dB/dt = <strong>A − B</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> A 2 × 2 matrix.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Find both eigenvalues</strong></label><div class="sc-body"><p>Use the sum of the diagonal and the determinant.</p><details class="sc-why"><summary>Check your answer</summary><p>λ² + 3λ + 1 = 0, so λ = −0.382 and −2.618 per second. Time constants: <strong>2.618 s</strong> and <strong>0.382 s</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> Two numbers.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-n3-modes.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Two linked RC circuits: their natural speeds from the matrix, then by stepping through time.
+import math
+
+R1, R2 = 10e3, 10e3          # ohms: pin to A, and A to B
+C1, C2 = 100e-6, 100e-6      # farads: A to ground, and B to ground
+
+# With the input at 0 V:  d/dt [a, b] = M [a, b]
+M = [[-(1 / R1 + 1 / R2) / C1, 1 / (R2 * C1)],
+     [1 / (R2 * C2),          -1 / (R2 * C2)]]
+
+trace = M[0][0] + M[1][1]
+det = M[0][0] * M[1][1] - M[0][1] * M[1][0]
+root = math.sqrt(trace * trace - 4 * det)
+modes = []
+for value in ((trace + root) / 2, (trace - root) / 2):
+    ratio = (value - M[0][0]) / M[0][1]          # b for each volt of a
+    modes.append((value, ratio))
+    print(f&quot;eigenvalue {value:7.3f} per second -&gt; time constant {-1 / value:.3f} s, b = {ratio:.3f} x a&quot;)
+
+def run(a, b, name):
+    print(f&quot;\n{name}: a and b, and b / a&quot;)
+    dt, t = 0.001, 0
+    for step in range(3001):
+        if step % 500 == 0:
+            print(f&quot;  t = {t:.1f} s   {a:6.3f} V  {b:6.3f} V   {b / a:7.3f}&quot;)
+        da = M[0][0] * a + M[0][1] * b
+        db = M[1][0] * a + M[1][1] * b
+        a, b, t = a + da * dt, b + db * dt, t + dt
+
+run(1, modes[0][1], &quot;Start in the slow pattern&quot;)
+run(1, modes[1][1], &quot;Start in the fast pattern&quot;)
+run(5, 5, &quot;Start with both full&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> The same two eigenvalues. In the slow pattern B ÷ A stays at 1.618, and in the fast one at −0.618.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Follow a mixture</strong></label><div class="sc-body"><p>Look at the last table, where both start at 5 V. Watch B ÷ A.</p><p class="check"><strong>✅ Done when:</strong> It climbs from 1.000 to 1.617. After about 2 s there's nothing left but the slow pattern.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Change a part</strong></label><div class="sc-body"><p>Set R2 to 1 MΩ, so that the two are hardly joined. Predict the two time constants first.</p><p class="check"><strong>✅ Done when:</strong> About 1 s and 100 s. When the link is weak, each circuit is nearly on its own again.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>The pattern that goes with each speed</summary><pre class="snip"><code>ratio = (value - M[0][0]) / M[0][1]</code></pre><p>The first row says M₀₀a + M₀₁b = λa. Solve it for b ÷ a.</p></details><details class="sc-why"><summary>Wait before you measure</summary><pre class="snip"><code>if (k == 4) early = b;</code></pre><p>At 2 s the fast pattern has faded by e^(−2 ÷ 0.382), to half a per cent. From then on you see one clean exponential.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: what's the slow time constant? (2.62 s.)</p></div></li></ol><h2>🛠️ Part B: Measure it</h2><ol class="sc-steps" start="7"><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>〰️ Two 10 kΩ resistors</summary><p><strong>What it is:</strong> Brown, black, orange.</p><p><strong>Why it's here:</strong> The two links.</p></details><details class="sc-why"><summary>🔋 Two 100 µF electrolytic capacitors</summary><p><strong>What it is:</strong> The stripe marks −.</p><p><strong>Why it's here:</strong> Two stores of charge.</p></details></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Two 10 kΩ resistors</td><td>2</td><td>10p</td></tr><tr><td>Two 100 µF electrolytic capacitors</td><td>2</td><td>30p</td></tr></table></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Wire it</strong></label><div class="sc-body"><p>Unplug the USB.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Uno pin 8</td><td>10 kΩ, to A</td></tr><tr><td>A</td><td>first capacitor +, and Uno A0</td></tr><tr><td>A</td><td>second 10 kΩ, to B</td></tr><tr><td>B</td><td>second capacitor +, and Uno A1</td></tr><tr><td>Both capacitors − (stripe)</td><td>GND</td></tr></table><p class="check"><strong>✅ Done when:</strong> Both stripes are at GND.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-n3.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Lets two linked RC circuits empty, and finds their slow time constant.
+// Board: Arduino Uno
+// Pin 8 -&gt; 10k -&gt; A (A0, 100 uF to GND) -&gt; 10k -&gt; B (A1, 100 uF to GND)
+
+float volts(int pin) { return analogRead(pin) * 5.0 / 1023; }
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(8, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(8, HIGH);
+  Serial.println(&quot;Filling for 20 s...&quot;);
+  delay(20000);
+  digitalWrite(8, LOW);
+  unsigned long start = millis();
+  float early = 0, late = 0;
+  for (int k = 0; k &lt;= 16; k++) {
+    while (millis() - start &lt; k * 500UL) { }
+    float a = volts(A0), b = volts(A1);
+    Serial.print(k * 0.5, 1); Serial.print(&quot; s   A &quot;); Serial.print(a, 3);
+    Serial.print(&quot;   B &quot;);    Serial.print(b, 3);
+    Serial.print(&quot;   B/A &quot;);  Serial.println(a &gt; 0.02 ? b / a : 0, 2);
+    if (k == 4) early = b;                    // 2 s: the fast pattern has died away
+    if (k == 12) late = b;                    // 6 s
+  }
+  Serial.print(&quot;Slow time constant: &quot;);
+  Serial.print(4.0 / log(early / late), 2); Serial.println(&quot; s&quot;);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> After 20 s of filling, a table every half second, and then “Slow time constant”. With perfect parts it's 2.6 s.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Look at the ratio</strong></label><div class="sc-body"><p>Look down the B/A column.</p><p class="check"><strong>✅ Done when:</strong> It starts at 1, climbs, and settles near 1.6. That's the golden ratio, made by two resistors and two capacitors.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Start in the fast pattern</strong></label><div class="sc-body"><p>Can you start it so that B hardly moves at first? Think about the signs, and what an Uno pin can't do.</p><details class="sc-why"><summary>A hint</summary><p>The fast pattern needs A and B on opposite sides of the final value. Let it settle at 5 V. Then pull A to 0 V for a moment through 100 Ω. A drops at once, and B is still high. What follows is mostly the fast pattern.</p></details><p class="check"><strong>✅ Done when:</strong> You've seen A come back up while B goes down.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="13"><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Put the capacitors in the right way round. The stripe goes to GND.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Add a third circuit. How many time constants are there now?</li><li>Try 10 µF for the second capacitor. Predict both speeds first.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Could you choose two different RCs so that the slow pattern is exactly twice as slow as the fast one? Prove it.</li><li>Swap the capacitors for heat: two metal blocks touching each other follow the same matrix. What are R and C?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-n3">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-n3";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Honest error bars · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-n2">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 2 · Mathematics for Engineers, unit 2</span></div>
+    <h1>Honest error bars</h1>
+    <p class="lede-left">Measure ten resistors, say what the batch average is, and by how much you could be wrong. Then test your own claim 2,000 times.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Works out the mean, the spread and a 95% range.</li><li>Checks on simulated batches whether 95% is really 95%.</li><li>Tells you if your batch is truly off its label.</li></ul><p class="muted">Lab for <a href="degree.html#mfe2">Mathematics for Engineers, unit 2</a>. Time: 45 minutes. Cost: about £1, and a multimeter.</p></section>
+    <h2>🐍 Part A: Work it out</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Do one by hand</strong></label><div class="sc-body"><p>Four readings: 98, 100, 101, 101. Find the mean, s and the error of the mean.</p><details class="sc-why"><summary>Check your answer</summary><p>Mean 100. Squares: 4 + 0 + 1 + 1 = 6. s = √(6 ÷ 3) = <strong>1.41</strong>. Error of the mean: 1.41 ÷ 2 = <strong>0.71</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> Three numbers.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-n2-errors.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Honest error bars: mean, spread, and how sure you are of the mean.
+import math, random
+
+readings = [992, 1004, 987, 996, 1001, 990, 998, 985, 1003, 994]    # ohms: put your own here
+
+T95 = {4: 2.78, 5: 2.57, 6: 2.45, 7: 2.36, 8: 2.31, 9: 2.26, 14: 2.14, 19: 2.09, 29: 2.05}
+
+def summary(values):
+    n = len(values)
+    mean = sum(values) / n
+    spread = math.sqrt(sum((v - mean) ** 2 for v in values) / (n - 1))
+    error = spread / math.sqrt(n)                     # of the mean
+    t = next((T95[k] for k in sorted(T95) if k &gt;= n - 1), 1.96)
+    return mean, spread, error, t * error
+
+mean, spread, error, half = summary(readings)
+print(f&quot;mean {mean:.1f}   spread {spread:.1f}   error of the mean {error:.1f}&quot;)
+print(f&quot;95% range for the true mean: {mean - half:.1f} to {mean + half:.1f} ohms&quot;)
+
+# Is &quot;95%&quot; honest? Draw 10 resistors from a batch whose true mean we know, 2,000 times.
+random.seed(1)
+TRUE, hits, naive = 1000, 0, 0
+for _ in range(2000):
+    m, s, e, h = summary([random.gauss(TRUE, 8) for _ in range(10)])
+    hits += abs(m - TRUE) &lt;= h
+    naive += abs(m - TRUE) &lt;= e
+print(f&quot;The 95% range held the true mean in {hits / 20:.1f}% of 2,000 tries&quot;)
+print(f&quot;Plus or minus one error did in {naive / 20:.1f}%&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> Mean 995.0, spread 6.6, error of the mean 2.1, and a range from 990.3 to 999.7. The range held the true mean in 94.7% of the tries.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Too sure of yourself</strong></label><div class="sc-body"><p>Many people write ± one error of the mean and leave it there. How often does that hold the true value?</p><p class="check"><strong>✅ Done when:</strong> 64.5%. It's wrong more than one time in three. So always say <strong>which</strong> range you mean.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>More readings</strong></label><div class="sc-body"><p>In the loop, change <code>range(10)</code> to <code>range(5)</code>, and print <code>h</code> for one try. Then use 30.</p><p class="check"><strong>✅ Done when:</strong> The hits stay near 95% each time. It's the width of the range that changes.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Not n, but n − 1</summary><pre class="snip"><code>/ (n - 1)</code></pre><p>The mean comes from the same readings, so they sit a little too close to it. Dividing by n − 1 makes up for that.</p></details><details class="sc-why"><summary>Few readings, wider range</summary><pre class="snip"><code>T95 = {4: 2.78, 5: 2.57</code></pre><p>With only 5 readings you don't know the spread well either. The t numbers allow for that. William Gosset worked them out for small samples at the Guinness brewery.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: in how many % of the tries does the range hold the true mean? (About 95.)</p></div></li></ol><h2>📏 Part B: Your own batch</h2><ol class="sc-steps" start="6"><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details><details class="sc-why"><summary>📏 Multimeter</summary><p><strong>What it is:</strong> Measures voltage, current and resistance.</p><p><strong>Why it's here:</strong> Checks your prediction.</p></details><details class="sc-why"><summary>〰️ Ten resistors from the same strip</summary><p><strong>What it is:</strong> Any one value, such as 1 kΩ.</p><p><strong>Why it's here:</strong> Your sample.</p></details></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr><tr><td>Multimeter</td><td>1</td><td>£10–15</td></tr><tr><td>Ten resistors from the same strip</td><td>10</td><td>50p</td></tr></table></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Measure all ten</strong></label><div class="sc-body"><p>Hold each one by the plastic of the probes and not with your fingers: your body is a resistor as well. Write down every reading, even the odd ones.</p><p class="check"><strong>✅ Done when:</strong> Ten numbers.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Find your meter's own error</strong></label><div class="sc-body"><p>Touch the probes together and note the reading. Take that away from each value. Then look up the meter's accuracy in its manual, often ±0.8% for ohms.</p><p class="why">🤔 <strong>Can you average that away?</strong> No. If your meter reads 0.5% high, it does so for all ten.</p><p class="check"><strong>✅ Done when:</strong> A random error from the program, and a systematic one from the manual.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Give your answer</strong></label><div class="sc-body"><p>Put your readings into the program. Combine the two errors as √(a² + b²).</p><p class="check"><strong>✅ Done when:</strong> One line, such as “the batch average is 995 ± 9 Ω, mostly because of the meter”.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="11"><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Measure resistors out of the circuit, with no power on.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Do the same with ten capacitors. Their spread will surprise you.</li><li>Compare a 5% strip with a 1% strip.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Your friend's batch has a mean of 1,001 ± 2 Ω. Is it really different from yours?</li><li>How many resistors would you have to measure to know the mean to ± 0.5 Ω? Is that worth doing with your meter?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-n2">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-n2";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>
