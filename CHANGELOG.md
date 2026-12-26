@@ -2,6 +2,15 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
+## Degree syllabus: Year 2 is complete (Sparkbench 1.29.0)
+
+- **Electromagnetism** (8 units): fields, Gauss and Stokes, Maxwell's equations, capacitance, inductance, transmission lines, antennas and radar.
+- **Power Electronics and Power Systems** (6 units): step-down and step-up converters, transformers, three phases, induction motors and the grid.
+- **Electronics Design Project 2** (5 stages): a self-balancing robot with a live page on your phone, and a security review where you attack your own robot.
+- **16 new levels and 17 new step-by-step labs.** The touch key, radar and robot programs have a pretend finger, person or robot inside, so you can run them before you buy anything.
+- Mains voltages appear only in simulations.
+- The offline cache name is `sparkbench-v52`.
+
 ## Degree syllabus: circuits, control and communications (Sparkbench 1.28.0)
 
 - **Circuits and Systems** (8 units): low-noise sensing, converters, active filters, motor bridges, shift registers, Verilog and self-checking tests.

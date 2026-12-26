@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Make an antenna and compare it · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-p3">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 2 · Electromagnetism, unit 7</span></div>
+    <h1>Make an antenna and compare it</h1>
+    <p class="lede-left">29 millimetres of wire is an antenna for Wi-Fi. Make one, compare it with the one you bought, and see which direction it can't hear.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Works out quarter-wave lengths and free-space loss.</li><li>Averages 20 readings from your router.</li><li>Compares antennas, directions and places.</li></ul><p class="muted">Lab for <a href="degree.html#emf7">Electromagnetism, unit 7</a>. Time: 45 minutes in Python, an hour with the board. Cost: about £10.</p></section>
+    <h2>🐍 Part A: Lengths and losses</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>By hand</strong></label><div class="sc-body"><p>Wi-Fi at 2,442 MHz. How long is a wave? And a quarter of it?</p><details class="sc-why"><summary>Check your answer</summary><p>299.8 ÷ 2,442 = 12.3 cm. A quarter is 3.07 cm. A real wire acts a little longer than it is, so cut it 5% shorter: <strong>29 mm</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> A length in mm.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-p3-antenna.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Antennas in numbers: how long, how strong, how far.
+import math
+
+LIGHT = 299.792458                          # metres per microsecond, so LIGHT / MHz = metres
+
+def quarter_wave(mhz):                      # length of the wire in mm. A real wire acts about 5% longer
+    # TODO 1: a quarter of the wavelength (LIGHT / mhz), times 0.95, in mm.
+    return 0.0
+
+def dbm(milliwatts):
+    return 10 * math.log10(milliwatts)
+
+def path_loss(metres, mhz):                 # free space, in dB
+    # TODO 2: 20 log10 of (4 pi x distance / wavelength). The wavelength is LIGHT / mhz.
+    return 0.0
+
+print(&quot;Quarter-wave wires:&quot;)
+for name, mhz in ((&quot;433 MHz remote&quot;, 433.9), (&quot;LoRa 868 MHz&quot;, 868), (&quot;GPS&quot;, 1575.4), (&quot;Wi-Fi 2.4 GHz&quot;, 2442), (&quot;Wi-Fi 5 GHz&quot;, 5500)):
+    print(f&quot;  {name:16} {quarter_wave(mhz):6.1f} mm&quot;)
+
+print(&quot;\nPower:&quot;)
+for mw in (100, 1, 0.001, 1e-9):
+    print(f&quot;  {mw:g} mW = {dbm(mw):.0f} dBm&quot;)
+
+print(&quot;\nA router sends 100 mW (20 dBm). Your antenna adds nothing. What arrives in free space?&quot;)
+for m in (1, 2, 4, 8, 16, 32, 64):
+    print(f&quot;  {m:3} m: {dbm(100) - path_loss(m, 2442):6.1f} dBm&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> Zeros for the lengths, and 20 dBm at every distance.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: the length</strong></label><div class="sc-body"><p class="check"><strong>✅ Done when:</strong> 164, 82, 45, 29 and 13 mm.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: the loss</strong></label><div class="sc-body"><p>20 log<sub>10</sub>(4π × distance ÷ wavelength).</p><p class="check"><strong>✅ Done when:</strong> −20 dBm at 1 m, −26 at 2 m, −32 at 4 m.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Find the rule</strong></label><div class="sc-body"><p>How much do you lose each time the distance doubles?</p><p class="check"><strong>✅ Done when:</strong> 6 dB, always.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-p3.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># Antennas in numbers: how long, how strong, how far.
+import math
+
+LIGHT = 299.792458                          # metres per microsecond, so LIGHT / MHz = metres
+
+def quarter_wave(mhz):                      # length of the wire in mm. A real wire acts about 5% longer
+    return LIGHT / mhz / 4 * 0.95 * 1000
+
+def dbm(milliwatts):
+    return 10 * math.log10(milliwatts)
+
+def path_loss(metres, mhz):                 # free space, in dB
+    return 20 * math.log10(4 * math.pi * metres * mhz / LIGHT)
+
+print(&quot;Quarter-wave wires:&quot;)
+for name, mhz in ((&quot;433 MHz remote&quot;, 433.9), (&quot;LoRa 868 MHz&quot;, 868), (&quot;GPS&quot;, 1575.4), (&quot;Wi-Fi 2.4 GHz&quot;, 2442), (&quot;Wi-Fi 5 GHz&quot;, 5500)):
+    print(f&quot;  {name:16} {quarter_wave(mhz):6.1f} mm&quot;)
+
+print(&quot;\nPower:&quot;)
+for mw in (100, 1, 0.001, 1e-9):
+    print(f&quot;  {mw:g} mW = {dbm(mw):.0f} dBm&quot;)
+
+print(&quot;\nA router sends 100 mW (20 dBm). Your antenna adds nothing. What arrives in free space?&quot;)
+for m in (1, 2, 4, 8, 16, 32, 64):
+    print(f&quot;  {m:3} m: {dbm(100) - path_loss(m, 2442):6.1f} dBm&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Two formulas.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Listen only</summary><pre class="snip"><code>WiFi.scanNetworks(false, false, true, 120)</code></pre><p>The third value means “passive”: the board waits for the router's beacons and sends nothing. So it's safe to change the antenna.</p></details><details class="sc-why"><summary>Twenty times</summary><pre class="snip"><code>sum += best; count++;</code></pre><p>Signals jump by several dB from one moment to the next as people move and echoes add up. An average settles.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: you turn the wire so that its tip points at the router. Stronger or weaker? (Weaker: it hardly hears along its own axis.)</p></div></li></ol><h2>📡 Part B: Make one</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details><details class="sc-why"><summary>📡 XIAO ESP32-S3 with its antenna</summary><p><strong>What it is:</strong> A tiny board with Wi-Fi.</p><p><strong>Why it's here:</strong> Runs the program.</p></details><details class="sc-why"><summary>🔌 U.FL (IPEX) pigtail cable</summary><p><strong>What it is:</strong> Any cheap one. You cut off the other end.</p><p><strong>Why it's here:</strong> Becomes your own antenna.</p></details><details class="sc-why"><summary>✂️ Sharp knife and ruler</summary><p><strong>What it is:</strong> To take off the outer layers.</p><p><strong>Why it's here:</strong> For the cable.</p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr><tr><td>XIAO ESP32-S3 with its antenna</td><td>1</td><td>£7</td></tr><tr><td>U.FL (IPEX) pigtail cable</td><td>1</td><td>£2</td></tr><tr><td>Sharp knife and ruler</td><td>1</td><td>£0</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Set up the Arduino IDE</strong></label><div class="sc-body"><p>In Arduino IDE: <strong>File → Preferences</strong>, add <code>https://espressif.github.io/arduino-esp32/package_esp32_index.json</code> to the board manager URLs. In <strong>Tools → Board → Boards Manager</strong>, install <strong>esp32 by Espressif Systems</strong>. Choose the board <strong>XIAO_ESP32S3</strong>.</p><p class="check"><strong>✅ Done when:</strong> The board and its port are chosen.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Load the sketch</strong></label><div class="sc-body"><details class="g-code" open><summary>⌨️ deg-p3.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Compares antennas: listens to your router 20 times and gives the average strength.
+// Board: XIAO ESP32-S3. It only listens, so you may change the antenna while it runs.
+#include &lt;WiFi.h&gt;
+
+const char *NAME = &quot;your-wifi-name&quot;;      // no password needed
+
+void setup() {
+  Serial.begin(115200);
+  delay(1500);
+  WiFi.mode(WIFI_STA);
+  Serial.println(&quot;Press Enter to measure.&quot;);
+}
+
+void loop() {
+  if (!Serial.available()) { delay(20); return; }
+  while (Serial.available()) Serial.read();
+  int count = 0, lowest = 0, highest = -200;
+  float sum = 0;
+  for (int i = 0; i &lt; 20; i++) {
+    int n = WiFi.scanNetworks(false, false, true, 120);     // true: listen only, 120 ms on each channel
+    int best = -200;
+    for (int k = 0; k &lt; n; k++) if (WiFi.SSID(k) == NAME) best = max(best, (int)WiFi.RSSI(k));
+    WiFi.scanDelete();
+    if (best &gt; -200) { sum += best; count++; lowest = min(lowest, best); highest = max(highest, best); }
+    Serial.print(&#x27;.&#x27;);
+  }
+  if (!count) Serial.println(&quot;\nNever heard it. Is the name right, and is it on 2.4 GHz?&quot;);
+  else Serial.printf(&quot;\n%.1f dBm on average, from %d to %d, heard %d of 20 times\n&quot;, sum / count, lowest, highest, count);
+}</code></pre></details><p>Put in your network's name. It must be on 2.4 GHz.</p><p class="check"><strong>✅ Done when:</strong> Press Enter in the Serial Monitor (115200). After about a minute it gives an average, such as −52.3 dBm.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Cut your antenna</strong></label><div class="sc-body"><p>Cut the other plug off the pigtail. Take off the outer jacket and the braid for exactly <strong>29 mm</strong>, and leave the white inner insulation on. No strand of the braid may touch the middle wire.</p><p class="why">🤔 <strong>Where's its other half?</strong> A quarter wave needs a counterpart to push against. Here it's the cable's braid and the board's ground.</p><p class="check"><strong>✅ Done when:</strong> 29 mm of white wire stick out of the cable.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Compare</strong></label><div class="sc-body"><p>Lay the board 3 m or more from the router and don't move it. Measure with the bought antenna, with yours and with none. Stand in the same place each time.</p><p class="check"><strong>✅ Done when:</strong> Yours is within about 5 dB of the bought one. With none, you lose 20 dB or more.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Turn it</strong></label><div class="sc-body"><p>Measure with the wire upright, lying across, and pointing at the router.</p><p class="check"><strong>✅ Done when:</strong> Two or three different numbers. In a room with many echoes, the difference is smaller than in a field.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Map your home</strong></label><div class="sc-body"><p>Measure at eight places, and write the numbers on a floor plan. Colour them in.</p><p class="check"><strong>✅ Done when:</strong> A map with your weakest corner.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="16"><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Don't use the board for sending without an antenna. This sketch only listens.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Cut the wire to 20 mm and to 40 mm. How much do you lose?</li><li>Hold your hand near it. Your body is mostly salt water.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Put a sheet of foil 3 cm behind the wire. You've made a directional antenna: how many dB do you gain?</li><li>From your numbers, how fast does the power fall with distance indoors? In free space it's to the power of 2.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-p3">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-p3";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

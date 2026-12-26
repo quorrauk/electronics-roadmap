@@ -1,0 +1,7 @@
+* 10 m of 50 ohm cable (50 ns), driven through 50 ohm. Change RL.
+V1 gen 0 PULSE(0 2 10n 1n 1n 10n 1u)
+RS gen near 50
+T1 near 0 far 0 Z0=50 TD=50n
+RL far 0 1G
+.tran 0 200n 0 0.1n
+.end

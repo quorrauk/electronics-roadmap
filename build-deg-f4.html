@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A touch key from kitchen foil · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-f4">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 2 · Electromagnetism, unit 4</span></div>
+    <h1>A touch key from kitchen foil</h1>
+    <p class="lede-left">Your finger and a piece of foil make a capacitor of about ten picofarads. One resistor and a stopwatch are enough to notice it.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Measures capacitances down to about a picofarad.</li><li>Lights the LED when you touch the foil, even through paper.</li><li>Checks ε₀ with two sheets of foil.</li></ul><p class="muted">Lab for <a href="degree.html#emf4">Electromagnetism, unit 4</a>. Time: 30 minutes online, 45 with parts. Cost: pennies if you have an Uno.</p></section>
+    <h2>💻 Part A: Work it out</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Two sheets of foil</strong></label><div class="sc-body"><p>Foil of A5 size (0.031 m²) on both sides of one sheet of paper (0.1 mm, ε<sub>r</sub> about 3). What capacitance is that?</p><details class="sc-why"><summary>Check your answer</summary><p>8.854 pF/m × 3 × 0.031 ÷ 0.0001 = <strong>8.2 nF</strong>. With air pockets, expect half of that or less.</p></details><p class="check"><strong>✅ Done when:</strong> A number in nanofarads.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>How long does it take?</strong></label><div class="sc-body"><p>Through 1 MΩ, the Uno's input flips at about half of 5 V, after 0.69RC. How long for 8.2 nF, and for 10 pF?</p><details class="sc-why"><summary>Check your answer</summary><p>5.7 ms, and 7 µs.</p></details><p class="why">🤔 <strong>7 µs is short</strong> The Uno counts in steps of 4 µs. That's why the sketch does it 200 times and takes the average.</p><p class="check"><strong>✅ Done when:</strong> Two times.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Run it with a pretend finger</strong></label><div class="sc-body"><p>Open <a href='https://wokwi.com/projects/new/arduino-uno' target='_blank' rel='noopener'>a new Uno project in Wokwi</a>. Delete what's in <code>sketch.ino</code>, paste this and press ▶. You don't need any parts.</p><details class="g-code" open><summary>⌨️ deg-f4.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Measures capacitance with one resistor and a stopwatch. Foil becomes a touch key, paper becomes a capacitor.
+// Board: Arduino Uno
+// 1 M from pin 4 to pin 2. The foil (or one plate) on pin 2. For a real capacitor, its other plate to GND.
+
+#define SIMULATE 1                  // 1: pretend foil, and a finger that comes every 3 s. 0: the real one.
+
+const float PF_PER_US = 1.4;        // t = 0.69 x R x C gives 1.45 pF for each us with 1 M. Set yours in step 3.
+const float TOUCH = 5;              // this many pF more than before means a finger
+float zero = 0;
+
+float microseconds() {              // the average time to charge up to HIGH
+  if (SIMULATE) {
+    bool finger = millis() % 6000 &gt; 3000;
+    delay(8);
+    return 25 + (finger ? 14 : 0) + random(-10, 11) / 10.0;
+  }
+  const int TIMES = 200;
+  unsigned long sum = 0;
+  for (int i = 0; i &lt; TIMES; i++) {
+    digitalWrite(4, LOW);
+    pinMode(2, OUTPUT); digitalWrite(2, LOW);    // empty it
+    delayMicroseconds(20);
+    pinMode(2, INPUT);
+    unsigned long start = micros();
+    digitalWrite(4, HIGH);                       // fill it through 1 M
+    while (!digitalRead(2) &amp;&amp; micros() - start &lt; 60000) { }
+    sum += micros() - start;
+  }
+  return (float)sum / TIMES;
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(4, OUTPUT); pinMode(LED_BUILTIN, OUTPUT);
+  for (int i = 0; i &lt; 10; i++) zero += microseconds() / 10;
+  Serial.print(&quot;Empty: &quot;); Serial.print(zero, 1); Serial.println(&quot; us. This counts as zero.&quot;);
+}
+
+void loop() {
+  float t = microseconds();
+  float pf = (t - zero) * PF_PER_US;
+  bool touched = pf &gt; TOUCH;
+  digitalWrite(LED_BUILTIN, touched);
+  Serial.print(t, 1); Serial.print(&quot; us  &quot;); Serial.print(pf, 1); Serial.print(&quot; pF  &quot;);
+  Serial.println(touched ? &quot;TOUCHED&quot; : &quot;&quot;);
+  delay(200);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> Three seconds near 0 pF, then three seconds of TOUCHED near 19 pF. The LED on the board follows.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Choose a threshold</strong></label><div class="sc-body"><p>The noise is about ±1 pF. Try <code>TOUCH</code> = 1 and 25. What goes wrong?</p><p class="check"><strong>✅ Done when:</strong> With 1 it's touched by ghosts, and with 25 it never notices you. Half way between is a good start.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Empty, then fill</summary><pre class="snip"><code>digitalWrite(2, LOW);    // empty it</code></pre><p>Each measurement starts from 0 V. Then the pin lets go and only listens.</p></details><details class="sc-why"><summary>Give up after a while</summary><pre class="snip"><code>micros() - start &lt; 60000</code></pre><p>If a wire is loose, the sketch must not wait for ever.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: how much does a finger add: about 10 pF, 10 nF or 10 µF? (About 10 pF.)</p></div></li></ol><h2>🛠️ Part B: Real foil</h2><ol class="sc-steps" start="6"><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>〰️ 1 MΩ resistor</summary><p><strong>What it is:</strong> Brown, black, green.</p><p><strong>Why it's here:</strong> Slows the charging down so that you can time it.</p></details><details class="sc-why"><summary>🍽️ Kitchen foil, paper and tape</summary><p><strong>What it is:</strong> Two pieces of foil of A5 size, and one of 5 × 5 cm.</p><p><strong>Why it's here:</strong> The plates.</p></details><details class="sc-why"><summary>🥫 A capacitor of known value, 100 pF to 1 nF</summary><p><strong>What it is:</strong> Marked 101 to 102.</p><p><strong>Why it's here:</strong> To calibrate.</p></details></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>1 MΩ resistor</td><td>1</td><td>5p</td></tr><tr><td>Kitchen foil, paper and tape</td><td>1</td><td>£0</td></tr><tr><td>A capacitor of known value, 100 pF to 1 nF</td><td>1</td><td>10p</td></tr></table></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Wire the touch key</strong></label><div class="sc-body"><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Uno 4</td><td>1 MΩ, to Uno 2</td></tr><tr><td>Uno 2</td><td>a wire of about 10 cm, taped firmly to the small foil</td></tr></table><p>Cover the foil with paper.</p><p class="check"><strong>✅ Done when:</strong> The bare foil touches nothing.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-f4.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Measures capacitance with one resistor and a stopwatch. Foil becomes a touch key, paper becomes a capacitor.
+// Board: Arduino Uno
+// 1 M from pin 4 to pin 2. The foil (or one plate) on pin 2. For a real capacitor, its other plate to GND.
+
+#define SIMULATE 1                  // 1: pretend foil, and a finger that comes every 3 s. 0: the real one.
+
+const float PF_PER_US = 1.4;        // t = 0.69 x R x C gives 1.45 pF for each us with 1 M. Set yours in step 3.
+const float TOUCH = 5;              // this many pF more than before means a finger
+float zero = 0;
+
+float microseconds() {              // the average time to charge up to HIGH
+  if (SIMULATE) {
+    bool finger = millis() % 6000 &gt; 3000;
+    delay(8);
+    return 25 + (finger ? 14 : 0) + random(-10, 11) / 10.0;
+  }
+  const int TIMES = 200;
+  unsigned long sum = 0;
+  for (int i = 0; i &lt; TIMES; i++) {
+    digitalWrite(4, LOW);
+    pinMode(2, OUTPUT); digitalWrite(2, LOW);    // empty it
+    delayMicroseconds(20);
+    pinMode(2, INPUT);
+    unsigned long start = micros();
+    digitalWrite(4, HIGH);                       // fill it through 1 M
+    while (!digitalRead(2) &amp;&amp; micros() - start &lt; 60000) { }
+    sum += micros() - start;
+  }
+  return (float)sum / TIMES;
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(4, OUTPUT); pinMode(LED_BUILTIN, OUTPUT);
+  for (int i = 0; i &lt; 10; i++) zero += microseconds() / 10;
+  Serial.print(&quot;Empty: &quot;); Serial.print(zero, 1); Serial.println(&quot; us. This counts as zero.&quot;);
+}
+
+void loop() {
+  float t = microseconds();
+  float pf = (t - zero) * PF_PER_US;
+  bool touched = pf &gt; TOUCH;
+  digitalWrite(LED_BUILTIN, touched);
+  Serial.print(t, 1); Serial.print(&quot; us  &quot;); Serial.print(pf, 1); Serial.print(&quot; pF  &quot;);
+  Serial.println(touched ? &quot;TOUCHED&quot; : &quot;&quot;);
+  delay(200);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> With <code>SIMULATE</code> set to 0: about 0 pF, and more when you touch it.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Calibrate</strong></label><div class="sc-body"><p>Take the foil off. Press reset, and then put the known capacitor from pin 2 to GND. If it shows 125 pF for a 100 pF part, multiply <code>PF_PER_US</code> by 100 ÷ 125.</p><p class="check"><strong>✅ Done when:</strong> It shows what's printed on the part, within its tolerance.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Touch it</strong></label><div class="sc-body"><p>Put the foil back and press reset. Try one finger, a flat hand, two sheets of paper, a book.</p><p class="why">🤔 <strong>It works better with the laptop plugged in</strong> The current has to get back from you to the Uno's ground. Through the mains lead that's easy, and on battery it's weaker. Put a hand on the USB socket's metal, and see.</p><p class="check"><strong>✅ Done when:</strong> Numbers for all four. A finger through paper gives about 5 to 20 pF.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Measure ε₀</strong></label><div class="sc-body"><p>Unplug the foil key. Lay the two large pieces of foil on both sides of one sheet of paper, under a heavy book, without touching each other. One goes to pin 2, one to GND. Work out ε<sub>0</sub>ε<sub>r</sub> = C × d ÷ A.</p><p class="why">🤔 <strong>How thick is my paper?</strong> Measure a pack of 500 sheets and divide. 80 g paper is about 0.1 mm.</p><p class="check"><strong>✅ Done when:</strong> Between 10 and 30 pF/m. Now put in two sheets: about half the capacitance.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="13"><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Don't connect the foil to anything but the Uno. 5 V through 1 MΩ is harmless.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Make a piano from eight foil strips.</li><li>The ESP32 has touch inputs built in. Compare them with yours.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Use it as a level meter: foil outside a glass, water inside.</li><li>Let the zero drift slowly after slow changes such as damp air, but not after a finger.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-f4">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-f4";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

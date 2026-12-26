@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Run a power grid · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-q6">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 2 · Power, unit 6</span></div>
+    <h1>Run a power grid</h1>
+    <p class="lede-left">Two power stations, one town and three lines. Keep the lights on while the voltage sags and a line falls out.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Solves the voltages of a small grid by guess and correct.</li><li>Lifts a low voltage with capacitors.</li><li>Handles a failed line without overloading the others.</li></ul><p class="muted">Lab for <a href="degree.html#pow6">Power Electronics and Power Systems, unit 6</a>. Time: an hour. Cost: nothing, or £1 for resistors.</p></section>
+    <h2>🐍 Part A: The control room</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-q6-grid.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># A grid of three nodes. Power stations at A and B, a town at C. Everything &quot;per unit&quot;: 1.0 = 100 MW, or full voltage.
+import cmath, math
+
+lines = {(&quot;A&quot;, &quot;B&quot;): 0.02 + 0.10j, (&quot;A&quot;, &quot;C&quot;): 0.03 + 0.15j, (&quot;B&quot;, &quot;C&quot;): 0.02 + 0.12j}      # impedances
+LIMIT = {(&quot;A&quot;, &quot;B&quot;): 1.0, (&quot;A&quot;, &quot;C&quot;): 1.0, (&quot;B&quot;, &quot;C&quot;): 1.0}
+
+def flow(v, x, y):                               # the power that enters a line at x and goes to y
+    z = lines.get((x, y)) or lines[(y, x)]
+    current = (v[x] - v[y]) / z
+    # TODO 1: power P + jQ is the voltage times the conjugate of the current.
+    return 0j
+
+def solve(town, station_b, capacitors=0.0, out=None):
+    &quot;&quot;&quot;town and station_b: power P + jQ. capacitors: reactive power made in the town. out: a line that has failed.&quot;&quot;&quot;
+    net = {k: z for k, z in lines.items() if k != out}
+    v = {&quot;A&quot;: 1.0 + 0j, &quot;B&quot;: 1.0 + 0j, &quot;C&quot;: 1.0 + 0j}
+    wanted = {&quot;B&quot;: station_b, &quot;C&quot;: -(town - 1j * capacitors)}
+    for _ in range(500):                         # guess, correct, repeat
+        for n in (&quot;B&quot;, &quot;C&quot;):
+            near = [(b if a == n else a, 1 / z) for (a, b), z in net.items() if n in (a, b)]
+            into = (wanted[n] / v[n]).conjugate()                     # the current that must flow in here
+            v[n] = (into + sum(v[m] * y for m, y in near)) / sum(y for _, y in near)
+    return v, net
+
+def report(title, town, station_b, **more):
+    v, net = solve(town, station_b, **more)
+    print(f&quot;\n{title}&quot;)
+    for n in &quot;ABC&quot;:
+        print(f&quot;  {n}: {abs(v[n]):.3f} of full voltage, {math.degrees(cmath.phase(v[n])):6.2f} deg&quot;)
+    lost = 0
+    for (x, y) in net:
+        s = flow(v, x, y)
+        lost += (s + flow(v, y, x)).real
+        full = abs(s) / LIMIT[(x, y)] * 100
+        print(f&quot;  {x} to {y}: {s.real * 100:6.1f} MW {s.imag * 100:6.1f} MVAr, {full:4.0f}% {&#x27;OVERLOADED&#x27; if full &gt; 100 else &#x27;&#x27;}&quot;)
+    print(f&quot;  lost as heat: {lost * 100:.1f} MW&quot;)
+
+TOWN = 1.2 + 0.6j                                # 120 MW, and 60 MVAr for motors and transformers
+report(&quot;1. Normal day&quot;, TOWN, 0.6 + 0j)
+report(&quot;2. With 60 MVAr of capacitors in the town&quot;, TOWN, 0.6 + 0j, capacitors=0.6)
+report(&quot;3. The line from A to C has failed&quot;, TOWN, 0.6 + 0j, capacitors=0.6, out=(&quot;A&quot;, &quot;C&quot;))
+# TODO 2: write a case 4. The line has still failed, but no other line is above 100%.</code></pre></details><p class="check"><strong>✅ Done when:</strong> Three cases with voltages. All flows are 0 MW.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>TODO 1: the power in a line</strong></label><div class="sc-body"><p>Power is the voltage times the <strong>conjugate</strong> of the current.</p><p class="check"><strong>✅ Done when:</strong> Case 1: 57.7 MW from A to C, 65.0 MW from B to C, and 2.9 MW lost.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Look at the town</strong></label><div class="sc-body"><p>What's its voltage in case 1 and in case 2? What changed?</p><details class="sc-why"><summary>Check your answer</summary><p>0.919, and with capacitors 0.979. The lines no longer carry the 60 MVAr. That alone saves 1.1 MW of heat.</p></details><p class="check"><strong>✅ Done when:</strong> Two voltages. The law allows about ±6 to 10%, so 0.919 is close to trouble.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>A line fails</strong></label><div class="sc-body"><p>Read case 3.</p><p class="check"><strong>✅ Done when:</strong> B to C carries 125% of its limit. After some minutes it sags into a tree or switches itself off, and the town goes dark.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>TODO 2: save the town</strong></label><div class="sc-body"><p>Write case 4 with the failed line. Nothing may be above 100%. You may change what station B makes, the capacitors, and the town's load. Try station B first.</p><details class="sc-why"><summary>Stuck? A hint</summary><p>Station B and capacitors can't help: 120 MW must go through a line for 100. Only <strong>less load</strong> does it, or power made in the town itself. The finished program switches off a fifth.</p></details><p class="check"><strong>✅ Done when:</strong> The line is at 98%, and the voltage at 0.98.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>What would a planner do?</strong></label><div class="sc-body"><p>Name two ways to survive this without switching anyone off.</p><details class="sc-why"><summary>Check your answer</summary><p>A second line, or a battery in the town that gives 25 MW for an hour. Planners call the rule “N − 1”: any one thing may fail.</p></details><p class="check"><strong>✅ Done when:</strong> Two ideas and what they'd cost.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-q6.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># A grid of three nodes. Power stations at A and B, a town at C. Everything &quot;per unit&quot;: 1.0 = 100 MW, or full voltage.
+import cmath, math
+
+lines = {(&quot;A&quot;, &quot;B&quot;): 0.02 + 0.10j, (&quot;A&quot;, &quot;C&quot;): 0.03 + 0.15j, (&quot;B&quot;, &quot;C&quot;): 0.02 + 0.12j}      # impedances
+LIMIT = {(&quot;A&quot;, &quot;B&quot;): 1.0, (&quot;A&quot;, &quot;C&quot;): 1.0, (&quot;B&quot;, &quot;C&quot;): 1.0}
+
+def flow(v, x, y):                               # the power that enters a line at x and goes to y
+    z = lines.get((x, y)) or lines[(y, x)]
+    current = (v[x] - v[y]) / z
+    return v[x] * current.conjugate()
+
+def solve(town, station_b, capacitors=0.0, out=None):
+    &quot;&quot;&quot;town and station_b: power P + jQ. capacitors: reactive power made in the town. out: a line that has failed.&quot;&quot;&quot;
+    net = {k: z for k, z in lines.items() if k != out}
+    v = {&quot;A&quot;: 1.0 + 0j, &quot;B&quot;: 1.0 + 0j, &quot;C&quot;: 1.0 + 0j}
+    wanted = {&quot;B&quot;: station_b, &quot;C&quot;: -(town - 1j * capacitors)}
+    for _ in range(500):                         # guess, correct, repeat
+        for n in (&quot;B&quot;, &quot;C&quot;):
+            near = [(b if a == n else a, 1 / z) for (a, b), z in net.items() if n in (a, b)]
+            into = (wanted[n] / v[n]).conjugate()                     # the current that must flow in here
+            v[n] = (into + sum(v[m] * y for m, y in near)) / sum(y for _, y in near)
+    return v, net
+
+def report(title, town, station_b, **more):
+    v, net = solve(town, station_b, **more)
+    print(f&quot;\n{title}&quot;)
+    for n in &quot;ABC&quot;:
+        print(f&quot;  {n}: {abs(v[n]):.3f} of full voltage, {math.degrees(cmath.phase(v[n])):6.2f} deg&quot;)
+    lost = 0
+    for (x, y) in net:
+        s = flow(v, x, y)
+        lost += (s + flow(v, y, x)).real
+        full = abs(s) / LIMIT[(x, y)] * 100
+        print(f&quot;  {x} to {y}: {s.real * 100:6.1f} MW {s.imag * 100:6.1f} MVAr, {full:4.0f}% {&#x27;OVERLOADED&#x27; if full &gt; 100 else &#x27;&#x27;}&quot;)
+    print(f&quot;  lost as heat: {lost * 100:.1f} MW&quot;)
+
+TOWN = 1.2 + 0.6j                                # 120 MW, and 60 MVAr for motors and transformers
+report(&quot;1. Normal day&quot;, TOWN, 0.6 + 0j)
+report(&quot;2. With 60 MVAr of capacitors in the town&quot;, TOWN, 0.6 + 0j, capacitors=0.6)
+report(&quot;3. The line from A to C has failed&quot;, TOWN, 0.6 + 0j, capacitors=0.6, out=(&quot;A&quot;, &quot;C&quot;))
+report(&quot;4. The town switches off a fifth of its load&quot;, 0.96 + 0.48j, 0.6 + 0j, capacitors=0.6, out=(&quot;A&quot;, &quot;C&quot;))</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> One line for the power, and one for the plan.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Guess, correct, repeat</summary><pre class="snip"><code>for _ in range(500):</code></pre><p>The current depends on the voltage, and the voltage on the current. So you start with 1.0 everywhere and correct until nothing changes. This is called Gauss-Seidel.</p></details><details class="sc-why"><summary>Everything “per unit”</summary><pre class="snip"><code>0.03 + 0.15j</code></pre><p>1.0 is full voltage and 100 MW. Then the same numbers work for a village and for a country.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: the town's voltage is low. What helps: more power from B, or capacitors in the town? (Capacitors.)</p></div></li></ol><h2>🛠️ Part B: A grid on a breadboard</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>📏 Multimeter</summary><p><strong>What it is:</strong> Measures voltage, current and resistance.</p><p><strong>Why it's here:</strong> Checks your prediction.</p></details><details class="sc-why"><summary>🔋 Two holders with 3×AA cells</summary><p><strong>What it is:</strong> 4.5 V each.</p><p><strong>Why it's here:</strong> The two power stations.</p></details><details class="sc-why"><summary>〰️ Resistors: two 100 Ω, one 47 Ω, one 330 Ω, one 1 kΩ</summary><p><strong>What it is:</strong> Any 5% ones.</p><p><strong>Why it's here:</strong> Lines and loads.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Multimeter</td><td>1</td><td>£10–15</td></tr><tr><td>Two holders with 3×AA cells</td><td>2</td><td>£4</td></tr><tr><td>Resistors: two 100 Ω, one 47 Ω, one 330 Ω, one 1 kΩ</td><td>5</td><td>30p</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Predict first</strong></label><div class="sc-body"><p>Stations A and B are 4.5 V each. Line A to C: 100 Ω. Line B to C: 47 Ω. The town C: 330 Ω to ground. Find the voltage at C.</p><details class="sc-why"><summary>Check your answer</summary><p>(4.5 ÷ 100 + 4.5 ÷ 47) ÷ (1 ÷ 100 + 1 ÷ 47 + 1 ÷ 330) = 0.1407 ÷ 0.0343 = <strong>4.10 V</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> A voltage.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Build it</strong></label><div class="sc-body"><p>Join both minus poles. Build the three resistors.</p><p class="check"><strong>✅ Done when:</strong> Within 0.1 V of your prediction.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Who gives how much?</strong></label><div class="sc-body"><p>Measure the voltage across each line, and work out its current.</p><p class="check"><strong>✅ Done when:</strong> About 4 mA from A and 8.5 mA from B. The better line carries more, whether you want it or not.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>A line fails</strong></label><div class="sc-body"><p>Pull out the 47 Ω.</p><p class="check"><strong>✅ Done when:</strong> C falls to 3.5 V. A gives all of it now.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>A new factory</strong></label><div class="sc-body"><p>Put the 47 Ω back and add 1 kΩ, and then 100 Ω, from C to ground.</p><p class="check"><strong>✅ Done when:</strong> Hardly any change, and then a clear dip to about 3.2 V.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="16"><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Mains voltage stays in the simulation. Never connect any of this to a socket, and never open a mains power supply: its capacitors can hold a deadly charge.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>See the real grid live: National Grid publishes the frequency and where the power comes from, minute by minute.</li><li>Give the town a solar panel at noon: a negative load. What happens to its voltage?</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Add a fourth node.</li><li>Let the program find the cheapest mix of A and B that keeps all limits.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-q6">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-q6";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Balance it on paper first · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-y1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 2 · Design project 2, stage 3</span></div>
+    <h1>Balance it on paper first</h1>
+    <p class="lede-left">A robot with two wheels falls over in 0.4 seconds. Four numbers keep it up. Find them in a simulation, where falling costs nothing.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Simulates a two-wheeled robot with noisy sensors.</li><li>Gives it a hundred knocks from both sides.</li><li>Shows what each of the four gains is for.</li></ul><p class="muted">Lab for <a href="degree.html#dp23">Electronics Design Project 2, stage 3</a>. Time: one to two hours. Cost: nothing.</p></section>
+    <h2>🐍 Part A: Write the controller</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Think it through</strong></label><div class="sc-body"><p>Balance a broom on your hand. It leans to the right. Which way does your hand go?</p><details class="sc-why"><summary>Check your answer</summary><p>To the right, under the broom, and faster than it falls. A robot does the same with its wheels.</p></details><p class="check"><strong>✅ Done when:</strong> You know the sign of the first gain.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-y1-fall.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># A two-wheeled robot that wants to fall over. Write the controller, then let it take a hundred knocks.
+import math, random
+
+STEP = 0.005                                    # the loop runs 200 times a second
+LENGTH = 10.0                                   # cm: how a robot 12 cm tall falls
+FASTEST, LAG = 80.0, 0.06                       # wheels: cm/s at full power, and seconds to get there
+
+def controller(lean, falling, place, speed):
+    &quot;&quot;&quot;lean in degrees, falling in degrees/s, place in cm, speed in cm/s. Return the power, -1 to 1.&quot;&quot;&quot;
+    # TODO: which way must the wheels go when it leans? Start with lean, then add one thing at a time.
+    return 0.0
+
+def run(knock, seconds=8, draw=False, slope=0.0):
+    lean, falling, place, speed, seen = math.radians(random.uniform(-3, 3)), 0.0, 0.0, 0.0, 0.0
+    worst, power = 0.0, 0.0
+    for k in range(int(seconds / STEP)):
+        if k == int(2 / STEP): falling += math.radians(knock)
+        if k % 40 == 0 and draw:
+            col = round(30 + place / 2)
+            print(f&quot;{k * STEP:4.1f} s {math.degrees(lean):6.1f} deg {place:6.1f} cm &quot; + &quot; &quot; * max(0, min(col, 60)) + &quot;/|\\&quot;[1 + (lean &lt; -0.02) * 1 - (lean &gt; 0.02) * 1])
+        # what the sensors say: a little noise, and an angle that&#x27;s 0.5 degrees wrong
+        gyro = math.degrees(falling) + random.gauss(0, 0.5)
+        tilt = math.degrees(lean) + random.gauss(0, 0.15) + 0.5
+        wanted = max(-1, min(1, controller(tilt, gyro, place, speed)))
+        for _ in range(5):                      # the world moves on in smaller steps
+            h = STEP / 5
+            push = (power * FASTEST - speed) / LAG             # cm/s2
+            falling += (981 * math.sin(lean + slope) - push * math.cos(lean)) / LENGTH * h
+            lean += falling * h; speed += push * h; place += speed * h
+        power = wanted                          # the result arrives one loop later
+        worst = max(worst, abs(place))
+        if abs(lean) &gt; math.radians(45): return False, k * STEP, worst
+    return abs(place) &lt; 10, seconds, worst
+
+random.seed(2)
+print(&quot;One run, with a knock of 150 degrees/s after 2 s:&quot;)
+stood, when, floor = run(150, 5, True)
+print(&quot;It stood.&quot; if stood else f&quot;It fell after {when:.1f} s.&quot; if when &lt; 5 else &quot;It stayed up, but ran away.&quot;)
+for knock in (50, 150, 250, 350):
+    results = [run(random.choice((-knock, knock))) for _ in range(25)]
+    good = sum(r[0] for r in results)
+    print(f&quot;knock {knock:3} deg/s: {good:2} of 25 stood, {sum(r[1] for r in results) / 25:4.1f} s on average, {max(r[2] for r in results):3.0f} cm of floor&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> It fell after 0.4 s. 0 of 25 stood, for each knock.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>One gain: the lean</strong></label><div class="sc-body"><p>Write <code>return 0.12 * lean</code>. That's full power at about 8 degrees.</p><p class="check"><strong>✅ Done when:</strong> It lives for about 1.7 s and swings worse and worse. A spring with nothing to calm it.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Two gains: add the falling</strong></label><div class="sc-body"><p>Add a part for how fast it falls.</p><details class="sc-why"><summary>Stuck? A hint</summary><p>About a tenth of the first gain or less: <code>0.009 * falling</code>.</p></details><p class="check"><strong>✅ Done when:</strong> It no longer swings. But it runs away, faster and faster, until the wheels can't go any faster. Then it falls. About 2 s.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Three gains: add the speed</strong></label><div class="sc-body"><p>It rolls to the right at 20 cm/s. To stop, it must first lean to the <strong>left</strong>. So the wheels have to do what, for a moment?</p><details class="sc-why"><summary>Check your answer</summary><p>Run even <strong>faster</strong> to the right, until the body tips back. That's why the sign is plus. It feels wrong to everybody the first time. Try <code>0.035 * speed</code>, and then the same with a minus.</p></details><p class="check"><strong>✅ Done when:</strong> It stays up for the whole run, but drifts about 25 cm away.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Four gains: add the place</strong></label><div class="sc-body"><p class="check"><strong>✅ Done when:</strong> With about <code>0.04 * place</code>, 25 of 25 stand for knocks of 50, 150 and 250 degrees/s, and they come back.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Where's the limit?</strong></label><div class="sc-body"><p>At 350 all of them fall. Change <code>FASTEST</code> to 120, and then put 80 back and change <code>LAG</code> to 0.03. What helps?</p><p class="check"><strong>✅ Done when:</strong> You know which numbers to look for in a motor's datasheet before you buy.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me one that works</summary><p>This is one way, not the only way. Try yours first.</p><details class="g-code" open><summary>🐍 deg-y1.py</summary><button type="button" class="copy">Copy</button><pre><code># A two-wheeled robot that wants to fall over. Write the controller, then let it take a hundred knocks.
+import math, random
+
+STEP = 0.005                                    # the loop runs 200 times a second
+LENGTH = 10.0                                   # cm: how a robot 12 cm tall falls
+FASTEST, LAG = 80.0, 0.06                       # wheels: cm/s at full power, and seconds to get there
+
+def controller(lean, falling, place, speed):
+    &quot;&quot;&quot;lean in degrees, falling in degrees/s, place in cm, speed in cm/s. Return the power, -1 to 1.&quot;&quot;&quot;
+    return 0.12 * lean + 0.009 * falling + 0.04 * place + 0.035 * speed
+
+def run(knock, seconds=8, draw=False, slope=0.0):
+    lean, falling, place, speed, seen = math.radians(random.uniform(-3, 3)), 0.0, 0.0, 0.0, 0.0
+    worst, power = 0.0, 0.0
+    for k in range(int(seconds / STEP)):
+        if k == int(2 / STEP): falling += math.radians(knock)
+        if k % 40 == 0 and draw:
+            col = round(30 + place / 2)
+            print(f&quot;{k * STEP:4.1f} s {math.degrees(lean):6.1f} deg {place:6.1f} cm &quot; + &quot; &quot; * max(0, min(col, 60)) + &quot;/|\\&quot;[1 + (lean &lt; -0.02) * 1 - (lean &gt; 0.02) * 1])
+        # what the sensors say: a little noise, and an angle that&#x27;s 0.5 degrees wrong
+        gyro = math.degrees(falling) + random.gauss(0, 0.5)
+        tilt = math.degrees(lean) + random.gauss(0, 0.15) + 0.5
+        wanted = max(-1, min(1, controller(tilt, gyro, place, speed)))
+        for _ in range(5):                      # the world moves on in smaller steps
+            h = STEP / 5
+            push = (power * FASTEST - speed) / LAG             # cm/s2
+            falling += (981 * math.sin(lean + slope) - push * math.cos(lean)) / LENGTH * h
+            lean += falling * h; speed += push * h; place += speed * h
+        power = wanted                          # the result arrives one loop later
+        worst = max(worst, abs(place))
+        if abs(lean) &gt; math.radians(45): return False, k * STEP, worst
+    return abs(place) &lt; 10, seconds, worst
+
+random.seed(2)
+print(&quot;One run, with a knock of 150 degrees/s after 2 s:&quot;)
+stood, when, floor = run(150, 5, True)
+print(&quot;It stood.&quot; if stood else f&quot;It fell after {when:.1f} s.&quot; if when &lt; 5 else &quot;It stayed up, but ran away.&quot;)
+for knock in (50, 150, 250, 350):
+    results = [run(random.choice((-knock, knock))) for _ in range(25)]
+    good = sum(r[0] for r in results)
+    print(f&quot;knock {knock:3} deg/s: {good:2} of 25 stood, {sum(r[1] for r in results) / 25:4.1f} s on average, {max(r[2] for r in results):3.0f} cm of floor&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Your four gains, and a sentence on what each does.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>The world is faster than the loop</summary><pre class="snip"><code>for _ in range(5):</code></pre><p>The robot's body moves on in steps of 1 ms, and the controller looks only every 5 ms, as on the real thing.</p></details><details class="sc-why"><summary>A late answer</summary><pre class="snip"><code>power = wanted</code></pre><p>The new power counts only from the next step on. Leave out such delays, and your simulation flatters you.</p></details><details class="sc-why"><summary>A lie of half a degree</summary><pre class="snip"><code>random.gauss(0, 0.15) + 0.5</code></pre><p>No sensor sits perfectly straight. The robot ends up a bit off its place, and you see how much.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: with only a gain for the lean, how long does it stand? (Less than 2 s.)</p></div></li></ol><h2>📐 Part B: Choose parts from it</h2><ol class="sc-steps" start="10"><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details><details class="sc-why"><summary>📓 Your project notebook</summary><p><strong>What it is:</strong> Paper or the app's.</p><p><strong>Why it's here:</strong> You'll want to know later why you chose these numbers.</p></details></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr><tr><td>Your project notebook</td><td>1</td><td>£0</td></tr></table></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Motors</strong></label><div class="sc-body"><p>From your runs: which top speed do you need, and how quickly must the motor get there? Turn cm/s into rpm for a 65 mm wheel.</p><details class="sc-why"><summary>Check your answer</summary><p>One turn is 20.4 cm. 80 cm/s are 3.9 turns a second: <strong>235 rpm</strong>. Take a gear motor of 200 to 350 rpm, and not one of 1,000: it would have no force.</p></details><p class="check"><strong>✅ Done when:</strong> A number in rpm.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Sensors</strong></label><div class="sc-body"><p>What must the robot measure for your four gains? Which part gives you which?</p><details class="sc-why"><summary>Check your answer</summary><p>Lean and falling: a gyro with an accelerometer (MPU6050). Place and speed: encoders on the motors. Without encoders, it balances but wanders off.</p></details><p class="check"><strong>✅ Done when:</strong> Four quantities and where each comes from.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Test the plan for luck</strong></label><div class="sc-body"><p>Change <code>random.seed(2)</code> to five other numbers.</p><p class="check"><strong>✅ Done when:</strong> Still 25 of 25. If not, your gains sit at an edge.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Write it down</strong></label><div class="sc-body"><p class="check"><strong>✅ Done when:</strong> A table with speed, delay, angle and noise that your real robot must reach. That's a specification for each part.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="16"><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>None needed: it only falls over on the screen.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Add a slope of 3 degrees (<code>slope=math.radians(3)</code> in run). Where does it come to rest?</li><li>Make it taller: LENGTH = 20. Easier or harder?</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Find the four gains by poles, as in Control Systems.</li><li>Let the program search for better gains by itself. What do you ask it to make small?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-y1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-y1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

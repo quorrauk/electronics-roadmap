@@ -1,0 +1,10 @@
+* A coil of 50 turns kicked by an Arduino pin, then left to ring with 100 nF
+V1 pin 0 PULSE(5 0 100u 50n 50n 5m 10m)
+R1 pin k 180
+D1 k top DX
+L1 top x 90u
+R2 x 0 1.2
+C1 top 0 100n
+.model DX D(IS=2.5n N=1.75 RS=0.5 CJO=4p)
+.tran 0 400u 0 50n
+.end

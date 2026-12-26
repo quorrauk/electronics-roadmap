@@ -1,0 +1,16 @@
+* Boost converter: two AA cells (3 V) up to 5 V, 200 mA, 100 kHz. Change D and RBAT.
+.param D=0.47 RBAT=0.1
+V1 cell 0 3
+RB cell in {RBAT}
+CIN in 0 100u IC=3
+L1 in x 47u
+RL x sw 50m
+VG g 0 PULSE(0 1 0 20n 20n {D*10u-20n} 10u)
+S1 sw 0 g 0 FET
+.model FET SW(RON=80m ROFF=1MEG VT=0.5 VH=0)
+D1 sw out SCHOTTKY
+.model SCHOTTKY D(IS=5u N=1.05 RS=60m CJO=80p)
+C1 out 0 100u IC=5
+RLOAD out 0 25
+.tran 50n 20m 19.9m 50n UIC
+.end

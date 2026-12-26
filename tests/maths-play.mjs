@@ -63,7 +63,7 @@ export async function playModule(page, prefix, log) {
     const ms = page.locator(`${prefix} .ms-in`);
     if (await ms.count() && !(await page.locator(`${prefix} .ms-out .ok`).count())) {
       // a reading in the middle of the allowed range
-      for (const v of ["9", "2", "0.6", "45", "3.2", "0.25", "1", "1.6", "43.1", "262", "4.99", "30", "1.31", "7", "14.7", "27", "2.88", "18", "4.5", "251", "128", "909", "94", "470", "11999", "995", "40", "5.8", "0.036", "3.125", "0.86", "2.6", "203", "87.5", "80", "126", "29", "0.19", "25.4", "2928", "1250", "0.448", "1.74", "39.4"]) { await ms.fill(v); await page.locator(`${prefix} [data-ms]`).click(); await page.waitForTimeout(20); if (await page.locator(`${prefix} .ms-out .ok`).count()) break; }
+      for (const v of ["9", "2", "0.6", "45", "3.2", "0.25", "1", "1.6", "43.1", "262", "4.99", "30", "1.31", "7", "14.7", "27", "2.88", "18", "4.5", "251", "128", "909", "94", "470", "11999", "995", "40", "5.8", "0.036", "3.125", "0.86", "2.6", "203", "87.5", "80", "126", "29", "0.19", "25.4", "2928", "1250", "0.448", "1.74", "39.4", "3", "112.9", "789", "19.6", "79.2", "7.14", "32.2", "0.47", "15.5", "0.447", "329", "1050", "0.919", "25", "60"]) { await ms.fill(v); await page.locator(`${prefix} [data-ms]`).click(); await page.waitForTimeout(20); if (await page.locator(`${prefix} .ms-out .ok`).count()) break; }
       continue;
     }
     const next = page.locator(`${prefix} [data-nav=next]`);
