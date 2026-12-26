@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A plan that tells the truth · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-z1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 3 · Group Consultancy Project, unit 2</span></div>
+    <h1>A plan that tells the truth</h1>
+    <p class="lede-left">Everyone's plan is too short, and always for the same reasons. Let 5,000 pretend projects show you when you'll really be done.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Finds the chain of tasks that decides the end date.</li><li>Shows which tasks may slip, and by how much.</li><li>Turns guesses into a date you can promise.</li></ul><p class="muted">Lab for <a href="degree.html#gcp2">Group Consultancy Project, unit 2</a>. Time: an hour, then an hour with your own project. Cost: nothing.</p></section>
+    <h2>🐍 Part A: Someone else's project</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>Look at PLAN in the program below. For each task: days at best, most likely, and at worst. How long will the whole thing take?</p><p class="check"><strong>✅ Done when:</strong> A number of days.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-z1-plan.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># How long will it really take? A plan, its critical path, and 5,000 pretend projects.
+import random
+random.seed(3)
+
+# task: (days at best, most likely, at worst, what must be finished first)
+PLAN = {
+    &quot;talk to the client&quot;:   (1, 1, 3, []),
+    &quot;specification&quot;:        (1, 2, 4, [&quot;talk to the client&quot;]),
+    &quot;order the parts&quot;:      (4, 6, 20, [&quot;specification&quot;]),
+    &quot;breadboard&quot;:           (2, 3, 6, [&quot;order the parts&quot;]),
+    &quot;firmware&quot;:             (8, 14, 40, [&quot;specification&quot;]),
+    &quot;board design&quot;:         (3, 5, 9, [&quot;breadboard&quot;]),
+    &quot;board made&quot;:           (6, 8, 15, [&quot;board design&quot;]),
+    &quot;case&quot;:                 (3, 4, 8, [&quot;specification&quot;]),
+    &quot;put together&quot;:         (1, 2, 5, [&quot;board made&quot;, &quot;firmware&quot;, &quot;case&quot;]),
+    &quot;test with the client&quot;: (2, 3, 8, [&quot;put together&quot;]),
+    &quot;hand over&quot;:            (1, 1, 2, [&quot;test with the client&quot;]),
+}
+
+def finish(days):                                     # when is each task finished?
+    end = {}
+    for task, (_, _, _, first) in PLAN.items():       # each task comes after the ones it waits for
+        # TODO 1: the latest end of all tasks in first (0 if there are none), plus days[task]
+        end[task] = days[task]
+    return end
+
+def critical(days):                                   # walk back from the end, always along the task that finished last
+    end = finish(days); path = [max(end, key=end.get)]
+    while PLAN[path[-1]][3]: path.append(max(PLAN[path[-1]][3], key=end.get))
+    return path[::-1]
+
+likely = {t: v[1] for t, v in PLAN.items()}; end = finish(likely)
+print(f&quot;All days added up: {sum(likely.values())}. If everything goes as you think: {max(end.values())} days&quot;)
+print(&quot;Critical path:&quot;, &quot; &gt; &quot;.join(critical(likely)))
+
+print(&quot;\nHow much can each task slip before the end moves?&quot;)
+for t in PLAN:
+    slack = 0
+    while slack &lt; 60 and max(finish({**likely, t: likely[t] + slack + 1}).values()) == max(end.values()): slack += 1
+    print(f&quot;  {t:21} {slack:3} days&quot;)
+
+runs, blame = [], {t: 0 for t in PLAN}
+for _ in range(5000):
+    # TODO 2: for each task, a random number of days: random.triangular(best, worst, likely)
+    days = dict(likely)
+    runs.append(max(finish(days).values()))
+    for t in critical(days): blame[t] += 1
+runs.sort()
+print(f&quot;\n5,000 projects: half are done after {runs[2500]:.0f} days, 9 of 10 after {runs[4500]:.0f}&quot;)
+print(f&quot;Chance to make it in {max(end.values())} days: {100 * sum(r &lt;= max(end.values()) for r in runs) / len(runs):.0f}%&quot;)
+print(&quot;On the critical path:&quot;, &quot;, &quot;.join(f&quot;{t} {100 * n // 5000}%&quot; for t, n in blame.items() if 0 &lt; n &lt; 5000))
+
+print(&quot;\nWhat it costs&quot;)
+COST = {&quot;parts&quot;: 28.40, &quot;board, 5 pieces&quot;: 14.00, &quot;case&quot;: 6.50, &quot;post&quot;: 9.00}
+total = sum(COST.values()); hours = 32
+for k, v in COST.items(): print(f&quot;  {k:18} £{v:6.2f}&quot;)
+print(f&quot;  {&#x27;in case (20%)&#x27;:18} £{total * 0.2:6.2f}\n  {&#x27;all in all&#x27;:18} £{total * 1.2:6.2f}, and {hours} hours of your time (at £15: £{hours * 15})&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> “8 days”. That's only the longest single task.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: wait for the others</strong></label><div class="sc-body"><p>A task can start when <strong>all</strong> tasks before it are finished.</p><p class="check"><strong>✅ Done when:</strong> <strong>31 days</strong>, and a critical path of nine tasks.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Read the slack</strong></label><div class="sc-body"><p>Which tasks may slip without moving the end?</p><p class="check"><strong>✅ Done when:</strong> The firmware by 8 days, and the case by 18. All others by none.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>TODO 2: roll the dice</strong></label><div class="sc-body"><p>Nothing goes as you think. Let each task take a random time between its best and its worst.</p><p class="check"><strong>✅ Done when:</strong> Half are done after 42 days, 9 of 10 after 48. The chance of 31 days: <strong>0%</strong>.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Why so late?</strong></label><div class="sc-body"><p>31 was made of the most likely days. Why does hardly any project make it?</p><details class="sc-why"><summary>Check your answer</summary><p>A task can be 2 days early or 14 days late. Being late has no limit, being early has. And the parts that arrive late aren't made up for by a quick breadboard.</p></details><p class="check"><strong>✅ Done when:</strong> You can explain it to a client.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Shorten it</strong></label><div class="sc-body"><p>You may change <strong>one</strong> thing. What helps most?</p><details class="sc-why"><summary>Check your answer</summary><p>Try it: order the parts from a shop with next-day delivery (1, 2, 4). Half are then done after about 36 days. Working faster on the case does nothing at all.</p></details><p class="check"><strong>✅ Done when:</strong> A number for your best idea.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-z1.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># How long will it really take? A plan, its critical path, and 5,000 pretend projects.
+import random
+random.seed(3)
+
+# task: (days at best, most likely, at worst, what must be finished first)
+PLAN = {
+    &quot;talk to the client&quot;:   (1, 1, 3, []),
+    &quot;specification&quot;:        (1, 2, 4, [&quot;talk to the client&quot;]),
+    &quot;order the parts&quot;:      (4, 6, 20, [&quot;specification&quot;]),
+    &quot;breadboard&quot;:           (2, 3, 6, [&quot;order the parts&quot;]),
+    &quot;firmware&quot;:             (8, 14, 40, [&quot;specification&quot;]),
+    &quot;board design&quot;:         (3, 5, 9, [&quot;breadboard&quot;]),
+    &quot;board made&quot;:           (6, 8, 15, [&quot;board design&quot;]),
+    &quot;case&quot;:                 (3, 4, 8, [&quot;specification&quot;]),
+    &quot;put together&quot;:         (1, 2, 5, [&quot;board made&quot;, &quot;firmware&quot;, &quot;case&quot;]),
+    &quot;test with the client&quot;: (2, 3, 8, [&quot;put together&quot;]),
+    &quot;hand over&quot;:            (1, 1, 2, [&quot;test with the client&quot;]),
+}
+
+def finish(days):                                     # when is each task finished?
+    end = {}
+    for task, (_, _, _, first) in PLAN.items():       # each task comes after the ones it waits for
+        end[task] = max((end[f] for f in first), default=0) + days[task]
+    return end
+
+def critical(days):                                   # walk back from the end, always along the task that finished last
+    end = finish(days); path = [max(end, key=end.get)]
+    while PLAN[path[-1]][3]: path.append(max(PLAN[path[-1]][3], key=end.get))
+    return path[::-1]
+
+likely = {t: v[1] for t, v in PLAN.items()}; end = finish(likely)
+print(f&quot;All days added up: {sum(likely.values())}. If everything goes as you think: {max(end.values())} days&quot;)
+print(&quot;Critical path:&quot;, &quot; &gt; &quot;.join(critical(likely)))
+
+print(&quot;\nHow much can each task slip before the end moves?&quot;)
+for t in PLAN:
+    slack = 0
+    while slack &lt; 60 and max(finish({**likely, t: likely[t] + slack + 1}).values()) == max(end.values()): slack += 1
+    print(f&quot;  {t:21} {slack:3} days&quot;)
+
+runs, blame = [], {t: 0 for t in PLAN}
+for _ in range(5000):
+    days = {t: random.triangular(v[0], v[2], v[1]) for t, v in PLAN.items()}
+    runs.append(max(finish(days).values()))
+    for t in critical(days): blame[t] += 1
+runs.sort()
+print(f&quot;\n5,000 projects: half are done after {runs[2500]:.0f} days, 9 of 10 after {runs[4500]:.0f}&quot;)
+print(f&quot;Chance to make it in {max(end.values())} days: {100 * sum(r &lt;= max(end.values()) for r in runs) / len(runs):.0f}%&quot;)
+print(&quot;On the critical path:&quot;, &quot;, &quot;.join(f&quot;{t} {100 * n // 5000}%&quot; for t, n in blame.items() if 0 &lt; n &lt; 5000))
+
+print(&quot;\nWhat it costs&quot;)
+COST = {&quot;parts&quot;: 28.40, &quot;board, 5 pieces&quot;: 14.00, &quot;case&quot;: 6.50, &quot;post&quot;: 9.00}
+total = sum(COST.values()); hours = 32
+for k, v in COST.items(): print(f&quot;  {k:18} £{v:6.2f}&quot;)
+print(f&quot;  {&#x27;in case (20%)&#x27;:18} £{total * 0.2:6.2f}\n  {&#x27;all in all&#x27;:18} £{total * 1.2:6.2f}, and {hours} hours of your time (at £15: £{hours * 15})&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Two lines.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>The latest one counts</summary><pre class="snip"><code>max((end[f] for f in first), default=0)</code></pre><p>If you wait for three friends, the slowest decides when you leave.</p></details><details class="sc-why"><summary>Walk backwards</summary><pre class="snip"><code>path.append(max(PLAN[path[-1]][3], key=end.get))</code></pre><p>From the end, always back to whatever finished last. That chain is the critical path.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: you hire someone to help with the case. How much sooner are you done? (Not at all.)</p></div></li></ol><h2>🗓️ Part B: Your own project</h2><ol class="sc-steps" start="10"><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr></table></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>List your tasks</strong></label><div class="sc-body"><p>10 to 15 tasks. Each ends with something you can show. Don't forget: waiting for parts, waiting for the client, and doing it a second time.</p><p class="check"><strong>✅ Done when:</strong> A list with what must come first for each.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Three numbers each</strong></label><div class="sc-body"><p>At best, most likely, at worst. For the worst case, think of the last time it went wrong.</p><p class="check"><strong>✅ Done when:</strong> At least one worst case makes you smile painfully.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Put it in</strong></label><div class="sc-body"><p>Replace PLAN with yours, in an order where each task comes after those it waits for. Change COST too.</p><p class="check"><strong>✅ Done when:</strong> A median, and a day by which 9 of 10 are done.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Promise the right date</strong></label><div class="sc-body"><p>Tell the client the day for 9 of 10, and aim for the median yourself.</p><p class="check"><strong>✅ Done when:</strong> A date in an email.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Look every week</strong></label><div class="sc-body"><p>Replace finished tasks by their real days, and run it again.</p><p class="check"><strong>✅ Done when:</strong> You notice trouble weeks before it's urgent.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="17"><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Nothing here has a voltage. But do plan days without work.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>The same method is used for bridges and space probes.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Keep a list: what you guessed, and what it took. After ten tasks you know your own factor.</li><li>Add a second person: two tasks that both need you can't run at the same time.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-z1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-z1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

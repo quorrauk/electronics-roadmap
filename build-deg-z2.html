@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Five are fine. And a hundred? · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-z2">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 3 · Group Consultancy Project, unit 4</span></div>
+    <h1>Five are fine. And a hundred?</h1>
+    <p class="lede-left">All five prototypes passed. That says less than you think. Find out which number will bite you when you build more.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Reads more from five boards than pass or fail.</li><li>Finds the design's weak spot before you order 100.</li><li>Shows if a test pays for itself.</li></ul><p class="muted">Lab for <a href="degree.html#gcp4">Group Consultancy Project, unit 4</a>. Time: an hour, then an hour with your own boards. Cost: nothing.</p></section>
+    <h2>🐍 Part A: Someone else's five</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>Four things were measured on five boards, and all lie within their limits. Which one worries you?</p><table class="sc-table"><tr><th>What</th><th>Limits</th><th>Five boards</th></tr><tr><td>3.3 V rail</td><td>3.20 to 3.40 V</td><td>3.31, 3.29, 3.32, 3.30, 3.31</td></tr><tr><td>Current asleep</td><td>40 µA at most</td><td>22, 31, 24, 36, 27</td></tr><tr><td>Pulse error</td><td>±4 bpm</td><td>1.5, 2.2, 0.8, 2.9, 1.6</td></tr><tr><td>Charge time</td><td>60 to 120 min</td><td>92, 95, 90, 93, 94</td></tr></table><p class="check"><strong>✅ Done when:</strong> Your choice, with a reason.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-z2-batch.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Five prototypes were measured. What would happen with a hundred?
+import math, random
+random.seed(5)
+
+# what was measured: (lowest allowed, highest allowed, five boards)
+MEASURED = {
+    &quot;3.3 V rail, in V&quot;:       (3.20, 3.40, [3.31, 3.29, 3.32, 3.30, 3.31]),
+    &quot;current asleep, in uA&quot;:  (0, 40, [22, 31, 24, 36, 27]),
+    &quot;pulse error, in bpm&quot;:    (-4, 4, [1.5, 2.2, 0.8, 2.9, 1.6]),
+    &quot;charge time, in min&quot;:    (60, 120, [92, 95, 90, 93, 94]),
+}
+
+def mean(x): return sum(x) / len(x)
+def spread(x): m = mean(x); return math.sqrt(sum((v - m) ** 2 for v in x) / (len(x) - 1))
+def below(z): return 0.5 * (1 + math.erf(z / math.sqrt(2)))          # the share of a bell curve below z
+
+def judge(low, high, x):
+    m, s = mean(x), spread(x)
+    # TODO 1: how many spreads fit between the mean and the nearer limit, divided by 3
+    cpk = 0.0
+    # TODO 2: the share outside: below((low - m) / s) + 1 - below((high - m) / s)
+    outside = 0.0
+    return m, s, cpk, outside
+
+print(f&quot;{&#x27;&#x27;:24}   mean  spread   Cpk   outside, of 100&quot;)
+good = 1.0
+for name, (low, high, x) in MEASURED.items():
+    m, s, cpk, out = judge(low, high, x); good *= 1 - out
+    print(f&quot;  {name:22} {m:6.2f}  {s:6.3f}  {cpk:4.2f}   {100 * out:6.2f}   &quot; + (&quot;fine&quot; if cpk &gt;= 1.33 else &quot;watch it&quot; if cpk &gt;= 1 else &quot;CHANGE THE DESIGN&quot;))
+print(f&quot;\nAll four right: {100 * good:.0f} of 100 boards. All five prototypes passed, by the way.&quot;)
+
+print(&quot;\nHow sure can you be, with only five? The same product, five new ones each time:&quot;)
+low, high, x = MEASURED[&quot;current asleep, in uA&quot;]; m, s = mean(x), spread(x); got = []
+for _ in range(2000): got.append(judge(low, high, [random.gauss(m, s) for _ in range(5)])[2])
+got.sort(); print(f&quot;  the Cpk comes out between {got[100]:.2f} and {got[1900]:.2f}, though nothing has changed&quot;)
+
+print(&quot;\nWhat does a hundred cost? Each board £11, a repair £6, a return £25&quot;)
+for name, seen in ((&quot;no test&quot;, 0.0), (&quot;a 1-minute test for £0.50&quot;, 0.95)):
+    bad = 1 - good; cost = 11 + (0.5 if seen else 0) + bad * (seen * 6 + (1 - seen) * 25)
+    print(f&quot;  {name:26} £{cost * 100:5.0f}&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> Four rows with a Cpk of 0.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: how much room?</strong></label><div class="sc-body"><p>Take the distance from the mean to the nearer limit, in spreads. Divide by 3. That's the Cpk. 1.33 is good, below 1 is bad.</p><p class="check"><strong>✅ Done when:</strong> The sleep current has <strong>0.71</strong>. Change the design!</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: how many fail?</strong></label><div class="sc-body"><p>A bell curve gives the share outside the limits.</p><p class="check"><strong>✅ Done when:</strong> Sleep current: 1.6 of 100, pulse error: 0.3. All four right: 98 of 100.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Two kinds of trouble</strong></label><div class="sc-body"><p>The pulse error has a small spread, but its mean is 1.8. The sleep current has a good mean, but a large spread. What do you do about each?</p><details class="sc-why"><summary>Check your answer</summary><p>A wrong <strong>mean</strong> is a mistake that all boards share: correct it once in the program. A large <strong>spread</strong> comes from the parts: find out which part, or allow more.</p></details><p class="check"><strong>✅ Done when:</strong> Two different cures.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>How sure are you?</strong></label><div class="sc-body"><p>Read the lines with “only five”.</p><p class="check"><strong>✅ Done when:</strong> The same product gives a Cpk between 0.4 and 1.8, by luck alone. Five boards show you big trouble, not small.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-z2.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># Five prototypes were measured. What would happen with a hundred?
+import math, random
+random.seed(5)
+
+# what was measured: (lowest allowed, highest allowed, five boards)
+MEASURED = {
+    &quot;3.3 V rail, in V&quot;:       (3.20, 3.40, [3.31, 3.29, 3.32, 3.30, 3.31]),
+    &quot;current asleep, in uA&quot;:  (0, 40, [22, 31, 24, 36, 27]),
+    &quot;pulse error, in bpm&quot;:    (-4, 4, [1.5, 2.2, 0.8, 2.9, 1.6]),
+    &quot;charge time, in min&quot;:    (60, 120, [92, 95, 90, 93, 94]),
+}
+
+def mean(x): return sum(x) / len(x)
+def spread(x): m = mean(x); return math.sqrt(sum((v - m) ** 2 for v in x) / (len(x) - 1))
+def below(z): return 0.5 * (1 + math.erf(z / math.sqrt(2)))          # the share of a bell curve below z
+
+def judge(low, high, x):
+    m, s = mean(x), spread(x)
+    cpk = min(high - m, m - low) / (3 * s)
+    outside = below((low - m) / s) + 1 - below((high - m) / s)
+    return m, s, cpk, outside
+
+print(f&quot;{&#x27;&#x27;:24}   mean  spread   Cpk   outside, of 100&quot;)
+good = 1.0
+for name, (low, high, x) in MEASURED.items():
+    m, s, cpk, out = judge(low, high, x); good *= 1 - out
+    print(f&quot;  {name:22} {m:6.2f}  {s:6.3f}  {cpk:4.2f}   {100 * out:6.2f}   &quot; + (&quot;fine&quot; if cpk &gt;= 1.33 else &quot;watch it&quot; if cpk &gt;= 1 else &quot;CHANGE THE DESIGN&quot;))
+print(f&quot;\nAll four right: {100 * good:.0f} of 100 boards. All five prototypes passed, by the way.&quot;)
+
+print(&quot;\nHow sure can you be, with only five? The same product, five new ones each time:&quot;)
+low, high, x = MEASURED[&quot;current asleep, in uA&quot;]; m, s = mean(x), spread(x); got = []
+for _ in range(2000): got.append(judge(low, high, [random.gauss(m, s) for _ in range(5)])[2])
+got.sort(); print(f&quot;  the Cpk comes out between {got[100]:.2f} and {got[1900]:.2f}, though nothing has changed&quot;)
+
+print(&quot;\nWhat does a hundred cost? Each board £11, a repair £6, a return £25&quot;)
+for name, seen in ((&quot;no test&quot;, 0.0), (&quot;a 1-minute test for £0.50&quot;, 0.95)):
+    bad = 1 - good; cost = 11 + (0.5 if seen else 0) + bad * (seen * 6 + (1 - seen) * 25)
+    print(f&quot;  {name:26} £{cost * 100:5.0f}&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Two lines.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>The nearer side counts</summary><pre class="snip"><code>min(high - m, m - low)</code></pre><p>It doesn't help to be far from one cliff if you stand at the edge of the other.</p></details><details class="sc-why"><summary>One less than five</summary><pre class="snip"><code>/ (len(x) - 1)</code></pre><p>The mean was worked out from the same five, so it fits them a bit too well. Dividing by 4 makes up for it.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: you widen the limit from 40 to 60 µA. Is that cheating? (Not if the battery still lasts as promised. Ask the client, and write it down.)</p></div></li></ol><h2>📏 Part B: Your own five</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Choose four numbers</strong></label><div class="sc-body"><p>Which four measurements decide if your client is happy? Take their limits from your specification.</p><p class="check"><strong>✅ Done when:</strong> Four rows with limits.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Measure</strong></label><div class="sc-body"><p>Build at least three, better five. Measure all in the same way and on the same day.</p><p class="check"><strong>✅ Done when:</strong> A table with 12 to 20 numbers.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Judge</strong></label><div class="sc-body"><p>Put them into MEASURED.</p><p class="check"><strong>✅ Done when:</strong> You know your weakest number.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Change one thing</strong></label><div class="sc-body"><p>Fix the weakest. Measure again.</p><p class="check"><strong>✅ Done when:</strong> Its Cpk went up. If not, you've learned that it was something else.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="15"><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Test boards with batteries on a surface that can't burn, and stay with them.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Factories do this for each important number, all day long.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>At which share of bad boards does the test begin to pay? Change the numbers and find it.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-z2">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-z2";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

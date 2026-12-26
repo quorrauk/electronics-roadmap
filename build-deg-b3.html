@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Twenty questions before you order · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-b3">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 3 · PCB Design and Manufacture, unit 3</span></div>
+    <h1>Twenty questions before you order</h1>
+    <p class="lede-left">Every board has mistakes. The question is whether you find them for free today, or in two weeks for thirty pounds.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Lets a program check what programs can check.</li><li>Gives you 20 points for your own eyes.</li><li>Ends with a list of what you fixed.</li></ul><p class="muted">Lab for <a href="degree.html#pcb3">PCB Design and Manufacture, unit 3</a>. Time: an hour for Part A, an evening for Part B. Cost: nothing.</p></section>
+    <h2>🐍 Part A: Let a program look</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>A file you can read</strong></label><div class="sc-body"><p>Open <code>room-node.kicad_pcb</code> in a text editor. Find a pad, its net and a track with its width.</p><p class="check"><strong>✅ Done when:</strong> It's all in brackets, and nearly plain English.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-b3-review.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Reads a KiCad board file and does the boring part of a design review.
+import math, os, re
+
+SAMPLE = &#x27;&#x27;&#x27;(kicad_pcb (version 20240108)
+ (gr_line (start 0 0) (end 40 0) (layer &quot;Edge.Cuts&quot;)) (gr_line (start 40 0) (end 40 30) (layer &quot;Edge.Cuts&quot;))
+ (gr_line (start 40 30) (end 0 30) (layer &quot;Edge.Cuts&quot;)) (gr_line (start 0 30) (end 0 0) (layer &quot;Edge.Cuts&quot;))
+ (footprint &quot;SOT-23-5&quot; (layer &quot;F.Cu&quot;) (at 10 8) (property &quot;Reference&quot; &quot;U1&quot;) (property &quot;Value&quot; &quot;AP2112K-3.3&quot;)
+  (pad &quot;1&quot; smd rect (at -1 1) (net 1 &quot;+5V&quot;)) (pad &quot;2&quot; smd rect (at -1 0) (net 2 &quot;GND&quot;)) (pad &quot;5&quot; smd rect (at 1 1) (net 3 &quot;+3V3&quot;)))
+ (footprint &quot;DFN-4&quot; (layer &quot;F.Cu&quot;) (at 30 22 90) (property &quot;Reference&quot; &quot;U2&quot;) (property &quot;Value&quot; &quot;SHT40&quot;)
+  (pad &quot;1&quot; smd rect (at -0.7 0.4) (net 4 &quot;SDA&quot;)) (pad &quot;3&quot; smd rect (at 0.7 0.4) (net 3 &quot;+3V3&quot;)) (pad &quot;4&quot; smd rect (at 0.7 -0.4) (net 2 &quot;GND&quot;)))
+ (footprint &quot;C_0805&quot; (layer &quot;F.Cu&quot;) (at 7 9) (property &quot;Reference&quot; &quot;C1&quot;) (property &quot;Value&quot; &quot;1u&quot;)
+  (pad &quot;1&quot; smd rect (at 1 0) (net 1 &quot;+5V&quot;)) (pad &quot;2&quot; smd rect (at -1 0) (net 2 &quot;GND&quot;)))
+ (footprint &quot;C_0805&quot; (layer &quot;F.Cu&quot;) (at 13 9) (property &quot;Reference&quot; &quot;C2&quot;) (property &quot;Value&quot; &quot;1u&quot;)
+  (pad &quot;1&quot; smd rect (at -1 0) (net 3 &quot;+3V3&quot;)) (pad &quot;2&quot; smd rect (at 1 0) (net 2 &quot;GND&quot;)))
+ (footprint &quot;C_0805&quot; (layer &quot;F.Cu&quot;) (at 20 22) (property &quot;Reference&quot; &quot;C3&quot;) (property &quot;Value&quot; &quot;100n&quot;)
+  (pad &quot;1&quot; smd rect (at 1 0) (net 3 &quot;+3V3&quot;)) (pad &quot;2&quot; smd rect (at -1 0) (net 2 &quot;GND&quot;)))
+ (footprint &quot;TestPoint_Pad_D1.5mm&quot; (layer &quot;F.Cu&quot;) (at 20 5) (property &quot;Reference&quot; &quot;TP1&quot;) (property &quot;Value&quot; &quot;3V3&quot;) (pad &quot;1&quot; smd circle (at 0 0) (net 3 &quot;+3V3&quot;)))
+ (segment (start 13 9) (end 20 12) (width 0.5) (layer &quot;F.Cu&quot;) (net 3)) (segment (start 20 12) (end 30 21) (width 0.15) (layer &quot;F.Cu&quot;) (net 3))
+ (segment (start 30 22) (end 39.8 22) (width 0.2) (layer &quot;F.Cu&quot;) (net 4))
+ (via (at 5 5) (size 0.6) (drill 0.3) (layers &quot;F.Cu&quot; &quot;B.Cu&quot;) (net 2)) (via (at 20 15) (size 0.6) (drill 0.3) (layers &quot;F.Cu&quot; &quot;B.Cu&quot;) (net 2)))&#x27;&#x27;&#x27;
+
+def parse(text):                                   # brackets become lists
+    stack = [[]]
+    for q, word in re.findall(r&#x27;&quot;((?:[^&quot;\\]|\\.)*)&quot;|([()]|[^\s()&quot;]+)&#x27;, text):
+        if word == &quot;(&quot;: stack.append([])
+        elif word == &quot;)&quot;: done = stack.pop(); stack[-1].append(done)
+        else: stack[-1].append(word or q)
+    return stack[0][0]
+def all_of(node, name): return [n for n in node if isinstance(n, list) and n and n[0] == name]
+def first(node, name, default=None): return next(iter(all_of(node, name)), default)
+def numbers(node): return [float(x) for x in node[1:] if re.fullmatch(r&quot;-?[\d.]+&quot;, x)]
+
+text = open(&quot;board.kicad_pcb&quot;, encoding=&quot;utf-8&quot;).read() if os.path.exists(&quot;board.kicad_pcb&quot;) else SAMPLE
+board = parse(text); nets = {n[1]: n[2] for n in all_of(board, &quot;net&quot;) if len(n) &gt; 2}
+
+pads = []                                          # (part, value, pad, net, x, y)
+for f in all_of(board, &quot;footprint&quot;):
+    names = {p[1]: p[2] for p in all_of(f, &quot;property&quot;)} | {t[1].capitalize(): t[2] for t in all_of(f, &quot;fp_text&quot;)}
+    x, y, *turn = numbers(first(f, &quot;at&quot;)); a = math.radians(turn[0] if turn else 0)
+    for p in all_of(f, &quot;pad&quot;):
+        px, py = numbers(first(p, &quot;at&quot;))[:2]; net = first(p, &quot;net&quot;, [&quot;net&quot;, &quot;&quot;, &quot;&quot;])
+        net = net[-1]; nets.setdefault(first(p, &quot;net&quot;, [&quot;&quot;, &quot;&quot;])[1], net)
+        pads.append((names.get(&quot;Reference&quot;, &quot;?&quot;), names.get(&quot;Value&quot;, &quot;&quot;), p[1], net, x + px * math.cos(a) + py * math.sin(a), y - px * math.sin(a) + py * math.cos(a)))
+
+POWER = re.compile(r&quot;^/?(\+|V[CDB]|3V3|5V)&quot;); problems = []
+def distance(a, b): return math.hypot(a[4] - b[4], a[5] - b[5])
+
+# 1. Each supply pin of each chip needs a capacitor close by
+for p in pads:
+    if p[0].startswith(&quot;U&quot;) and POWER.match(p[3]):
+        # TODO 1: the distances from p to every pad of a part whose name starts with C and that has the same net
+        near = []
+        if not near or min(near) &gt; 3: problems.append(f&quot;{p[0]} pin {p[2]} ({p[3]}): &quot; + (f&quot;nearest capacitor is {min(near):.1f} mm away&quot; if near else &quot;no capacitor at all&quot;))
+
+# 2. Power tracks should be wide
+for s in all_of(board, &quot;segment&quot;):
+    net, width = nets.get(first(s, &quot;net&quot;)[1], first(s, &quot;net&quot;)[1]), numbers(first(s, &quot;width&quot;))[0]
+    # TODO 2: if net matches POWER and width is below 0.3, add a sentence to problems
+    pass
+
+# 3. Copper near the edge gets cut when the board is milled
+edge = [(numbers(first(g, &quot;start&quot;)), numbers(first(g, &quot;end&quot;))) for g in all_of(board, &quot;gr_line&quot;) if first(g, &quot;layer&quot;)[1] == &quot;Edge.Cuts&quot;]
+def to_line(p, a, b):
+    L = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 or 1e-9; t = max(0, min(1, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / L))
+    return math.hypot(p[0] - a[0] - t * (b[0] - a[0]), p[1] - a[1] - t * (b[1] - a[1]))
+for s in all_of(board, &quot;segment&quot;):
+    for end in (&quot;start&quot;, &quot;end&quot;):
+        p = numbers(first(s, end)); d = min((to_line(p, *e) for e in edge), default=9) - numbers(first(s, &quot;width&quot;))[0] / 2
+        if d &lt; 0.3: problems.append(f&quot;track end at ({p[0]:g}, {p[1]:g}): {d:.2f} mm from the edge&quot;)
+
+# 4. Can you measure it?
+tested = {p[3].lstrip(&quot;/&quot;) for p in pads if p[0].startswith(&quot;TP&quot;)}
+for net in sorted({p[3] for p in pads if POWER.match(p[3]) or p[3].lstrip(&quot;/&quot;) == &quot;GND&quot;}):
+    if net.lstrip(&quot;/&quot;) not in tested: problems.append(f&quot;no test point on {net}&quot;)
+
+ground = {p[0] for p in pads if p[3].lstrip(&quot;/&quot;) == &quot;GND&quot;}; vias = [v for v in all_of(board, &quot;via&quot;) if nets.get(first(v, &quot;net&quot;)[1], first(v, &quot;net&quot;)[1]).lstrip(&quot;/&quot;) == &quot;GND&quot;]
+print(f&quot;{len({p[0] for p in pads})} parts, {len(all_of(board, &#x27;segment&#x27;))} tracks, {len(vias)} ground vias for {len(ground)} parts on ground&quot;)
+if len(vias) &lt; len(ground): problems.append(f&quot;only {len(vias)} ground vias for {len(ground)} parts that need ground&quot;)
+print(f&quot;{len(problems)} things to look at:&quot;)
+for i, p in enumerate(problems, 1): print(f&quot;  {i}. {p}&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> 7 things to look at. The program has a small sample board inside, with mistakes on purpose.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: capacitors</strong></label><div class="sc-body"><p>It says that every chip has no capacitor at all. That's wrong: the search for the nearest one is missing.</p><details class="sc-why"><summary>Stuck? A hint</summary><p>A list over all pads. Keep those whose part begins with C and a digit, and whose net (number 3) is the same.</p></details><p class="check"><strong>✅ Done when:</strong> Now only U2 is left: its capacitor is <strong>9.4 mm</strong> away.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: thin power</strong></label><div class="sc-body"><p>Which supply tracks are below 0.3 mm?</p><p class="check"><strong>✅ Done when:</strong> +3V3: one track of 0.15 mm. 6 things in all.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Now yours</strong></label><div class="sc-body"><p>Copy your board file next to the program and call it <code>board.kicad_pcb</code>. In a browser, upload it under that name.</p><p class="check"><strong>✅ Done when:</strong> A list for your own board. Not each line is a mistake, but you need an answer to each.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-b3.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># Reads a KiCad board file and does the boring part of a design review.
+import math, os, re
+
+SAMPLE = &#x27;&#x27;&#x27;(kicad_pcb (version 20240108)
+ (gr_line (start 0 0) (end 40 0) (layer &quot;Edge.Cuts&quot;)) (gr_line (start 40 0) (end 40 30) (layer &quot;Edge.Cuts&quot;))
+ (gr_line (start 40 30) (end 0 30) (layer &quot;Edge.Cuts&quot;)) (gr_line (start 0 30) (end 0 0) (layer &quot;Edge.Cuts&quot;))
+ (footprint &quot;SOT-23-5&quot; (layer &quot;F.Cu&quot;) (at 10 8) (property &quot;Reference&quot; &quot;U1&quot;) (property &quot;Value&quot; &quot;AP2112K-3.3&quot;)
+  (pad &quot;1&quot; smd rect (at -1 1) (net 1 &quot;+5V&quot;)) (pad &quot;2&quot; smd rect (at -1 0) (net 2 &quot;GND&quot;)) (pad &quot;5&quot; smd rect (at 1 1) (net 3 &quot;+3V3&quot;)))
+ (footprint &quot;DFN-4&quot; (layer &quot;F.Cu&quot;) (at 30 22 90) (property &quot;Reference&quot; &quot;U2&quot;) (property &quot;Value&quot; &quot;SHT40&quot;)
+  (pad &quot;1&quot; smd rect (at -0.7 0.4) (net 4 &quot;SDA&quot;)) (pad &quot;3&quot; smd rect (at 0.7 0.4) (net 3 &quot;+3V3&quot;)) (pad &quot;4&quot; smd rect (at 0.7 -0.4) (net 2 &quot;GND&quot;)))
+ (footprint &quot;C_0805&quot; (layer &quot;F.Cu&quot;) (at 7 9) (property &quot;Reference&quot; &quot;C1&quot;) (property &quot;Value&quot; &quot;1u&quot;)
+  (pad &quot;1&quot; smd rect (at 1 0) (net 1 &quot;+5V&quot;)) (pad &quot;2&quot; smd rect (at -1 0) (net 2 &quot;GND&quot;)))
+ (footprint &quot;C_0805&quot; (layer &quot;F.Cu&quot;) (at 13 9) (property &quot;Reference&quot; &quot;C2&quot;) (property &quot;Value&quot; &quot;1u&quot;)
+  (pad &quot;1&quot; smd rect (at -1 0) (net 3 &quot;+3V3&quot;)) (pad &quot;2&quot; smd rect (at 1 0) (net 2 &quot;GND&quot;)))
+ (footprint &quot;C_0805&quot; (layer &quot;F.Cu&quot;) (at 20 22) (property &quot;Reference&quot; &quot;C3&quot;) (property &quot;Value&quot; &quot;100n&quot;)
+  (pad &quot;1&quot; smd rect (at 1 0) (net 3 &quot;+3V3&quot;)) (pad &quot;2&quot; smd rect (at -1 0) (net 2 &quot;GND&quot;)))
+ (footprint &quot;TestPoint_Pad_D1.5mm&quot; (layer &quot;F.Cu&quot;) (at 20 5) (property &quot;Reference&quot; &quot;TP1&quot;) (property &quot;Value&quot; &quot;3V3&quot;) (pad &quot;1&quot; smd circle (at 0 0) (net 3 &quot;+3V3&quot;)))
+ (segment (start 13 9) (end 20 12) (width 0.5) (layer &quot;F.Cu&quot;) (net 3)) (segment (start 20 12) (end 30 21) (width 0.15) (layer &quot;F.Cu&quot;) (net 3))
+ (segment (start 30 22) (end 39.8 22) (width 0.2) (layer &quot;F.Cu&quot;) (net 4))
+ (via (at 5 5) (size 0.6) (drill 0.3) (layers &quot;F.Cu&quot; &quot;B.Cu&quot;) (net 2)) (via (at 20 15) (size 0.6) (drill 0.3) (layers &quot;F.Cu&quot; &quot;B.Cu&quot;) (net 2)))&#x27;&#x27;&#x27;
+
+def parse(text):                                   # brackets become lists
+    stack = [[]]
+    for q, word in re.findall(r&#x27;&quot;((?:[^&quot;\\]|\\.)*)&quot;|([()]|[^\s()&quot;]+)&#x27;, text):
+        if word == &quot;(&quot;: stack.append([])
+        elif word == &quot;)&quot;: done = stack.pop(); stack[-1].append(done)
+        else: stack[-1].append(word or q)
+    return stack[0][0]
+def all_of(node, name): return [n for n in node if isinstance(n, list) and n and n[0] == name]
+def first(node, name, default=None): return next(iter(all_of(node, name)), default)
+def numbers(node): return [float(x) for x in node[1:] if re.fullmatch(r&quot;-?[\d.]+&quot;, x)]
+
+text = open(&quot;board.kicad_pcb&quot;, encoding=&quot;utf-8&quot;).read() if os.path.exists(&quot;board.kicad_pcb&quot;) else SAMPLE
+board = parse(text); nets = {n[1]: n[2] for n in all_of(board, &quot;net&quot;) if len(n) &gt; 2}
+
+pads = []                                          # (part, value, pad, net, x, y)
+for f in all_of(board, &quot;footprint&quot;):
+    names = {p[1]: p[2] for p in all_of(f, &quot;property&quot;)} | {t[1].capitalize(): t[2] for t in all_of(f, &quot;fp_text&quot;)}
+    x, y, *turn = numbers(first(f, &quot;at&quot;)); a = math.radians(turn[0] if turn else 0)
+    for p in all_of(f, &quot;pad&quot;):
+        px, py = numbers(first(p, &quot;at&quot;))[:2]; net = first(p, &quot;net&quot;, [&quot;net&quot;, &quot;&quot;, &quot;&quot;])
+        net = net[-1]; nets.setdefault(first(p, &quot;net&quot;, [&quot;&quot;, &quot;&quot;])[1], net)
+        pads.append((names.get(&quot;Reference&quot;, &quot;?&quot;), names.get(&quot;Value&quot;, &quot;&quot;), p[1], net, x + px * math.cos(a) + py * math.sin(a), y - px * math.sin(a) + py * math.cos(a)))
+
+POWER = re.compile(r&quot;^/?(\+|V[CDB]|3V3|5V)&quot;); problems = []
+def distance(a, b): return math.hypot(a[4] - b[4], a[5] - b[5])
+
+# 1. Each supply pin of each chip needs a capacitor close by
+for p in pads:
+    if p[0].startswith(&quot;U&quot;) and POWER.match(p[3]):
+        near = [distance(p, c) for c in pads if re.match(r&quot;C\d&quot;, c[0]) and c[3] == p[3]]
+        if not near or min(near) &gt; 3: problems.append(f&quot;{p[0]} pin {p[2]} ({p[3]}): &quot; + (f&quot;nearest capacitor is {min(near):.1f} mm away&quot; if near else &quot;no capacitor at all&quot;))
+
+# 2. Power tracks should be wide
+for s in all_of(board, &quot;segment&quot;):
+    net, width = nets.get(first(s, &quot;net&quot;)[1], first(s, &quot;net&quot;)[1]), numbers(first(s, &quot;width&quot;))[0]
+    if POWER.match(net) and width &lt; 0.3: problems.append(f&quot;{net}: a track of only {width} mm&quot;)
+
+# 3. Copper near the edge gets cut when the board is milled
+edge = [(numbers(first(g, &quot;start&quot;)), numbers(first(g, &quot;end&quot;))) for g in all_of(board, &quot;gr_line&quot;) if first(g, &quot;layer&quot;)[1] == &quot;Edge.Cuts&quot;]
+def to_line(p, a, b):
+    L = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 or 1e-9; t = max(0, min(1, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / L))
+    return math.hypot(p[0] - a[0] - t * (b[0] - a[0]), p[1] - a[1] - t * (b[1] - a[1]))
+for s in all_of(board, &quot;segment&quot;):
+    for end in (&quot;start&quot;, &quot;end&quot;):
+        p = numbers(first(s, end)); d = min((to_line(p, *e) for e in edge), default=9) - numbers(first(s, &quot;width&quot;))[0] / 2
+        if d &lt; 0.3: problems.append(f&quot;track end at ({p[0]:g}, {p[1]:g}): {d:.2f} mm from the edge&quot;)
+
+# 4. Can you measure it?
+tested = {p[3].lstrip(&quot;/&quot;) for p in pads if p[0].startswith(&quot;TP&quot;)}
+for net in sorted({p[3] for p in pads if POWER.match(p[3]) or p[3].lstrip(&quot;/&quot;) == &quot;GND&quot;}):
+    if net.lstrip(&quot;/&quot;) not in tested: problems.append(f&quot;no test point on {net}&quot;)
+
+ground = {p[0] for p in pads if p[3].lstrip(&quot;/&quot;) == &quot;GND&quot;}; vias = [v for v in all_of(board, &quot;via&quot;) if nets.get(first(v, &quot;net&quot;)[1], first(v, &quot;net&quot;)[1]).lstrip(&quot;/&quot;) == &quot;GND&quot;]
+print(f&quot;{len({p[0] for p in pads})} parts, {len(all_of(board, &#x27;segment&#x27;))} tracks, {len(vias)} ground vias for {len(ground)} parts on ground&quot;)
+if len(vias) &lt; len(ground): problems.append(f&quot;only {len(vias)} ground vias for {len(ground)} parts that need ground&quot;)
+print(f&quot;{len(problems)} things to look at:&quot;)
+for i, p in enumerate(problems, 1): print(f&quot;  {i}. {p}&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Two lines.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Near, not only there</summary><pre class="snip"><code>min(near) &gt; 3</code></pre><p>On paper, a capacitor is a capacitor. On the board, 10 mm of track make it nearly useless at high speed.</p></details><details class="sc-why"><summary>Old and new files</summary><pre class="snip"><code>all_of(f, &quot;fp_text&quot;)</code></pre><p>KiCad 7 wrote names in another way than 8 and 9. A checker that silently finds nothing is worse than none.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: the program finds nothing. Is the board fine? (No. It means that those five points are fine.)</p></div></li></ol><h2>🛠️ Part B: Now your own eyes</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details><details class="sc-why"><summary>🟩 KiCad 9 or newer, on a computer</summary><p><strong>What it is:</strong> Free.</p><p><strong>Why it's here:</strong> Where you draw the board.</p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr><tr><td>KiCad 9 or newer, on a computer</td><td>1</td><td>£0</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Sleep on it</strong></label><div class="sc-body"><p>Don't review on the same day. Print the schematic and the board at 2:1, and take a red pen.</p><p class="check"><strong>✅ Done when:</strong> A night has passed.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Schematic: 7 points</strong></label><div class="sc-body"><ol><li>Each supply: can the source give enough? Add up all the loads.</li><li>Each chip: does every supply pin have its capacitor?</li><li>Compare each pin number with the <strong>datasheet</strong>, not with the library.</li><li>Pins that decide how the chip starts (EN, IO0): do they have a fixed level?</li><li>I²C has pull-ups, once.</li><li>Each socket has its protection.</li><li>What happens if someone plugs it in the wrong way round?</li></ol><p class="check"><strong>✅ Done when:</strong> Seven ticks or red circles.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Board: 8 points</strong></label><div class="sc-body"><ol start="8"><li>The ground sheet is whole. No track cuts it.</li><li>Each capacitor is right at its pin.</li><li>The antenna is free: no copper, no battery, no screw nearby.</li><li>Heat has a way out, and warm parts are far from the sensor.</li><li>Fast lines are short, with ground below.</li><li>USB: a pair, with the right width.</li><li>Nothing within 0.3 mm of the edge.</li><li>Holes for screws, with room for their heads.</li></ol><p class="check"><strong>✅ Done when:</strong> Eight more.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>People: 5 points</strong></label><div class="sc-body"><ol start="16"><li>Each polarised part has its mark, and it can still be seen after soldering.</li><li>Name, version and date are on the board.</li><li>Test points for GND, each supply and one signal.</li><li>Printed 1:1 on paper: all parts fit.</li><li>Each part can be bought today, and there's a second choice for the main ones.</li></ol><p class="check"><strong>✅ Done when:</strong> Twenty.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>A second pair of eyes</strong></label><div class="sc-body"><p>Explain the board aloud, to a friend or a rubber duck, from the socket to the antenna. Or post a picture in a forum such as r/PrintedCircuitBoard: they're strict and kind.</p><p class="check"><strong>✅ Done when:</strong> At least three things found and fixed. If not, look again.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Make the files</strong></label><div class="sc-body"><ol><li><strong>File → Fabrication Outputs → Gerbers (.gbr)</strong>. Choose an empty folder, tick the layers F.Cu, B.Cu, F.Paste, B.Paste, F.Silkscreen, B.Silkscreen, F.Mask, B.Mask and Edge.Cuts, and click <strong>Plot</strong>.</li><li>In the same window click <strong>Generate Drill Files…</strong> → <strong>Generate Drill File</strong> (Excellon, millimetres).</li><li>Zip that whole folder.</li><li>Open the zip in a free Gerber viewer (KiCad's own <strong>Gerber Viewer</strong>, or the fab's upload preview) and look at every layer.</li></ol><p class="check"><strong>✅ Done when:</strong> The preview shows your board shape, every pad and track, and readable silkscreen text.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="16"><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Reviews can hurt. Look for faults in the board, not in the person who drew it, also when it's you.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Keep your own list and add each mistake you ever make. After a few boards, it's worth more than any list from the internet.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Add a sixth check: two test points must be at least 2.54 mm apart.</li><li>Review an open board, for example from Adafruit or Olimex. What did they do better than you?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-b3">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-b3";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

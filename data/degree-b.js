@@ -755,6 +755,69 @@
       ],
       quiz: [Q("How does the Uno find out its own supply voltage?", ["It measures its inner reference", "It asks the USB port"], 0, "The reference hardly changes.")],
       challenge: "Add a page that warns when a battery is nearly empty." },
+    { id: "deg-u1", after: 17, title: "LEDs that look like memory", summary: "Build a block that a processor sees as four addresses.",
+      skills: ["Buses", "Registers", "Verilog"], parts: ["EDA Playground in your browser (free)"],
+      online: { mode: "online", parts: [], note: "All in the browser, with a test that marks it." },
+      steps: [
+        S("Predict", "<p>The block begins at 0x40000100, and BRIGHT has the offset 04. Which address is that?</p>", "0x40000104.", "Base plus offset."),
+        S("Prototype: the block", "<p>Write the reads, the writes and the light, until the test says PASS.</p>", "9 right, 0 wrong.", "Read the name first. If it's wrong, all is wrong.", { why: "Every chip you've ever used is controlled this way." })
+      ],
+      quiz: [Q("What does a 4-input LUT hold?", ["16 bits", "4 bits"], 0, "One for each combination.")],
+      challenge: "Give it four LEDs with a brightness each." },
+    { id: "deg-u2", after: 17, title: "Multiply with a single adder", summary: "Sixteen clocks, one adder, and any two numbers.",
+      skills: ["Shift and add", "Carry", "Testbenches"], parts: ["EDA Playground in your browser (free)"],
+      online: { mode: "online", parts: [], note: "All in the browser, with a test that marks it." },
+      steps: [
+        S("Do it by hand", "<p>Multiply 13 by 11 in binary, on paper.</p>", "10001111, or 143.", "Add and shift."),
+        S("Prototype: the multiplier", "<p>Write the addition and the shift.</p>", "506 right, 16 clocks each.", "The sum needs 17 bits.", { why: "It shows what a × costs, before you write one in a hurry." })
+      ],
+      quiz: [Q("How many bits does 16 × 16 need?", ["32", "17"], 0, "n + n.")],
+      challenge: "Do two bits in each step." },
+    { id: "deg-u3", after: 17, title: "Move data while you sleep", summary: "A small machine that copies memory, one word in each clock.",
+      skills: ["DMA", "Pipelines", "Off by one"], parts: ["EDA Playground in your browser (free)"],
+      online: { mode: "online", parts: [], note: "All in the browser, with a test that marks it." },
+      steps: [
+        S("Predict", "<p>A memory answers one clock late. How many clocks do 100 words take, if you don't wait?</p>", "101.", "Ask for the next while the first is on its way."),
+        S("Prototype: the mover", "<p>Write the asking and the writing.</p>", "63 moves right.", "Count both separately.", { why: "Sound, displays and cameras all need one." })
+      ],
+      quiz: [Q("The last word never arrives. Why?", ["It stops asking and writing at the same moment", "The clock is too fast"], 0, "The answer is still on its way.")],
+      challenge: "Let it copy backwards when the areas overlap." },
+    { id: "deg-u4", after: 17, title: "Between two clocks", summary: "See flip-flops hang in between, and get a number across all the same.",
+      skills: ["Metastability", "Synchronisers", "Gray code"], parts: ["EDA Playground in your browser (free)"],
+      online: { mode: "online", parts: [], note: "All in the browser, with a test that marks it." },
+      steps: [
+        S("Predict", "<p>A counter goes from 0111 to 1000. How many wires change?</p>", "Four.", "And not at the same moment."),
+        S("Prototype: a safe crossing", "<p>Add a second flip-flop, then Gray code.</p>", "0 not settled, 0 jumped.", "Do them one at a time, and see what each one cures.", { why: "Each button and each sensor is a second clock." })
+      ],
+      quiz: [Q("What does the second flip-flop bring?", ["Time for the first to settle", "A stronger signal"], 0, "Nearly a whole clock.")],
+      challenge: "Build a queue between two clocks." },
+    { id: "deg-u5", after: 17, title: "Sine without a multiplier", summary: "Turn an arrow left and right until it points the right way.",
+      skills: ["CORDIC", "Pipelines", "Latency"], parts: ["EDA Playground in your browser (free)", "Optional: Tang Nano 9K, small amplifier"],
+      online: { mode: "online", parts: [], note: "All in the browser, with a test that marks it. You can hear it on a real board." },
+      steps: [
+        S("Aim by hand", "<p>Use 45, 26.6, 14 and 7.1 degrees, each once, left or right. Reach 38°.</p>", "45 − 26.6 + 14 + 7.1 = 39.5.", "Always towards the goal."),
+        S("Prototype: 16 steps", "<p>Write the turn to the left and the one to the right.</p>", "Worst error: 2 of 32760.", "Shift with >>>, which keeps the sign.", { why: "Radios, drones and calculators use it." })
+      ],
+      quiz: [Q("17 steps in a row, one input each clock. How often does a result come out?", ["Every clock", "Every 17 clocks"], 0, "17 are at work at once.")],
+      challenge: "Turn it round to get an angle from x and y." },
+    { id: "deg-z1", after: 17, title: "A plan that tells the truth", summary: "Let 5,000 pretend projects find the date that you can promise.",
+      skills: ["Critical path", "Estimates", "Risk"], parts: ["Python (online or on your computer)"],
+      online: { mode: "online", parts: [], note: "Run the Python part in your browser." },
+      steps: [
+        S("Guess three times", "<p>How long will your next build take: at best, likely, at worst?</p>", "Three numbers.", "Think of the last time."),
+        S("Prototype: your own plan", "<p>Put your tasks into the program.</p>", "A date for 9 of 10.", "Each task ends with something you can show.", { why: "Being on time is worth more than being fast." })
+      ],
+      quiz: [Q("Help is offered. Where does it count?", ["On the critical path", "Anywhere"], 0, "The other tasks have time to spare.")],
+      challenge: "Compare the plan with the real days, and find your own factor." },
+    { id: "deg-z2", after: 17, title: "Five are fine. And a hundred?", summary: "Find the weak spot in five boards that all passed.",
+      skills: ["Spread", "Cpk", "Yield"], parts: ["Python (online or on your computer)"],
+      online: { mode: "online", parts: [], note: "Run the Python part in your browser." },
+      steps: [
+        S("Predict", "<p>Five boards: 22, 31, 24, 36, 27. The limit is 40. Are you worried?</p>", "You should be.", "Look at the spread."),
+        S("Prototype: your own five", "<p>Measure four things on three to five boards.</p>", "You know your weakest number.", "Same day, same method.", { why: "It tells you what to change before you pay for a hundred." })
+      ],
+      quiz: [Q("All boards are 2 too high. What do you change?", ["The program, once", "The parts"], 0, "The same error each time is yours.")],
+      challenge: "Find out at which share of bad boards a test begins to pay." },
     { id: "deg-p1", after: 8, title: "Motor drivers and H-bridges", summary: "Drive motors forwards and backwards and control their speed, first with a simulator, then with a real driver.",
       skills: ["H-bridges", "PWM speed control", "MOSFETs as switches", "Back-EMF"], parts: ["Tinkercad", "Optional: DRV8833 or L293D, small DC motor"],
       online: { mode: "mixed", parts: [4], note: `${F.tinkercad} has an L293D and DC motors. Step 4 uses a real driver board.` },

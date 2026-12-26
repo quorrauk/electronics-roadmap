@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Multiply with a single adder · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-u2">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 3 · Digital Systems Design, unit 2</span></div>
+    <h1>Multiply with a single adder</h1>
+    <p class="lede-left">School multiplication, in base two: add, shift, add, shift. Sixteen clocks later, there's the product.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Multiplies two 16-bit numbers.</li><li>Uses one adder of 16 bits, and nothing else.</li><li>Gets tested with 506 pairs.</li></ul><p class="muted">Lab for <a href="degree.html#dsd2">Digital Systems Design, unit 2</a>. Time: an hour and a half, all in the browser. Cost: nothing.</p></section>
+    <h2>💻 Part A: Add and shift</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Do it by hand</strong></label><div class="sc-body"><p>Multiply 13 by 11 in binary, on paper: 1101 × 1011. Shift 1101 to the left for each digit, and add where the digit is 1.</p><details class="sc-why"><summary>Check your answer</summary><p>1101 + 11010 + 0 + 1101000 = 10001111, which is 143.</p></details><p class="check"><strong>✅ Done when:</strong> 143. You did three additions and four shifts.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Set up the simulator</strong></label><div class="sc-body"><p>Open <a href="https://www.edaplayground.com" target="_blank" rel="noopener">EDA Playground</a> and log in (free). The left pane is <strong>testbench.sv</strong>, the right one is <strong>design.sv</strong>. Empty both. On the left of the page, under <strong>Tools &amp; Simulators</strong>, choose <strong>Icarus Verilog</strong>. Tick <strong>Open EPWave after run</strong> if you want to see the waves.</p><p>Left pane, the test. It's complete:</p><details class="g-code" open><summary>📄 testbench.sv</summary><button type="button" class="copy">Copy</button><pre><code>// Tries the corners and 500 random pairs, and counts the clocks.
+`timescale 1ns/1ns
+module testbench;
+  reg clk = 0, reset = 1, start = 0;
+  reg [15:0] a, b;
+  wire [31:0] product;
+  wire busy, done;
+  always #5 clk = ~clk;
+  multiplier m (clk, reset, start, a, b, product, busy, done);
+
+  integer n, right = 0, wrong = 0, clocks;
+  reg [31:0] want;
+
+  task try(input [15:0] x, input [15:0] y);
+    begin
+      @(negedge clk); a = x; b = y; want = x * y; start = 1; clocks = 0;
+      @(negedge clk); start = 0; a = $random; b = $random;       // the inputs may change once it has started
+      while (!done &amp;&amp; clocks &lt; 100) begin @(negedge clk); clocks = clocks + 1; end
+      if (product === want) right = right + 1;
+      else begin wrong = wrong + 1; if (wrong &lt;= 5) $display(&quot;%0d x %0d: got %0d, wanted %0d&quot;, x, y, product, want); end
+    end
+  endtask
+
+  initial begin
+    $dumpfile(&quot;dump.vcd&quot;); $dumpvars;
+    repeat (3) @(negedge clk); reset = 0;
+    try(13, 11); try(0, 1234); try(1234, 0); try(1, 65535); try(65535, 65535); try(32768, 2);
+    for (n = 0; n &lt; 500; n = n + 1) try($random, $random);
+    $display(&quot;%0d right, %0d wrong, %0d clocks each&quot;, right, wrong, clocks);
+    if (right == 506 &amp;&amp; wrong == 0) $display(&quot;PASS&quot;); else $display(&quot;FAIL&quot;);
+    $finish;
+  end
+endmodule</code></pre></details><p>Right pane, the design:</p><details class="g-code" open><summary>📄 design.sv (yours to finish)</summary><button type="button" class="copy">Copy</button><pre><code>// Multiplies two 16-bit numbers with a single adder, one bit a clock.
+`timescale 1ns/1ns
+module multiplier (
+  input wire clk, input wire reset, input wire start,
+  input wire [15:0] a, input wire [15:0] b,
+  output reg [31:0] product, output reg busy, output reg done
+);
+  reg [15:0] times;                                  // a, held for the whole time
+  reg [4:0] left;                                    // steps still to do
+
+  // The lower half of product starts as b. Its lowest bit says if a is added to the upper half.
+  // Then all of it moves one place to the right: b leaves, and the result comes in from the top.
+  // TODO 1: the upper half of product, plus times if product[0] is 1. It needs 17 bits, for the carry
+  wire [16:0] sum = 0;
+
+  always @(posedge clk) begin
+    done &lt;= 0;
+    if (reset) begin busy &lt;= 0; product &lt;= 0; left &lt;= 0; times &lt;= 0; end
+    else if (!busy) begin
+      if (start) begin times &lt;= a; product &lt;= {16&#x27;b0, b}; left &lt;= 16; busy &lt;= 1; end
+    end
+    else begin
+      // TODO 2: put sum in front of the 15 upper bits of the lower half, 32 bits in all
+      product &lt;= product;
+      left &lt;= left - 1;
+      if (left == 1) begin busy &lt;= 0; done &lt;= 1; end
+    end
+  end
+endmodule</code></pre></details><p class="check"><strong>✅ Done when:</strong> “2 right, 504 wrong”. For now it gives you b back.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Follow the trick</strong></label><div class="sc-body"><p>Shifting a number of 16 bits to the left would need an adder of 32 bits. So we leave the number where it is, and shift the <strong>result</strong> to the right instead. As b moves out at the bottom, it makes room for the result.</p><p class="check"><strong>✅ Done when:</strong> You can say what the lower half of product holds after 4 steps: 12 bits of b, and above them 4 finished bits of the result.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 1: add</strong></label><div class="sc-body"><p>If product[0] is 1, add times to the upper half. Two numbers of 16 bits can give 17.</p><details class="sc-why"><summary>Stuck? A hint</summary><p>Put a 0 in front of both: <code>{1'b0, product[31:16]} + …</code></p></details><p class="check"><strong>✅ Done when:</strong> No change yet, since nobody uses sum.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>TODO 2: shift</strong></label><div class="sc-body"><p>All together 32 bits: 17 from sum, and 15 from the lower half. Which bit falls out?</p><details class="sc-why"><summary>Check your answer</summary><p>product[0]. It has just been used.</p></details><p class="check"><strong>✅ Done when:</strong> 506 right, 0 wrong, 16 clocks each, <strong>PASS</strong>.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Sabotage</strong></label><div class="sc-body"><p>Make sum 16 bits wide. Run it.</p><p class="check"><strong>✅ Done when:</strong> Small numbers still work, large ones don't. A test with small numbers only would have passed it.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished design</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>📄 deg-u2.v (finished)</summary><button type="button" class="copy">Copy</button><pre><code>// Multiplies two 16-bit numbers with a single adder, one bit a clock.
+`timescale 1ns/1ns
+module multiplier (
+  input wire clk, input wire reset, input wire start,
+  input wire [15:0] a, input wire [15:0] b,
+  output reg [31:0] product, output reg busy, output reg done
+);
+  reg [15:0] times;                                  // a, held for the whole time
+  reg [4:0] left;                                    // steps still to do
+
+  // The lower half of product starts as b. Its lowest bit says if a is added to the upper half.
+  // Then all of it moves one place to the right: b leaves, and the result comes in from the top.
+  wire [16:0] sum = {1&#x27;b0, product[31:16]} + (product[0] ? {1&#x27;b0, times} : 17&#x27;b0);
+
+  always @(posedge clk) begin
+    done &lt;= 0;
+    if (reset) begin busy &lt;= 0; product &lt;= 0; left &lt;= 0; times &lt;= 0; end
+    else if (!busy) begin
+      if (start) begin times &lt;= a; product &lt;= {16&#x27;b0, b}; left &lt;= 16; busy &lt;= 1; end
+    end
+    else begin
+      product &lt;= {sum, product[15:1]};
+      left &lt;= left - 1;
+      if (left == 1) begin busy &lt;= 0; done &lt;= 1; end
+    end
+  end
+endmodule</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Two lines.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Room for the carry</summary><pre class="snip"><code>wire [16:0] sum</code></pre><p>65,535 + 65,535 needs 17 bits. Forgotten carries are the classic mistake in home-made arithmetic.</p></details><details class="sc-why"><summary>Its own copy</summary><pre class="snip"><code>times &lt;= a;</code></pre><p>Whoever asked may change a in the next clock. The test does so on purpose.</p></details><details class="sc-why"><summary>Ready for one clock</summary><pre class="snip"><code>done &lt;= 0;</code></pre><p>It's set back at each clock, so done is a short pulse and can't be counted twice.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: the clock is 100 MHz. How many products a second? (Just under 6 million: 16 clocks, and one or two to start.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser with EDA Playground</summary><p><strong>What it is:</strong> Free, with a login.</p><p><strong>Why it's here:</strong> Runs the simulator.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser with EDA Playground</td><td>1</td><td>£0</td></tr></table></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="11"><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Nothing here has a voltage.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Small chips such as the ATmega328P have a multiplier for 8 bits. For 16, their library does what you did, only with bytes.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Do two bits in each step, so it takes 8 clocks. You need 0, 1, 2 or 3 times a.</li><li>Make it work for negative numbers.</li><li>Build one with 16 adders in a row that gives a product at every clock.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-u2">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-u2";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

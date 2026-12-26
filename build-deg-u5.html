@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sine without a multiplier · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-u5">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 3 · Digital Systems Design, unit 5</span></div>
+    <h1>Sine without a multiplier</h1>
+    <p class="lede-left">Turn an arrow by 45°, then by 27, by 14, by 7 … left or right. Every turn takes two shifts and three additions. In the end you have its sine.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Works out sine and cosine to 1 part in 16,000.</li><li>Gives a new result at every clock.</li><li>Makes an FPGA hum.</li></ul><p class="muted">Lab for <a href="degree.html#dsd5">Digital Systems Design, unit 5</a>. Time: two hours in the browser, and an evening with a board. Cost: nothing, or about £15.</p></section>
+    <h2>💻 Part A: CORDIC</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Aim by hand</strong></label><div class="sc-body"><p>You have turns of 45, 26.6, 14.0, 7.1, 3.6 and 1.8 degrees. You must use each one once, left or right. Reach 30°.</p><details class="sc-why"><summary>Check your answer</summary><p>45 − 26.6 + 14.0 − 7.1 + 3.6 + 1.8 = 30.7. With each further turn, you get twice as close.</p></details><p class="check"><strong>✅ Done when:</strong> Within a degree or so.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Why these angles?</strong></label><div class="sc-body"><p>Their tangents are 1, ½, ¼, ⅛ … To turn an arrow (x, y) by such an angle, you need x − y × ½ and y + x × ½. And half is a <strong>shift</strong>.</p><p class="check"><strong>✅ Done when:</strong> You see where the multiplications went.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Set up the simulator</strong></label><div class="sc-body"><p>Open <a href="https://www.edaplayground.com" target="_blank" rel="noopener">EDA Playground</a> and log in (free). The left pane is <strong>testbench.sv</strong>, the right one is <strong>design.sv</strong>. Empty both. On the left of the page, under <strong>Tools &amp; Simulators</strong>, choose <strong>Icarus Verilog</strong>. Tick <strong>Open EPWave after run</strong> if you want to see the waves.</p><p>Left pane, the test. It's complete:</p><details class="g-code" open><summary>📄 testbench.sv</summary><button type="button" class="copy">Copy</button><pre><code>// Compares 4096 angles with the exact sine and cosine.
+`timescale 1ns/1ns
+module testbench;
+  reg clk = 0;
+  reg [15:0] angle = 0;
+  wire signed [15:0] sine, cosine;
+  always #5 clk = ~clk;
+  cordic c (clk, angle, sine, cosine);
+
+  localparam LATE = 17;                              // one clock to begin, and 16 steps
+  integer n, off, worst = 0, checked = 0;
+  real turn;
+
+  function integer distance(input integer a, input real b);
+    distance = (a &gt; b) ? $rtoi(a - b + 0.999) : $rtoi(b - a + 0.999);
+  endfunction
+
+  initial begin
+    $dumpfile(&quot;dump.vcd&quot;); $dumpvars;
+    for (n = 0; n &lt; 4096 + LATE; n = n + 1) begin
+      @(negedge clk);
+      if (n &gt;= LATE) begin                           // what comes out now went in 17 clocks ago
+        turn = 6.283185307 * (n - LATE) / 4096.0;
+        off = distance(sine, 32760 * $sin(turn)); if (off &gt; worst) worst = off;
+        off = distance(cosine, 32760 * $cos(turn)); if (off &gt; worst) worst = off;
+        checked = checked + 1;
+        if ((n - LATE) % 512 == 0) $display(&quot;%4d degrees: sine %6d  cosine %6d&quot;, (n - LATE) * 360 / 4096, sine, cosine);
+      end
+      angle = n * 16;
+    end
+    $display(&quot;%0d angles in %0d clocks. Worst error: %0d of 32760&quot;, checked, n, worst);
+    if (checked == 4096 &amp;&amp; worst &lt;= 4) $display(&quot;PASS&quot;); else $display(&quot;FAIL&quot;);
+    $finish;
+  end
+endmodule</code></pre></details><p>Right pane, the design:</p><details class="g-code" open><summary>📄 design.sv (yours to finish)</summary><button type="button" class="copy">Copy</button><pre><code>// CORDIC: sine and cosine from shifts and adds, without a single multiplication.
+`timescale 1ns/1ns
+module cordic (                                      // 16 steps, all at work at once: one result every clock
+  input wire clk, input wire [15:0] angle,           // 65536 is a full turn
+  output wire signed [15:0] sine, output wire signed [15:0] cosine
+);
+  // atan(1), atan(1/2), atan(1/4) ... as parts of a turn, with four extra bits
+  function signed [19:0] turn_of(input integer i);
+    case (i)
+      0: turn_of = 131072; 1: turn_of = 77376; 2: turn_of = 40884; 3: turn_of = 20753; 4: turn_of = 10417;
+      5: turn_of = 5213;   6: turn_of = 2607;  7: turn_of = 1304;  8: turn_of = 652;   9: turn_of = 326;
+      10: turn_of = 163;   11: turn_of = 81;   12: turn_of = 41;   13: turn_of = 20;   14: turn_of = 10;
+      default: turn_of = 5;
+    endcase
+  endfunction
+
+  reg signed [20:0] x [0:16], y [0:16];               // one bit more than the result needs, so nothing runs over
+  reg signed [19:0] z [0:16];
+  localparam signed [20:0] SHORT = 318298;           // 32760 x 16 x 0.607: all the turns make the arrow 1.647 times longer
+
+  always @(posedge clk) begin                        // the first and last quarter as they are, the other two turned by half a turn
+    x[0] &lt;= (angle[15] ^ angle[14]) ? -SHORT : SHORT;
+    y[0] &lt;= 0;
+    z[0] &lt;= {(angle[15] ^ angle[14]) ? angle - 16&#x27;h8000 : angle, 4&#x27;b0};
+  end
+
+  genvar i;
+  generate for (i = 0; i &lt; 16; i = i + 1) begin : step
+    always @(posedge clk)
+      if (z[i] &gt;= 0) begin                           // still some way to go: turn left
+        // TODO 1: x loses y shifted right by i. y gains x shifted right by i. z loses turn_of(i). Shift with &gt;&gt;&gt;
+        x[i+1] &lt;= x[i]; y[i+1] &lt;= y[i]; z[i+1] &lt;= z[i];
+      end
+      else begin                                     // too far: turn right
+        // TODO 2: the same with all signs the other way round
+        x[i+1] &lt;= x[i]; y[i+1] &lt;= y[i]; z[i+1] &lt;= z[i];
+      end
+  end endgenerate
+
+  assign cosine = (x[16] + 8) &gt;&gt;&gt; 4;                 // the four extra bits are rounded away
+  assign sine = (y[16] + 8) &gt;&gt;&gt; 4;
+endmodule</code></pre></details><p class="check"><strong>✅ Done when:</strong> Sine is always 0. Worst error: 32760 of 32760.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 1: turn left</strong></label><div class="sc-body"><p>If z is positive, there's still some way to go.</p><details class="sc-why"><summary>Stuck? A hint</summary><p>Use <code>&gt;&gt;&gt;</code>. It keeps the sign. <code>&gt;&gt;</code> would turn −8 into a large positive number.</p></details><p class="check"><strong>✅ Done when:</strong> Some lines look right, many don't.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>TODO 2: turn right</strong></label><div class="sc-body"><p>All signs the other way round.</p><p class="check"><strong>✅ Done when:</strong> 45 degrees: 23165 and 23165. Worst error: <strong>2 of 32760</strong>. PASS.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Count the clocks</strong></label><div class="sc-body"><p>Each result takes 17 clocks. Yet 4,096 results take only 4,113. How come?</p><details class="sc-why"><summary>Check your answer</summary><p>16 steps work at the same time, each on another angle. Like a car factory: a car takes a day, but one comes out every minute.</p></details><p class="check"><strong>✅ Done when:</strong> You can explain the difference between how long and how many.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished design</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>📄 deg-u5.v (finished)</summary><button type="button" class="copy">Copy</button><pre><code>// CORDIC: sine and cosine from shifts and adds, without a single multiplication.
+`timescale 1ns/1ns
+module cordic (                                      // 16 steps, all at work at once: one result every clock
+  input wire clk, input wire [15:0] angle,           // 65536 is a full turn
+  output wire signed [15:0] sine, output wire signed [15:0] cosine
+);
+  // atan(1), atan(1/2), atan(1/4) ... as parts of a turn, with four extra bits
+  function signed [19:0] turn_of(input integer i);
+    case (i)
+      0: turn_of = 131072; 1: turn_of = 77376; 2: turn_of = 40884; 3: turn_of = 20753; 4: turn_of = 10417;
+      5: turn_of = 5213;   6: turn_of = 2607;  7: turn_of = 1304;  8: turn_of = 652;   9: turn_of = 326;
+      10: turn_of = 163;   11: turn_of = 81;   12: turn_of = 41;   13: turn_of = 20;   14: turn_of = 10;
+      default: turn_of = 5;
+    endcase
+  endfunction
+
+  reg signed [20:0] x [0:16], y [0:16];               // one bit more than the result needs, so nothing runs over
+  reg signed [19:0] z [0:16];
+  localparam signed [20:0] SHORT = 318298;           // 32760 x 16 x 0.607: all the turns make the arrow 1.647 times longer
+
+  always @(posedge clk) begin                        // the first and last quarter as they are, the other two turned by half a turn
+    x[0] &lt;= (angle[15] ^ angle[14]) ? -SHORT : SHORT;
+    y[0] &lt;= 0;
+    z[0] &lt;= {(angle[15] ^ angle[14]) ? angle - 16&#x27;h8000 : angle, 4&#x27;b0};
+  end
+
+  genvar i;
+  generate for (i = 0; i &lt; 16; i = i + 1) begin : step
+    always @(posedge clk)
+      if (z[i] &gt;= 0) begin                           // still some way to go: turn left
+        x[i+1] &lt;= x[i] - (y[i] &gt;&gt;&gt; i);
+        y[i+1] &lt;= y[i] + (x[i] &gt;&gt;&gt; i);
+        z[i+1] &lt;= z[i] - turn_of(i);
+      end
+      else begin                                     // too far: turn right
+        x[i+1] &lt;= x[i] + (y[i] &gt;&gt;&gt; i);
+        y[i+1] &lt;= y[i] - (x[i] &gt;&gt;&gt; i);
+        z[i+1] &lt;= z[i] + turn_of(i);
+      end
+  end endgenerate
+
+  assign cosine = (x[16] + 8) &gt;&gt;&gt; 4;                 // the four extra bits are rounded away
+  assign sine = (y[16] + 8) &gt;&gt;&gt; 4;
+endmodule</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Six lines.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Half is a shift</summary><pre class="snip"><code>(y[i] &gt;&gt;&gt; i)</code></pre><p>Division by 2, 4, 8 … costs nothing in hardware: you only join the wires one place further on.</p></details><details class="sc-why"><summary>A start that's too short</summary><pre class="snip"><code>SHORT = 318298;</code></pre><p>Each turn makes the arrow a little longer, 1.647 times in all. So begin with 0.607 of the length.</p></details><details class="sc-why"><summary>Four extra bits</summary><pre class="snip"><code>4&#x27;b0</code></pre><p>Each shift cuts something off. With four more bits below, these mistakes stay out of the result.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: you leave out the last eight steps. How large does the error get? (About 0.4°, so 1 part in 130.)</p></div></li></ol><h2>🛠️ Part B: Hear it (optional)</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser with EDA Playground</summary><p><strong>What it is:</strong> Free, with a login.</p><p><strong>Why it's here:</strong> Runs the simulator.</p></details><details class="sc-why"><summary>🧩 Tang Nano 9K FPGA board (optional)</summary><p><strong>What it is:</strong> A Gowin FPGA with USB and a 27 MHz clock.</p><p><strong>Why it's here:</strong> Plays your sine.</p></details><details class="sc-why"><summary>🔊 Small amplifier module with speaker (optional)</summary><p><strong>What it is:</strong> PAM8403 or similar.</p><p><strong>Why it's here:</strong> So you hear it.</p></details><details class="sc-why"><summary>〰️ 1 kΩ and 100 nF</summary><p><strong>What it is:</strong> 1 kΩ and 100 nF. Check the rating, size or model in the name before you buy or wire it.</p><p><strong>Why it's here:</strong> Turn the fast bits into a smooth wave.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser with EDA Playground</td><td>1</td><td>£0</td></tr><tr><td>Tang Nano 9K FPGA board (optional)</td><td>1</td><td>£15</td></tr><tr><td>Small amplifier module with speaker (optional)</td><td>1</td><td>£4</td></tr><tr><td>1 kΩ and 100 nF</td><td>1 each</td><td>pennies</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Test it first</strong></label><div class="sc-body"><p>Paste this below your design, and read it. A 32-bit counter is the angle, and a one-bit sigma-delta from Instrumentation is the output.</p><details class="g-code" open><summary>📄 tone.v</summary><button type="button" class="copy">Copy</button><pre><code>// A 440 Hz sine on one pin of a Tang Nano 9K. Use it together with your cordic module.
+module tone (input wire clk, output wire pin);       // clk: 27 MHz
+  reg [31:0] phase;                                  // a full turn is 2^32. 440 x 2^32 / 27,000,000 = 69,992 for each clock
+  initial phase = 0;
+  always @(posedge clk) phase &lt;= phase + 69992;
+
+  wire signed [15:0] sine, cosine;
+  cordic c (clk, phase[31:16], sine, cosine);
+
+  // One-bit sigma-delta: add the level again and again. The carry is the output
+  wire [15:0] level = {~sine[15], sine[14:0]};       // -32768..32767 becomes 0..65535
+  reg [16:0] sum;
+  initial sum = 0;
+  always @(posedge clk) sum &lt;= {1&#x27;b0, sum[15:0]} + {1&#x27;b0, level};
+  assign pin = sum[16];
+endmodule</code></pre></details><p class="check"><strong>✅ Done when:</strong> You can say why 69,992 makes 440 Hz.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Put it on the board</strong></label><div class="sc-body"><p>In Gowin's free software (see the <a href="build-deg-d4.html">traffic lights lab</a>, Part B), make a project with both files. The top module is <code>tone</code>. Join clk to pin 52, and pin to a free 3.3 V pin such as 25.</p><p class="why">🤔 <strong>Check the pins</strong> They come from Sipeed's documentation for this board. Compare them with the version you own.</p><p class="check"><strong>✅ Done when:</strong> It fits: about 4,000 of the 8,640 LUTs.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Listen</strong></label><div class="sc-body"><p>Pin → 1 kΩ → amplifier input, and 100 nF from there to GND. Join both grounds. Turn the volume right down, then slowly up.</p><p class="check"><strong>✅ Done when:</strong> A steady A. A tuner app shows 440 Hz.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="14"><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>The board's pins take 3.3 V at most. Never connect 5 V to them.</li><li>Start with the volume at its lowest, and never with headphones on your ears.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>A drone uses the same block the other way round, to get an angle from x and y.</li><li>Early pocket calculators worked like this.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Turn it round: drive y to 0, and read the angle of any arrow (x, y).</li><li>Build it with a single step that's used 16 times. How many LUTs do you save, and what does it cost?</li><li>Play a chord of three notes.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-u5">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-u5";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

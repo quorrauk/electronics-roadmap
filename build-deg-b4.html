@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A jig that says PASS · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-b4">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 3 · PCB Design and Manufacture, unit 4</span></div>
+    <h1>A jig that says PASS</h1>
+    <p class="lede-left">Five boards arrive. Which ones work, and what's wrong with the others? Press each one onto a few pins, and know in half a second.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Finds short circuits before there's any power.</li><li>Checks the supply, the current and a sign of life.</li><li>Writes a line for each board, with the reason.</li></ul><p class="muted">Lab for <a href="degree.html#pcb4">PCB Design and Manufacture, unit 4</a>. Time: an hour for the program, an evening for the jig. Cost: about £12.</p></section>
+    <h2>💻 Part A: The program</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>What can go wrong?</strong></label><div class="sc-body"><p>Think of five things that can be wrong with a freshly soldered board. For each: how would you notice, in a second?</p><details class="sc-why"><summary>Check your answer</summary><p>A solder bridge: the supply is shorted. A wrong regulator: wrong voltage. A chip the wrong way round: too much current. A missing part: too little. Not programmed: no signal.</p></details><p class="check"><strong>✅ Done when:</strong> Five faults, five measurements.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run it</strong></label><div class="sc-body"><p>Open a new <a href="https://wokwi.com/projects/new/arduino-uno" target="_blank" rel="noopener">Arduino Uno project in Wokwi</a> and replace the code with this one. It needs no parts yet.</p><details class="g-code" open><summary>⌨️ sketch.ino (yours to finish)</summary><button type="button" class="copy">Copy</button><pre><code>// A test jig: press the board onto the pins, press the button, and read PASS or the reason why not.
+// Board: Arduino Uno. Rail -&gt; 30k -&gt; A0 -&gt; 10k -&gt; GND. The board&#x27;s ground goes through 1 ohm to GND, and A1 looks at that ohm.
+// D4 switches the supply of the board (high = on). D5 -&gt; 1k -&gt; rail: a weak push to find short circuits first.
+// D2: the board&#x27;s test pin. Its test program puts 1 kHz there. Button D3 to GND. Green lamp D8, red lamp D9.
+const bool PRETEND = true;                       // true: six pretend boards. false: a real one
+
+const byte SUPPLY = 4, WEAK = 5, SIGN = 2, BUTTON = 3, GREEN = 8, RED = 9;
+int number = 0;
+
+struct Board { float weak, rail, current, hertz; const char* story; };
+const Board PRETENDED[6] = {
+  { 0.74, 3.31, 48, 1000, &quot;good&quot; }, { 0.02, 0, 0, 0, &quot;solder bridge&quot; }, { 0.71, 2.71, 52, 1000, &quot;wrong regulator&quot; },
+  { 0.75, 3.30, 47, 0, &quot;not programmed&quot; }, { 0.73, 3.29, 139, 1001, &quot;chip the wrong way round&quot; }, { 0.74, 3.32, 50, 999, &quot;good&quot; } };
+
+float volts(byte pin, float factor) {            // the mean of 64 readings, against the inner 1.1 V
+  if (PRETEND) { const Board&amp; b = PRETENDED[(number - 1) % 6]; return pin == A1 ? b.current / 1000 : digitalRead(SUPPLY) ? b.rail : b.weak; }
+  long sum = 0;
+  for (byte i = 0; i &lt; 64; i++) sum += analogRead(pin);
+  return sum / 64.0 * 1.1 / 1024 * factor;
+}
+float hertz() {
+  if (PRETEND) return PRETENDED[(number - 1) % 6].hertz;
+  unsigned long high = pulseIn(SIGN, HIGH, 20000), low = pulseIn(SIGN, LOW, 20000);
+  return high &amp;&amp; low ? 1e6 / (high + low) : 0;
+}
+
+void allOff() { digitalWrite(SUPPLY, LOW); digitalWrite(WEAK, LOW); pinMode(WEAK, INPUT); }
+
+const char* test(float&amp; rail, float&amp; current, float&amp; f) {          // gives the first thing that&#x27;s wrong, or nothing
+  rail = current = f = 0;
+  // 1. A short? Look before there&#x27;s any power
+  pinMode(WEAK, OUTPUT); digitalWrite(WEAK, HIGH); delay(100);
+  float weak = volts(A0, 4);
+  pinMode(WEAK, INPUT);
+  // TODO 1: below 0.2 V, the rail is shorted. Give back &quot;short circuit&quot;
+  // 2. Now with power
+  digitalWrite(SUPPLY, HIGH); delay(300);
+  rail = volts(A0, 4); current = volts(A1, 1) * 1000; f = hertz();
+  // TODO 2: in this order: rail not within 3.20 and 3.40, current over 80 mA, current under 20 mA, f not within 950 and 1050. Each gives its own reason
+  return nullptr;
+}
+
+void setup() {
+  Serial.begin(115200);
+  analogReference(INTERNAL);
+  allOff();
+  pinMode(SUPPLY, OUTPUT); pinMode(SIGN, INPUT); pinMode(BUTTON, INPUT_PULLUP); pinMode(GREEN, OUTPUT); pinMode(RED, OUTPUT);
+  Serial.println(&quot;board,result,rail V,current mA,test pin Hz,ms&quot;);
+}
+
+void loop() {
+  if (PRETEND) { if (number == 6) return; delay(400); }
+  else if (digitalRead(BUTTON)) return;
+  number++;
+  digitalWrite(GREEN, LOW); digitalWrite(RED, LOW);
+  unsigned long t = millis();
+  float rail, current, f;
+  const char* wrong = test(rail, current, f);
+  allOff();                                      // whatever happened: no power on the pins any more
+  digitalWrite(wrong ? RED : GREEN, HIGH);
+  Serial.print(number); Serial.print(&#x27;,&#x27;); Serial.print(wrong ? wrong : &quot;PASS&quot;); Serial.print(&#x27;,&#x27;);
+  Serial.print(rail, 2); Serial.print(&#x27;,&#x27;); Serial.print(current, 0); Serial.print(&#x27;,&#x27;); Serial.print(f, 0); Serial.print(&#x27;,&#x27;);
+  Serial.print(millis() - t);
+  if (PRETEND) { Serial.print(&quot;      (really: &quot;); Serial.print(PRETENDED[number - 1].story); Serial.print(&#x27;)&#x27;); }
+  Serial.println();
+  if (!PRETEND) { while (!digitalRead(BUTTON)) {} delay(50); }
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> Six pretend boards, and all of them PASS, even the one with the solder bridge.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: a short</strong></label><div class="sc-body"><p>Before any power, the jig pushes the supply line up through 1 kΩ. If it stays near 0, something holds it down.</p><p class="check"><strong>✅ Done when:</strong> Board 2: “short circuit”. And it never got any power.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: four limits</strong></label><div class="sc-body"><p>In this order. The first thing that's wrong gives the reason.</p><details class="sc-why"><summary>Stuck? A hint</summary><p><code>if (rail &lt; 3.20 || rail &gt; 3.40) return "rail";</code> and so on.</p></details><p class="check"><strong>✅ Done when:</strong> PASS, short circuit, rail, no sign of life, too much current, PASS. It matches the stories in brackets.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Where do the limits come from?</strong></label><div class="sc-body"><p>The regulator gives 3.3 V ± 1.5%. Your jig measures within about 1% after calibration. Is 3.20 to 3.40 V too tight?</p><details class="sc-why"><summary>Check your answer</summary><p>3.3 × 2.5% = 0.08 V. So ±0.10 V leaves a little room. If the limits were tighter, good boards would fail.</p></details><p class="check"><strong>✅ Done when:</strong> You can defend each number.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>⌨️ deg-b4.ino (finished)</summary><button type="button" class="copy">Copy</button><pre><code>// A test jig: press the board onto the pins, press the button, and read PASS or the reason why not.
+// Board: Arduino Uno. Rail -&gt; 30k -&gt; A0 -&gt; 10k -&gt; GND. The board&#x27;s ground goes through 1 ohm to GND, and A1 looks at that ohm.
+// D4 switches the supply of the board (high = on). D5 -&gt; 1k -&gt; rail: a weak push to find short circuits first.
+// D2: the board&#x27;s test pin. Its test program puts 1 kHz there. Button D3 to GND. Green lamp D8, red lamp D9.
+const bool PRETEND = true;                       // true: six pretend boards. false: a real one
+
+const byte SUPPLY = 4, WEAK = 5, SIGN = 2, BUTTON = 3, GREEN = 8, RED = 9;
+int number = 0;
+
+struct Board { float weak, rail, current, hertz; const char* story; };
+const Board PRETENDED[6] = {
+  { 0.74, 3.31, 48, 1000, &quot;good&quot; }, { 0.02, 0, 0, 0, &quot;solder bridge&quot; }, { 0.71, 2.71, 52, 1000, &quot;wrong regulator&quot; },
+  { 0.75, 3.30, 47, 0, &quot;not programmed&quot; }, { 0.73, 3.29, 139, 1001, &quot;chip the wrong way round&quot; }, { 0.74, 3.32, 50, 999, &quot;good&quot; } };
+
+float volts(byte pin, float factor) {            // the mean of 64 readings, against the inner 1.1 V
+  if (PRETEND) { const Board&amp; b = PRETENDED[(number - 1) % 6]; return pin == A1 ? b.current / 1000 : digitalRead(SUPPLY) ? b.rail : b.weak; }
+  long sum = 0;
+  for (byte i = 0; i &lt; 64; i++) sum += analogRead(pin);
+  return sum / 64.0 * 1.1 / 1024 * factor;
+}
+float hertz() {
+  if (PRETEND) return PRETENDED[(number - 1) % 6].hertz;
+  unsigned long high = pulseIn(SIGN, HIGH, 20000), low = pulseIn(SIGN, LOW, 20000);
+  return high &amp;&amp; low ? 1e6 / (high + low) : 0;
+}
+
+void allOff() { digitalWrite(SUPPLY, LOW); digitalWrite(WEAK, LOW); pinMode(WEAK, INPUT); }
+
+const char* test(float&amp; rail, float&amp; current, float&amp; f) {          // gives the first thing that&#x27;s wrong, or nothing
+  rail = current = f = 0;
+  // 1. A short? Look before there&#x27;s any power
+  pinMode(WEAK, OUTPUT); digitalWrite(WEAK, HIGH); delay(100);
+  float weak = volts(A0, 4);
+  pinMode(WEAK, INPUT);
+  if (weak &lt; 0.2) return &quot;short circuit&quot;;
+  // 2. Now with power
+  digitalWrite(SUPPLY, HIGH); delay(300);
+  rail = volts(A0, 4); current = volts(A1, 1) * 1000; f = hertz();
+  if (rail &lt; 3.20 || rail &gt; 3.40) return &quot;rail&quot;;
+  if (current &gt; 80) return &quot;too much current&quot;;
+  if (current &lt; 20) return &quot;too little current&quot;;
+  if (f &lt; 950 || f &gt; 1050) return &quot;no sign of life&quot;;
+  return nullptr;
+}
+
+void setup() {
+  Serial.begin(115200);
+  analogReference(INTERNAL);
+  allOff();
+  pinMode(SUPPLY, OUTPUT); pinMode(SIGN, INPUT); pinMode(BUTTON, INPUT_PULLUP); pinMode(GREEN, OUTPUT); pinMode(RED, OUTPUT);
+  Serial.println(&quot;board,result,rail V,current mA,test pin Hz,ms&quot;);
+}
+
+void loop() {
+  if (PRETEND) { if (number == 6) return; delay(400); }
+  else if (digitalRead(BUTTON)) return;
+  number++;
+  digitalWrite(GREEN, LOW); digitalWrite(RED, LOW);
+  unsigned long t = millis();
+  float rail, current, f;
+  const char* wrong = test(rail, current, f);
+  allOff();                                      // whatever happened: no power on the pins any more
+  digitalWrite(wrong ? RED : GREEN, HIGH);
+  Serial.print(number); Serial.print(&#x27;,&#x27;); Serial.print(wrong ? wrong : &quot;PASS&quot;); Serial.print(&#x27;,&#x27;);
+  Serial.print(rail, 2); Serial.print(&#x27;,&#x27;); Serial.print(current, 0); Serial.print(&#x27;,&#x27;); Serial.print(f, 0); Serial.print(&#x27;,&#x27;);
+  Serial.print(millis() - t);
+  if (PRETEND) { Serial.print(&quot;      (really: &quot;); Serial.print(PRETENDED[number - 1].story); Serial.print(&#x27;)&#x27;); }
+  Serial.println();
+  if (!PRETEND) { while (!digitalRead(BUTTON)) {} delay(50); }
+}</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Same six lines.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Look before you switch on</summary><pre class="snip"><code>pinMode(WEAK, OUTPUT); digitalWrite(WEAK, HIGH);</code></pre><p>5 mA at most can't hurt anything. Only then comes the real supply.</p></details><details class="sc-why"><summary>A reason, not a lamp</summary><pre class="snip"><code>return &quot;too much current&quot;;</code></pre><p>A red lamp tells you to stop. The reason tells you where to look, and after 20 boards, what to change in the design.</p></details><details class="sc-why"><summary>Always off at the end</summary><pre class="snip"><code>allOff();</code></pre><p>Whatever happened, the pins are dead when your fingers come back.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: which test should come first, and why? (The short. All others need power.)</p></div></li></ol><h2>🛠️ Part B: The jig</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>📏 Multimeter</summary><p><strong>What it is:</strong> Measures voltage, current and resistance.</p><p><strong>Why it's here:</strong> Checks your prediction.</p></details><details class="sc-why"><summary>📍 6 pogo pins, P75-B1 or similar</summary><p><strong>What it is:</strong> Pins on springs, for 1.3 mm test pads and larger.</p><p><strong>Why it's here:</strong> They touch the test points.</p></details><details class="sc-why"><summary>🔌 PNP or P-channel MOSFET switch module</summary><p><strong>What it is:</strong> Rated for 5 V and 1 A.</p><p><strong>Why it's here:</strong> Switches the board's supply.</p></details><details class="sc-why"><summary>〰️ Resistors</summary><p><strong>What it is:</strong> 1 Ω (0.5 W), 1 kΩ, 10 kΩ, 30 kΩ, 2 × 330 Ω.</p><p><strong>Why it's here:</strong> It protects an LED, pulls a pin to a known level, or forms a divider. Without it, current is limited only by whatever else is in the path.</p></details><details class="sc-why"><summary>💡 Green and red LED, a button</summary><p><strong>What it is:</strong> LEDs make the light. A switch or button turns that light, or the whole circuit, on and off.</p><p><strong>Why it's here:</strong> The LEDs are the output you see. The switch is how you control them, or how the board is powered.</p></details><details class="sc-why"><summary>🧱 A block to hold it</summary><p><strong>What it is:</strong> 3D-printed, or two pieces of wood with holes.</p><p><strong>Why it's here:</strong> The build needs it for the job its name describes: power, sensing, a connection, or the physical thing that holds the electronics.</p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Multimeter</td><td>1</td><td>£10–15</td></tr><tr><td>6 pogo pins, P75-B1 or similar</td><td>1 bag</td><td>£4</td></tr><tr><td>PNP or P-channel MOSFET switch module</td><td>1</td><td>£3</td></tr><tr><td>Resistors</td><td>1 each</td><td>pennies</td></tr><tr><td>Green and red LED, a button</td><td>1 each</td><td>pennies</td></tr><tr><td>A block to hold it</td><td>1</td><td>£2</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Let the board speak</strong></label><div class="sc-body"><p>Flash this onto each of your boards. It's the whole test program:</p><details class="g-code" open><summary>⌨️ sign-of-life.ino (for the ESP32-S3 on your board)</summary><button type="button" class="copy">Copy</button><pre><code>void setup() { ledcAttach(5, 1000, 8); ledcWrite(5, 128); }   // 1 kHz on IO5, the test point
+void loop() {}
+</code></pre></details><p class="check"><strong>✅ Done when:</strong> Your multimeter shows about 1.65 V at TP4, half of 3.3.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Wire the Uno</strong></label><div class="sc-body"><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Pogo pin 3V3</td><td>30 kΩ → A0, and 1 kΩ → D5</td></tr><tr><td>A0</td><td>10 kΩ → GND</td></tr><tr><td>Pogo pin GND</td><td>A1, and 1 Ω → GND</td></tr><tr><td>Switch module</td><td>control: D4, in: 5V, out: pogo pin 5V</td></tr><tr><td>Pogo pin TEST</td><td>D2</td></tr><tr><td>Button</td><td>D3 → GND</td></tr><tr><td>Green, red LED</td><td>D8, D9, each with 330 Ω → GND</td></tr></table><p class="check"><strong>✅ Done when:</strong> Compare each wire twice.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Build the holder</strong></label><div class="sc-body"><p>Print the test points 1:1, glue the paper onto the block, and drill through the marks. The pins stand out by 2 mm. Two pegs in the board's screw holes keep it in place.</p><p class="check"><strong>✅ Done when:</strong> The board clicks in one way only.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>A good one first</strong></label><div class="sc-body"><p>Set <code>PRETEND</code> to <code>false</code>. Test a board that you know is good. If the voltage is off, correct the factor 4 in the program with your multimeter.</p><p class="check"><strong>✅ Done when:</strong> PASS, five times in a row.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Now a bad one</strong></label><div class="sc-body"><p>Hold a wire from 3V3 to GND on the jig, and press. Then try with no board at all.</p><p class="check"><strong>✅ Done when:</strong> “short circuit”. And with no board: “rail”. A jig that has never said FAIL hasn't been tested.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Run your batch</strong></label><div class="sc-body"><p>Number your boards with a pen. Copy the lines into a table.</p><p class="check"><strong>✅ Done when:</strong> You know which ones work, and why the others don't.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="16"><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Boards with a battery: test without it.</li><li>The 1 Ω resistor gets warm if a board draws too much. The program switches off after half a second. Don't remove that.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Order test points on one side only. Then one hand can do it.</li><li>Real factories work just like this, with a hundred pins instead of six.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Let the jig flash the board as well.</li><li>Give each board a serial number, stored on its chip, and print it as a label.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-b4">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-b4";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>
