@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Where does a link start to fail? · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-w3">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 2 · Communications, unit 3</span></div>
+    <h1>Where does a link start to fail?</h1>
+    <p class="lede-left">An LED blinks a thousand bits at a sensor, and the Uno counts its own mistakes. Move it away: nothing happens for a long time, and then everything goes wrong at once.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Compares counted errors with the formula.</li><li>Works out how far 10 mW reaches at 2.4 GHz.</li><li>Finds the edge of a light link in your room.</li></ul><p class="muted">Lab for <a href="degree.html#com3">Communications, unit 3</a>. Time: 30 minutes in Python, 45 with parts. Cost: under £1 if you have an Uno.</p></section>
+    <h2>🐍 Part A: The cliff</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Guess</strong></label><div class="sc-body"><p>At 4 dB, 1 bit in 80 is wrong. How many are wrong at 8 dB? 1 in 160? 1 in 1,000? 1 in 5,000?</p><p class="check"><strong>✅ Done when:</strong> A guess on paper. Most people are far off.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-w3-noise.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># When does a link start to fail? Sends bits through noise and counts the wrong ones.
+import math, random
+
+random.seed(6)
+def wrong_rate(db, bits=60000):
+    &quot;&quot;&quot;+1 or -1 volt with noise. db: bit energy over noise density (Eb/N0).&quot;&quot;&quot;
+    sigma = math.sqrt(0.5 / 10 ** (db / 10))
+    return sum(1 + random.gauss(0, sigma) &lt; 0 for _ in range(bits)) / bits
+
+def theory(db):
+    return 0.5 * math.erfc(math.sqrt(10 ** (db / 10)))
+
+print(&quot;Eb/N0   counted    theory&quot;)
+for db in range(0, 11, 2):
+    print(f&quot;{db:3} dB  {wrong_rate(db):8.5f}  {theory(db):8.5f}  &quot; + &quot;#&quot; * int(60 + 10 * math.log10(theory(db))))
+
+print(&quot;\nA 2.4 GHz link: 10 mW, two small antennas (2 dB each), 1 MHz wide, a receiver that adds 6 dB of noise&quot;)
+floor = -174 + 10 * math.log10(1e6) + 6                 # dBm
+print(f&quot;Noise floor {floor:.0f} dBm&quot;)
+for metres in (1, 10, 100, 300, 1000, 3000, 10000):
+    loss = 20 * math.log10(metres) + 20 * math.log10(2.4e9) - 147.55
+    got = 10 + 2 + 2 - loss
+    snr = got - floor
+    print(f&quot;{metres:6} m   arrives {got:5.0f} dBm   {snr:4.0f} dB over the noise   {theory(min(snr, 14)) * 100:9.4f} % of bits wrong&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> Counted and theory agree. At 8 dB it's 0.00019: 1 in 5,000.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Read the distances</strong></label><div class="sc-body"><p>Look at the second table. Between which two distances does the link die?</p><p class="check"><strong>✅ Done when:</strong> Between 3 and 10 km, in free space. At 3 km it's perfect, and at 10 km 4% of the bits are wrong, which kills nearly every packet.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>What helps?</strong></label><div class="sc-body"><p>Change one thing at a time and see where the edge moves: ten times the power, a tenth of the bandwidth, a receiver with 1 dB instead of 6.</p><p class="check"><strong>✅ Done when:</strong> 10 dB, 10 dB and 5 dB. The edge moves by 3.2, 3.2 and 1.8 times the distance.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>How often is the noise larger than the signal?</summary><pre class="snip"><code>math.erfc(math.sqrt(10 ** (db / 10)))</code></pre><p>The area under the tail of the bell curve. It shrinks extremely fast.</p></details><details class="sc-why"><summary>A list that looks random</summary><pre class="snip"><code>bool out = (code ^ code &gt;&gt; 1) &amp; 1;</code></pre><p>A shift register with feedback. It gives 32,767 bits before it repeats, and always the same ones.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: how many of 1,000 bits go wrong if the gap is 6 times the noise? (About 1.)</p></div></li></ol><h2>🛠️ Part B: Walk away from the light</h2><ol class="sc-steps" start="6"><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>💡 Bright LED and 220 Ω resistor</summary><p><strong>What it is:</strong> White or red, clear, as narrow a beam as you can get.</p><p><strong>Why it's here:</strong> The sender.</p></details><details class="sc-why"><summary>🌞 Phototransistor and 10 kΩ resistor</summary><p><strong>What it is:</strong> Such as a TEPT4400 or BPW85 for visible light. An LDR is too slow here.</p><p><strong>Why it's here:</strong> The receiver.</p></details></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Bright LED and 220 Ω resistor</td><td>1</td><td>15p</td></tr><tr><td>Phototransistor and 10 kΩ resistor</td><td>1</td><td>50p</td></tr></table></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Wire it</strong></label><div class="sc-body"><p>Unplug the USB.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Uno pin 8</td><td>220 Ω, to the LED's long leg</td></tr><tr><td>LED short leg</td><td>GND</td></tr><tr><td>Uno 5V</td><td>phototransistor, collector (its datasheet shows which leg)</td></tr><tr><td>Phototransistor, emitter</td><td>Uno A0, and 10 kΩ to GND</td></tr></table><p>Put the LED on two long wires, so that you can move it.</p><p class="check"><strong>✅ Done when:</strong> The LED points at the sensor from 2 cm away.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-w3.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// A light link that counts its own mistakes. Move the LED away and see where it starts to fail.
+// Board: Arduino Uno
+// LED with 220 ohm on pin 8, pointing at a phototransistor: collector to 5V, emitter to A0, 10 k from A0 to GND.
+
+const int BITS = 1000;
+unsigned int code = 1;
+bool nextBit() {                             // looks random, but always the same list
+  bool out = (code ^ code &gt;&gt; 1) &amp; 1;
+  code = code &gt;&gt; 1 | (unsigned int)out &lt;&lt; 14;
+  return out;
+}
+
+void setup() { Serial.begin(115200); pinMode(8, OUTPUT); }
+
+void loop() {
+  // 1. What do a 1 and a 0 look like here?
+  float on = 0, off = 0, spread = 0;
+  for (int k = 0; k &lt; 100; k++) {
+    digitalWrite(8, HIGH); delay(1); int a = analogRead(A0);
+    digitalWrite(8, LOW);  delay(1); int b = analogRead(A0);
+    on += a / 100.0; off += b / 100.0;
+    spread += (float)(a - b) * (a - b) / 100;
+  }
+  float gap = on - off;
+  float noise = sqrt(max(0.01, (spread - gap * gap) / 2));
+  float middle = (on + off) / 2;
+
+  // 2. Send bits, read each one once, and count the mistakes.
+  int wrong = 0;
+  for (int k = 0; k &lt; BITS; k++) {
+    bool sent = nextBit();
+    digitalWrite(8, sent);
+    delay(1);
+    if ((analogRead(A0) &gt; middle) != sent) wrong++;
+  }
+  digitalWrite(8, LOW);
+  Serial.print(&quot;gap &quot;); Serial.print(gap, 1);
+  Serial.print(&quot; steps, noise &quot;); Serial.print(noise, 1);
+  Serial.print(&quot;, gap/noise &quot;); Serial.print(gap / noise, 1);
+  Serial.print(&quot;   wrong: &quot;); Serial.print(wrong); Serial.print(&quot; of &quot;); Serial.print(BITS);
+  Serial.println(wrong == 0 ? &quot;&quot; : wrong &lt; 10 ? &quot;   starting to fail&quot; : &quot;   FAILS&quot;);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> About every 1.5 s: the gap, the noise, their ratio, and “wrong: 0 of 1000”.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Move away</strong></label><div class="sc-body"><p>Measure at 2, 5, 10, 15, 20, 30 and 40 cm. Write down the ratio and the errors.</p><p class="check"><strong>✅ Done when:</strong> 0, 0, 0 … and then, within a few centimetres, from “starting to fail” to FAILS.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Compare with the theory</strong></label><div class="sc-body"><p>An error needs noise larger than half the gap.</p><table class="sc-table"><tr><th>Gap ÷ noise</th><th>Errors in 1,000</th></tr><tr><td>8</td><td>0.03</td></tr><tr><td>6</td><td>1.3</td></tr><tr><td>5</td><td>6</td></tr><tr><td>4</td><td>23</td></tr><tr><td>3</td><td>67</td></tr><tr><td>2</td><td>159</td></tr></table><p class="why">🤔 <strong>Mine has more errors than that</strong> The noise isn't only hiss. Lamps flicker 100 times a second, and that's not random. Try it with the lamp off.</p><p class="check"><strong>✅ Done when:</strong> Your numbers follow the table roughly.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Get further</strong></label><div class="sc-body"><p>Choose one: a black tube over the sensor, a lens in front of the LED, or the average of four readings.</p><p class="check"><strong>✅ Done when:</strong> You know by how much each one moved the edge.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="13"><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Don't look straight into a bright LED or a laser pointer. Don't use a laser for this.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Do the same with two ESP32s and Wi-Fi in <a href="build-deg-p4.html">the range test</a>.</li><li>Plot errors against the ratio on log paper.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Send each bit three times and let the majority decide. How far does the edge move, and what does it cost?</li><li>Make the threshold follow slow changes in daylight.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-w3">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-w3";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

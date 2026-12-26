@@ -2,6 +2,15 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
+## Degree syllabus: circuits, control and communications (Sparkbench 1.28.0)
+
+- **Circuits and Systems** (8 units): low-noise sensing, converters, active filters, motor bridges, shift registers, Verilog and self-checking tests.
+- **Control Systems** (6 units): feedback, motor models, sampled loops, Bode and Nyquist, root locus, and PID in practice.
+- **Communications** (6 units): I and Q, bandwidth, noise, modems, compression, and error correction with link budgets.
+- **15 new levels and 20 new step-by-step labs.** The motor, ball-on-beam and control labs have a pretend motor or beam in the sketch, so you can do them in a browser before you buy anything.
+- The active filter, H-bridge, Verilog, feedback and link budget levels now have exact pages too.
+- The offline cache name is `sparkbench-v51`.
+
 ## Degree syllabus: Year 2 begins (Sparkbench 1.27.0)
 
 - **Mathematics for Engineers** (4 units): probability, honest error bars, eigenvalues, and how a circuit simulator works inside.

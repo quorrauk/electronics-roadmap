@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A modem that sends text over light · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-w4">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 2 · Communications, unit 4</span></div>
+    <h1>A modem that sends text over light</h1>
+    <p class="lede-left">“Hello from the light!”, 500 bits a second, over a beam. With a preamble, a sync byte, a length and a check: a whole link in 90 lines.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Sends text in Manchester code in the background.</li><li>Finds the start, the clock and the level by itself.</li><li>Says if a message arrived damaged.</li></ul><p class="muted">Lab for <a href="degree.html#com4">Communications, unit 4</a>. Time: 30 minutes on paper, an hour with parts. Cost: under £1 if you have an Uno.</p></section>
+    <h2>📐 Part A: Read the signal</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Draw a byte</strong></label><div class="sc-body"><p>1 is on-off, 0 is off-on. Draw the light for the sync byte AB (1010 1011).</p><details class="sc-why"><summary>Check your answer</summary><p>on off | off on | on off | off on | on off | off on | on off | <strong>on off</strong>. Only between the last two bits is there an extra change.</p></details><p class="check"><strong>✅ Done when:</strong> 16 half bits.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Why AA first?</strong></label><div class="sc-body"><p>Draw 11 11 as well. Where are the changes? If a receiver starts to listen in the middle, how could it be fooled?</p><details class="sc-why"><summary>Check your answer</summary><p>1111 changes in the middle <strong>and</strong> between the bits. A receiver that starts half a bit off sees 0000 and never notices. With 1010 there's only one change per bit, so it can't get out of step.</p></details><p class="check"><strong>✅ Done when:</strong> You know why most preambles are 1010….</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Work out the time</strong></label><div class="sc-body"><p>4 bytes preamble, sync, length, 21 letters, check. 2 ms a bit. How long?</p><details class="sc-why"><summary>Check your answer</summary><p>28 × 8 × 2 ms = <strong>0.448 s</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> A number to check with a stopwatch.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Twice for each bit</summary><pre class="snip"><code>halves % 2 ? !bit : bit</code></pre><p>First half: the bit itself. Second half: the opposite. So there's always a change in the middle.</p></details><details class="sc-why"><summary>Lock on again at each bit</summary><pre class="snip"><code>edge = micros();</code></pre><p>The receiver's clock starts again at every change in the middle. So an error can't add up.</p></details><details class="sc-why"><summary>Skip the other change</summary><pre class="snip"><code>HALF_US * 3 / 2</code></pre><p>Three quarters of a bit after the middle, any change between two bits is over, and the next middle hasn't come yet.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: how many bits a second does it send? (500, so about 62 letters.)</p></div></li></ol><h2>🛠️ Part B: Send it</h2><ol class="sc-steps" start="5"><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>💡 Bright LED and 220 Ω resistor</summary><p><strong>What it is:</strong> White or red, clear, as narrow a beam as you can get.</p><p><strong>Why it's here:</strong> The sender.</p></details><details class="sc-why"><summary>🌞 Phototransistor and 10 kΩ resistor</summary><p><strong>What it is:</strong> Such as a TEPT4400 or BPW85 for visible light. An LDR is too slow here.</p><p><strong>Why it's here:</strong> The receiver.</p></details></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Bright LED and 220 Ω resistor</td><td>1</td><td>15p</td></tr><tr><td>Phototransistor and 10 kΩ resistor</td><td>1</td><td>50p</td></tr></table></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Wire it</strong></label><div class="sc-body"><p>Unplug the USB.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Uno pin 9</td><td>220 Ω, to the LED's long leg</td></tr><tr><td>LED short leg</td><td>GND</td></tr><tr><td>Uno 5V</td><td>phototransistor, collector (its datasheet shows which leg)</td></tr><tr><td>Phototransistor, emitter</td><td>Uno A0, and 10 kΩ to GND</td></tr></table><p class="check"><strong>✅ Done when:</strong> LED and sensor face each other, 2 cm apart.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-w4.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// A modem that sends text over a beam of light: Manchester code, a start pattern and a check byte.
+// Board: Arduino Uno
+// LED with 220 ohm on pin 9. Phototransistor: collector to 5V, emitter to A0, 10 k from A0 to GND.
+// One Uno does both jobs. The timer sends in the background, and the main program listens.
+
+const unsigned int HALF_US = 1000;           // half a bit. A whole bit is 2 ms: 500 bits a second
+const byte SYNC = 0xAB;                      // ends in 11, and says &quot;the message starts now&quot;
+
+// ---- Sender: called twice for every bit
+byte packet[40];
+volatile int halves = 0, halvesTotal = 0;
+ISR(TIMER2_COMPA_vect) {
+  static byte every = 0;
+  if (++every &lt; 4) return;                   // 4 x 250 us
+  every = 0;
+  if (halves &gt;= halvesTotal) { digitalWrite(9, LOW); return; }
+  bool bit = packet[halves / 16] &gt;&gt; (7 - halves / 2 % 8) &amp; 1;
+  digitalWrite(9, halves % 2 ? !bit : bit);  // a 1 is on-off, a 0 is off-on
+  halves++;
+}
+
+void send(const char *text) {
+  byte n = 0, sum = 0, length = strlen(text);
+  for (byte i = 0; i &lt; 4; i++) packet[n++] = 0xAA;    // 1010...: one change a bit, so the receiver falls into step
+  packet[n++] = SYNC;
+  packet[n++] = length;
+  for (byte i = 0; i &lt; length; i++) { packet[n++] = text[i]; sum += text[i]; }
+  packet[n++] = sum;
+  noInterrupts(); halves = 0; halvesTotal = n * 16; interrupts();
+}
+
+// ---- Receiver: it only looks at the light
+int middle = 0;
+bool light() { return analogRead(A0) &gt; middle; }
+
+int nextBit() {                              // waits for the change in the middle of a bit
+  static unsigned long edge = 0;
+  while (micros() - edge &lt; HALF_US * 3 / 2) { }       // skip the change between two bits
+  bool before = light();
+  unsigned long begin = micros();
+  while (light() == before) if (micros() - begin &gt; 4UL * HALF_US) return -1;
+  edge = micros();
+  return before;                             // on, then off: that was a 1
+}
+
+int nextByte() {
+  byte v = 0;
+  for (byte i = 0; i &lt; 8; i++) { int b = nextBit(); if (b &lt; 0) return -1; v = v &lt;&lt; 1 | b; }
+  return v;
+}
+
+void receive() {
+  int low = 1023, high = 0;                  // the first bits show how bright on and off are
+  unsigned long begin = millis();
+  while (millis() - begin &lt; 20) { int v = analogRead(A0); low = min(low, v); high = max(high, v); }
+  middle = (low + high) / 2;
+  if (high - low &lt; 20) { Serial.println(&quot;No light seen&quot;); return; }
+  byte window = 0;
+  for (byte tries = 0; window != SYNC; tries++) {
+    int b = nextBit();
+    if (b &lt; 0 || tries &gt; 60) { Serial.println(&quot;No start found&quot;); return; }
+    window = window &lt;&lt; 1 | b;
+  }
+  int length = nextByte();
+  byte sum = 0;
+  Serial.print(&quot;Got \&quot;&quot;);
+  for (int i = 0; i &lt; length &amp;&amp; i &lt; 32; i++) { int c = nextByte(); if (c &lt; 0) break; sum += c; Serial.print((char)c); }
+  Serial.println(nextByte() == sum ? &quot;\&quot;  check OK&quot; : &quot;\&quot;  DAMAGED&quot;);
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(9, OUTPUT);
+  TCCR2A = 1 &lt;&lt; WGM21; TCCR2B = 1 &lt;&lt; CS22; OCR2A = 62;  // every 252 us
+  TIMSK2 = 1 &lt;&lt; OCIE2A;
+}
+
+void loop() {
+  send(&quot;Hello from the light!&quot;);
+  receive();
+  delay(1000);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> Got "Hello from the light!"  check OK, about every one and a half seconds.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Break the beam</strong></label><div class="sc-body"><p>Hold a finger in it, first all the time, then only for a moment during a message.</p><p class="check"><strong>✅ Done when:</strong> “No light seen”, and then DAMAGED or “No start found”. It never shows a wrong text without saying so (or only once in 256 times).</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Go faster</strong></label><div class="sc-body"><p>Halve <code>HALF_US</code> and the 4 in <code>++every &lt; 4</code>. How far can you go?</p><p class="why">🤔 <strong>Where's the limit?</strong> analogRead takes 0.11 ms. The receiver needs several looks for each half bit.</p><p class="check"><strong>✅ Done when:</strong> Your fastest speed, and the reason for it.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Across the room</strong></label><div class="sc-body"><p>With a second Uno: one only sends (take out <code>receive()</code>), the other only receives. Put a magnifying glass in front of the LED.</p><p class="check"><strong>✅ Done when:</strong> Text over a metre or more, with no wire and no radio.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="12"><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Don't look straight into a bright LED. Use no laser.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Send your sensor's readings to another room through a window.</li><li>Hide a message in the flicker of a prop's lamp.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Replace the sum by a CRC-8. Find a kind of damage that the sum misses.</li><li>Two-way: the receiver answers OK, and the sender repeats if no answer comes.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-w4">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-w4";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

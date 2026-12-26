@@ -1,0 +1,15 @@
+* A 4-bit R-2R ladder. The four sources count from 0 to 15, one step each millisecond.
+V0 b0 0 PULSE(0 5 1m 1u 1u 0.998m 2m)
+V1 b1 0 PULSE(0 5 2m 1u 1u 1.998m 4m)
+V2 b2 0 PULSE(0 5 4m 1u 1u 3.998m 8m)
+V3 b3 0 PULSE(0 5 8m 1u 1u 7.998m 16m)
+R0 n0 0  20k
+R1 b0 n0 20k
+R2 n0 n1 10k
+R3 b1 n1 20k
+R4 n1 n2 10k
+R5 b2 n2 20k
+R6 n2 out 10k
+R7 b3 out 20k
+.tran 10u 16m 0 10u
+.end

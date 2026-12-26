@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A lamp that holds the light steady · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-s4">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 2 · Control Systems, unit 1</span></div>
+    <h1>A lamp that holds the light steady</h1>
+    <p class="lede-left">An LED and a light sensor, joined by twenty lines of code. Shine a torch at it, and the LED makes room.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Shows in a table what Kp and Ki do.</li><li>Holds the light at the sensor at the value you ask for.</li><li>Plots the target, the light and the effort.</li></ul><p class="muted">Lab for <a href="degree.html#ctl1">Control Systems, unit 1</a>. Time: 45 minutes in Python, 45 with parts. Cost: under £1 if you have an Uno.</p></section>
+    <h2>🐍 Part A: Tune it on the computer</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Work out the error first</strong></label><div class="sc-body"><p>One step of drive gives 3 units of light, and the room adds 50. The target is 100, with P control only and Kp = 1. Where does it settle?</p><details class="sc-why"><summary>Check your answer</summary><p>light = 3 × (100 − light) + 50, so 4 × light = 350 and light = <strong>87.5</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> One number, to compare with the table.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-s4-loop.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># A lamp that holds the light steady, simulated. The light follows the lamp with a small lag.
+import math
+
+LAMP = 3.0          # how much light one unit of drive gives
+LAG = 0.05          # seconds
+DT = 0.01           # the loop runs 100 times a second
+
+def run(kp, ki, target=100.0, show=False):
+    light, total, worst, settled = 0.0, 0.0, 0.0, None
+    for k in range(400):
+        t = k * DT
+        room = 20.0 if t &lt; 2 else 50.0                 # at 2 s somebody opens the curtain
+        error = target - light
+        total += error * DT
+        drive = max(0.0, min(255.0, kp * error + ki * total))
+        light += (LAMP * drive + room - light) * (1 - math.exp(-DT / LAG))
+        if t &lt; 2 and abs(light - target) &gt; 2:
+            settled = t
+        if t &gt; 2:
+            worst = max(worst, abs(light - target))
+        if show and k % 20 == 0:
+            print(f&quot;{t:4.1f} s {light:6.1f} &quot; + &quot;#&quot; * int(light / 3))
+    return light, settled, worst
+
+print(&quot;  Kp    Ki   light at 4 s   settles after   worst bump at 2 s&quot;)
+for kp, ki in [(0.2, 0), (1, 0), (3, 0), (6, 0), (0.2, 2), (0.2, 8), (0.2, 30)]:
+    light, settled, worst = run(kp, ki)
+    late = &quot;never&quot; if settled is None or settled &gt; 1.9 else f&quot;{settled:.2f} s&quot;
+    print(f&quot;{kp:4}  {ki:4}   {light:9.1f}   {late:&gt;12}   {worst:12.1f}&quot;)
+print(&quot;\nKp 0.2, Ki 8:&quot;)
+run(0.2, 8, show=True)</code></pre></details><p class="check"><strong>✅ Done when:</strong> Kp = 1 gives 87.5 at 4 s. The three lines with Ki all end at exactly 100.0.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Find the two kinds of trouble</strong></label><div class="sc-body"><p>Look at Kp = 6 with no Ki. Set <code>show=True</code> for it, and print every line (<code>k % 20</code> → <code>k % 1</code>).</p><p class="check"><strong>✅ Done when:</strong> The light jumps up and down for ever. The table's single number hid that. Always look at the curve.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Choose your own pair</strong></label><div class="sc-body"><p>Find a Kp and a Ki that settle in under 0.3 s with a bump of less than 13 when the curtain opens.</p><details class="sc-why"><summary>One that works</summary><p>Kp 0.2 with Ki 8 does it (0.21 s and 12.5). There are many others.</p></details><p class="check"><strong>✅ Done when:</strong> A pair, and a reason why you wouldn't go much higher.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Look, compare, push</summary><pre class="snip"><code>float error = TARGET - light;</code></pre><p>The whole of control is in this line. All the rest decides how hard to push.</p></details><details class="sc-why"><summary>Stop adding at the limit</summary><pre class="snip"><code>if (drive == wanted)</code></pre><p>If the LED is already fully on, a bigger integral can't help. It would only have to be worked off later.</p></details><details class="sc-why"><summary>Same step every time</summary><pre class="snip"><code>next += 10000;</code></pre><p>Ki is “for each second”. If the steps varied, so would the control.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: where does P control with Kp = 1 settle, when the target is 100? (At 87.5.)</p></div></li></ol><h2>🛠️ Part B: Hold real light</h2><ol class="sc-steps" start="6"><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>💡 White LED and 220 Ω resistor</summary><p><strong>What it is:</strong> Red, red, brown.</p><p><strong>Why it's here:</strong> The lamp.</p></details><details class="sc-why"><summary>🌞 Light sensor (LDR or phototransistor) and 10 kΩ resistor</summary><p><strong>What it is:</strong> Brown, black, orange.</p><p><strong>Why it's here:</strong> The loop's eye.</p></details></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>White LED and 220 Ω resistor</td><td>1</td><td>15p</td></tr><tr><td>Light sensor (LDR or phototransistor) and 10 kΩ resistor</td><td>1</td><td>50p</td></tr></table></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Wire it</strong></label><div class="sc-body"><p>Unplug the USB.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Uno pin 9</td><td>220 Ω, to the LED's long leg</td></tr><tr><td>LED short leg</td><td>GND</td></tr><tr><td>Uno 5V</td><td>light sensor</td></tr><tr><td>Sensor, other leg</td><td>Uno A0, and 10 kΩ to GND</td></tr></table><p>Bend the LED so that it points at the sensor, 1 to 3 cm away.</p><p class="check"><strong>✅ Done when:</strong> A closed loop: pin 9 → light → A0 → code → pin 9.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-s4.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Holds the light at a sensor steady with a PI loop, and shows how hard the lamp has to work.
+// Board: Arduino Uno
+// White LED with 220 ohm on pin 9, pointing at a light sensor: 5V -&gt; sensor -&gt; A0, 10 k from A0 to GND.
+
+const float KP = 0.2, KI = 6;
+const float DT = 0.01;                  // seconds between two steps
+const int TARGET = 500;                 // a reading of A0, 0 to 1023
+float total = 0;                        // the integral, in units of drive
+unsigned long next;
+int count = 0;
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(9, OUTPUT);
+  next = micros();
+}
+
+void loop() {
+  while ((long)(micros() - next) &lt; 0) { }
+  next += 10000;                        // 100 times a second
+
+  int light = analogRead(A0);
+  float error = TARGET - light;
+  float wanted = KP * error + total + KI * error * DT;
+  float drive = constrain(wanted, 0, 255);
+  if (drive == wanted) total += KI * error * DT;     // don&#x27;t wind up when the lamp can&#x27;t do more
+  analogWrite(9, drive);
+
+  if (++count == 20) {                  // five lines a second for the Serial Plotter
+    count = 0;
+    Serial.print(&quot;target:&quot;); Serial.print(TARGET);
+    Serial.print(&quot; light:&quot;); Serial.print(light);
+    Serial.print(&quot; drive:&quot;); Serial.println(drive);
+  }
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> Close the Serial Monitor and open Tools → Serial Plotter. “light” sits on “target”.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Disturb it</strong></label><div class="sc-body"><p>Shine a torch at the sensor. Then shade it with your hand.</p><p class="check"><strong>✅ Done when:</strong> “light” makes a short bump and comes back. “drive” goes the other way and stays there.</p><p class="why">🤔 <strong>It never reaches the target</strong> Then the LED can't give enough, or the room alone is brighter than 500. Change <code>TARGET</code> to a value between dark and full light.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Make it unstable</strong></label><div class="sc-body"><p>Double KI again and again.</p><p class="check"><strong>✅ Done when:</strong> First it overshoots, then it swings all the time. An LDR gets there sooner than a phototransistor, because it's slower.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="12"><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Don't look straight into a bright white LED from close up.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Use a lamp on a MOSFET, and make a reading light that adjusts itself.</li><li>Hold a temperature instead, with a power resistor as a heater. Everything is a thousand times slower.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Remove the wind-up line, cover the sensor for a minute, and explain what you see.</li><li>Let the loop tune itself: raise KI until it swings, then halve it.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-s4">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-s4";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Drive a motor both ways · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-p1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 2 · Circuits and Systems, unit 5</span></div>
+    <h1>Drive a motor both ways</h1>
+    <p class="lede-left">Forward, backward, faster, slower, and the difference between coasting and braking. All with four switches in one chip.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Speeds a motor up smoothly.</li><li>Lets it coast once and brakes it once, so you can compare.</li><li>Runs it backwards at half speed.</li></ul><p class="muted">Lab for <a href="degree.html#cas5">Circuits and Systems, unit 5</a>. Time: 45 minutes in Tinkercad, 45 with parts. Cost: about £8 if you have an Uno.</p></section>
+    <h2>💻 Part A: Prototype it online (free, no parts)</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Draw the bridge</strong></label><div class="sc-body"><p>Four switches and a motor in the shape of an H. Mark which two close for forward, backward and brake. Mark the two combinations that must never happen.</p><details class="sc-why"><summary>Check your answer</summary><p>Forward: top left and bottom right. Backward: top right and bottom left. Brake: both at the bottom (or both on top). Never: both on the left, or both on the right.</p></details><p class="check"><strong>✅ Done when:</strong> Five states in your drawing.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Place the parts</strong></label><div class="sc-body"><p>Open <a href="https://www.tinkercad.com/circuits" target="_blank" rel="noopener">Tinkercad Circuits</a>, sign in (free) and click <strong>Create → Circuit</strong> for a new circuit. On the right is the <strong>Components</strong> panel: change its drop-down from <em>Basic</em> to <em>All</em> if you can't find a part, or type its name in the search box. Drag a part onto the workplane, then click it to set its value in the small box that appears.</p><p>Place these parts. Search for “L293D”, and choose <strong>All</strong> in the parts list if it doesn't appear.</p><table class="sc-table"><tr><th>Part</th><th>Set it to</th><th>Where</th></tr><tr><td>Arduino Uno R3</td><td></td><td>on the workplane</td></tr><tr><td>Breadboard Small</td><td></td><td>beside it</td></tr><tr><td>H-bridge Motor Driver (L293D)</td><td></td><td>across the gap, leg 1 in <strong>e5</strong>, notch to the left</td></tr><tr><td>DC Motor</td><td></td><td>beside the breadboard</td></tr><tr><td>9V Battery</td><td></td><td>beside the breadboard</td></tr></table><p class="check"><strong>✅ Done when:</strong> Legs 1 to 8 are in e5 to e12, legs 16 to 9 in f5 to f12.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Wire it</strong></label><div class="sc-body"><p>Now the wires. Click a hole to start a wire and click the end hole to finish it. Click a wire to change its colour: use red for +, black for −.</p><table class="sc-table"><tr><th>From</th><th>To</th><th>Colour</th></tr><tr><td>Uno pin <strong>5</strong></td><td><strong>a5</strong> (leg 1, enable)</td><td>Yellow</td></tr><tr><td>Uno pin <strong>7</strong></td><td><strong>a6</strong> (leg 2, input 1)</td><td>Green</td></tr><tr><td>Motor, one wire</td><td><strong>a7</strong> (leg 3, output 1)</td><td>Blue</td></tr><tr><td>Uno <strong>GND</strong></td><td><strong>a8</strong> (leg 4, ground)</td><td>Black</td></tr><tr><td>Motor, other wire</td><td><strong>a10</strong> (leg 6, output 2)</td><td>Blue</td></tr><tr><td>Uno pin <strong>8</strong></td><td><strong>a11</strong> (leg 7, input 2)</td><td>Green</td></tr><tr><td>Battery <strong>+</strong></td><td><strong>a12</strong> (leg 8, motor supply)</td><td>Red</td></tr><tr><td>Battery <strong>−</strong></td><td><strong>a9</strong> (leg 5, ground)</td><td>Black</td></tr><tr><td>Uno <strong>5V</strong></td><td><strong>j5</strong> (leg 16, chip supply)</td><td>Red</td></tr></table><p class="why">🤔 <strong>Two supplies?</strong> Leg 16 feeds the chip's logic with 5 V. Leg 8 feeds the motor. They share only the ground, which legs 4 and 5 join inside the chip.</p><p class="check"><strong>✅ Done when:</strong> Nine wires. The motor's current never goes through the Uno.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Run the code</strong></label><div class="sc-body"><p>Click <strong>Code</strong>, choose <strong>Text</strong>, delete what's there and paste this. Start the simulation and open the Serial Monitor at the bottom.</p><details class="g-code" open><summary>⌨️ deg-p1.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Drives a motor both ways through an H-bridge, and shows the difference between coasting and braking.
+// Board: Arduino Uno
+// L293D: leg 1 (enable) pin 5, leg 2 (input 1) pin 7, leg 7 (input 2) pin 8. Motor on legs 3 and 6.
+
+void motor(int speed) {                     // -255 to 255
+  digitalWrite(7, speed &gt; 0);
+  digitalWrite(8, speed &lt; 0);
+  analogWrite(5, abs(speed));
+}
+
+void coast() { analogWrite(5, 0); }         // all four switches open: it rolls to a stop
+void brake() {                              // both motor legs to ground: it stops itself
+  digitalWrite(7, LOW); digitalWrite(8, LOW);
+  digitalWrite(5, HIGH);
+}
+
+void say(const char *what) { Serial.println(what); }
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(5, OUTPUT); pinMode(7, OUTPUT); pinMode(8, OUTPUT);
+}
+
+void loop() {
+  say(&quot;Speeding up&quot;);
+  for (int s = 0; s &lt;= 255; s += 5) { motor(s); delay(40); }
+  delay(1500);
+  say(&quot;Coast&quot;);
+  coast(); delay(3000);
+  say(&quot;Full speed, then brake&quot;);
+  motor(255); delay(2000);
+  brake(); delay(3000);
+  say(&quot;Backwards, half speed&quot;);
+  motor(-128); delay(3000);
+  say(&quot;Stop for a moment before you turn round&quot;);
+  brake(); delay(500);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> The motor speeds up, coasts, runs, stops quickly, and turns the other way. The Serial Monitor names each part.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Measure the loss</strong></label><div class="sc-body"><p>Put a multimeter (Voltage) across the motor, and one across the battery.</p><p class="check"><strong>✅ Done when:</strong> The motor gets less than the battery gives. The rest stays in the chip as heat.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Direction from two pins, speed from one</summary><pre class="snip"><code>analogWrite(5, abs(speed));</code></pre><p>The two inputs choose which pair of switches may close. The enable pin turns that pair on and off quickly.</p></details><details class="sc-why"><summary>Coast</summary><pre class="snip"><code>void coast() { analogWrite(5, 0); }</code></pre><p>Enable off opens all four switches. The motor is on its own.</p></details><details class="sc-why"><summary>Brake</summary><pre class="snip"><code>digitalWrite(7, LOW); digitalWrite(8, LOW);</code></pre><p>Both outputs at ground: the motor's own voltage now drives a current through the short circuit, and that current brakes it.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: which one stops faster, coast or brake? (Brake, often ten times faster.)</p></div></li></ol><h2>🛠️ Part B: A real motor</h2><ol class="sc-steps" start="7"><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>🎛️ DRV8833 or TB6612FNG motor driver</summary><p><strong>What it is:</strong> A small board with MOSFETs. Solder the pins on.</p><p><strong>Why it's here:</strong> Wastes much less than an L293D.</p></details><details class="sc-why"><summary>⚙️ Small DC motor, 3 to 6 V</summary><p><strong>What it is:</strong> A yellow “TT” gear motor is easy to handle.</p><p><strong>Why it's here:</strong> The load.</p></details><details class="sc-why"><summary>🔋 3×AA or 4×AA holder with batteries</summary><p><strong>What it is:</strong> 4.5 or 6 V.</p><p><strong>Why it's here:</strong> The motor's own supply.</p></details><details class="sc-why"><summary>🥫 100 µF capacitor</summary><p><strong>What it is:</strong> The stripe marks −.</p><p><strong>Why it's here:</strong> At the driver's motor supply.</p></details></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>DRV8833 or TB6612FNG motor driver</td><td>1</td><td>£3–4</td></tr><tr><td>Small DC motor, 3 to 6 V</td><td>1</td><td>£2</td></tr><tr><td>3×AA or 4×AA holder with batteries</td><td>1</td><td>£3</td></tr><tr><td>100 µF capacitor</td><td>1</td><td>15p</td></tr></table></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Wire the driver (TB6612FNG)</strong></label><div class="sc-body"><p>Batteries out, USB unplugged.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>VM</td><td>battery + (and the 100 µF, stripe to GND)</td></tr><tr><td>VCC, STBY</td><td>Uno 5V</td></tr><tr><td>GND</td><td>battery − and Uno GND</td></tr><tr><td>PWMA, AIN1, AIN2</td><td>Uno 5, 7, 8</td></tr><tr><td>AO1, AO2</td><td>the motor</td></tr></table><p class="why">🤔 <strong>I have a DRV8833</strong> It has no enable pin: you put PWM on one of its two inputs. Then <code>analogWrite(5, speed)</code> goes to IN1 and pin 6 to IN2, one of them always 0. Wire nSLEEP to 5V.</p><p class="why">🤔 <strong>Read the truth table!</strong> On a TB6612, coast and brake work the other way round. <strong>Coast:</strong> both inputs LOW. <strong>Brake:</strong> both inputs HIGH. So in the sketch, let <code>coast()</code> set pins 7 and 8 LOW, and <code>brake()</code> set both HIGH.</p><p class="check"><strong>✅ Done when:</strong> The grounds of the battery and the Uno are joined, and you've changed the two functions.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-p1.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Drives a motor both ways through an H-bridge, and shows the difference between coasting and braking.
+// Board: Arduino Uno
+// L293D: leg 1 (enable) pin 5, leg 2 (input 1) pin 7, leg 7 (input 2) pin 8. Motor on legs 3 and 6.
+
+void motor(int speed) {                     // -255 to 255
+  digitalWrite(7, speed &gt; 0);
+  digitalWrite(8, speed &lt; 0);
+  analogWrite(5, abs(speed));
+}
+
+void coast() { analogWrite(5, 0); }         // all four switches open: it rolls to a stop
+void brake() {                              // both motor legs to ground: it stops itself
+  digitalWrite(7, LOW); digitalWrite(8, LOW);
+  digitalWrite(5, HIGH);
+}
+
+void say(const char *what) { Serial.println(what); }
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(5, OUTPUT); pinMode(7, OUTPUT); pinMode(8, OUTPUT);
+}
+
+void loop() {
+  say(&quot;Speeding up&quot;);
+  for (int s = 0; s &lt;= 255; s += 5) { motor(s); delay(40); }
+  delay(1500);
+  say(&quot;Coast&quot;);
+  coast(); delay(3000);
+  say(&quot;Full speed, then brake&quot;);
+  motor(255); delay(2000);
+  brake(); delay(3000);
+  say(&quot;Backwards, half speed&quot;);
+  motor(-128); delay(3000);
+  say(&quot;Stop for a moment before you turn round&quot;);
+  brake(); delay(500);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> The same sequence as in Tinkercad.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Coast or brake?</strong></label><div class="sc-body"><p>Stick a paper flag on the shaft. Film it with your phone and count the turns after “Coast” and after “brake”.</p><p class="check"><strong>✅ Done when:</strong> Two numbers. A gear motor stops within a fraction of a turn when it brakes.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Find the lowest speed</strong></label><div class="sc-body"><p>At which value of <code>s</code> does the motor start to turn from rest? And at which one does it stop again when you go down?</p><p class="check"><strong>✅ Done when:</strong> It starts later than it stops. Resting friction is higher than rolling friction.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="13"><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Never let a motor stall for more than a second or two. It gets hot, and so does the driver.</li><li>Batteries out before you change a wire.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Write a class Motor with speed(), coast() and brake(), like your Button class.</li><li>Make animatronic ears that move at different speeds.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Measure the current with a 0.1 Ω resistor, and switch off if the motor stalls.</li><li>Run the PWM at 20 kHz with Timer 1. What changes for your ears, and what for the lowest speed?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-p1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-p1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

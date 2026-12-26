@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A converter from plain resistors · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-a7">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 2 · Circuits and Systems, unit 3</span></div>
+    <h1>A converter from plain resistors</h1>
+    <p class="lede-left">Build a digital-to-analogue converter on a breadboard. Then use it to make an analogue-to-digital one, the way real chips do.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Turns the codes 0 to 15 into 16 even steps.</li><li>Measures how far each step is off.</li><li>Converts back in four guesses, and shows each one.</li></ul><p class="muted">Lab for <a href="degree.html#cas3">Circuits and Systems, unit 3</a>. Time: 30 minutes in LTspice, an hour with parts. Cost: about £1 if you have an Uno.</p></section>
+    <h2>💻 Part A: The staircase in LTspice</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict three steps</strong></label><div class="sc-body"><p>Vref is 5 V and there are 4 bits. What comes out for the codes 1, 8 and 15?</p><details class="sc-why"><summary>Check your answer</summary><p><strong>0.3125 V, 2.5 V and 4.6875 V</strong>. It never quite reaches 5 V.</p></details><p class="check"><strong>✅ Done when:</strong> Three voltages.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the netlist</strong></label><div class="sc-body"><p>Open Notepad (Windows) or TextEdit in plain text mode (Mac). Paste this and save it as <code>deg-a7.cir</code>. Choose <strong>All files</strong> as the type, so it isn't saved as .txt.</p><details class="g-code" open><summary>📄 deg-a7.cir</summary><button type="button" class="copy">Copy</button><pre><code>* A 4-bit R-2R ladder. The four sources count from 0 to 15, one step each millisecond.
+V0 b0 0 PULSE(0 5 1m 1u 1u 0.998m 2m)
+V1 b1 0 PULSE(0 5 2m 1u 1u 1.998m 4m)
+V2 b2 0 PULSE(0 5 4m 1u 1u 3.998m 8m)
+V3 b3 0 PULSE(0 5 8m 1u 1u 7.998m 16m)
+R0 n0 0  20k
+R1 b0 n0 20k
+R2 n0 n1 10k
+R3 b1 n1 20k
+R4 n1 n2 10k
+R5 b2 n2 20k
+R6 n2 out 10k
+R7 b3 out 20k
+.tran 10u 16m 0 10u
+.end</code></pre></details><p>In LTspice choose <strong>File → Open</strong>, set the file type to <strong>Netlists</strong>, open <code>deg-a7.cir</code> and click <strong>Run</strong>.</p><p>An empty graph appears. Right-click it, choose <strong>Add Traces</strong> and pick what to plot.</p><p>Choose <strong>V(out)</strong>.</p><p>To read a value, click the trace's name at the top of the graph. A cursor appears that you can drag.</p><p class="check"><strong>✅ Done when:</strong> A staircase with 16 even steps, from 0 to 4.69 V.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Spoil the highest bit</strong></label><div class="sc-body"><p>Change R7 from 20k to 24k (20% too much). Run it again and look between code 7 and 8.</p><p class="check"><strong>✅ Done when:</strong> The step from 7 to 8 is much smaller than the others. With more bits, the staircase would even go down there.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Would this bit be too much?</summary><pre class="snip"><code>byte guess = code | 1 &lt;&lt; b;</code></pre><p>Highest bit first. Each comparison halves what's left, so 4 bits need 4 looks and not 15.</p></details><details class="sc-why"><summary>A comparator you already own</summary><pre class="snip"><code>ACSR &amp; (1 &lt;&lt; ACO)</code></pre><p>The Uno's chip has one inside, between pins 6 and 7. It only says which of the two is higher.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: what does code 10 give on 5 V? (3.125 V.)</p></div></li></ol><h2>🛠️ Part B: Out, and back in</h2><ol class="sc-steps" start="5"><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>📏 Multimeter</summary><p><strong>What it is:</strong> Measures voltage, current and resistance.</p><p><strong>Why it's here:</strong> Checks your prediction.</p></details><details class="sc-why"><summary>〰️ Fourteen 10 kΩ resistors, 1%</summary><p><strong>What it is:</strong> Brown, black, black, red, brown. Two in a row make 20 kΩ. Or use three of 10 kΩ and five of 20 kΩ.</p><p><strong>Why it's here:</strong> The ladder: 3 single ones and 5 pairs, which makes 13. One is a spare.</p></details><details class="sc-why"><summary>🎚️ 10 kΩ potentiometer</summary><p><strong>What it is:</strong> Three legs.</p><p><strong>Why it's here:</strong> Gives the unknown voltage.</p></details></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Multimeter</td><td>1</td><td>£10–15</td></tr><tr><td>Fourteen 10 kΩ resistors, 1%</td><td>14</td><td>30p</td></tr><tr><td>10 kΩ potentiometer</td><td>1</td><td>50p</td></tr></table></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Build the ladder</strong></label><div class="sc-body"><p>Unplug the USB. Make four nodes in a row: n0, n1, n2 and out.</p><table class="sc-table"><tr><th>From</th><th>To</th><th>Value</th></tr><tr><td>GND</td><td>n0</td><td>20 kΩ</td></tr><tr><td>Uno 8 (bit 0)</td><td>n0</td><td>20 kΩ</td></tr><tr><td>n0</td><td>n1</td><td>10 kΩ</td></tr><tr><td>Uno 9 (bit 1)</td><td>n1</td><td>20 kΩ</td></tr><tr><td>n1</td><td>n2</td><td>10 kΩ</td></tr><tr><td>Uno 10 (bit 2)</td><td>n2</td><td>20 kΩ</td></tr><tr><td>n2</td><td>out</td><td>10 kΩ</td></tr><tr><td>Uno 11 (bit 3)</td><td>out</td><td>20 kΩ</td></tr></table><p class="check"><strong>✅ Done when:</strong> Eight branches: three with 10 kΩ and five with 20 kΩ.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Add the unknown voltage</strong></label><div class="sc-body"><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Ladder “out”</td><td>Uno 7 and Uno A1</td></tr><tr><td>Potentiometer, outer legs</td><td>5V and GND</td></tr><tr><td>Potentiometer, middle</td><td>Uno 6 and Uno A0</td></tr></table><p class="check"><strong>✅ Done when:</strong> Two wires from “out” and two from the knob.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-a7.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// A 4-bit converter from resistors: first out (a staircase), then in (by guessing, highest bit first).
+// Board: Arduino Uno
+// R-2R ladder: b0 pin 8, b1 pin 9, b2 pin 10, b3 pin 11. Ladder output to pin 7 (AIN1) and to A1.
+// The unknown voltage, from a 10 k potentiometer, goes to pin 6 (AIN0) and to A0.
+
+void put(byte code) {                       // 0 to 15 onto the ladder
+  for (byte b = 0; b &lt; 4; b++) digitalWrite(8 + b, code &gt;&gt; b &amp; 1);
+  delayMicroseconds(50);                    // let it settle
+}
+
+bool unknownIsHigher() { return ACSR &amp; (1 &lt;&lt; ACO); }   // the Uno&#x27;s comparator: is pin 6 above pin 7?
+
+byte convert(bool show) {
+  byte code = 0;
+  for (int b = 3; b &gt;= 0; b--) {
+    byte guess = code | 1 &lt;&lt; b;             // would this bit be too much?
+    put(guess);
+    bool keep = unknownIsHigher();
+    if (keep) code = guess;
+    if (show) { Serial.print(&quot;  try &quot;); Serial.print(guess); Serial.print(keep ? &quot;: keep&quot; : &quot;: too big&quot;); }
+  }
+  return code;
+}
+
+void setup() {
+  Serial.begin(115200);
+  for (byte b = 0; b &lt; 4; b++) pinMode(8 + b, OUTPUT);
+  Serial.println(&quot;code  volts   ideal   off by (steps)&quot;);
+  for (byte c = 0; c &lt; 16; c++) {
+    put(c);
+    delay(2);
+    float v = analogRead(A1) * 5.0 / 1023, ideal = c * 5.0 / 16;
+    Serial.print(c); Serial.print(&quot;\t&quot;); Serial.print(v, 3); Serial.print(&quot;\t&quot;);
+    Serial.print(ideal, 3); Serial.print(&quot;\t&quot;); Serial.println((v - ideal) / (5.0 / 16), 2);
+  }
+}
+
+void loop() {
+  byte code = convert(true);
+  Serial.print(&quot;  = &quot;); Serial.print(code);
+  Serial.print(&quot;, so &quot;); Serial.print(code * 5.0 / 16, 2); Serial.print(&quot; to &quot;);
+  Serial.print((code + 1) * 5.0 / 16, 2); Serial.print(&quot; V.  The Uno&#x27;s own converter: &quot;);
+  Serial.println(analogRead(A0) * 5.0 / 1023, 2);
+  delay(1000);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> First a table with 16 rows. Then, once a second, four guesses and a result that agrees with the Uno's own converter.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Judge your ladder</strong></label><div class="sc-body"><p>Look at the column “off by”. Which code is worst?</p><p class="check"><strong>✅ Done when:</strong> With 1% resistors every row is well below 0.1 steps. If one bit is wired wrongly, all the codes that use it are off by the same amount.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Follow a conversion</strong></label><div class="sc-body"><p>Set the knob to about 3.3 V and read the guesses aloud.</p><p class="check"><strong>✅ Done when:</strong> 8: keep. 12: too big. 10: keep. 11: too big. Result 10: between 3.13 and 3.44 V.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="12"><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Check that no two Uno pins are joined directly. A high pin and a low pin together can damage the chip.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Play a sine from a table through the ladder and an amplified speaker.</li><li>Add two more bits. Which resistor is now the most critical?</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Write a converter that follows the input (one step up or down each time). When is it better than SAR, and when is it worse?</li><li>How many bits could you get with 1% resistors before a code goes missing? Try it in Python with random resistors.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-a7">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-a7";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

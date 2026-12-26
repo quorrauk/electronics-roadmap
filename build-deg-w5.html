@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pack a sensor log · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-w5">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 2 · Communications, unit 5</span></div>
+    <h1>Pack a sensor log</h1>
+    <p class="lede-left">2,000 temperatures, nine times smaller, and not one digit lost. You write the eight lines that do it.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Measures how much information is really in a log.</li><li>Builds Huffman's code for it.</li><li>Unpacks it again and checks every reading.</li></ul><p class="muted">Lab for <a href="degree.html#com5">Communications, unit 5</a>. Time: an hour and a half. Cost: nothing.</p></section>
+    <h2>🐍 Part A: Write it</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>By hand first</strong></label><div class="sc-body"><p>A 50%, B 25%, C 15%, D 10%. Join the two rarest groups until one is left. Which code does each letter get?</p><details class="sc-why"><summary>Check your answer</summary><p>For example A = 0, B = 10, C = 110, D = 111. The ones and zeros may be swapped, but the lengths must be 1, 2, 3 and 3.</p></details><p class="check"><strong>✅ Done when:</strong> A tree with four leaves.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-w5-huffman.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Huffman&#x27;s code: short names for common symbols. Packs a sensor log and unpacks it again.
+import heapq, math, random
+from collections import Counter
+
+random.seed(8)
+log, t = [], 200                           # a temperature, in tenths of a degree, 2,000 readings
+for _ in range(2000):
+    t += random.choice([0] * 12 + [1, -1] * 3 + [2, -2])
+    log.append(t)
+
+def entropy(symbols):
+    n = len(symbols)
+    return -sum(c / n * math.log2(c / n) for c in Counter(symbols).values())
+
+def make_code(symbols):
+    &quot;&quot;&quot;TODO: join the two rarest groups again and again, until one is left.&quot;&quot;&quot;
+    heap = [(count, i, [s]) for i, (s, count) in enumerate(Counter(symbols).items())]
+    heapq.heapify(heap)                    # heappop gives the smallest count first
+    code = {s: format(i, &quot;04b&quot;) for i, s in enumerate(set(symbols))}     # until you&#x27;ve done it: 4 bits each
+    return code
+
+def pack(symbols, code): return &quot;&quot;.join(code[s] for s in symbols)
+
+def unpack(bits, code):
+    names, out, now = {v: k for k, v in code.items()}, [], &quot;&quot;
+    for b in bits:
+        now += b
+        if now in names: out.append(names[now]); now = &quot;&quot;
+    return out
+
+changes = [log[0]] + [b - a for a, b in zip(log, log[1:])]
+print(f&quot;Raw log:        16 bits a reading. Its entropy: {entropy(log):.2f} bits&quot;)
+print(f&quot;Changes only:   entropy {entropy(changes[1:]):.2f} bits&quot;)
+code = make_code(changes[1:])
+for s, c in Counter(changes[1:]).most_common():
+    print(f&quot;   {s:3}  {c:5} times   {code[s]}&quot;)
+bits = pack(changes[1:], code)
+print(f&quot;Packed:         {len(bits) / len(changes[1:]):.2f} bits a reading, {16 * len(log) / (16 + len(bits)):.1f} times smaller&quot;)
+assert unpack(bits, code) == changes[1:], &quot;It doesn&#x27;t come back the same!&quot;
+print(&quot;Unpacked: every reading is back&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> 4.00 bits a reading, 4 times smaller. It works already, with a fixed code. The entropy says 1.69 would be possible.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Look at the numbers</strong></label><div class="sc-body"><p>Compare the entropy of the raw log with that of the changes.</p><p class="check"><strong>✅ Done when:</strong> 4.97 against 1.69 bits. One subtraction saved more than any code could.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Write make_code()</strong></label><div class="sc-body"><p>Take the two rarest groups from the heap. Put a 0 in front of all the codes in one, and a 1 in front of the other. Put the joined group back.</p><details class="sc-why"><summary>Stuck? A hint</summary><p>Start with <code>code = {s: "" for s in set(symbols)}</code> and loop while the heap has more than one entry. <code>heapq.heappop(heap)</code> gives you <code>(count, i, group)</code>.</p></details><p class="check"><strong>✅ Done when:</strong> 0 gets one bit, and −2 and 2 get four. 1.74 bits a reading, 9.2 times smaller, and every reading is back.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Spoil one bit</strong></label><div class="sc-body"><p>Before unpacking, flip a bit in the middle of <code>bits</code>.</p><p class="check"><strong>✅ Done when:</strong> From there on, the readings are wrong. Packing takes away what you'd need to repair errors. The next unit puts some of it back, on purpose.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-w5.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># Huffman&#x27;s code: short names for common symbols. Packs a sensor log and unpacks it again.
+import heapq, math, random
+from collections import Counter
+
+random.seed(8)
+log, t = [], 200                           # a temperature, in tenths of a degree, 2,000 readings
+for _ in range(2000):
+    t += random.choice([0] * 12 + [1, -1] * 3 + [2, -2])
+    log.append(t)
+
+def entropy(symbols):
+    n = len(symbols)
+    return -sum(c / n * math.log2(c / n) for c in Counter(symbols).values())
+
+def make_code(symbols):
+    &quot;&quot;&quot;Join the two rarest groups again and again, until one is left.&quot;&quot;&quot;
+    heap = [(count, i, [s]) for i, (s, count) in enumerate(Counter(symbols).items())]
+    heapq.heapify(heap)                    # heappop gives the smallest count first
+    code = {s: &quot;&quot; for s in set(symbols)}
+    while len(heap) &gt; 1:
+        a, i, left = heapq.heappop(heap)
+        b, _, right = heapq.heappop(heap)
+        for s in left: code[s] = &quot;0&quot; + code[s]
+        for s in right: code[s] = &quot;1&quot; + code[s]
+        heapq.heappush(heap, (a + b, i, left + right))
+    return code
+
+def pack(symbols, code): return &quot;&quot;.join(code[s] for s in symbols)
+
+def unpack(bits, code):
+    names, out, now = {v: k for k, v in code.items()}, [], &quot;&quot;
+    for b in bits:
+        now += b
+        if now in names: out.append(names[now]); now = &quot;&quot;
+    return out
+
+changes = [log[0]] + [b - a for a, b in zip(log, log[1:])]
+print(f&quot;Raw log:        16 bits a reading. Its entropy: {entropy(log):.2f} bits&quot;)
+print(f&quot;Changes only:   entropy {entropy(changes[1:]):.2f} bits&quot;)
+code = make_code(changes[1:])
+for s, c in Counter(changes[1:]).most_common():
+    print(f&quot;   {s:3}  {c:5} times   {code[s]}&quot;)
+bits = pack(changes[1:], code)
+print(f&quot;Packed:         {len(bits) / len(changes[1:]):.2f} bits a reading, {16 * len(log) / (16 + len(bits)):.1f} times smaller&quot;)
+assert unpack(bits, code) == changes[1:], &quot;It doesn&#x27;t come back the same!&quot;
+print(&quot;Unpacked: every reading is back&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Same lengths as yours.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Store the surprise</summary><pre class="snip"><code>b - a for a, b in zip(log, log[1:])</code></pre><p>The next reading is nearly the same as the last. So only the difference is news.</p></details><details class="sc-why"><summary>The limit</summary><pre class="snip"><code>c / n * math.log2(c / n)</code></pre><p>Shannon's entropy: the average of log₂(1 ÷ p). No lossless code for single symbols can beat it.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: how many bits a reading does the finished code need? (1.74, with a limit of 1.69.)</p></div></li></ol><h2>🧪 Part B: Your own data</h2><ol class="sc-steps" start="8"><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr></table></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Use a real log</strong></label><div class="sc-body"><p>Take the light readings from <a href="build-deg-s5.html">the signals lab</a> or anything else that you've logged, and paste them in as a list.</p><p class="check"><strong>✅ Done when:</strong> A packing factor for real data. It's often worse, because real sensors are noisy.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Round it</strong></label><div class="sc-body"><p>Divide the readings by 4 and round, then pack again.</p><p class="check"><strong>✅ Done when:</strong> Much smaller. You paid with precision that was only noise.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Compare with a zip</strong></label><div class="sc-body"><p>Save the log as text and zip it.</p><p class="check"><strong>✅ Done when:</strong> Your simple program probably beats it, because it knows what the data is.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="13"><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Keep the original until you've unpacked and compared.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Pack the text of a book. Which letters get the shortest codes?</li><li>How much does it save on a LoRa link, where each byte costs airtime?</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Send the code table along with the data. From how many readings on is it worth it?</li><li>Get below the entropy of single changes by packing pairs. Why isn't that a contradiction?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-w5">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-w5";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Traffic lights in Verilog · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-d4">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 2 · Circuits and Systems, unit 7</span></div>
+    <h1>Traffic lights in Verilog</h1>
+    <p class="lede-left">Describe a traffic light as hardware: a clock divider, a counter and a state machine. A testbench tells you when it's right.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Divides a fast clock down to one tick.</li><li>Steps through red, red and amber, green, amber.</li><li>Prints every change and says PASS or FAIL.</li></ul><p class="muted">Lab for <a href="degree.html#cas7">Circuits and Systems, unit 7</a>. Time: an hour and a half, all in the browser. An FPGA board (about £15) is optional.</p></section>
+    <h2>💻 Part A: Write it</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Draw it first</strong></label><div class="sc-body"><p>Four states, with their lamps and times: red 5 ticks, red and amber 2, green 5, amber 2. How many flip-flops do you need for the state?</p><details class="sc-why"><summary>Check your answer</summary><p>Two: 2 bits make 4 states.</p></details><p class="check"><strong>✅ Done when:</strong> A diagram with four circles and four arrows.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Set up the simulator</strong></label><div class="sc-body"><p>Open <a href="https://www.edaplayground.com" target="_blank" rel="noopener">EDA Playground</a> and log in (free). The left pane is <strong>testbench.sv</strong>, the right one is <strong>design.sv</strong>. Empty both. On the left of the page, under <strong>Tools &amp; Simulators</strong>, choose <strong>Icarus Verilog</strong>. Tick <strong>Open EPWave after run</strong> if you want to see the waves.</p><p>Paste this into the <strong>left</strong> pane:</p><details class="g-code" open><summary>📄 testbench.sv</summary><button type="button" class="copy">Copy</button><pre><code>// Runs the traffic light and prints every change, with the time in ticks.
+`timescale 1ns/1ns
+module testbench;
+  reg clk = 0, reset = 1;
+  wire red, amber, green;
+  traffic #(.DIVIDE(4)) dut (clk, reset, red, amber, green);
+  always #5 clk = ~clk;                       // one clock every 10 ns, so one tick every 40 ns
+
+  integer changes = 0, bad = 0;
+  reg [2:0] was;
+  always @(negedge clk) if (!reset &amp;&amp; {red, amber, green} !== was) begin
+    $display(&quot;tick %2d   red %b  amber %b  green %b&quot;, ($time - 20) / 40, red, amber, green);
+    was = {red, amber, green};
+    changes = changes + 1;
+    if (green &amp;&amp; (red || amber)) bad = bad + 1;
+  end
+
+  initial begin
+    $dumpfile(&quot;dump.vcd&quot;); $dumpvars;         // for the picture
+    #20 reset = 0;
+    #(40 * 30);
+    if (changes == 9 &amp;&amp; bad == 0) $display(&quot;PASS&quot;);
+    else $display(&quot;FAIL: %0d changes in 30 ticks, expected 9. Unsafe: %0d&quot;, changes, bad);
+    $finish;
+  end
+endmodule</code></pre></details><p>And this into the <strong>right</strong> one:</p><details class="g-code" open><summary>📄 design.sv (yours to finish)</summary><button type="button" class="copy">Copy</button><pre><code>// A traffic light in Verilog: a clock divider, a counter and a state machine.
+`timescale 1ns/1ns
+module traffic #(parameter DIVIDE = 4) (
+  input  wire clk,
+  input  wire reset,
+  output reg  red, amber, green
+);
+  // 1. A counter that gives one short pulse, &quot;tick&quot;, every DIVIDE clocks.
+  reg [31:0] count;
+  wire tick = 0;                      // TODO: 1 when count has reached DIVIDE - 1
+  always @(posedge clk)
+    if (reset) count &lt;= 0;
+    else count &lt;= count;              // TODO: back to 0 on a tick, otherwise one more
+
+  // 2. The state, and how many ticks it has lasted.
+  localparam RED = 0, RED_AMBER = 1, GREEN = 2, AMBER = 3;
+  reg [1:0] state;
+  reg [3:0] ticks;
+  always @(posedge clk)
+    if (reset) begin state &lt;= RED; ticks &lt;= 0; end
+    else if (tick) begin
+      ticks &lt;= ticks + 1;
+      // TODO: red for 5 ticks, red and amber for 2, green for 5, amber for 2.
+      //       When a state&#x27;s time is up, set the next state and put ticks back to 0.
+    end
+
+  // 3. The lamps depend on the state only.
+  always @(*) begin
+    red   = (state == RED);           // TODO: red is also on in RED_AMBER
+    amber = 0;                        // TODO
+    green = 0;                        // TODO
+  end
+endmodule</code></pre></details><p>Click <strong>Run</strong>.</p><p class="check"><strong>✅ Done when:</strong> “tick 0 red 1 amber 0 green 0”, and then FAIL. The test works, and the light is stuck on red.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: the tick</strong></label><div class="sc-body"><p>Make <code>tick</code> 1 for one clock when count is at its last value, and let count start again.</p><details class="sc-why"><summary>Stuck? A hint</summary><p><code>wire tick = (count == DIVIDE - 1);</code> and <code>count &lt;= tick ? 0 : count + 1;</code></p></details><p class="check"><strong>✅ Done when:</strong> In EPWave, tick is a short pulse every 4 clocks.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: the states</strong></label><div class="sc-body"><p>On a tick: is the state's time up? Then go to the next state and set ticks to 0. Otherwise, count one more.</p><p class="why">🤔 <strong>It changes one tick too late</strong> The first tick in a state is number 0. So 5 ticks are up when ticks is 4.</p><p class="check"><strong>✅ Done when:</strong> In the waves, state goes 0, 1, 2, 3, 0.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>TODO 3: the lamps</strong></label><div class="sc-body"><p>Each lamp is on in certain states. Write one line for each.</p><p class="check"><strong>✅ Done when:</strong> Changes at the ticks 0, 5, 7, 12, 14, 19, 21, 26 and 28, and <strong>PASS</strong>.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Break it on purpose</strong></label><div class="sc-body"><p>Make green come on in AMBER too. Does the test notice?</p><p class="check"><strong>✅ Done when:</strong> FAIL, with “Unsafe” above 0. A test that never fails proves nothing.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished version</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>📄 deg-d4.v (finished)</summary><button type="button" class="copy">Copy</button><pre><code>// A traffic light in Verilog: a clock divider, a counter and a state machine.
+`timescale 1ns/1ns
+module traffic #(parameter DIVIDE = 4) (
+  input  wire clk,
+  input  wire reset,
+  output reg  red, amber, green
+);
+  // 1. A counter that gives one short pulse, &quot;tick&quot;, every DIVIDE clocks.
+  reg [31:0] count;
+  wire tick = (count == DIVIDE - 1);
+  always @(posedge clk)
+    if (reset) count &lt;= 0;
+    else count &lt;= tick ? 0 : count + 1;
+
+  // 2. The state, and how many ticks it has lasted.
+  localparam RED = 0, RED_AMBER = 1, GREEN = 2, AMBER = 3;
+  reg [1:0] state;
+  reg [3:0] ticks;
+  wire [3:0] last = (state == RED || state == GREEN) ? 4 : 1;   // 5 ticks or 2
+  always @(posedge clk)
+    if (reset) begin state &lt;= RED; ticks &lt;= 0; end
+    else if (tick) begin
+      if (ticks == last) begin state &lt;= state + 1; ticks &lt;= 0; end
+      else ticks &lt;= ticks + 1;
+    end
+
+  // 3. The lamps depend on the state only.
+  always @(*) begin
+    red   = (state == RED) || (state == RED_AMBER);
+    amber = (state == RED_AMBER) || (state == AMBER);
+    green = (state == GREEN);
+  end
+endmodule</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Your version may look different. What counts is PASS, and that you can explain each line.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>One line, one block of hardware</summary><pre class="snip"><code>wire tick = (count == DIVIDE - 1);</code></pre><p>A comparator that's always there. It isn't “run”. It just follows count.</p></details><details class="sc-why"><summary>All at the same edge</summary><pre class="snip"><code>state &lt;= state + 1; ticks &lt;= 0;</code></pre><p>Both flip-flop groups change at the same instant. Two bits roll over from 3 to 0 by themselves.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: at which tick does green come on for the first time? (7.)</p></div></li></ol><h2>🛠️ Part B: On a real FPGA (optional)</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser with EDA Playground</summary><p><strong>What it is:</strong> Free, with a login.</p><p><strong>Why it's here:</strong> Runs the simulator.</p></details><details class="sc-why"><summary>🧩 Tang Nano 9K FPGA board (optional)</summary><p><strong>What it is:</strong> A Gowin FPGA with USB, a 27 MHz clock and six LEDs.</p><p><strong>Why it's here:</strong> Your circuit in real hardware.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser with EDA Playground</td><td>1</td><td>£0</td></tr><tr><td>Tang Nano 9K FPGA board (optional)</td><td>1</td><td>£15</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Install the tools</strong></label><div class="sc-body"><p>From <a href="https://www.gowinsemi.com/en/support/download_eda/" target="_blank" rel="noopener">Gowin's site</a>, download the free <strong>Education</strong> version. Sipeed's wiki for the Tang Nano 9K shows each click.</p><p class="check"><strong>✅ Done when:</strong> A new project for the device GW1NR-9C.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Wrap it for the board</strong></label><div class="sc-body"><p>Write a small top module with the board's clock (pin 52) and three LEDs (pins 10, 11 and 13). Set <code>DIVIDE</code> to 27,000,000. The LEDs light on a <strong>0</strong>, so invert the outputs. A button (pin 4) can be the reset; it's 0 when pressed.</p><p class="why">🤔 <strong>Check the pins</strong> They come from Sipeed's documentation for this board. Compare them with the version you own before you build.</p><p class="check"><strong>✅ Done when:</strong> A constraints file that gives each signal its pin.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Load it</strong></label><div class="sc-body"><p>Run synthesis, then place and route, and load it into SRAM.</p><p class="check"><strong>✅ Done when:</strong> Three LEDs change after 5, 2, 5 and 2 seconds. No program is running: you made a circuit.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="14"><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>The board's pins take 3.3 V at most. Never connect 5 V to them.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Add a button for pedestrians, as in Year 1.</li><li>Look at the report: how many LUTs and flip-flops did it use?</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Add a night mode: only amber, blinking.</li><li>Two lights at a crossing. Prove in the testbench that they're never green together.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-d4">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-d4";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>
