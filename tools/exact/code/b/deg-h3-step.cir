@@ -1,0 +1,19 @@
+* The same op-amp as a follower: its output is joined to the - input. First a small step, then a large one.
+.param CC=3p W6=100u
+VDD dd 0 3.3
+VP p 0 PWL(0 1.4 1u 1.4 1.001u 1.5 2u 1.5 2.001u 0.9 3.5u 0.9 3.501u 1.9)
+IB dd b 20u
+M8 b b 0 0 NX W=4.5u L=1u
+M5 t b 0 0 NX W=4.5u L=1u
+M1 x out t 0 NX W=4u L=1u
+M2 y p t 0 NX W=4u L=1u
+M3 x x dd dd PX W=10u L=1u
+M4 y x dd dd PX W=10u L=1u
+M6 out y dd dd PX W={W6} L=1u
+M7 out b 0 0 NX W=22.5u L=1u
+CCOMP y out {CC}
+CLOAD out 0 5p
+.model NX NMOS(VTO=0.7 KP=110u LAMBDA=0.06)
+.model PX PMOS(VTO=-0.7 KP=38u LAMBDA=0.1)
+.tran 5n 5u
+.end

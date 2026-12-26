@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A resistor that isn't there · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-h5">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 3 · Analogue Integrated Circuits, unit 5</span></div>
+    <h1>A resistor that isn't there</h1>
+    <p class="lede-left">A tiny capacitor swings between two sides, a thousand times a second. For everyone else, it looks like 100 kΩ. Chips are full of such resistors, because capacitors match and resistors don't.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Replaces a resistor with a capacitor and two switches.</li><li>Turns 5 V into 10 V and into −5 V, without a coil.</li><li>Builds one with a £0.50 chip and lets the Uno measure it.</li></ul><p class="muted">Lab for <a href="degree.html#aic5">Analogue Integrated Circuits, unit 5</a>. Time: an hour in LTspice, an hour with parts. Cost: about £1.</p></section>
+    <h2>💻 Part A: Swing it</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>10 nF are filled to 5 V and emptied into 0 V, 1,000 times a second. How much charge goes across each second? Which resistor would do the same?</p><details class="sc-why"><summary>Check your answer</summary><p>10 n × 5 × 1,000 = 50 µC each second, so 50 µA. 5 V ÷ 50 µA = <strong>100 kΩ</strong>. In general, R = 1 ÷ (f × C).</p></details><p class="check"><strong>✅ Done when:</strong> 100 kΩ.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run it</strong></label><div class="sc-body"><p>Open Notepad (Windows) or TextEdit in plain text mode (Mac). Paste this and save it as <code>switched.cir</code>. Choose <strong>All files</strong> as the type, so it isn't saved as .txt.</p><details class="g-code" open><summary>📄 switched.cir</summary><button type="button" class="copy">Copy</button><pre><code>* A 10 nF capacitor swings between two sides 1,000 times a second. It passes current like a 100 k resistor.
+.param F=1k C1=10n
+V1 in 0 5
+S1 in a p1 0 SW
+S2 a out p2 0 SW
+C1 a 0 {C1}
+C2 out 0 1u IC=0
+* the same with a real resistor
+R1 in out2 {1/(F*C1)}
+C3 out2 0 1u IC=0
+* two clocks that are never on together
+VP1 p1 0 PULSE(0 5 0 1u 1u {0.45/F} {1/F})
+VP2 p2 0 PULSE(0 5 {0.5/F} 1u 1u {0.45/F} {1/F})
+.model SW SW(RON=100 ROFF=1G VT=2.5 VH=0.1)
+.tran 20u 0.5 0 20u uic
+.end</code></pre></details><p>In LTspice choose <strong>File → Open</strong>, set the file type to <strong>Netlists</strong>, open <code>switched.cir</code> and click <strong>Run</strong>.</p><p>An empty graph appears. Right-click it, choose <strong>Add Traces</strong> and pick what to plot.</p><p>Choose <strong>V(out)</strong> and <strong>V(out2)</strong>.</p><p>To read a value, click the trace's name at the top of the graph. A cursor appears that you can drag.</p><p class="check"><strong>✅ Done when:</strong> After 0.1 s: 3.15 V with the swinging capacitor, 3.17 V with the real resistor. Zoom in, and you see small stairs.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Tune it with a clock</strong></label><div class="sc-body"><p>Change <code>F=1k</code> to <code>2k</code>.</p><p class="check"><strong>✅ Done when:</strong> Twice as fast. So a clock sets a filter's corner. No knob can do that so exactly.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>What if both close at once?</strong></label><div class="sc-body"><p>Change <code>0.45/F</code> to <code>0.55/F</code> in the line VP2.</p><p class="check"><strong>✅ Done when:</strong> For a moment both switches are closed, and the current runs straight through. The output shoots to 5 V. So the two clocks must never overlap.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Now make voltages</strong></label><div class="sc-body"><p>Open Notepad (Windows) or TextEdit in plain text mode (Mac). Paste this and save it as <code>pump.cir</code>. Choose <strong>All files</strong> as the type, so it isn't saved as .txt.</p><details class="g-code" open><summary>📄 pump.cir</summary><button type="button" class="copy">Copy</button><pre><code>* A charge pump: two switched capacitors turn 5 V into nearly 10 V, or into -5 V
+.param F=20k C=1u
+V1 in 0 5
+* doubler: C1 fills from the supply, then stands on top of it
+S1 in a p1 0 SW
+S2 b 0 p1 0 SW
+S3 a up p2 0 SW
+S4 in b p2 0 SW
+C1 a b {C}
+C2 up 0 10u IC=0
+RL up 0 1k
+* inverter: C3 fills, then its + side goes to ground
+S5 in c p1 0 SW
+S6 d 0 p1 0 SW
+S7 c 0 p2 0 SW
+S8 d dn p2 0 SW
+C3 c d {C}
+C4 dn 0 10u IC=0
+RN dn 0 1k
+VP1 p1 0 PULSE(0 5 0 100n 100n {0.45/F} {1/F})
+VP2 p2 0 PULSE(0 5 {0.5/F} 100n 100n {0.45/F} {1/F})
+.model SW SW(RON=1 ROFF=1G VT=2.5 VH=0.1)
+.tran 1u 20m 0 1u uic
+.end</code></pre></details><p>In LTspice choose <strong>File → Open</strong>, set the file type to <strong>Netlists</strong>, open <code>pump.cir</code> and click <strong>Run</strong>.</p><p>An empty graph appears. Right-click it, choose <strong>Add Traces</strong> and pick what to plot.</p><p>Choose <strong>V(up)</strong> and <strong>V(dn)</strong>.</p><p class="check"><strong>✅ Done when:</strong> 9.5 V and −4.8 V, from 5 V and without a coil.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Where did half a volt go?</strong></label><div class="sc-body"><p>1 µF, 20 kHz. Use the same formula, and 9.5 mA of load.</p><details class="sc-why"><summary>Check your answer</summary><p>1 ÷ (20 k × 1 µ) = <strong>50 Ω</strong>. 50 Ω × 9.5 mA = 0.48 V. The pump has an inner resistance, and it's the switched one.</p></details><p class="check"><strong>✅ Done when:</strong> 0.48 V.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Ask for too much</strong></label><div class="sc-body"><p>Change both loads from 1k to 100.</p><p class="check"><strong>✅ Done when:</strong> Only 6.6 V. A charge pump is for milliamps. For more, take a coil.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Two clocks with a gap</summary><pre class="snip"><code>PULSE(0 5 {0.5/F} 1u 1u {0.45/F} {1/F})</code></pre><p>The second switch closes half a round later. Each is closed for 45% of the time, so 5% are left on either side.</p></details><details class="sc-why"><summary>A little charge at a time</summary><pre class="snip"><code>C1 a 0 {C1}</code></pre><p>It takes Q = C × V across in each round. Many small portions make a current.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: C1 = 1 nF and f = 100 kHz. Which resistor is that? (10 kΩ.)</p></div></li></ol><h2>🛠️ Part B: The Uno checks the formula</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 LTspice on a computer</summary><p><strong>What it is:</strong> Free.</p><p><strong>Why it's here:</strong> Where the circuit runs.</p></details><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>🔲 CD4066 chip</summary><p><strong>What it is:</strong> 14 legs, the notch marks the end with legs 1 and 14.</p><p><strong>Why it's here:</strong> Four switches that a voltage can close.</p></details><details class="sc-why"><summary>🟤 10 nF capacitor (103)</summary><p><strong>What it is:</strong> Film if you have one.</p><p><strong>Why it's here:</strong> The one that swings.</p></details><details class="sc-why"><summary>🟤 1 µF capacitor (105)</summary><p><strong>What it is:</strong> Film or ceramic.</p><p><strong>Why it's here:</strong> The one that fills up.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>LTspice on a computer</td><td>1</td><td>£0</td></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>CD4066 chip</td><td>1</td><td>50p</td></tr><tr><td>10 nF capacitor (103)</td><td>1</td><td>10p</td></tr><tr><td>1 µF capacitor (105)</td><td>1</td><td>10p</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Wire it</strong></label><div class="sc-body"><p>Unplug the USB. Leg 1 is left of the notch, and you count down and round.</p><table class="sc-table"><tr><th>Chip leg</th><th>To</th></tr><tr><td>14</td><td>Uno 5V</td></tr><tr><td>7</td><td>GND</td></tr><tr><td>1 (switch A, one side)</td><td>5V</td></tr><tr><td>2 (switch A, other side)</td><td>10 nF to GND, and leg 3</td></tr><tr><td>13 (closes switch A)</td><td>Uno 8</td></tr><tr><td>4 (switch B, other side)</td><td>1 µF to GND, and Uno A0</td></tr><tr><td>5 (closes switch B)</td><td>Uno 9</td></tr><tr><td>6 and 12 (the two spare controls)</td><td>GND</td></tr></table><p class="check"><strong>✅ Done when:</strong> Legs 2 and 3 are joined. That's where the small capacitor sits.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-h5.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// A capacitor and two switches that behave like a resistor. The Uno drives the switches and checks the value.
+// Board: Arduino Uno. Chip: CD4066. See the page for the wiring. Pin 8 closes switch A, pin 9 closes switch B.
+
+const float C1 = 10e-9;               // the small capacitor (103)
+const float C2 = 1e-6;                // the big one (105)
+const float FULL = 1023;
+
+void swing(unsigned int half) {       // one full swing: 5 V side, then output side
+  PORTB |= bit(0);                    // pin 8 high: C1 fills
+  delayMicroseconds(half - 5);
+  PORTB &amp;= ~bit(0);
+  delayMicroseconds(5);               // both open. They must never be closed together
+  PORTB |= bit(1);                    // pin 9 high: C1 empties into C2
+  delayMicroseconds(half - 5);
+  PORTB &amp;= ~bit(1);
+  delayMicroseconds(5);
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(8, OUTPUT); pinMode(9, OUTPUT);
+}
+
+void loop() {
+  const unsigned int HALVES[] = {1000, 500, 250, 100};     // 500 Hz, 1, 2 and 5 kHz
+  for (int i = 0; i &lt; 4; i++) {
+    pinMode(A0, OUTPUT); digitalWrite(A0, LOW); delay(100); pinMode(A0, INPUT);   // empty C2
+    unsigned long n = 0, t0 = micros();
+    while (n % 8 || analogRead(A0) &lt; FULL * 0.632) { swing(HALVES[i]); n++; }     // look once in 8 swings
+    float seconds = (micros() - t0) / 1e6;
+    float f = n / seconds;
+    Serial.print(f, 0); Serial.print(&quot; Hz: 63% after &quot;); Serial.print(n); Serial.print(&quot; swings, &quot;);
+    Serial.print(seconds * 1000, 0); Serial.print(&quot; ms.  R = t / C2 = &quot;); Serial.print(seconds / C2 / 1000, 1);
+    Serial.print(&quot; k,  1 / (f C1) = &quot;); Serial.print(1 / (f * C1) / 1000, 1); Serial.println(&quot; k&quot;);
+  }
+  Serial.println();
+  delay(3000);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> Four lines, for four swing speeds.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Compare both columns</strong></label><div class="sc-body"><p>R from the measured time, and R from 1 ÷ (f × C).</p><p class="why">🤔 <strong>They differ by 20%</strong> Your capacitors may be 10% off each, and many ceramic 1 µF ones lose capacitance at 5 V. The ratio between the lines still fits.</p><p class="check"><strong>✅ Done when:</strong> Close to each other, and halved when the frequency doubles.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Swap the capacitor</strong></label><div class="sc-body"><p>Put 1 nF (102) in place of the 10 nF. Change <code>C1</code> in the sketch too.</p><p class="check"><strong>✅ Done when:</strong> Ten times the resistance, and ten times the wait.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="15"><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Low voltage only: 5 V.</li><li>The CD4066 hates static. Touch something earthed before you pick it up.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Read about the MAX7400 filter or the ICL7660 inverter. They're this lab in a chip.</li><li>Your phone's touch chip measures each finger with switched capacitors.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Make the 4066 turn 5 V into −5 V with two of its spare switches.</li><li>Build a low-pass whose corner follows a potentiometer, through the clock.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-h5">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-h5";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

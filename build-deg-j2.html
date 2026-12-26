@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A millivolt under a volt of hum · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-j2">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 3 · Biomedical Electronics, unit 2</span></div>
+    <h1>A millivolt under a volt of hum</h1>
+    <p class="lede-left">The heart makes 1 mV on your skin. The wiring in the wall makes a thousand times more. Three op-amps can tell them apart, if both sides are equal.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Simulates an instrumentation amplifier.</li><li>Measures how well it ignores the hum.</li><li>Finds out that the skin is the weak spot.</li></ul><p class="muted">Lab for <a href="degree.html#bio2">Biomedical Electronics, unit 2</a>. Time: an hour. Cost: nothing. Simulation only.</p></section>
+    <h2>💻 The three op-amps</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>The gain is 1 + 2 × 50 kΩ ÷ R<sub>G</sub>. What does R<sub>G</sub> = 1 kΩ give?</p><details class="sc-why"><summary>Check your answer</summary><p><strong>101</strong>. One resistor sets it, and nothing else changes.</p></details><p class="check"><strong>✅ Done when:</strong> 101.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run it</strong></label><div class="sc-body"><p>Open Notepad (Windows) or TextEdit in plain text mode (Mac). Paste this and save it as <code>inamp.cir</code>. Choose <strong>All files</strong> as the type, so it isn't saved as .txt.</p><details class="g-code" open><summary>📄 inamp.cir</summary><button type="button" class="copy">Copy</button><pre><code>* An instrumentation amplifier from three op-amps, gain 101. A body gives 1 mV between its electrodes and picks up 1 V of hum on both.
+.param RG=1k MIS=1 SIG=1 HUM=0
+VS s1 s2 AC {SIG}
+VH s2 0 AC {HUM}
+* skin: 50 k on one electrode, 60 k on the other. The amplifier has 100 pF of cable on each input
+RE1 s1 p 50k
+RE2 s2 n 60k
+CP p 0 100p
+CN n 0 100p
+* two buffers that share one gain resistor
+E1 a 0 p a1 1e5
+R1 a a1 50k
+RGG a1 b1 {RG}
+R2 b b1 50k
+E2 b 0 n b1 1e5
+* a difference amplifier
+R3 b x 10k
+R4 x out 10k
+R5 a y 10k
+R6 y 0 {10k*MIS}
+E3 out 0 y x 1e5
+.ac dec 40 1 10k
+.end</code></pre></details><p>In LTspice choose <strong>File → Open</strong>, set the file type to <strong>Netlists</strong>, open <code>inamp.cir</code> and click <strong>Run</strong>.</p><p>An empty graph appears. Right-click it, choose <strong>Add Traces</strong> and pick what to plot.</p><p>Choose <strong>V(out)</strong>. The scale is in dB: 40 dB is 100 times.</p><p>To read a value, click the trace's name at the top of the graph. A cursor appears that you can drag.</p><p class="check"><strong>✅ Done when:</strong> Flat at 40.1 dB. The difference between both electrodes gets 101 times larger.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Now only hum</strong></label><div class="sc-body"><p>Change <code>SIG=1 HUM=0</code> to <code>SIG=0 HUM=1</code>. The hum is the same on both electrodes.</p><p class="check"><strong>✅ Done when:</strong> At 50 Hz: −30 dB. 1 V of hum becomes 32 mV. The heart's 1 mV becomes 101 mV. That's fine, but not perfect.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Who lets it in?</strong></label><div class="sc-body"><p>The amplifier is ideal here. So where do the 32 mV come from? Try <code>60k</code> → <code>50k</code> for RE2.</p><details class="sc-why"><summary>Check your answer</summary><p>Now the hum is gone completely. It was the <strong>skin</strong>: 50 kΩ on one side and 60 on the other, with 100 pF of cable. The hum arrives a bit differently on each side, and that's a real difference.</p></details><p class="check"><strong>✅ Done when:</strong> The mismatch in the skin.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Shorter cables</strong></label><div class="sc-body"><p>Put 60k back, and change both <code>100p</code> to <code>1p</code>.</p><p class="check"><strong>✅ Done when:</strong> 100 times less hum. Real devices drive the shield of the cable along with the signal, so that it hardly counts.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>A resistor that's 1% off</strong></label><div class="sc-body"><p>Set RE2 to 50k, the cables to 100p, and <code>MIS=1.01</code>.</p><details class="sc-why"><summary>Check your answer</summary><p>The heart is amplified 101 times, and the hum now 0.005 times. The ratio is about 20,000, or <strong>86 dB</strong>. A bought chip such as the INA128 is trimmed by laser and gets 120 dB.</p></details><p class="check"><strong>✅ Done when:</strong> 86 dB.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>What does a real one add?</strong></label><div class="sc-body"><p>Look up the “driven right leg” circuit. What does it do?</p><details class="sc-why"><summary>Check your answer</summary><p>It measures the hum on both electrodes, turns it upside down, and gives it back to the body through a very large resistor. The body's hum shrinks to millivolts.</p></details><p class="check"><strong>✅ Done when:</strong> One sentence.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>One resistor for both sides</summary><pre class="snip"><code>RGG a1 b1 {RG}</code></pre><p>If both inputs move together, no current flows in R<sub>G</sub>, and the gain is just 1. Only a difference is amplified.</p></details><details class="sc-why"><summary>The skin counts</summary><pre class="snip"><code>RE2 s2 n 60k</code></pre><p>Dry skin has tens of kilohms, and never the same twice. That's why nurses rub it and use gel.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: R_G = 10 kΩ. Which gain? (11.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 LTspice on a computer</summary><p><strong>What it is:</strong> Free.</p><p><strong>Why it's here:</strong> Where the circuit runs.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>LTspice on a computer</td><td>1</td><td>£0</td></tr></table></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="11"><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Simulation only. Don't build this and stick electrodes on yourself. A heart monitor needs isolation that keeps you safe even if something breaks. The next units say why.</li><li>This is not a medical device. It can't tell you if you're healthy. If you feel unwell, ask a doctor, call 111, or 999 in an emergency.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Read the first two pages of the AD8232 datasheet. Find the instrumentation amplifier and the right-leg drive in its diagram.</li><li>The same circuit reads strain gauges and thermocouples.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Add the driven right leg to the netlist. How many dB do you gain?</li><li>Put a filter behind it that passes 0.5 to 40 Hz.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-j2">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-j2";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

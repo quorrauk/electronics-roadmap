@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Read a filter from a map · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-i1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 3 · Digital Signal Processing, unit 1</span></div>
+    <h1>Read a filter from a map</h1>
+    <p class="lede-left">Two kinds of points on a circle tell you everything about a filter: which tones it stops, which it loves, and whether it blows up.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Draws the poles and zeros of any filter.</li><li>Works out its response from distances alone.</li><li>Tests if it's stable.</li></ul><p class="muted">Lab for <a href="degree.html#dsp1">Digital Signal Processing, unit 1</a>. Time: an hour. Cost: nothing.</p></section>
+    <h2>🐍 The map</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>A filter gives back the mean of the last two samples. Which tone can't get through at all?</p><details class="sc-why"><summary>Check your answer</summary><p>The fastest one, half the sampling rate. It goes +1, −1, +1, −1, and the mean of two neighbours is always 0.</p></details><p class="check"><strong>✅ Done when:</strong> 500 Hz, at 1,000 samples a second.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-i1-poles.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Type a filter&#x27;s poles and zeros, and see its map, its response and whether it&#x27;s stable.
+import cmath, math
+
+RATE = 1000                       # samples a second
+
+def poly(roots):                  # (z - r1)(z - r2)... written out as a list of numbers
+    c = [1.0]
+    for r in roots:
+        c = [a - r * b for a, b in zip(c + [0], [0] + c)]
+    return [x.real if isinstance(x, complex) else x for x in c]
+
+def response(zeros, poles, hz):   # how much of a tone gets through
+    # TODO 1: put z on the unit circle at this frequency, then multiply the distances to the zeros and divide by those to the poles
+    return 0.0
+
+def stable(poles):
+    # TODO 2: true if every pole is inside the unit circle
+    return None
+
+def pair(radius, hz):             # two points, one above the axis and one below it
+    p = cmath.rect(radius, 2 * math.pi * hz / RATE)
+    return [p, p.conjugate()]
+
+def draw(zeros, poles):
+    for row in range(8, -9, -1):
+        line = &quot;&quot;
+        for col in range(-16, 17):
+            here = complex(col / 13, row / 6.5)
+            ch = &quot;.&quot; if abs(abs(here) - 1) &lt; 0.05 else &quot; &quot;
+            if any(abs((here - q).real) &lt; 0.039 and abs((here - q).imag) &lt; 0.078 for q in zeros): ch = &quot;O&quot;
+            if any(abs((here - p).real) &lt; 0.039 and abs((here - p).imag) &lt; 0.078 for p in poles): ch = &quot;X&quot;
+            line += ch
+        print(&quot;   &quot; + line)
+
+filters = {
+    &quot;average of two&quot;: ([-1], [0]),
+    &quot;leaky average, a = 0.9&quot;: ([0], [0.9]),
+    &quot;hum trap at 50 Hz&quot;: (pair(1, 50), pair(0.95, 50)),
+    &quot;bell at 100 Hz&quot;: ([0, 0], pair(0.99, 100)),
+    &quot;bell, pushed too far&quot;: ([0, 0], pair(1.01, 100)),
+}
+for name, (zeros, poles) in filters.items():
+    print(&quot;\n==&quot;, name)
+    draw(zeros, poles)
+    b, a = poly(zeros), poly(poles)
+    print(&quot;   y[n] =&quot;, &quot; &quot;.join(f&quot;{x:+.3f}x[n-{i}]&quot; for i, x in enumerate(b) if abs(x) &gt; 1e-9),
+          &quot; &quot;.join(f&quot;{-x:+.3f}y[n-{i}]&quot; for i, x in enumerate(a) if i and abs(x) &gt; 1e-9))
+    top = max(response(zeros, poles, f) for f in range(0, 501)) or 1
+    for hz in (0, 25, 50, 75, 100, 200, 500):
+        g = response(zeros, poles, hz) / top
+        print(f&quot;   {hz:4} Hz  {g:6.3f}  &quot; + &quot;#&quot; * round(40 * g))
+    print(&quot;   stable:&quot;, stable(poles))</code></pre></details><p class="check"><strong>✅ Done when:</strong> Five maps with O and X. The bars are missing, and it says “stable: None”. Both parts are yours.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Learn the map</strong></label><div class="sc-body"><p>The right end of the circle is 0 Hz. The left end is half the sampling rate. In between, go round. X is a pole and O is a zero. Where's 250 Hz?</p><details class="sc-why"><summary>Check your answer</summary><p>At the <strong>top</strong>, a quarter turn.</p></details><p class="check"><strong>✅ Done when:</strong> You can put your finger on any frequency.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 1: gain from distances</strong></label><div class="sc-body"><p>Stand on the circle at your frequency. Multiply the distances to all zeros. Divide by the distances to all poles.</p><details class="sc-why"><summary>Stuck? A hint</summary><p><code>z = cmath.exp(2j * math.pi * hz / RATE)</code>, and the distance to q is <code>abs(z - q)</code>.</p></details><p class="check"><strong>✅ Done when:</strong> The average of two gives 0.000 at 500 Hz. The hum trap gives 0.000 at 50 Hz.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Read the five filters</strong></label><div class="sc-body"><p>Why is the hum trap's pole right beside its zero? (On the map, X covers O.)</p><details class="sc-why"><summary>Check your answer</summary><p>Far from 50 Hz, both distances are the same and cancel. So only a narrow notch is left. At 25 Hz, 94% still get through.</p></details><p class="check"><strong>✅ Done when:</strong> A sentence about distances.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>TODO 2: is it stable?</strong></label><div class="sc-body"><p>Where must the poles be?</p><p class="check"><strong>✅ Done when:</strong> True for the first four. The last bell has its poles outside the circle, so each echo is louder than the last.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Make your own</strong></label><div class="sc-body"><p>Add a filter that stops 100 and 200 Hz but leaves the rest. Then one that rings at 440 Hz with <code>RATE = 8000</code>.</p><p class="check"><strong>✅ Done when:</strong> Two new maps that do what you wanted.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-i1.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># Type a filter&#x27;s poles and zeros, and see its map, its response and whether it&#x27;s stable.
+import cmath, math
+
+RATE = 1000                       # samples a second
+
+def poly(roots):                  # (z - r1)(z - r2)... written out as a list of numbers
+    c = [1.0]
+    for r in roots:
+        c = [a - r * b for a, b in zip(c + [0], [0] + c)]
+    return [x.real if isinstance(x, complex) else x for x in c]
+
+def response(zeros, poles, hz):   # how much of a tone gets through
+    z = cmath.exp(2j * math.pi * hz / RATE)
+    gain = 1.0
+    for q in zeros: gain *= abs(z - q)
+    for p in poles: gain /= abs(z - p)
+    return gain
+
+def stable(poles):
+    return all(abs(p) &lt; 1 for p in poles)
+
+def pair(radius, hz):             # two points, one above the axis and one below it
+    p = cmath.rect(radius, 2 * math.pi * hz / RATE)
+    return [p, p.conjugate()]
+
+def draw(zeros, poles):
+    for row in range(8, -9, -1):
+        line = &quot;&quot;
+        for col in range(-16, 17):
+            here = complex(col / 13, row / 6.5)
+            ch = &quot;.&quot; if abs(abs(here) - 1) &lt; 0.05 else &quot; &quot;
+            if any(abs((here - q).real) &lt; 0.039 and abs((here - q).imag) &lt; 0.078 for q in zeros): ch = &quot;O&quot;
+            if any(abs((here - p).real) &lt; 0.039 and abs((here - p).imag) &lt; 0.078 for p in poles): ch = &quot;X&quot;
+            line += ch
+        print(&quot;   &quot; + line)
+
+filters = {
+    &quot;average of two&quot;: ([-1], [0]),
+    &quot;leaky average, a = 0.9&quot;: ([0], [0.9]),
+    &quot;hum trap at 50 Hz&quot;: (pair(1, 50), pair(0.95, 50)),
+    &quot;bell at 100 Hz&quot;: ([0, 0], pair(0.99, 100)),
+    &quot;bell, pushed too far&quot;: ([0, 0], pair(1.01, 100)),
+}
+for name, (zeros, poles) in filters.items():
+    print(&quot;\n==&quot;, name)
+    draw(zeros, poles)
+    b, a = poly(zeros), poly(poles)
+    print(&quot;   y[n] =&quot;, &quot; &quot;.join(f&quot;{x:+.3f}x[n-{i}]&quot; for i, x in enumerate(b) if abs(x) &gt; 1e-9),
+          &quot; &quot;.join(f&quot;{-x:+.3f}y[n-{i}]&quot; for i, x in enumerate(a) if i and abs(x) &gt; 1e-9))
+    top = max(response(zeros, poles, f) for f in range(0, 501)) or 1
+    for hz in (0, 25, 50, 75, 100, 200, 500):
+        g = response(zeros, poles, hz) / top
+        print(f&quot;   {hz:4} Hz  {g:6.3f}  &quot; + &quot;#&quot; * round(40 * g))
+    print(&quot;   stable:&quot;, stable(poles))</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Five lines for the gain and one for the test.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>From points to a sum</summary><pre class="snip"><code>def poly(roots):</code></pre><p>Multiply (z − r₁)(z − r₂)… and you get the numbers for the line of code that runs on your chip. The map and the code are the same thing.</p></details><details class="sc-why"><summary>Always in pairs</summary><pre class="snip"><code>return [p, p.conjugate()]</code></pre><p>A point above the axis needs a twin below. Otherwise the output wouldn't be a real number.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: a pole sits at 0.99, at 0 Hz. What does the filter do? (It's a slow average: it loves 0 Hz.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="10"><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr></table></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="12"><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Nothing here can hurt you.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Drag poles and zeros with your finger: search for “interactive pole zero plot”.</li><li>Put your leaky average from <a href="build-deg-s3.html">the filter lab</a> on the map.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Design a trap that takes out 50, 100 and 150 Hz with one short line of zeros.</li><li>Find the radius that makes a bell ring for exactly one second.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-i1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-i1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

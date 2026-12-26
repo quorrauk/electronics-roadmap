@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Copy a current · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-h1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 3 · Analogue Integrated Circuits, unit 1</span></div>
+    <h1>Copy a current</h1>
+    <p class="lede-left">On a chip, resistors are big and poor. So designers make one good current and copy it with two transistors, as often as they like.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Compares three current mirrors in LTspice.</li><li>Shows how much the output voltage spoils the copy.</li><li>Builds one from two transistors, and warms it with a finger.</li></ul><p class="muted">Lab for <a href="degree.html#aic1">Analogue Integrated Circuits, unit 1</a>. Time: an hour in LTspice, 40 minutes with parts. Cost: under £1.</p></section>
+    <h2>💻 Part A: Three mirrors</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Install LTspice</strong></label><div class="sc-body"><p>Download <a href="https://www.analog.com/en/resources/design-tools-and-calculators/ltspice-simulator.html" target="_blank" rel="noopener">LTspice</a> (free, for Windows and Mac) and install it. On a phone or a Chromebook, read along and do this lab later on a computer.</p><p class="check"><strong>✅ Done when:</strong> LTspice opens with an empty grey window.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Predict</strong></label><div class="sc-body"><p>10 V, a resistor and a transistor whose collector is joined to its base. Its base sits at 0.65 V. Which resistor gives 1 mA?</p><details class="sc-why"><summary>Check your answer</summary><p>(10 − 0.65) ÷ 1 mA = <strong>9.35 kΩ</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> A resistor.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Run it</strong></label><div class="sc-body"><p>Open Notepad (Windows) or TextEdit in plain text mode (Mac). Paste this and save it as <code>mirror.cir</code>. Choose <strong>All files</strong> as the type, so it isn't saved as .txt.</p><details class="g-code" open><summary>📄 mirror.cir</summary><button type="button" class="copy">Copy</button><pre><code>* Three current mirrors that all want to copy 1 mA. The output voltage goes from 0 to 10 V.
+VCC cc 0 10
+VO out 0 5
+* 1. two transistors
+R1 cc a 9.35k
+Q1 a a 0 Q3904
+Q2 o1 a 0 Q3904
+VM1 out o1 0
+* 2. the same, with 100 ohm in each emitter
+R2 cc b 9.25k
+Q3 b b e3 Q3904
+Q4 o2 b e4 Q3904
+RE3 e3 0 100
+RE4 e4 0 100
+VM2 out o2 0
+* 3. Wilson: a third transistor holds the voltage steady
+R3 cc c 8.7k
+Q5 d d 0 Q3904
+Q6 c d 0 Q3904
+Q7 o3 c d Q3904
+VM3 out o3 0
+.model Q3904 NPN(IS=6.7f BF=200 VAF=74 RB=10 RE=0.1 RC=1)
+.dc VO 0 10 0.05
+.end</code></pre></details><p>In LTspice choose <strong>File → Open</strong>, set the file type to <strong>Netlists</strong>, open <code>mirror.cir</code> and click <strong>Run</strong>.</p><p>An empty graph appears. Right-click it, choose <strong>Add Traces</strong> and pick what to plot.</p><p>Choose <strong>I(VM1)</strong>, <strong>I(VM2)</strong> and <strong>I(VM3)</strong>. The axis at the bottom is the output voltage.</p><p class="check"><strong>✅ Done when:</strong> Three curves near 1 mA. The first one leans, the second leans less, and the third is flat.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Measure the lean</strong></label><div class="sc-body"><p>Read each current at 1 V (the third one at 1.5 V) and at 10 V.</p><p>To read a value, click the trace's name at the top of the graph. A cursor appears that you can drag.</p><details class="sc-why"><summary>Check your answer</summary><table class="sc-table"><tr><th>Mirror</th><th>Low</th><th>At 10 V</th><th>Change</th></tr><tr><td>Two transistors</td><td>0.993 mA</td><td>1.113 mA</td><td>12%</td></tr><tr><td>With 100 Ω each</td><td>0.989 mA</td><td>1.013 mA</td><td>2.5%</td></tr><tr><td>Wilson</td><td>0.988 mA</td><td>0.989 mA</td><td>0.1%</td></tr></table></details><p class="check"><strong>✅ Done when:</strong> Three percentages.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Turn it into a resistance</strong></label><div class="sc-body"><p>How large is a resistor that lets 0.12 mA more through for 9 V more?</p><details class="sc-why"><summary>Check your answer</summary><p>9 V ÷ 0.12 mA = <strong>75 kΩ</strong>. That's the mirror's output resistance. The rule says V<sub>A</sub> ÷ I = 74 V ÷ 1 mA, which fits. The Wilson one has several MΩ.</p></details><p class="check"><strong>✅ Done when:</strong> 75 kΩ, and a guess for the other two.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>What does it cost?</strong></label><div class="sc-body"><p>At which output voltage does each mirror give up? Look at the far left.</p><details class="sc-why"><summary>Check your answer</summary><p>About <strong>0.1 V, 0.2 V and 0.75 V</strong>. A flatter mirror needs more room. On a chip with 1.2 V, that decides.</p></details><p class="check"><strong>✅ Done when:</strong> Three voltages.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Copy it more often</strong></label><div class="sc-body"><p>Add a line <code>Q8 o1 a 0 Q3904</code> and run it again.</p><p class="check"><strong>✅ Done when:</strong> The first mirror gives 2 mA now. Two output transistors side by side carry twice the current. That's how chips make ratios.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Collector joined to base</summary><pre class="snip"><code>Q1 a a 0 Q3904</code></pre><p>This transistor sets its own base voltage so that exactly the current from the resistor flows. The second one gets the same base voltage, so it copies the current.</p></details><details class="sc-why"><summary>A small resistor in each emitter</summary><pre class="snip"><code>RE3 e3 0 100</code></pre><p>If one side takes more current, its emitter rises and pushes back. That's feedback, for 0.1 V.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: the output goes from 1 V to 10 V. How much does a plain mirror's current grow? (About 12%.)</p></div></li></ol><h2>🛠️ Part B: Two transistors and a finger</h2><ol class="sc-steps" start="9"><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 LTspice on a computer</summary><p><strong>What it is:</strong> Free.</p><p><strong>Why it's here:</strong> Where the circuit runs.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>📏 Multimeter</summary><p><strong>What it is:</strong> Measures voltage, current and resistance.</p><p><strong>Why it's here:</strong> Checks your prediction.</p></details><details class="sc-why"><summary>🔲 Two 2N3904 transistors from the same strip</summary><p><strong>What it is:</strong> Flat side with writing, three legs.</p><p><strong>Why it's here:</strong> The mirror. From one strip, they're more alike.</p></details><details class="sc-why"><summary>〰️ Resistors: 4.7 kΩ, 1 kΩ, 2.2 kΩ, two 100 Ω</summary><p><strong>What it is:</strong> Any 5% ones.</p><p><strong>Why it's here:</strong> Sets the current, then loads.</p></details><details class="sc-why"><summary>🔋 5 V from your Uno or a USB breadboard supply</summary><p><strong>What it is:</strong> Red to 5V, black to GND.</p><p><strong>Why it's here:</strong> Power.</p></details></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>LTspice on a computer</td><td>1</td><td>£0</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>Multimeter</td><td>1</td><td>£10–15</td></tr><tr><td>Two 2N3904 transistors from the same strip</td><td>2</td><td>10p</td></tr><tr><td>Resistors: 4.7 kΩ, 1 kΩ, 2.2 kΩ, two 100 Ω</td><td>5</td><td>10p</td></tr><tr><td>5 V from your Uno or a USB breadboard supply</td><td>1</td><td>£0</td></tr></table></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Build it</strong></label><div class="sc-body"><p>Unplug the USB. Hold each 2N3904 with its flat side towards you: E, B, C from left to right.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>5 V</td><td>4.7 kΩ, to Q1's C</td></tr><tr><td>Q1 C</td><td>Q1 B and Q2 B</td></tr><tr><td>Q1 E and Q2 E</td><td>GND</td></tr><tr><td>5 V</td><td>1 kΩ, to Q2's C</td></tr></table><p class="check"><strong>✅ Done when:</strong> Both bases are joined, and one of the collectors joins them.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Measure both currents</strong></label><div class="sc-body"><p>Measure the voltage across the 4.7 kΩ and across the 1 kΩ, and divide.</p><p class="check"><strong>✅ Done when:</strong> About 0.92 mA on the left, and within 10% of that on the right.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Change the load</strong></label><div class="sc-body"><p>Put 2.2 kΩ in place of the 1 kΩ.</p><p class="check"><strong>✅ Done when:</strong> Nearly the same current. The voltage across the load has doubled instead.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Warm one of them</strong></label><div class="sc-body"><p>Pinch Q2 between two fingers for 20 seconds, and watch the voltage across the load.</p><p class="check"><strong>✅ Done when:</strong> It grows by several percent. At the same base voltage, a warmer transistor carries more current. On a chip, both sit a hair apart and stay equally warm.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Calm it down</strong></label><div class="sc-body"><p>Put 100 Ω between each emitter and GND, and pinch again.</p><p class="check"><strong>✅ Done when:</strong> Much less change.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="16"><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Low voltage only: 5 V.</li><li>Don't connect a base straight to 5 V. The transistor would die at once.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Find the mirror in the LM358's circuit diagram in its datasheet. There are at least four.</li><li>Use a mirror to give an LED exactly the same current at 3 V and at 9 V.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Make a mirror that gives a quarter of its input current. You may use five transistors.</li><li>Find out why the Wilson mirror's two base currents cancel.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-h1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-h1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

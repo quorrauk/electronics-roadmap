@@ -2,6 +2,14 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
+## Degree Year 3, part 1: Analogue chips, Signal processing and Biomedical (Sparkbench 1.30.0)
+
+- **Analogue Integrated Circuits** (5 units): current mirrors, the differential pair, a CMOS op-amp from seven transistors, current feedback, switched capacitors and charge pumps.
+- **Digital Signal Processing** (5 units): poles and zeros on a map, linear-phase FIR filters, biquads and rounding, the FFT with phase, and changing the sampling rate.
+- **Biomedical Electronics** (5 units): body signals, instrumentation amplifiers, conductivity and biosensors, electrical safety with a risk file, and energy for wearables. Nothing puts electrodes on a body.
+- 15 new labs, each with an exact build page, including a guitar tuner and an echo on an Uno, and a pulse band that sleeps.
+- The offline cache name is `sparkbench-v53`.
+
 ## Degree syllabus: Year 2 is complete (Sparkbench 1.29.0)
 
 - **Electromagnetism** (8 units): fields, Gauss and Stokes, Maxwell's equations, capacitance, inductance, transmission lines, antennas and radar.

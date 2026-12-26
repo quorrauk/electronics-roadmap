@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A filter that keeps the shape · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-i2">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 3 · Digital Signal Processing, unit 2</span></div>
+    <h1>A filter that keeps the shape</h1>
+    <p class="lede-left">Many filters delay some tones more than others, and smear the wave. This one delays them all by the same 30 samples. The trick is that it reads the same from both ends.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Designs a low-pass from a formula.</li><li>Shows what a window does.</li><li>Cleans a wave, and proves that its shape survived.</li></ul><p class="muted">Lab for <a href="degree.html#dsp2">Digital Signal Processing, unit 2</a>. Time: an hour and a half. Cost: nothing.</p></section>
+    <h2>🐍 Design it</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>A filter has 61 numbers, and it's the same from both ends. By how many samples does it delay the signal?</p><details class="sc-why"><summary>Check your answer</summary><p>By the distance to its middle: <strong>30</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> A number.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-i2-fir.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Design a filter that treats every tone with the same delay, then prove it.
+import math
+
+RATE = 8000
+
+def design(cutoff, taps, window=True):      # a low-pass filter
+    mid = (taps - 1) / 2
+    h = []
+    for n in range(taps):
+        t = n - mid
+        # TODO 1: the ideal low-pass: sin(2 pi fc t) / (pi t), with fc = cutoff / RATE. In the middle it&#x27;s 2 fc
+        v = 0.0
+        if window:
+            # TODO 2: a Hamming window: 0.54 - 0.46 cos(2 pi n / (taps - 1))
+            v *= 1.0
+        h.append(v)
+    s = sum(h) or 1
+    return [v / s for v in h]               # so that a steady input keeps its size
+
+def run(h, x):
+    return [sum(h[k] * x[n - k] for k in range(len(h)) if n &gt;= k) for n in range(len(x))]
+
+def at(h, hz):                              # gain in dB and delay in samples
+    w = 2 * math.pi * hz / RATE
+    re = sum(v * math.cos(w * n) for n, v in enumerate(h)); im = -sum(v * math.sin(w * n) for n, v in enumerate(h))
+    size = math.hypot(re, im)
+    top = sum(n * v * math.cos(w * n) for n, v in enumerate(h)) * re - sum(n * v * math.sin(w * n) for n, v in enumerate(h)) * im
+    return 20 * math.log10(max(size, 1e-6)), top / max(size * size, 1e-12)
+
+for taps, window in ((61, False), (61, True), (21, True)):
+    h = design(1000, taps, window)
+    print(f&quot;\n{taps} taps, {&#x27;Hamming window&#x27; if window else &#x27;just cut off&#x27;}&quot;)
+    print(&quot;   same from both ends:&quot;, all(abs(a - b) &lt; 1e-12 for a, b in zip(h, h[::-1])))
+    for hz in (200, 500, 800, 1000, 1200, 1500, 2000, 3000):
+        db, delay = at(h, hz)
+        print(f&quot;   {hz:5} Hz {db:7.1f} dB   delay {delay:5.1f} samples&quot; if db &gt; -40 else f&quot;   {hz:5} Hz {db:7.1f} dB&quot;)
+    worst = max(at(h, hz)[0] for hz in range(1500, 4001, 10))
+    print(f&quot;   the loudest thing above 1500 Hz: {worst:.1f} dB&quot;)
+
+# a wave made of three tones, with a whistle on top
+x = [math.sin(2 * math.pi * 200 * n / RATE) + 0.5 * math.sin(2 * math.pi * 400 * n / RATE) + 0.3 * math.sin(2 * math.pi * 600 * n / RATE) for n in range(400)]
+dirty = [v + 0.8 * math.sin(2 * math.pi * 2500 * n / RATE) for n, v in enumerate(x)]
+h = design(1000, 61)
+y = run(h, dirty)
+wrong = max(abs(y[n] - x[n - 30]) for n in range(100, 400))
+print(f&quot;\nclean wave, 30 samples late: the worst difference is {wrong:.3f}&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> Tables full of −120 dB. The filter is empty, since both formulas are missing.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: the ideal low-pass</strong></label><div class="sc-body"><p>sin(2π f<sub>c</sub> t) ÷ (π t). In the middle, t is 0, and the value is 2 f<sub>c</sub>.</p><p class="check"><strong>✅ Done when:</strong> “just cut off”: 0 dB at 200 and 500 Hz, −5.8 dB at 1,000 Hz. But above 1,500 Hz something still gets through, at −30.4 dB.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: the window</strong></label><div class="sc-body"><p>The ideal filter is endless. You cut it off, and the hard edges leak. A window fades both ends out.</p><p class="check"><strong>✅ Done when:</strong> With the Hamming window: −55.2 dB above 1,500 Hz. That's 17 times quieter.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>What did it cost?</strong></label><div class="sc-body"><p>Compare the loss at 1,200 Hz with and without the window.</p><details class="sc-why"><summary>Check your answer</summary><p>−56 dB against −40. The slope is less steep. A window trades steepness for silence.</p></details><p class="check"><strong>✅ Done when:</strong> A trade in one sentence.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>What do more taps buy?</strong></label><div class="sc-body"><p>Compare 21 and 61 taps.</p><p class="check"><strong>✅ Done when:</strong> With 21, the slope is three times as wide, but the delay is 10 samples in place of 30, and it's three times less work.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>The proof</strong></label><div class="sc-body"><p>Read the last line. A wave from three tones, with a whistle on top, went through.</p><p class="check"><strong>✅ Done when:</strong> 30 samples late, the wave is the same to within 0.001. Its shape survived.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-i2.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># Design a filter that treats every tone with the same delay, then prove it.
+import math
+
+RATE = 8000
+
+def design(cutoff, taps, window=True):      # a low-pass filter
+    mid = (taps - 1) / 2
+    h = []
+    for n in range(taps):
+        t = n - mid
+        fc = cutoff / RATE
+        v = 2 * fc if t == 0 else math.sin(2 * math.pi * fc * t) / (math.pi * t)
+        if window:
+            v *= 0.54 - 0.46 * math.cos(2 * math.pi * n / (taps - 1))
+        h.append(v)
+    s = sum(h) or 1
+    return [v / s for v in h]               # so that a steady input keeps its size
+
+def run(h, x):
+    return [sum(h[k] * x[n - k] for k in range(len(h)) if n &gt;= k) for n in range(len(x))]
+
+def at(h, hz):                              # gain in dB and delay in samples
+    w = 2 * math.pi * hz / RATE
+    re = sum(v * math.cos(w * n) for n, v in enumerate(h)); im = -sum(v * math.sin(w * n) for n, v in enumerate(h))
+    size = math.hypot(re, im)
+    top = sum(n * v * math.cos(w * n) for n, v in enumerate(h)) * re - sum(n * v * math.sin(w * n) for n, v in enumerate(h)) * im
+    return 20 * math.log10(max(size, 1e-6)), top / max(size * size, 1e-12)
+
+for taps, window in ((61, False), (61, True), (21, True)):
+    h = design(1000, taps, window)
+    print(f&quot;\n{taps} taps, {&#x27;Hamming window&#x27; if window else &#x27;just cut off&#x27;}&quot;)
+    print(&quot;   same from both ends:&quot;, all(abs(a - b) &lt; 1e-12 for a, b in zip(h, h[::-1])))
+    for hz in (200, 500, 800, 1000, 1200, 1500, 2000, 3000):
+        db, delay = at(h, hz)
+        print(f&quot;   {hz:5} Hz {db:7.1f} dB   delay {delay:5.1f} samples&quot; if db &gt; -40 else f&quot;   {hz:5} Hz {db:7.1f} dB&quot;)
+    worst = max(at(h, hz)[0] for hz in range(1500, 4001, 10))
+    print(f&quot;   the loudest thing above 1500 Hz: {worst:.1f} dB&quot;)
+
+# a wave made of three tones, with a whistle on top
+x = [math.sin(2 * math.pi * 200 * n / RATE) + 0.5 * math.sin(2 * math.pi * 400 * n / RATE) + 0.3 * math.sin(2 * math.pi * 600 * n / RATE) for n in range(400)]
+dirty = [v + 0.8 * math.sin(2 * math.pi * 2500 * n / RATE) for n, v in enumerate(x)]
+h = design(1000, 61)
+y = run(h, dirty)
+wrong = max(abs(y[n] - x[n - 30]) for n in range(100, 400))
+print(f&quot;\nclean wave, 30 samples late: the worst difference is {wrong:.3f}&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Two formulas.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>The same from both ends</summary><pre class="snip"><code>all(abs(a - b) &lt; 1e-12 for a, b in zip(h, h[::-1]))</code></pre><p>That alone guarantees the same delay for every tone.</p></details><details class="sc-why"><summary>Keep the size</summary><pre class="snip"><code>return [v / s for v in h]</code></pre><p>The numbers must add up to 1, or a steady input would come out larger or smaller.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: 8,000 samples a second, 101 taps. How long is the delay? (50 samples: 6.25 ms.)</p></div></li></ol><h2>🎧 Listen to one</h2><ol class="sc-steps" start="10"><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr></table></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Take a recording</strong></label><div class="sc-body"><p>Record ten seconds of speech with a whistle or a fan in the background. Open it in <a href="https://www.audacityteam.org/" target="_blank" rel="noopener">Audacity</a>, which is free.</p><p class="check"><strong>✅ Done when:</strong> A wave on the screen.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Find the noise</strong></label><div class="sc-body"><p><strong>Analyze → Plot Spectrum</strong>.</p><p class="check"><strong>✅ Done when:</strong> A sharp peak for the whistle.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Filter it</strong></label><div class="sc-body"><p><strong>Effect → EQ and Filters → Filter Curve EQ</strong>. Drag everything above the voice down. It's an FIR filter with a few thousand taps.</p><p class="check"><strong>✅ Done when:</strong> The whistle is gone. If you go too low, the letters s and f go with it.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="15"><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Keep the volume low when you try filters on headphones. A mistake can be very loud.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Turn the low-pass into a high-pass: change the sign of every number, and add 1 to the middle one.</li><li>Where does the delay matter? Try to play an instrument with 50 ms of it.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Design one with at most 41 taps that is 40 dB down at 1,600 Hz.</li><li>Use a Kaiser window, and let the program choose its shape from the dB that you ask for.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-i2">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-i2";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>
