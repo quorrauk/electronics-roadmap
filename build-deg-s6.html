@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Is it linear? · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-s6">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 2 · Signals and Systems, unit 2</span></div>
+    <h1>Is it linear?</h1>
+    <p class="lede-left">Six black boxes. You can't open them, but two good tests tell you all you need. Then you do the same to a real circuit.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Tests any box for being linear and time-invariant.</li><li>Compares a divider with a diode on the bench.</li><li>Prints a verdict.</li></ul><p class="muted">Lab for <a href="degree.html#sas2">Signals and Systems, unit 2</a>. Time: 45 minutes in Python, 30 with parts. Cost: under £1 if you have an Uno.</p></section>
+    <h2>🐍 Part A: Test six boxes</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>Read box1 to box6 in the program below. For each, write yes or no twice: linear? Time-invariant?</p><p class="check"><strong>✅ Done when:</strong> Twelve answers on paper.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-s6-boxes.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Six black boxes. Which are linear, and which are time-invariant? Only tests can tell.
+import random
+
+def box1(x): return [2 * v for v in x]
+def box2(x): return [v + 1 for v in x]
+def box3(x): return [(x[k] + x[k - 1] + x[k - 2]) / 3 if k &gt; 1 else sum(x[:k + 1]) / 3 for k in range(len(x))]
+def box4(x): return [max(v, 0) for v in x]
+def box5(x): return [v * k / 10 for k, v in enumerate(x)]
+def box6(x):
+    y, out = 0, []
+    for v in x:
+        y += 0.2 * (v - y)
+        out.append(y)
+    return out
+
+def close(a, b): return all(abs(p - q) &lt; 1e-9 for p, q in zip(a, b))
+
+def linear(box):
+    # TODO 1: feed it a, then b, then 3a + 2b. Is the last answer 3 times the first plus 2 times the second?
+    return None
+
+def time_invariant(box):
+    # TODO 2: feed it a signal, then the same signal 5 samples later. Is the answer the same, 5 samples later?
+    return None
+
+random.seed(1)
+for n, box in enumerate((box1, box2, box3, box4, box5, box6), 1):
+    print(f&quot;box {n}:   linear {linear(box)}   time-invariant {time_invariant(box)}&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> Six lines that say None. The two tests are yours to write.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: linear</strong></label><div class="sc-body"><p>Make two random signals a and b. Compare what comes out for 3a + 2b with 3 times one output plus 2 times the other. Use <code>close()</code>, because floats are never exactly equal.</p><p class="check"><strong>✅ Done when:</strong> Boxes 2 and 4 say False.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: time-invariant</strong></label><div class="sc-body"><p>Put five zeros in front of a signal. The output should be the same as before, five samples later.</p><p class="check"><strong>✅ Done when:</strong> Only box 5 says False.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-s6-tested.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># Six black boxes. Which are linear, and which are time-invariant? Only tests can tell.
+import random
+
+def box1(x): return [2 * v for v in x]
+def box2(x): return [v + 1 for v in x]
+def box3(x): return [(x[k] + x[k - 1] + x[k - 2]) / 3 if k &gt; 1 else sum(x[:k + 1]) / 3 for k in range(len(x))]
+def box4(x): return [max(v, 0) for v in x]
+def box5(x): return [v * k / 10 for k, v in enumerate(x)]
+def box6(x):
+    y, out = 0, []
+    for v in x:
+        y += 0.2 * (v - y)
+        out.append(y)
+    return out
+
+def close(a, b): return all(abs(p - q) &lt; 1e-9 for p, q in zip(a, b))
+
+def linear(box):
+    a = [random.uniform(-1, 1) for _ in range(30)]
+    b = [random.uniform(-1, 1) for _ in range(30)]
+    both = box([3 * p + 2 * q for p, q in zip(a, b)])
+    return close(both, [3 * p + 2 * q for p, q in zip(box(a), box(b))])
+
+def time_invariant(box):
+    a = [random.uniform(-1, 1) for _ in range(30)]
+    return close(box([0] * 5 + a)[5:], box(a))
+
+random.seed(1)
+for n, box in enumerate((box1, box2, box3, box4, box5, box6), 1):
+    print(f&quot;box {n}:   linear {linear(box)}   time-invariant {time_invariant(box)}&quot;)</code></pre></details></details><details class="sc-why"><summary>Check your answer</summary><p>1 yes yes, 2 <strong>no</strong> yes, 3 yes yes, 4 <strong>no</strong> yes, 5 yes <strong>no</strong>, 6 yes yes.</p></details><p class="check"><strong>✅ Done when:</strong> You know why box 2, a straight line, isn't linear: nothing in should give nothing out.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Both checks in one</summary><pre class="snip"><code>[3 * p + 2 * q for p, q in zip(a, b)]</code></pre><p>Scaling and adding at the same time. If the box gets this right for random signals, it's linear with near certainty.</p></details><details class="sc-why"><summary>The last test on the bench</summary><pre class="snip"><code>(out1 + out2) * in / (in1 + in2)</code></pre><p>The two smaller answers are added, then scaled to the voltage that was really there. A linear circuit must land on it.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: which boxes fail the linear test? (2 and 4.)</p></div></li></ol><h2>🛠️ Part B: Test two real circuits</h2><ol class="sc-steps" start="7"><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🍞 Breadboard and jumper wires</summary><p><strong>What it is:</strong> Joins parts without soldering. Each row of five holes is one metal clip.</p><p><strong>Why it's here:</strong> Holds the whole circuit.</p></details><details class="sc-why"><summary>〰️ 1 kΩ and two 10 kΩ resistors</summary><p><strong>What it is:</strong> Brown-black-red, and brown-black-orange.</p><p><strong>Why it's here:</strong> The filter and the loads.</p></details><details class="sc-why"><summary>🔋 100 µF electrolytic capacitor</summary><p><strong>What it is:</strong> The stripe marks −.</p><p><strong>Why it's here:</strong> Turns the Uno's pulses into a steady voltage.</p></details><details class="sc-why"><summary>🔺 1N4148 diode</summary><p><strong>What it is:</strong> The black ring is the cathode.</p><p><strong>Why it's here:</strong> The suspect.</p></details></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Breadboard and jumper wires</td><td>1</td><td>£5</td></tr><tr><td>1 kΩ and two 10 kΩ resistors</td><td>3</td><td>15p</td></tr><tr><td>100 µF electrolytic capacitor</td><td>1</td><td>15p</td></tr><tr><td>1N4148 diode</td><td>1</td><td>5p</td></tr></table></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Wire the source and a divider</strong></label><div class="sc-body"><p>Unplug the USB.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Uno pin 9</td><td>1 kΩ, to IN</td></tr><tr><td>IN</td><td>100 µF + and Uno A0</td></tr><tr><td>IN</td><td>10 kΩ, to OUT</td></tr><tr><td>OUT</td><td>Uno A1, and the other 10 kΩ to GND</td></tr><tr><td>Capacitor − (stripe)</td><td>GND</td></tr></table><p class="check"><strong>✅ Done when:</strong> IN and OUT are two separate rows.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-s6.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Is this circuit linear? Puts in 1 V, 2 V and 3 V, and checks that the answers add up.
+// Board: Arduino Uno
+// Pin 9 -&gt; 1 k -&gt; node IN (A0), 100 uF from IN to GND. Circuit under test: IN -&gt; part -&gt; OUT (A1), 10 k from OUT to GND.
+
+float in, out;
+
+void tryVolts(float want) {
+  analogWrite(9, want * 51);
+  delay(1500);                              // 15 time constants
+  long a = 0, b = 0;
+  for (int i = 0; i &lt; 200; i++) { a += analogRead(A0); b += analogRead(A1); delay(1); }
+  in = a / 200.0 * 5 / 1023;
+  out = b / 200.0 * 5 / 1023;
+  Serial.print(&quot;in &quot;); Serial.print(in, 3); Serial.print(&quot; V   out &quot;); Serial.print(out, 3);
+  Serial.print(&quot; V   out/in &quot;); Serial.println(out / in, 3);
+}
+
+void setup() { Serial.begin(115200); pinMode(9, OUTPUT); }
+
+void loop() {
+  tryVolts(1); float in1 = in, out1 = out;
+  tryVolts(2); float in2 = in, out2 = out;
+  tryVolts(3);
+  float expected = (out1 + out2) * in / (in1 + in2);   // what a linear circuit would give
+  Serial.print(&quot;Linear would give &quot;); Serial.print(expected, 3);
+  Serial.print(&quot; V, and it gave &quot;); Serial.print(out, 3);
+  Serial.println(fabs(out - expected) &lt; 0.05 ? &quot; V: linear&quot; : &quot; V: NOT linear&quot;);
+  Serial.println();
+  delay(1000);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> Three lines with an out/in of 0.500, then “linear”.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Swap in the diode</strong></label><div class="sc-body"><p>Unplug. Take out the 10 kΩ between IN and OUT, and put the diode there with its black ring towards OUT.</p><p class="check"><strong>✅ Done when:</strong> out/in is about 0.49, 0.71 and 0.80, and the verdict is “NOT linear”.</p></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Is it linear for small changes?</strong></label><div class="sc-body"><p>In the sketch try 2.9, 0.1 and 3.0 V, and look only at how much OUT changes from 2.9 to 3.0 V.</p><p class="check"><strong>✅ Done when:</strong> It changes by nearly 0.1 V. Round one working point, even a diode is almost a straight line.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="13"><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Check the capacitor's stripe and the diode's ring before you plug in.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Test an LED, a transistor and a long wire.</li><li>Test an op-amp close to its supply voltage.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Invent a box that passes the linear test for 3a + 2b but isn't linear.</li><li>Play a pure tone through a cheap speaker, record it, and look for new frequencies.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-s6">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-s6";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

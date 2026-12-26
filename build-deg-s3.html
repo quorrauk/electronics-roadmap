@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A heart-rate filter on a chip · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-s3">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 2 · Signals and Systems, unit 6</span></div>
+    <h1>A heart-rate filter on a chip</h1>
+    <p class="lede-left">A finger sensor's signal is buried under drift and mains hum. Five lines of filter dig out the beats.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Works out the filter's numbers from the frequencies that you want.</li><li>Tests it on a signal that's spoilt on purpose.</li><li>Counts your pulse with an Arduino.</li></ul><p class="muted">Lab for <a href="degree.html#sas6">Signals and Systems, unit 6</a>. Time: 45 minutes in Python, 45 with parts. Cost: about £5 if you have an Uno.</p></section>
+    <h2>🐍 Part A: Design it</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Write the specification</strong></label><div class="sc-body"><p>What's the slowest and the fastest pulse you want to see, in Hz? What must go, and at which frequency?</p><details class="sc-why"><summary>Check your answer</summary><p>42 to 180 beats a minute is <strong>0.7 to 3 Hz</strong>. Away with drift from breathing and moving (below 0.2 Hz) and with 50 Hz hum.</p></details><p class="check"><strong>✅ Done when:</strong> Two numbers for the pass band and two things to remove.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-s3-design.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># A filter for a pulse sensor: keep 0.7 to 3 Hz (42 to 180 beats a minute), lose drift and mains hum.
+import cmath, math, random
+RATE = 100                                      # samples a second
+
+def alpha(cut):                                 # smoothing for a cut-off in hertz
+    return 1 - math.exp(-2 * math.pi * cut / RATE)
+
+SLOW, FAST = alpha(0.4), alpha(4)
+
+def filtered(x):
+    slow, slow2, one, two, out = x[0], 0, 0, 0, []
+    for v in x:
+        slow += SLOW * (v - slow)               # follows only the drift...
+        v -= slow                               # ...so take it away
+        slow2 += SLOW * (v - slow2)             # and once more
+        v -= slow2
+        one += FAST * (v - one)                 # then smooth twice
+        two += FAST * (one - two)
+        out.append(two)
+    return out
+
+def gain(hertz):                                # the same filter as a formula, with z
+    z = cmath.exp(2j * cmath.pi * hertz / RATE)
+    low = lambda a: a / (1 - (1 - a) / z)
+    return abs((1 - low(SLOW)) ** 2 * low(FAST) ** 2)
+
+print(f&quot;SLOW = {SLOW:.4f}   FAST = {FAST:.4f}&quot;)
+for hertz in (0.05, 0.2, 0.7, 1.2, 2, 3, 10, 50):
+    print(f&quot;{hertz:6} Hz   gain {gain(hertz):.3f}   &quot; + &quot;#&quot; * round(40 * gain(hertz)))
+
+random.seed(1)
+def raw(k):                                     # 72 beats a minute, plus everything that spoils it
+    t = k / RATE
+    beat = math.exp(-((t * 1.2) % 1 - 0.3) ** 2 / 0.01)
+    return 500 + 10 * beat + 20 * math.sin(2 * math.pi * 0.08 * t) + 8 * math.sin(2 * math.pi * 49.7 * t) + random.gauss(0, 1.5)
+x = [raw(k) for k in range(3000)]
+y = filtered(x)
+
+def beats(x):                                   # count crossings through a third of the recent peak
+    top, up, count = 0, False, 0
+    for v in x:
+        top = max(v, top * 0.995)
+        if v &gt; top / 3 and not up:
+            count, up = count + 1, True
+        if v &lt; 0:
+            up = False
+    return count
+middle = sum(x) / len(x)
+print(&quot;Beats counted in 25 s:   raw&quot;, beats([v - middle for v in x[500:]]), &quot;  filtered&quot;, beats(y[500:]), &quot;  true 30&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> SLOW = 0.0248 and FAST = 0.2222. The gain is 0.81 at 1.2 Hz, and 0.015 at both 0.05 Hz and 50 Hz. The raw signal gives 147 beats, the filtered one 30.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Do it by ear and eye</strong></label><div class="sc-body"><p>In <code>filtered()</code>, take away the second high-pass (the two lines with <code>slow2</code>). Count again.</p><p class="check"><strong>✅ Done when:</strong> With the drift only half removed, it misses some beats. That's why there are two stages.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Move the cut-offs</strong></label><div class="sc-body"><p>Try <code>alpha(0.7), alpha(3)</code>, exactly the edges of your band.</p><details class="sc-why"><summary>Why is that worse?</summary><p>Each stage already takes away 30% at its cut-off, and two take away half. So put the cut-offs a little <strong>outside</strong> the band that you want to keep.</p></details><p class="check"><strong>✅ Done when:</strong> The gain at 1.2 Hz falls from 0.81 to about 0.62.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>From hertz to a number</summary><pre class="snip"><code>1 - math.exp(-2 * math.pi * cut / RATE)</code></pre><p>The pole of an RC filter, moved from smooth time to samples: z = e^(sT).</p></details><details class="sc-why"><summary>A line that follows you</summary><pre class="snip"><code>top = max(two, top * 0.995);</code></pre><p>Everybody's signal has a different size. The threshold is a third of the recent peak, and the peak is slowly forgotten.</p></details><details class="sc-why"><summary>Impossible beats</summary><pre class="snip"><code>if (gap &gt; 330 &amp;&amp; gap &lt; 1500)</code></pre><p>No heart at rest beats every 0.2 s. Throwing out nonsense is part of the design.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: what gain is left at 50 Hz? (About 0.015.)</p></div></li></ol><h2>🛠️ Part B: Your own pulse</h2><ol class="sc-steps" start="6"><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>❤️ Analogue pulse sensor module</summary><p><strong>What it is:</strong> A round board with a green LED and three wires. Many are sold as “XD-58C”.</p><p><strong>Why it's here:</strong> Shines light into your finger and measures what comes back.</p></details></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>Analogue pulse sensor module</td><td>1</td><td>£3–5</td></tr></table></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Wire it</strong></label><div class="sc-body"><p>Unplug the USB.</p><table class="sc-table"><tr><th>From</th><th>To</th></tr><tr><td>Module +</td><td>Uno 5V</td></tr><tr><td>Module −</td><td>GND</td></tr><tr><td>Module S</td><td>Uno A0</td></tr></table><p class="check"><strong>✅ Done when:</strong> Three wires.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-s3.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Pulse meter: filters a finger sensor at 100 readings a second and counts beats.
+// Board: Arduino Uno
+// Pulse sensor module: signal to A0. LED on pin 13 blinks with each beat.
+
+const float SLOW = 0.0248, FAST = 0.2222;           // from deg-s3-design.py
+float slow = 500, slow2 = 0, one = 0, two = 0, top = 0;
+bool up = false;
+unsigned long next = 0, lastBeat = 0;
+float bpm = 0;
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(LED_BUILTIN, OUTPUT);
+  slow = analogRead(A0);
+}
+
+void loop() {
+  if ((long)(millis() - next) &lt; 0) return;
+  next += 10;
+  float x = analogRead(A0);
+  slow += SLOW * (x - slow);
+  x -= slow;                                        // take the drift away...
+  slow2 += SLOW * (x - slow2);
+  x -= slow2;                                       // ...twice
+  one += FAST * (x - one);                          // then smooth twice
+  two += FAST * (one - two);
+  top = max(two, top * 0.995);
+  if (two &gt; top / 3 &amp;&amp; top &gt; 1.5 &amp;&amp; !up) {
+    up = true;
+    unsigned long now = millis(), gap = now - lastBeat;
+    lastBeat = now;
+    if (gap &gt; 330 &amp;&amp; gap &lt; 1500) {                  // 40 to 180 beats a minute
+      float rate = 60000.0 / gap;
+      bpm = bpm ? bpm + 0.25 * (rate - bpm) : rate;
+      Serial.print(&quot;beat, &quot;); Serial.println(bpm, 0);
+    }
+  }
+  if (two &lt; 0) up = false;
+  digitalWrite(LED_BUILTIN, up);
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> Rest a fingertip on the green light and keep still. After a few seconds you get one line for each beat, and the Uno's own LED blinks with it.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Check it</strong></label><div class="sc-body"><p>Count your pulse at your wrist for 30 s and double it. Compare.</p><p class="check"><strong>✅ Done when:</strong> Within about 5 beats a minute while you sit still.</p><p class="why">🤔 <strong>It jumps when I move</strong> Movement changes the blood in your fingertip too, at just the same frequencies. No filter can part two things with the same frequency. Smartwatches use a motion sensor as well, to know when not to trust the light.</p></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Press harder</strong></label><div class="sc-body"><p>Press very hard, then very lightly.</p><p class="check"><strong>✅ Done when:</strong> Too hard squeezes the blood out, and the signal vanishes. Light and steady works best.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="12"><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>This is a learning project and not a medical device. Don't use it to make decisions about your health.</li><li>Run it from a laptop on battery, or a USB power bank, while the sensor touches you.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Make a prop's heart glow with your own beat.</li><li>Print the time between beats and see it change as you breathe.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Replace the two smoothing stages with a 25-point FIR. Which one follows a sudden change better?</li><li>Find the pulse with autocorrelation from unit 1, and compare it on a noisy signal.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-s3">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-s3";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

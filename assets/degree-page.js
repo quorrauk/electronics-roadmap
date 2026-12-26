@@ -13,7 +13,7 @@
     : `<li><b>${esc(u.title)}</b>${u.lab ? `<br><span class="hint">Lab: ${esc(u.lab)}</span>` : ""}${u.old ? `<br>${build(u.old, "Build for this unit")}` : ""}</li>`;
   const mod = (m) => {
     const any = m.units.some((u) => u.lesson), head = `<span class="hint">${m.credits} credits · ${esc(m.term)} · ${m.units.length} units${any ? "" : " · planned"}</span>`;
-    return any ? `<section id="${m.id}"><h3>${esc(m.title)}</h3><p>${head}</p>${m.units.map(unit).join("")}</section>`
+    return any ? `<details class="mp-group" id="${m.id}"><summary><b>${esc(m.title)}</b><br>${head}</summary>${m.units.map(unit).join("")}</details>`
       : `<details class="card" id="${m.id}"><summary><b>${esc(m.title)}</b><br>${head}</summary>${m.note ? `<p>${esc(m.note)}</p>` : ""}<ol>${m.units.map(unit).join("")}</ol></details>`;
   };
   root.insertAdjacentHTML("beforeend", `<h1>🎓 Degree syllabus</h1>
@@ -36,6 +36,7 @@
   root.addEventListener("click", (e) => { const b = e.target.closest("[data-new]"); if (b) ask(G.byId[b.dataset.new]); });
   const open = () => {
     const d = location.hash && document.getElementById(location.hash.slice(1)); if (!d) return;
+    const group = d.parentElement.closest("details"); if (group) group.open = true;
     if (d.tagName === "DETAILS") { d.open = true; if (d.classList.contains("mp-mod")) fill(d); }
     d.scrollIntoView();
   };

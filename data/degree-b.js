@@ -179,6 +179,69 @@
       ],
       quiz: [Q("Three good runs in a row. Is it proved to work 90% of the time?", ["Yes", "No"], 1, "Even a 70% robot does that one time in three.")],
       challenge: "Cope with furniture in the room." },
+    { id: "deg-n1", after: 13, title: "Is it random?", summary: "Score a coin, a bent coin and your own Arduino's noise with three tests.",
+      skills: ["Probability", "Standard deviation", "Random bits"], parts: ["Python (online or on your computer)", "Optional: Uno, a jumper wire"],
+      online: { mode: "online", parts: [], note: "Run the Python part in your browser. The Uno part is optional." },
+      steps: [
+        S("Predict", "<p>A 60% coin is tossed 4,000 times. How many standard deviations from fair is that?</p>", "About 12.6.", "σ = √(n × p × (1 − p))."),
+        S("Prototype: judge your noise", "<p>Test the last bit of a floating input for ones and for changes.</p>", "Two scores, and a verdict you can defend.", "A score beyond 3 is very unlikely to be luck.", { why: "Passwords, games and simulations all need numbers that nobody can guess." })
+      ],
+      quiz: [Q("0, 1, 0, 1, 0, 1 … has exactly half ones. Is it random?", ["Yes", "No"], 1, "One test isn't enough. It changes every single time.")],
+      challenge: "Write a fourth test: the longest run." },
+    { id: "deg-n2", after: 13, title: "Honest error bars", summary: "Say what a batch of resistors averages, and by how much you could be wrong.",
+      skills: ["Mean and spread", "Confidence ranges", "Systematic errors"], parts: ["Python (online or on your computer)", "Optional: ten resistors, multimeter"],
+      online: { mode: "online", parts: [], note: "Run it in your browser. Measure real resistors when you have some." },
+      steps: [
+        S("By hand", "<p>Find the mean, spread and error of the mean of 98, 100, 101 and 101.</p>", "100, 1.41 and 0.71.", "Divide the squares by n − 1."),
+        S("Prototype: test your claim", "<p>Simulate 2,000 batches and count how often the 95% range holds the true mean.</p>", "Close to 95%.", "Use the t number for your count of readings.", { why: "A reading without an error bar can't prove anything." })
+      ],
+      quiz: [Q("Does averaging remove your meter's 0.5% error?", ["Yes", "No"], 1, "It's the same in every reading.")],
+      challenge: "How many readings give ± 0.5 Ω?" },
+    { id: "deg-n3", after: 13, title: "Two linked circuits", summary: "Find the two natural speeds of a linked pair of RC circuits, then measure one.",
+      skills: ["Eigenvalues", "Differential equations", "Curve measurement"], parts: ["Python (online or on your computer)", "Optional: Uno, two 10 kΩ, two 100 µF"],
+      online: { mode: "online", parts: [], note: "Run the Python part in your browser. The Uno part is optional." },
+      steps: [
+        S("Write the matrix", "<p>Two equal RC circuits in a row, RC = 1 s. Write dA/dt and dB/dt.</p>", "−2A + B, and A − B.", "Add up the currents into each capacitor."),
+        S("Prototype: measure the slow one", "<p>Let both capacitors empty and time the fall after the first two seconds.</p>", "About 2.6 s, and B ÷ A near 1.6.", "Wait until the fast part has died away.", { why: "Bridges, filters and robots all have natural speeds like these." })
+      ],
+      quiz: [Q("What does an eigenvalue of −0.5 per second mean?", ["A pattern that fades with a time constant of 2 s", "A pattern that grows"], 0, "τ = 1 ÷ 0.5.")],
+      challenge: "Add a third circuit." },
+    { id: "deg-n4", after: 13, title: "Write a small simulator", summary: "Step a ringing circuit through time in two ways, and find out why one of them lies.",
+      skills: ["Euler and midpoint", "Error against step size", "Newton's method"], parts: ["Python (online or on your computer)"],
+      online: { mode: "online", parts: [], note: "Everything runs in your browser." },
+      steps: [
+        S("Two slopes", "<p>Write dv/dt and di/dt for a capacitor that empties through L and R.</p>", "−i ÷ C, and (v − iR) ÷ L.", "What's left after the resistor is across the coil."),
+        S("Prototype: two methods", "<p>Write the slopes, the midpoint method and Newton's method for a diode.</p>", "Midpoint is off by 0.0024 V with 1,000 steps, and Euler by 0.40 V.", "Take half a step first, and read the slope there.", { why: "It's what LTspice does when you press Run." })
+      ],
+      quiz: [Q("You halve Euler's step. What happens to its error?", ["It halves", "It falls four times"], 0, "Euler is a first-order method.")],
+      challenge: "Write the four-slope Runge–Kutta method." },
+    { id: "deg-s5", after: 13, title: "Four mystery signals", summary: "Name the type of four unlabelled signals by measuring them.",
+      skills: ["Energy and power", "Autocorrelation", "Sampling"], parts: ["Python (online or on your computer)", "Optional: Uno, light sensor, 10 kΩ"],
+      online: { mode: "online", parts: [], note: "Run the Python part in your browser. The Uno part is optional." },
+      steps: [
+        S("Make a table", "<p>For each signal: its average, does it repeat, energy or power, known or random?</p>", "An empty table with four rows.", "Look at the numbers only."),
+        S("Prototype: light in your room", "<p>Find out whether your lamps flicker, and how fast.</p>", "Many mains lamps repeat every 10 ms.", "Compare the signal with a later copy of itself.", { why: "Sorting a signal first tells you which tools will work." })
+      ],
+      quiz: [Q("A clap: energy or power signal?", ["Energy", "Power"], 0, "It ends.")],
+      challenge: "Count a fan's blades with light." },
+    { id: "deg-s6", after: 13, title: "Is it linear?", summary: "Write two tests that find out if a black box is linear and time-invariant.",
+      skills: ["Superposition", "Time invariance", "Black-box testing"], parts: ["Python (online or on your computer)", "Optional: Uno, 1N4148, resistors, 100 µF"],
+      online: { mode: "online", parts: [], note: "Run the Python part in your browser. The Uno part is optional." },
+      steps: [
+        S("Predict", "<p>Is y = x + 1 linear?</p>", "No.", "What comes out if nothing goes in?"),
+        S("Prototype: divider against diode", "<p>Compare the answer to a sum with the sum of the answers.</p>", "The divider passes and the diode fails.", "Feed in 1, 2 and 3 V.", { why: "Every method in this module works only on systems that pass." })
+      ],
+      quiz: [Q("A pure 1 kHz tone goes in, and 1 kHz and 2 kHz come out. Linear?", ["Yes", "No"], 1, "LTI systems can't make new frequencies.")],
+      challenge: "Test an op-amp near its supply voltage." },
+    { id: "deg-s7", after: 13, title: "Put a sound in a room", summary: "Write convolution in four lines and play a tune in a room of your choice.",
+      skills: ["Convolution", "Impulse response", "WAV files"], parts: ["Python (online or on your computer)", "Optional: a phone to record a clap"],
+      online: { mode: "online", parts: [], note: "The chart works in your browser. To hear the result, run it on a computer." },
+      steps: [
+        S("By hand", "<p>Work out [1, 2, 3] ∗ [1, 1].</p>", "1, 3, 5, 3.", "One row for each input sample, then add the columns."),
+        S("Prototype: your stairwell", "<p>Record one clap and use it as the impulse response.</p>", "Your tune sounds as if it's played there.", "Every sample starts its own copy of the echo.", { why: "Film sound, guitar effects and phone calls all use it." })
+      ],
+      quiz: [Q("How long is 8,000 samples convolved with 4,000?", ["8,000", "11,999", "12,000"], 1, "8,000 + 4,000 − 1.")],
+      challenge: "Do it through the FFT." },
     { id: "deg-p1", after: 8, title: "Motor drivers and H-bridges", summary: "Drive motors forwards and backwards and control their speed, first with a simulator, then with a real driver.",
       skills: ["H-bridges", "PWM speed control", "MOSFETs as switches", "Back-EMF"], parts: ["Tinkercad", "Optional: DRV8833 or L293D, small DC motor"],
       online: { mode: "mixed", parts: [4], note: `${F.tinkercad} has an L293D and DC motors. Step 4 uses a real driver board.` },

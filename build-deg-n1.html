@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Is your noise random? · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-n1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Year 2 · Mathematics for Engineers, unit 1</span></div>
+    <h1>Is your noise random?</h1>
+    <p class="lede-left">The last digit of a noisy reading jumps about. Is that as good as tossing a coin? Three tests will tell you.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Tests a stream of bits in three ways.</li><li>Turns a bent coin into a fair one.</li><li>Judges the noise from your own Arduino.</li></ul><p class="muted">Lab for <a href="degree.html#mfe1">Mathematics for Engineers, unit 1</a>. Time: 45 minutes in Python, 30 with an Uno. Cost: nothing if you have one.</p></section>
+    <h2>🐍 Part A: Judge five sources</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Guess first</strong></label><div class="sc-body"><p>A coin lands on heads 60% of the time. You toss it 4,000 times. How many standard deviations is that from fair?</p><details class="sc-why"><summary>Check your answer</summary><p>For a fair coin σ = √(4,000 × 0.5 × 0.5) = 31.6. You expect 2,400 heads, which is 400 more than 2,000. 400 ÷ 31.6 = <strong>12.6</strong>.</p></details><p class="check"><strong>✅ Done when:</strong> A number. Anything above 3 is very unlikely to be luck.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-n1-random.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Is it random? Three tests for a stream of 0s and 1s.
+import random, math
+
+def ones_test(bits):                     # should be half ones
+    n, k = len(bits), sum(bits)
+    return (k - n / 2) / math.sqrt(n / 4)
+
+def change_test(bits):                   # should change about half of the time
+    n = len(bits) - 1
+    changes = sum(a != b for a, b in zip(bits, bits[1:]))
+    return (changes - n / 2) / math.sqrt(n / 4)
+
+def byte_test(bits):                     # every group of 4 should turn up equally often
+    counts = [0] * 16
+    for i in range(0, len(bits) - 3, 4):
+        counts[bits[i] * 8 + bits[i + 1] * 4 + bits[i + 2] * 2 + bits[i + 3]] += 1
+    expected = sum(counts) / 16
+    chi = sum((c - expected) ** 2 / expected for c in counts)
+    return (chi - 15) / math.sqrt(30)    # 15 on average, give or take 5.5
+
+def even_out(bits):                      # von Neumann&#x27;s trick: 01 -&gt; 0, 10 -&gt; 1, drop 00 and 11
+    return [a for a, b in zip(bits[::2], bits[1::2]) if a != b]
+
+random.seed(1)
+N = 4000
+sources = {
+    &quot;a fair coin&quot;:             [random.randint(0, 1) for _ in range(N)],
+    &quot;a bent coin (60% ones)&quot;:  [int(random.random() &lt; 0.6) for _ in range(N)],
+    &quot;0, 1, 0, 1 ...&quot;:          [i % 2 for i in range(N)],
+}
+sticky = [0]
+while len(sticky) &lt; N:                   # a bit that likes to stay as it is
+    sticky.append(sticky[-1] if random.random() &lt; 0.7 else 1 - sticky[-1])
+sources[&quot;a sticky bit&quot;] = sticky
+sources[&quot;the bent coin, evened out&quot;] = even_out(sources[&quot;a bent coin (60% ones)&quot;])
+
+print(&quot;Beyond +3 or -3 means: probably not random.&quot;)
+for name, bits in sources.items():
+    print(f&quot;{name:28}{len(bits):5} bits   ones {ones_test(bits):6.1f}   changes {change_test(bits):6.1f}   groups {byte_test(bits):6.1f}&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> A table of five sources and three scores. Only “a fair coin” and “the bent coin, evened out” stay between −3 and 3 in all three.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Read the table</strong></label><div class="sc-body"><p>Which test catches 0, 1, 0, 1 …? Which one catches the sticky bit?</p><details class="sc-why"><summary>Check your answer</summary><p>0, 1, 0, 1 has exactly half ones, so the first test is happy. The changes test scores 63. The sticky bit hardly ever changes: −25. <strong>No single test is enough.</strong></p></details><p class="check"><strong>✅ Done when:</strong> You can say what each test looks for.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Why does evening out work?</strong></label><div class="sc-body"><p>Take the bits in pairs. For a coin with 60% heads, how likely is heads-tails? And tails-heads?</p><details class="sc-why"><summary>Check your answer</summary><p>0.6 × 0.4 and 0.4 × 0.6: exactly the same. So keep only those pairs, and use the first of the two. You lose half or more of the bits, but what's left is fair.</p></details><p class="check"><strong>✅ Done when:</strong> You can also say when it fails: when the tosses influence each other, as in the sticky bit.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>How far from half?</summary><pre class="snip"><code>(k - n / 2) / math.sqrt(n / 4)</code></pre><p>The number of ones, minus what you'd expect, in units of σ. It turns “a bit too many” into a number that you can judge.</p></details><details class="sc-why"><summary>Keep the first of an uneven pair</summary><pre class="snip"><code>if a != b</code></pre><p>John von Neumann's trick from 1951. It works without knowing how bent the coin is.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: how many of the bent coin's 4,000 bits are left after evening it out? (About 960.)</p></div></li></ol><h2>🛠️ Part B: Judge your Arduino</h2><ol class="sc-steps" start="6"><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details><details class="sc-why"><summary>🧠 Arduino Uno and USB cable</summary><p><strong>What it is:</strong> A small computer with pins that can switch and measure voltages.</p><p><strong>Why it's here:</strong> Drives the experiment and takes the readings.</p></details><details class="sc-why"><summary>🟡 A 10 cm jumper wire</summary><p><strong>What it is:</strong> Any wire.</p><p><strong>Why it's here:</strong> An aerial for noise, in A0.</p></details></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr><tr><td>Arduino Uno and USB cable</td><td>1</td><td>£10–25</td></tr><tr><td>A 10 cm jumper wire</td><td>1</td><td>5p</td></tr></table></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Plug in a wire</strong></label><div class="sc-body"><p>Put one end of the wire in <strong>A0</strong> and leave the other end in the air.</p><p class="check"><strong>✅ Done when:</strong> One wire and nothing else.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Upload the code</strong></label><div class="sc-body"><ol><li>Install the <a href="https://www.arduino.cc/en/software" target="_blank" rel="noopener">Arduino IDE 2</a>.</li><li>Plug the Uno in by USB. Choose <strong>Tools → Board → Arduino AVR Boards → Arduino Uno</strong> and pick its port under <strong>Tools → Port</strong>.</li><li>Paste the code below into a new sketch and click Upload (→).</li><li>Open <strong>Tools → Serial Monitor</strong> and set it to <strong>115200</strong> baud.</li></ol><details class="g-code" open><summary>⌨️ deg-n1.ino (the full program)</summary><button type="button" class="copy">Copy</button><pre><code>// Tests how random the lowest bit of a noisy reading is.
+// Board: Arduino Uno
+// Nothing on A0 but a 10 cm wire in the air.
+
+const int N = 4000;
+
+void test(bool evenOut) {
+  long ones = 0, changes = 0;
+  bool last = false;
+  int count = 0;
+  long tries = 0;
+  while (count &lt; N &amp;&amp; tries &lt; 40000L) {
+    bool bit = analogRead(A0) &amp; 1;
+    delayMicroseconds(130);
+    tries++;
+    if (evenOut) {                      // take two, keep the first only if they differ
+      bool second = analogRead(A0) &amp; 1;
+      delayMicroseconds(130);
+      if (bit == second) continue;
+    }
+    ones += bit;
+    if (count &gt; 0 &amp;&amp; bit != last) changes++;
+    last = bit;
+    count++;
+  }
+  float half = count / 2.0, spread = sqrt(count) / 2;
+  Serial.print(evenOut ? &quot;evened out: &quot; : &quot;as it comes: &quot;);
+  Serial.print(count);                          Serial.print(&quot; bits, ones &quot;);
+  Serial.print(100.0 * ones / count, 1);        Serial.print(&quot;%, score &quot;);
+  Serial.print((ones - half) / spread, 1);      Serial.print(&quot;, changes score &quot;);
+  Serial.println((changes - half) / spread, 1);
+}
+
+void setup() { Serial.begin(115200); }
+
+void loop() {
+  test(false);
+  test(true);
+  Serial.println();
+}</code></pre></details><p class="check"><strong>✅ Done when:</strong> Two lines every few seconds, with a score each for the number of ones and for changes.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Try to spoil it</strong></label><div class="sc-body"><p>Connect the wire to GND. Then to 3.3V. Then hold it. Then lay it along a mains lead (on the outside of the insulation).</p><p class="check"><strong>✅ Done when:</strong> Tied to GND the bit hardly ever changes, and the score is enormous. In the air it's much better, but often still not perfect.</p><p class="why">🤔 <strong>Is this good enough for a password?</strong> No. For a game or a light show it's fine. For security, use a chip's real random generator, such as <code>esp_random()</code> on an ESP32 with its radio on.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="11"><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Use only the outside of a mains lead that's in good condition. Never touch or open one.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Use it to seed random() in your next game.</li><li>Make a fair electronic dice, and test it with 600 rolls.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Write a fourth test: the longest run of the same bit. What would you expect in 4,000 tosses?</li><li>Find a source that passes all three tests and yet is completely predictable.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-n1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-n1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>
