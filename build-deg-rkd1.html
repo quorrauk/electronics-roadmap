@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Which motor does an arm need? · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-rkd1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Extras · Robot Kinematics and Dynamics, unit 2</span></div>
+    <h1>Which motor does an arm need?</h1>
+    <p class="lede-left">Servo adverts promise 20 kg·cm. Is that enough for your arm? Work out holding, moving, and what's left of the promise when it turns.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Works out the torque in both joints.</li><li>Shows what a quick move costs.</li><li>Checks three common servos.</li></ul><p class="muted">Lab for <a href="degree.html#rkd2">Robot Kinematics and Dynamics, unit 2</a>. Time: an hour, then half an hour with your own servo. Cost: nothing.</p></section>
+    <h2>🐍 Part A: Before you order</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>An arm of 12 + 10 cm, 50 g in the hand. Which pose is worst for the shoulder?</p><details class="sc-why"><summary>Check your answer</summary><p>Stretched out level: everything is as far sideways as it can be.</p></details><p class="check"><strong>✅ Done when:</strong> A pose.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-rkd1-torque.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Which motor does an arm need? Holding still is one thing. Moving quickly is another.
+import math
+L1, L2 = 0.12, 0.10                               # upper arm and forearm, in m
+M1, M2 = 0.06, 0.04                               # their masses in kg, each in the middle
+ELBOW, LOAD = 0.055, 0.05                         # the elbow&#x27;s servo, and what&#x27;s in the hand, in kg
+G = 9.81; KGCM = 100 / G                          # N·m into the kg·cm of servo adverts
+
+def hold(a, b):                                   # torque at shoulder and elbow, just to hold still. a, b: angles above the horizon and the upper arm
+    # TODO 1: elbow: everything beyond it, mass * g * its distance sideways. Forearm in its middle, load at its end
+    elbow = 0.0
+    shoulder = elbow + G * math.cos(a) * L1 * (M1 / 2 + ELBOW + M2 + LOAD)
+    return shoulder, elbow
+
+def move(t, seconds, a0, a1):                     # a soft start and stop: angle, speed, acceleration
+    s = min(1, t / seconds); d = a1 - a0
+    # TODO 2: angle = a0 + d * (3 s² − 2 s³). Speed is its slope: d * (6 s − 6 s²) / seconds. And once more: d * (6 − 12 s) / seconds²
+    return a0 + d * s, d / seconds, 0.0
+
+def swing(seconds, a0=0.0, a1=math.radians(80), b=math.radians(10)):   # the shoulder lifts, the elbow stays bent by b
+    # how hard it is to turn: mass * distance², for everything that turns with the shoulder
+    r = lambda d: L1 ** 2 + d ** 2 + 2 * L1 * d * math.cos(b)              # shoulder to a point on the forearm, squared
+    turn1 = M1 * L1 ** 2 / 3 + ELBOW * L1 ** 2 + M2 * (r(L2 / 2) + L2 ** 2 / 12) + LOAD * r(L2)
+    worst = fast = 0.0
+    for i in range(201):
+        a, v, acc = move(i / 200 * seconds, seconds, a0, a1)
+        # TODO 3: torque = holding + turn1 * acceleration
+        need = hold(a, b)[0]
+        worst = max(worst, abs(need)); fast = max(fast, abs(v))
+    return worst, math.degrees(fast), turn1
+
+print(&quot;Holding still, in kg·cm:      shoulder   elbow&quot;)
+for name, a, b in ((&quot;stretched out&quot;, 0, 0), (&quot;arm down, forearm level&quot;, -90, 90), (&quot;up at 60°, forearm level&quot;, 60, -60), (&quot;straight up&quot;, 90, 0)):
+    s, e = hold(math.radians(a), math.radians(b)); print(f&quot;  {name:26} {s * KGCM:7.2f} {e * KGCM:8.2f}&quot;)
+print(&quot;\nLifting by 80°&quot;)
+for sec in (2.0, 1.0, 0.5, 0.3, 0.2):
+    w, v, j = swing(sec); print(f&quot;  in {sec:.1f} s: needs up to {w * KGCM:5.2f} kg·cm and {v:4.0f}° a second&quot;)
+print(f&quot;  (hard to turn: {j * 1000:.1f} g·m²)&quot;)
+print(&quot;\nServos: stall torque, and speed with no load, from their sheets&quot;)
+for name, stall, speed in ((&quot;SG90&quot;, 1.8, 600), (&quot;MG996R&quot;, 9.4, 350), (&quot;DS3218&quot;, 19.0, 375)):
+    line = f&quot;  {name:8}&quot;
+    for sec in (2.0, 1.0, 0.5):
+        need, v, _ = swing(sec); left = max(0.0, stall * (1 - v / speed))      # the faster it turns, the weaker it gets
+        line += f&quot;   in {sec} s: has {left:4.1f}, half of it is {&#x27;enough &#x27; if left / 2 &gt; need * KGCM else &#x27;too weak&#x27;}&quot;
+    print(line)</code></pre></details><p class="check"><strong>✅ Done when:</strong> The elbow needs 0.00 in every pose. That can't be.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: hold</strong></label><div class="sc-body"><p>Beyond the elbow there's half a forearm's way to its middle, and the load at its end.</p><p class="check"><strong>✅ Done when:</strong> Stretched out: shoulder <strong>2.80</strong>, elbow <strong>0.70</strong> kg·cm. Straight up: 0.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>Check it by hand</strong></label><div class="sc-body"><p>50 g × 10 cm + 40 g × 5 cm, in kg·cm.</p><p class="check"><strong>✅ Done when:</strong> 0.5 + 0.2 = <strong>0.7</strong>. It fits.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>TODO 2: a soft move</strong></label><div class="sc-body"><p>Angle, speed, acceleration of the curve 3s² − 2s³. The formulas are in the note.</p><p class="check"><strong>✅ Done when:</strong> The top speed is now one and a half times the mean: 120° a second for 80° in 1 s.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>TODO 3: and moving</strong></label><div class="sc-body"><p>Add what it takes to speed up.</p><p class="check"><strong>✅ Done when:</strong> In 1 s: <strong>3.19</strong>. In 0.5 s: <strong>4.38</strong>. In 0.2 s: <strong>12.75</strong>, more than four times holding.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Which servo?</strong></label><div class="sc-body"><p>Read the last three lines. Which one would you buy for 80° in one second?</p><p class="check"><strong>✅ Done when:</strong> Only the <strong>DS3218</strong> has enough. The MG996R just misses it. The SG90 can't even hold the arm.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Cheaper than a servo</strong></label><div class="sc-body"><p>A spring carries the arm's weight. Set the holding part in TODO 3 to a third.</p><details class="sc-why"><summary>Check your answer</summary><p>Now the MG996R is fine at 1 s. Real arms all have springs or counterweights.</p></details><p class="check"><strong>✅ Done when:</strong> A smaller motor for a 50p spring.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-rkd1.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># Which motor does an arm need? Holding still is one thing. Moving quickly is another.
+import math
+L1, L2 = 0.12, 0.10                               # upper arm and forearm, in m
+M1, M2 = 0.06, 0.04                               # their masses in kg, each in the middle
+ELBOW, LOAD = 0.055, 0.05                         # the elbow&#x27;s servo, and what&#x27;s in the hand, in kg
+G = 9.81; KGCM = 100 / G                          # N·m into the kg·cm of servo adverts
+
+def hold(a, b):                                   # torque at shoulder and elbow, just to hold still. a, b: angles above the horizon and the upper arm
+    elbow = G * math.cos(a + b) * (M2 * L2 / 2 + LOAD * L2)
+    shoulder = elbow + G * math.cos(a) * L1 * (M1 / 2 + ELBOW + M2 + LOAD)
+    return shoulder, elbow
+
+def move(t, seconds, a0, a1):                     # a soft start and stop: angle, speed, acceleration
+    s = min(1, t / seconds); d = a1 - a0
+    return a0 + d * (3 * s * s - 2 * s ** 3), d * (6 * s - 6 * s * s) / seconds, d * (6 - 12 * s) / seconds ** 2
+
+def swing(seconds, a0=0.0, a1=math.radians(80), b=math.radians(10)):   # the shoulder lifts, the elbow stays bent by b
+    # how hard it is to turn: mass * distance², for everything that turns with the shoulder
+    r = lambda d: L1 ** 2 + d ** 2 + 2 * L1 * d * math.cos(b)              # shoulder to a point on the forearm, squared
+    turn1 = M1 * L1 ** 2 / 3 + ELBOW * L1 ** 2 + M2 * (r(L2 / 2) + L2 ** 2 / 12) + LOAD * r(L2)
+    worst = fast = 0.0
+    for i in range(201):
+        a, v, acc = move(i / 200 * seconds, seconds, a0, a1)
+        need = hold(a, b)[0] + turn1 * acc
+        worst = max(worst, abs(need)); fast = max(fast, abs(v))
+    return worst, math.degrees(fast), turn1
+
+print(&quot;Holding still, in kg·cm:      shoulder   elbow&quot;)
+for name, a, b in ((&quot;stretched out&quot;, 0, 0), (&quot;arm down, forearm level&quot;, -90, 90), (&quot;up at 60°, forearm level&quot;, 60, -60), (&quot;straight up&quot;, 90, 0)):
+    s, e = hold(math.radians(a), math.radians(b)); print(f&quot;  {name:26} {s * KGCM:7.2f} {e * KGCM:8.2f}&quot;)
+print(&quot;\nLifting by 80°&quot;)
+for sec in (2.0, 1.0, 0.5, 0.3, 0.2):
+    w, v, j = swing(sec); print(f&quot;  in {sec:.1f} s: needs up to {w * KGCM:5.2f} kg·cm and {v:4.0f}° a second&quot;)
+print(f&quot;  (hard to turn: {j * 1000:.1f} g·m²)&quot;)
+print(&quot;\nServos: stall torque, and speed with no load, from their sheets&quot;)
+for name, stall, speed in ((&quot;SG90&quot;, 1.8, 600), (&quot;MG996R&quot;, 9.4, 350), (&quot;DS3218&quot;, 19.0, 375)):
+    line = f&quot;  {name:8}&quot;
+    for sec in (2.0, 1.0, 0.5):
+        need, v, _ = swing(sec); left = max(0.0, stall * (1 - v / speed))      # the faster it turns, the weaker it gets
+        line += f&quot;   in {sec} s: has {left:4.1f}, half of it is {&#x27;enough &#x27; if left / 2 &gt; need * KGCM else &#x27;too weak&#x27;}&quot;
+    print(line)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Three places.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Sideways counts</summary><pre class="snip"><code>math.cos(a + b)</code></pre><p>A weight straight above the joint doesn't turn it at all.</p></details><details class="sc-why"><summary>What's left</summary><pre class="snip"><code>stall * (1 - v / speed)</code></pre><p>The number in the advert holds only while the servo stands still.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: 100 g at 15 cm, stretched out. How many kg·cm? (1.5.)</p></div></li></ol><h2>⚖️ Part B: Does the advert tell the truth?</h2><ol class="sc-steps" start="11"><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details><details class="sc-why"><summary>⚙️ Any small servo</summary><p><strong>What it is:</strong> SG90 or larger, with its horn.</p><p><strong>Why it's here:</strong> Tests the advert.</p></details><details class="sc-why"><summary>⚖️ A kitchen scale</summary><p><strong>What it is:</strong> Digital.</p><p><strong>Why it's here:</strong> Measures the push.</p></details></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr><tr><td>Any small servo</td><td>1</td><td>£2</td></tr><tr><td>A kitchen scale</td><td>1</td><td>£0</td></tr></table></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Set it up</strong></label><div class="sc-body"><p>Clamp the servo beside a kitchen scale, so its horn points sideways and the tip rests on the scale. Supply it with 5 V from its own supply, not from the Uno.</p><p class="check"><strong>✅ Done when:</strong> The scale shows nearly 0.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Push</strong></label><div class="sc-body"><p>Let any servo sketch turn it slowly into the scale, a few degrees at a time, for no longer than <strong>two seconds</strong>.</p><p class="check"><strong>✅ Done when:</strong> The reading rises, then stays.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Work it out</strong></label><div class="sc-body"><p>Highest reading in kg × distance from the axis to the tip in cm.</p><p class="check"><strong>✅ Done when:</strong> kg·cm. For an SG90 often 1.2 to 1.6, not 1.8.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Put it into the program</strong></label><div class="sc-body"><p class="check"><strong>✅ Done when:</strong> A choice that rests on your own servo.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="17"><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>A stalled servo gets hot within seconds. Push only briefly, and let it cool.</li><li>Keep fingers away from arms with strong servos: they don't notice you.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>For an animatronic head, use the head's own weight as the load.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Add a third joint for the wrist, with a 9 g servo in it. How much does it cost the shoulder?</li><li>Where would you hang a spring so that the arm floats in every pose?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-rkd1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-rkd1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

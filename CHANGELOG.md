@@ -2,6 +2,13 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
+## All 17 degree extras (Sparkbench 1.36.0)
+
+- 13 more extras, 39 units: How to Make (Almost) Anything, Haptics, Mobile Robotics, Robot Arms, Secure Hardware, Embedded Networked Systems, Real-Time Computing, Green Electronics, Biosensors, Photonics, Quantum Computing, Microfluidics, and Nanofabrication and Microscopy.
+- 15 new labs, each with an exact build page on the site and in the app.
+- The themes come from MIT, Stanford and Southampton. Units, lessons and labs are our own.
+- The offline cache name is `sparkbench-v59`.
+
 ## Degree: Year 4 is complete, and the first extras (Sparkbench 1.35.0)
 
 - **All four years are written.** The last two modules are Ethics, Sustainability and Professional Portfolio, and your Individual Project.

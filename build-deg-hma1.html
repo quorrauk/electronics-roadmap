@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A box that clicks · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-hma1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Extras · How to Make (Almost) Anything, unit 1</span></div>
+    <h1>A box that clicks</h1>
+    <p class="lede-left">Any size, any sheet, any laser: your program draws a box whose fingers press into each other. No glue.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Draws all six sides of a finger-jointed box as a file for a laser cutter.</li><li>Makes up for the hair's width that the beam eats.</li><li>Shows how to find the right fit with one test strip.</li></ul><p class="muted">Lab for <a href="degree.html#hma1">How to Make (Almost) Anything, unit 1</a>. Time: an hour, then an evening in a makerspace. Cost: nothing, or about £5.</p></section>
+    <h2>🐍 Part A: Draw it</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>You draw fingers and gaps of 10 mm each. The beam is 0.16 mm wide. By how much do they miss each other?</p><details class="sc-why"><summary>Check your answer</summary><p>The finger loses 0.16, the gap wins 0.16: <strong>0.32 mm</strong> of play.</p></details><p class="check"><strong>✅ Done when:</strong> A number.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-hma1-box.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># A box that clicks together without glue. The laser eats a little of each edge (the kerf), so draw everything a bit too large.
+WIDE, DEEP, HIGH = 80.0, 60.0, 40.0               # outside of the box, in mm
+THICK = 3.0                                       # measure your sheet! “3 mm” plywood is often 2.7
+KERF = 0.16                                       # how wide the laser burns, in mm
+SQUEEZE = 0.04                                    # how much too large a finger should be, and too small a gap, for a firm fit. Wood gives, acrylic doesn&#x27;t
+
+def fingers(length):                              # how many pieces an edge is cut into: always odd, so both ends look alike
+    # TODO 1: about 3 thicknesses for each finger, at least 3 fingers, and always an odd number
+    return 4
+
+def drawn(width, tab):                            # what to draw, so that a finger (or a gap) comes out right
+    # TODO 2: the beam takes KERF / 2 from each side of a finger, and widens each gap. And a finger should be SQUEEZE too large
+    return width
+def cut(width, tab): return width - KERF if tab else width + KERF      # what the laser makes of it
+
+def edge(length, out):                            # one edge as steps (along, depth). out: does it begin with a finger?
+    n = fingers(length); w = length / n; pts, at = [], 0.0
+    grow = (drawn(w, True) - w) / 2
+    for i in range(n):
+        tab = (i % 2 == 0) == out; end = length if i == n - 1 else (i + 1) * w + (grow if tab else -grow)
+        depth = 0.0 if tab else THICK
+        pts += [(at, depth), (end, depth)]; at = end
+    return pts
+
+def panel(w, h, outs):                            # four edges, walked round clockwise
+    edges = [edge(l, o) for l, o in zip((w, h, w, h), outs)]; p = []
+    for k in range(4):
+        e = edges[k]; e[0] = (edges[k - 1][-1][1], e[0][1]); e[-1] = (e[-1][0] - edges[(k + 1) % 4][0][1], e[-1][1])      # both edges meet in the corner
+    for k, e in enumerate(edges): p += [[(a, d), (w - d, a), (w - a, h - d), (d, h - a)][k] for a, d in e]
+    return p
+
+PANELS = [(&quot;bottom&quot;, WIDE, DEEP, (1, 1, 1, 1)), (&quot;front&quot;, WIDE, HIGH, (0, 1, 0, 1)), (&quot;back&quot;, WIDE, HIGH, (0, 1, 0, 1)), (&quot;left&quot;, DEEP, HIGH, (0, 0, 0, 0)), (&quot;right&quot;, DEEP, HIGH, (0, 0, 0, 0)), (&quot;lid&quot;, WIDE, DEEP, (1, 1, 1, 1))]
+
+print(&quot;Edge     pieces   each     finger as cut   gap as cut   squeeze&quot;)
+good = True
+for name, l in ((&quot;wide&quot;, WIDE), (&quot;deep&quot;, DEEP), (&quot;high&quot;, HIGH)):
+    n = fingers(l); w = l / n; f, g = cut(drawn(w, True), True), cut(drawn(w, False), False)
+    ok = n % 2 == 1 and 0 &lt; f - g &lt; 0.2; good &amp;= ok
+    print(f&quot;{name:7} {n:5}   {w:6.2f}   {f:9.2f}   {g:12.2f}   {f - g:8.2f} mm   {&#x27;fits firmly&#x27; if ok else &#x27;even number: the ends will clash&#x27; if n % 2 == 0 else &#x27;falls apart&#x27; if f &lt;= g else &#x27;too tight: it splits&#x27;}&quot;)
+
+# TODO 3: how much sheet does it need? Add up w * h for all PANELS, in square cm
+area = 0
+print(f&quot;\nSheet needed: {area:.0f} cm² of {THICK} mm. Cut length: {sum(2 * (w + h) for _, w, h, _ in PANELS) / 1000:.2f} m and the fingers on top&quot;)
+x, svg = 5.0, []
+for name, w, h, outs in PANELS:
+    svg.append(f&#x27;&lt;polygon points=&quot;{&quot; &quot;.join(f&quot;{x + a:.3f},{5 + b:.3f}&quot; for a, b in panel(w, h, outs))}&quot; fill=&quot;none&quot; stroke=&quot;red&quot; stroke-width=&quot;0.05&quot;/&gt;&lt;text x=&quot;{x + w / 2 - 6:.0f}&quot; y=&quot;{5 + h / 2:.0f}&quot; font-size=&quot;5&quot; fill=&quot;blue&quot;&gt;{name}&lt;/text&gt;&#x27;); x += w + 5
+out = f&#x27;&lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; width=&quot;{x:.0f}mm&quot; height=&quot;{DEEP + 10:.0f}mm&quot; viewBox=&quot;0 0 {x:.0f} {DEEP + 10:.0f}&quot;&gt;&#x27; + &quot;&quot;.join(svg) + &quot;&lt;/svg&gt;&quot;
+try: open(&quot;box.svg&quot;, &quot;w&quot;).write(out); print(&quot;Written: box.svg. &quot; + (&quot;Cut two small test pieces first&quot; if good else &quot;But don&#x27;t cut it yet&quot;))
+except OSError: print(out)</code></pre></details><p class="check"><strong>✅ Done when:</strong> “even number: the ends will clash”, and a squeeze of −0.32 mm.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: how many fingers?</strong></label><div class="sc-body"><p>About three thicknesses for each, at least 3, and always odd.</p><details class="sc-why"><summary>Stuck? A hint</summary><p>Round 80 ÷ 9 = 8.9 to 9. If a number comes out even, take one less.</p></details><p class="check"><strong>✅ Done when:</strong> <strong>9, 7 and 3</strong> pieces.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: make up for the beam</strong></label><div class="sc-body"><p>Fingers wider, gaps narrower.</p><p class="check"><strong>✅ Done when:</strong> Finger 8.93, gap 8.85: <strong>0.08 mm</strong> of squeeze. “fits firmly”.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>TODO 3: how much sheet?</strong></label><div class="sc-body"><p class="check"><strong>✅ Done when:</strong> <strong>208 cm²</strong>, a bit less than half of an A4 sheet.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Look at it</strong></label><div class="sc-body"><p>Open <code>box.svg</code> in your browser. If you can't save files online, the program prints the drawing: paste it into a text file and call it box.svg.</p><p class="why">🤔 <strong>I see nearly nothing</strong> The lines are as thin as a laser wants them: 0.05 mm. Zoom in.</p><p class="check"><strong>✅ Done when:</strong> Six sides with fingers. Where one side has a finger, its neighbour has a gap.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Try it in paper</strong></label><div class="sc-body"><p>Print it at 100%, glue it onto cardboard and cut it out. Set THICK to the thickness of the cardboard first, and KERF to 0.</p><p class="check"><strong>✅ Done when:</strong> A cardboard box that holds together. Now you trust the drawing.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-hma1.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># A box that clicks together without glue. The laser eats a little of each edge (the kerf), so draw everything a bit too large.
+WIDE, DEEP, HIGH = 80.0, 60.0, 40.0               # outside of the box, in mm
+THICK = 3.0                                       # measure your sheet! “3 mm” plywood is often 2.7
+KERF = 0.16                                       # how wide the laser burns, in mm
+SQUEEZE = 0.04                                    # how much too large a finger should be, and too small a gap, for a firm fit. Wood gives, acrylic doesn&#x27;t
+
+def fingers(length):                              # how many pieces an edge is cut into: always odd, so both ends look alike
+    n = max(3, round(length / (3 * THICK)))
+    return n if n % 2 else n - 1
+
+def drawn(width, tab):                            # what to draw, so that a finger (or a gap) comes out right
+    return width + KERF + SQUEEZE if tab else width - KERF - SQUEEZE
+def cut(width, tab): return width - KERF if tab else width + KERF      # what the laser makes of it
+
+def edge(length, out):                            # one edge as steps (along, depth). out: does it begin with a finger?
+    n = fingers(length); w = length / n; pts, at = [], 0.0
+    grow = (drawn(w, True) - w) / 2
+    for i in range(n):
+        tab = (i % 2 == 0) == out; end = length if i == n - 1 else (i + 1) * w + (grow if tab else -grow)
+        depth = 0.0 if tab else THICK
+        pts += [(at, depth), (end, depth)]; at = end
+    return pts
+
+def panel(w, h, outs):                            # four edges, walked round clockwise
+    edges = [edge(l, o) for l, o in zip((w, h, w, h), outs)]; p = []
+    for k in range(4):
+        e = edges[k]; e[0] = (edges[k - 1][-1][1], e[0][1]); e[-1] = (e[-1][0] - edges[(k + 1) % 4][0][1], e[-1][1])      # both edges meet in the corner
+    for k, e in enumerate(edges): p += [[(a, d), (w - d, a), (w - a, h - d), (d, h - a)][k] for a, d in e]
+    return p
+
+PANELS = [(&quot;bottom&quot;, WIDE, DEEP, (1, 1, 1, 1)), (&quot;front&quot;, WIDE, HIGH, (0, 1, 0, 1)), (&quot;back&quot;, WIDE, HIGH, (0, 1, 0, 1)), (&quot;left&quot;, DEEP, HIGH, (0, 0, 0, 0)), (&quot;right&quot;, DEEP, HIGH, (0, 0, 0, 0)), (&quot;lid&quot;, WIDE, DEEP, (1, 1, 1, 1))]
+
+print(&quot;Edge     pieces   each     finger as cut   gap as cut   squeeze&quot;)
+good = True
+for name, l in ((&quot;wide&quot;, WIDE), (&quot;deep&quot;, DEEP), (&quot;high&quot;, HIGH)):
+    n = fingers(l); w = l / n; f, g = cut(drawn(w, True), True), cut(drawn(w, False), False)
+    ok = n % 2 == 1 and 0 &lt; f - g &lt; 0.2; good &amp;= ok
+    print(f&quot;{name:7} {n:5}   {w:6.2f}   {f:9.2f}   {g:12.2f}   {f - g:8.2f} mm   {&#x27;fits firmly&#x27; if ok else &#x27;even number: the ends will clash&#x27; if n % 2 == 0 else &#x27;falls apart&#x27; if f &lt;= g else &#x27;too tight: it splits&#x27;}&quot;)
+
+area = sum(w * h for _, w, h, _ in PANELS) / 100
+print(f&quot;\nSheet needed: {area:.0f} cm² of {THICK} mm. Cut length: {sum(2 * (w + h) for _, w, h, _ in PANELS) / 1000:.2f} m and the fingers on top&quot;)
+x, svg = 5.0, []
+for name, w, h, outs in PANELS:
+    svg.append(f&#x27;&lt;polygon points=&quot;{&quot; &quot;.join(f&quot;{x + a:.3f},{5 + b:.3f}&quot; for a, b in panel(w, h, outs))}&quot; fill=&quot;none&quot; stroke=&quot;red&quot; stroke-width=&quot;0.05&quot;/&gt;&lt;text x=&quot;{x + w / 2 - 6:.0f}&quot; y=&quot;{5 + h / 2:.0f}&quot; font-size=&quot;5&quot; fill=&quot;blue&quot;&gt;{name}&lt;/text&gt;&#x27;); x += w + 5
+out = f&#x27;&lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; width=&quot;{x:.0f}mm&quot; height=&quot;{DEEP + 10:.0f}mm&quot; viewBox=&quot;0 0 {x:.0f} {DEEP + 10:.0f}&quot;&gt;&#x27; + &quot;&quot;.join(svg) + &quot;&lt;/svg&gt;&quot;
+try: open(&quot;box.svg&quot;, &quot;w&quot;).write(out); print(&quot;Written: box.svg. &quot; + (&quot;Cut two small test pieces first&quot; if good else &quot;But don&#x27;t cut it yet&quot;))
+except OSError: print(out)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Three places.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>The beam eats</summary><pre class="snip"><code>width + KERF + SQUEEZE if tab else width - KERF - SQUEEZE</code></pre><p>It runs with its middle on the line, and takes half its width from each side.</p></details><details class="sc-why"><summary>Odd</summary><pre class="snip"><code>n if n % 2 else n - 1</code></pre><p>Then an edge begins and ends alike, and front and back can be the same part.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: the kerf is 0.2 mm and a finger should come out 12 mm wide. What do you draw? (12.2 mm.)</p></div></li></ol><h2>🔥 Part B: At the laser</h2><ol class="sc-steps" start="10"><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details><details class="sc-why"><summary>🟫 Plywood, 3 mm</summary><p><strong>What it is:</strong> Laser grade, a bit larger than A4.</p><p><strong>Why it's here:</strong> The box.</p></details><details class="sc-why"><summary>📏 Calipers</summary><p><strong>What it is:</strong> Digital ones are fine.</p><p><strong>Why it's here:</strong> Measures sheet and kerf.</p></details></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr><tr><td>Plywood, 3 mm</td><td>1</td><td>£3</td></tr><tr><td>Calipers</td><td>1</td><td>£8</td></tr></table></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Get shown</strong></label><div class="sc-body"><p>Use the machine only after someone at the makerspace has shown you, and with them near.</p><p class="check"><strong>✅ Done when:</strong> You know the emergency stop, the lid and the air extraction.</p></div></li><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Measure the kerf</strong></label><div class="sc-body"><p>Draw a strip of 100 × 20 mm with nine lines across. Cut it, push the ten pieces together, and measure.</p><p class="check"><strong>✅ Done when:</strong> What's missing, divided by 10, is your kerf.</p></div></li><li class="g-step" data-n="14"><label class="tick"><input type="checkbox" data-step="14"> <strong>Measure the sheet</strong></label><div class="sc-body"><p>In three places, with calipers.</p><p class="check"><strong>✅ Done when:</strong> Often 2.7 to 3.2 mm. Put it into THICK.</p></div></li><li class="g-step" data-n="15"><label class="tick"><input type="checkbox" data-step="15"> <strong>Two test pieces</strong></label><div class="sc-body"><p>Set the box to 30 × 30 × 20 mm, and cut only two sides.</p><p class="why">🤔 <strong>It splits, or it rattles</strong> Change SQUEEZE by 0.02 at a time.</p><p class="check"><strong>✅ Done when:</strong> They click, and don't fall apart when you shake them.</p></div></li><li class="g-step" data-n="16"><label class="tick"><input type="checkbox" data-step="16"> <strong>Cut the box</strong></label><div class="sc-body"><p class="check"><strong>✅ Done when:</strong> Six sides, gone together with a rubber mallet and no glue.</p></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="17"><li class="g-step" data-n="17"><label class="tick"><input type="checkbox" data-step="17"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Never leave a running laser. Know where the extinguisher is.</li><li>Never cut PVC, vinyl or plastic that you can't name: the smoke is poisonous.</li><li>Leave the smoke a minute before you open the lid.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Draw holes for a socket and a switch into the front, and you've a case for any build.</li><li>The same program cuts foam for props: set SQUEEZE to 0.3.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Add lines inside each finger so the box can bend (a “living hinge”).</li><li>Make the lid come off: which edges need another rule?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-hma1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-hma1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

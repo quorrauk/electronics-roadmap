@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A robot on Mars · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-rtc1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Extras · Real-Time Computing, unit 1</span></div>
+    <h1>A robot on Mars</h1>
+    <p class="lede-left">In 1997, a robot on Mars started anew again and again. You rebuild its three tasks and one lock, watch it go wrong line by line, and cure it.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Draws who runs when, one letter for each millisecond.</li><li>Shows how a middle task can hold up an important one.</li><li>Compares fixed ranks with “due first”, also when it's too much.</li></ul><p class="muted">Lab for <a href="degree.html#rtc1">Real-Time Computing, unit 1</a>. Time: an hour and a half. Cost: nothing.</p></section>
+    <h2>🐍 Three tasks, one lock</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>The alarm needs the bus for 2 ms. The weather task holds it for up to 8. The radio task doesn't use the bus at all, and takes 25. How long does the alarm wait at worst?</p><details class="sc-why"><summary>Check your answer</summary><p>It should be 8. But the radio may push the weather task aside, so it's 8 + 25.</p></details><p class="check"><strong>✅ Done when:</strong> A number.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-rtc1-mars.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Why did the robot on Mars start again and again? Three tasks and one lock. Then see which order meets every deadline.
+# a task: (name, every, start, [parts]). A part is (ms, does it need the shared bus?). In each table the first is the most important
+MARS = [(&quot;alarm&quot;, 40, 4, [(1, False), (2, True), (1, False)]), (&quot;radio&quot;, 60, 5, [(25, False)]), (&quot;weather&quot;, 80, 0, [(2, False), (8, True), (2, False)])]
+
+def run(tasks, ms=240, inherit=False, order=&quot;fixed&quot;, show=False):
+    jobs, lines, late, worst, owner = [], {t[0]: &quot;&quot; for t in tasks}, [], {t[0]: 0 for t in tasks}, None
+    for t in range(ms):
+        for rank, (name, every, start, parts) in enumerate(tasks):
+            if t &gt;= start and (t - start) % every == 0: jobs.append(dict(name=name, rank=rank, came=t, due=t + every, left=[list(p) for p in parts]))
+        def wants(j): return j[&quot;left&quot;][0][1]
+        def rank(j):
+            r = j[&quot;rank&quot;] if order == &quot;fixed&quot; else j[&quot;due&quot;]
+            # TODO 1: whoever holds the bus borrows the rank of the most important one that waits for it
+            pass
+            return r
+        ready = [j for j in jobs if not (wants(j) and owner not in (None, j))]
+        ready.sort(key=lambda j: (rank(j), j[&quot;rank&quot;])); j = ready[0] if ready else None
+        for n in lines: lines[n] += &quot;#&quot; if j and j[&quot;name&quot;] == n and wants(j) else &quot;=&quot; if j and j[&quot;name&quot;] == n else &quot;.&quot; if any(x[&quot;name&quot;] == n for x in jobs) else &quot; &quot;
+        if j:
+            if wants(j): owner = j
+            j[&quot;left&quot;][0][0] -= 1
+            if j[&quot;left&quot;][0][0] == 0:
+                if j[&quot;left&quot;].pop(0)[1]: owner = None
+            if not j[&quot;left&quot;]: jobs.remove(j); worst[j[&quot;name&quot;]] = max(worst[j[&quot;name&quot;]], t + 1 - j[&quot;came&quot;])
+        for x in jobs:
+            if t + 1 == x[&quot;due&quot;]: late.append((t + 1, x[&quot;name&quot;]))
+    if show: print(&quot;\n&quot;.join(f&quot;  {n:8}|{l[:100]}&quot; for n, l in lines.items()))
+    return worst, late
+
+print(&quot;= runs   # runs with the bus   . waits&quot;)
+for name, inh in ((&quot;As it was on Mars&quot;, False), (&quot;With a borrowed rank&quot;, True)):
+    print(name); w, late = run(MARS, inherit=inh, show=True); print(&quot;  longest wait:&quot;, &quot;, &quot;.join(f&quot;{n} {v} ms&quot; for n, v in w.items()))
+
+# TODO 2: how busy is the chip? Add up time / every for all tasks
+def busy(tasks): return 0.0
+PAIR = [(&quot;motor&quot;, 10, 0, [(4, False)]), (&quot;camera&quot;, 14, 0, [(8, False)])]
+print(f&quot;\nTwo tasks, {100 * busy(PAIR):.0f}% busy. The rule of thumb for fixed ranks allows 83%&quot;)
+for name, order in ((&quot;fixed ranks, quick ones first&quot;, &quot;fixed&quot;), (&quot;whoever is due first&quot;, &quot;due&quot;)):
+    _, late = run(PAIR, 700, order=order); print(f&quot;  {name:30} {len(late)} deadlines missed&quot;)
+# TODO 3: and if it&#x27;s more than 100% busy? Let the camera take 9 ms, and count for both orders
+late = {}
+print(f&quot;{&#x27;&#x27;:2}Too full: late are {late}&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> Two pictures that look alike. The alarm takes <strong>35 ms</strong>.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>Read the picture</strong></label><div class="sc-body"><p>Find the row of dots in the alarm's line. Who runs in the meantime?</p><details class="sc-why"><summary>Check your answer</summary><p>The radio. And the weather task, which holds the bus, waits as well.</p></details><p class="check"><strong>✅ Done when:</strong> You see the inversion: the middle holds up the top.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 1: lend a rank</strong></label><div class="sc-body"><p>If this job holds the bus, it gets the best rank among all that want it.</p><details class="sc-why"><summary>Stuck? A hint</summary><p>The smallest number is the most important. So: <code>min</code> over all jobs with <code>wants(x)</code>.</p></details><p class="check"><strong>✅ Done when:</strong> The alarm takes <strong>10 ms</strong>. The radio takes a bit longer, 34 in place of 29. It can afford it.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>TODO 2: how busy?</strong></label><div class="sc-body"><p class="check"><strong>✅ Done when:</strong> <strong>97%</strong>. Above the 83% that are safe for two tasks with fixed ranks.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Who misses?</strong></label><div class="sc-body"><p>Read the two lines below.</p><p class="check"><strong>✅ Done when:</strong> Fixed ranks: <strong>10</strong> missed. Due first: <strong>0</strong>.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>TODO 3: too full</strong></label><div class="sc-body"><p>9 ms for the camera make 104%.</p><p class="check"><strong>✅ Done when:</strong> Fixed: only the camera is late. Due first: <strong>both</strong>, the motor too.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-rtc1.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># Why did the robot on Mars start again and again? Three tasks and one lock. Then see which order meets every deadline.
+# a task: (name, every, start, [parts]). A part is (ms, does it need the shared bus?). In each table the first is the most important
+MARS = [(&quot;alarm&quot;, 40, 4, [(1, False), (2, True), (1, False)]), (&quot;radio&quot;, 60, 5, [(25, False)]), (&quot;weather&quot;, 80, 0, [(2, False), (8, True), (2, False)])]
+
+def run(tasks, ms=240, inherit=False, order=&quot;fixed&quot;, show=False):
+    jobs, lines, late, worst, owner = [], {t[0]: &quot;&quot; for t in tasks}, [], {t[0]: 0 for t in tasks}, None
+    for t in range(ms):
+        for rank, (name, every, start, parts) in enumerate(tasks):
+            if t &gt;= start and (t - start) % every == 0: jobs.append(dict(name=name, rank=rank, came=t, due=t + every, left=[list(p) for p in parts]))
+        def wants(j): return j[&quot;left&quot;][0][1]
+        def rank(j):
+            r = j[&quot;rank&quot;] if order == &quot;fixed&quot; else j[&quot;due&quot;]
+            if inherit and j is owner: r = min([r] + [x[&quot;rank&quot;] if order == &quot;fixed&quot; else x[&quot;due&quot;] for x in jobs if wants(x)])
+            return r
+        ready = [j for j in jobs if not (wants(j) and owner not in (None, j))]
+        ready.sort(key=lambda j: (rank(j), j[&quot;rank&quot;])); j = ready[0] if ready else None
+        for n in lines: lines[n] += &quot;#&quot; if j and j[&quot;name&quot;] == n and wants(j) else &quot;=&quot; if j and j[&quot;name&quot;] == n else &quot;.&quot; if any(x[&quot;name&quot;] == n for x in jobs) else &quot; &quot;
+        if j:
+            if wants(j): owner = j
+            j[&quot;left&quot;][0][0] -= 1
+            if j[&quot;left&quot;][0][0] == 0:
+                if j[&quot;left&quot;].pop(0)[1]: owner = None
+            if not j[&quot;left&quot;]: jobs.remove(j); worst[j[&quot;name&quot;]] = max(worst[j[&quot;name&quot;]], t + 1 - j[&quot;came&quot;])
+        for x in jobs:
+            if t + 1 == x[&quot;due&quot;]: late.append((t + 1, x[&quot;name&quot;]))
+    if show: print(&quot;\n&quot;.join(f&quot;  {n:8}|{l[:100]}&quot; for n, l in lines.items()))
+    return worst, late
+
+print(&quot;= runs   # runs with the bus   . waits&quot;)
+for name, inh in ((&quot;As it was on Mars&quot;, False), (&quot;With a borrowed rank&quot;, True)):
+    print(name); w, late = run(MARS, inherit=inh, show=True); print(&quot;  longest wait:&quot;, &quot;, &quot;.join(f&quot;{n} {v} ms&quot; for n, v in w.items()))
+
+def busy(tasks): return sum(sum(p[0] for p in parts) / every for _, every, _, parts in tasks)
+PAIR = [(&quot;motor&quot;, 10, 0, [(4, False)]), (&quot;camera&quot;, 14, 0, [(8, False)])]
+print(f&quot;\nTwo tasks, {100 * busy(PAIR):.0f}% busy. The rule of thumb for fixed ranks allows 83%&quot;)
+for name, order in ((&quot;fixed ranks, quick ones first&quot;, &quot;fixed&quot;), (&quot;whoever is due first&quot;, &quot;due&quot;)):
+    _, late = run(PAIR, 700, order=order); print(f&quot;  {name:30} {len(late)} deadlines missed&quot;)
+FULL = [PAIR[0], (&quot;camera&quot;, 14, 0, [(9, False)])]; late = {o: sorted(set(n for _, n in run(FULL, 700, order=o)[1])) for o in (&quot;fixed&quot;, &quot;due&quot;)}
+print(f&quot;{&#x27;&#x27;:2}Too full: late are {late}&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Three places.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Blocked</summary><pre class="snip"><code>if not (wants(j) and owner not in (None, j))</code></pre><p>A job can only run if it doesn't need the bus, or the bus is free, or it's the one holding it.</p></details><details class="sc-why"><summary>Two kinds of order</summary><pre class="snip"><code>j[&quot;rank&quot;] if order == &quot;fixed&quot; else j[&quot;due&quot;]</code></pre><p>One word decides. All the rest is the same.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: the weather task holds the bus for 3 ms at most, and ranks are lent. How long does the alarm take at worst? (3 + 4 = 7 ms.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="10"><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr></table></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="12"><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>A program like this one doesn't prove that a machine is safe. Anything that can hurt people needs an emergency stop that works without code.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>On your ESP32: a mutex for the display, and only as long as you copy.</li><li>NASA sent the cure to Mars by radio: one switch in the lock, from “don't lend” to “lend”.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Add a fourth task that also needs the bus. How long can the alarm take now?</li><li>Let the camera skip each second picture when it's too full. Does the motor survive with “due first”?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-rtc1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-rtc1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

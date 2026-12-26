@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Who's in charge? · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-ens1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Extras · Embedded Networked Systems, unit 2</span></div>
+    <h1>Who's in charge?</h1>
+    <p class="lede-left">Seven lamps, one light show, and no boss. They choose one by radio. Then you pull its plug, plug it in again, and cut the hall in two.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Lets lamps choose a leader, even if messages get lost.</li><li>Never has two leaders in the same term.</li><li>Heals by itself after a break.</li></ul><p class="muted">Lab for <a href="degree.html#ens2">Embedded Networked Systems, unit 2</a>. Time: an hour and a half. Cost: nothing.</p></section>
+    <h2>🐍 An election by radio</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Predict</strong></label><div class="sc-body"><p>The hall is cut: 2 lamps on one side, 5 on the other. Which side should get a leader?</p><details class="sc-why"><summary>Check your answer</summary><p>Only the 5. If the 2 could, there'd be two beats at once.</p></details><p class="check"><strong>✅ Done when:</strong> A side, with a reason.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-ens1-leader.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Who&#x27;s in charge? Seven lamps choose a leader by radio. Then it dies, and later the hall is cut in two.
+import random
+class Node:
+    def __init__(self, me, n): self.me, self.n = me, n; self.up = True; self.term = 0; self.role = &quot;follows&quot;; self.gave = {}; self.votes = set(); self.heard = 0; self.wait = self.dice(); self.leader = None
+    def dice(self):
+        # TODO 1: how long to wait before it stands for election: random, 15 to 30 ticks. If all wait equally long, all stand at once
+        return 20
+class World:
+    def __init__(self, n=7, loss=0.1, seed=0): random.seed(seed); self.N = [Node(i, n) for i in range(n)]; self.loss = loss; self.part = [0] * n; self.post = []; self.t = 0; self.log = []; self.double = 0; self.none = 0; self.sent = 0
+    def send(self, a, b, *m):
+        self.sent += 1
+        if self.part[a] == self.part[b] and random.random() &gt; self.loss: self.post.append((self.t + random.randint(1, 2), b, a, m))
+    def all(self, a, *m): [self.send(a, x.me, *m) for x in self.N if x.me != a]
+    def enough(self, votes):
+        # TODO 2: more than half of ALL lamps, not only of those that answer
+        return votes &gt;= 2
+    def step(self):
+        self.t += 1; now = [p for p in self.post if p[0] &lt;= self.t]; self.post = [p for p in self.post if p[0] &gt; self.t]
+        for _, b, a, (kind, term) in now:
+            x = self.N[b]
+            if not x.up: continue
+            # TODO 3: a message with a newer term: take over that term and follow. An old leader that comes back must step down
+            pass
+            if term &lt; x.term: continue
+            if kind == &quot;vote for me?&quot; and x.gave.get(term, a) == a and x.role != &quot;leads&quot;: x.gave[term] = a; x.heard = self.t; self.send(b, a, &quot;yes&quot;, term)
+            if kind == &quot;yes&quot; and x.role == &quot;stands&quot;:
+                x.votes.add(a)
+                if self.enough(len(x.votes)): x.role = &quot;leads&quot;; x.leader = b; self.log.append(f&quot;  tick {self.t:4}: lamp {b} leads, term {term}&quot;); self.all(b, &quot;I lead&quot;, term)
+            if kind == &quot;I lead&quot; and x.role != &quot;leads&quot;: x.role = &quot;follows&quot;; x.leader = a; x.heard = self.t
+        for x in self.N:
+            if not x.up: continue
+            if x.role == &quot;leads&quot;:
+                if self.t % 5 == 0: self.all(x.me, &quot;I lead&quot;, x.term)
+            elif self.t - x.heard &gt; x.wait:
+                x.term += 1; x.role = &quot;stands&quot;; x.votes = {x.me}; x.gave[x.term] = x.me; x.heard = self.t; x.wait = x.dice(); self.all(x.me, &quot;vote for me?&quot;, x.term)
+        lead = [x for x in self.N if x.up and x.role == &quot;leads&quot;]
+        self.none += not lead
+        for k in set(x.term for x in lead): self.double += sum(x.term == k for x in lead) &gt; 1
+
+def story(seed, talk=False):
+    w = World(seed=seed); say = lambda s: w.log.append(f&quot;  tick {w.t:4}: {s}&quot;); followed = []
+    def run(n):
+        for _ in range(n): w.step()
+    run(150); lead = next((x for x in w.N if x.role == &quot;leads&quot;), w.N[0]); say(f&quot;lamp {lead.me} loses power&quot;); lead.up = False; run(150)
+    say(f&quot;lamp {lead.me} is back, and thinks it still leads&quot;); lead.up = True; run(150)
+    boss = next((x.me for x in w.N if x.role == &quot;leads&quot; and x is not lead), 0); other = [i for i in range(7) if i != boss][:2]
+    for i in [boss] + other[:1]: w.part[i] = 1
+    say(f&quot;the hall is cut: lamps {boss} and {other[0]} alone, five on the other side&quot;); run(200); say(&quot;the way is free again&quot;); w.part = [0] * 7; run(150)
+    leaders = [x for x in w.N if x.role == &quot;leads&quot;]
+    if talk: print(&quot;\n&quot;.join(w.log))
+    return len(leaders) == 1 and all(x.leader == leaders[0].me for x in w.N), w.double, w.none / w.t, w.sent / w.t
+story(3, True)
+R = [story(s) for s in range(100)]
+print(f&quot;\n100 evenings: at the end all agree in {sum(r[0] for r in R)}. Two leaders in the same term in {sum(r[1] &gt; 0 for r in R)}&quot;)
+print(f&quot;Without any leader {100 * sum(r[2] for r in R) / 100:.0f}% of the time. {sum(r[3] for r in R) / 100:.1f} messages for each tick&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> “all agree in 0” of 100 evenings, and two leaders at once in 14.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: dice</strong></label><div class="sc-body"><p>15 to 30 ticks, new each time.</p><p class="check"><strong>✅ Done when:</strong> Without any leader only 6% of the time, before it was 40. But two at once in <strong>48</strong> evenings: two votes are too few.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: a majority</strong></label><div class="sc-body"><p>Of all lamps. Not of those that answer.</p><details class="sc-why"><summary>Stuck? A hint</summary><p>More than <code>len(self.N) / 2</code>. With 7 lamps: 4.</p></details><p class="check"><strong>✅ Done when:</strong> Two leaders in the same term: <strong>0</strong>.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>TODO 3: step down</strong></label><div class="sc-body"><p>A message with a newer term: take over the term, follow, forget your leader.</p><p class="check"><strong>✅ Done when:</strong> All agree in <strong>100</strong> of 100.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Read the story</strong></label><div class="sc-body"><p>Find: power lost, new leader, the old one comes back, the cut, and the end.</p><p class="why">🤔 <strong>Why did lamp 1 take over at tick 204, though 4 was fine?</strong> Several “I lead” messages in a row were lost. Lamp 1 thought that 4 was dead. That costs a moment, and does no harm.</p><p class="check"><strong>✅ Done when:</strong> One line for each event.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>What does it cost?</strong></label><div class="sc-body"><p class="check"><strong>✅ Done when:</strong> <strong>6%</strong> of the time without a leader, 1.5 messages for each tick.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Try more loss</strong></label><div class="sc-body"><p>Set <code>loss=0.1</code> to 0.4.</p><p class="check"><strong>✅ Done when:</strong> Many more elections, and at the end all agree in only 68 of 100. But still <strong>never</strong> two leaders in the same term. That's what the majority is for.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-ens1.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># Who&#x27;s in charge? Seven lamps choose a leader by radio. Then it dies, and later the hall is cut in two.
+import random
+class Node:
+    def __init__(self, me, n): self.me, self.n = me, n; self.up = True; self.term = 0; self.role = &quot;follows&quot;; self.gave = {}; self.votes = set(); self.heard = 0; self.wait = self.dice(); self.leader = None
+    def dice(self):
+        return random.randint(15, 30)
+class World:
+    def __init__(self, n=7, loss=0.1, seed=0): random.seed(seed); self.N = [Node(i, n) for i in range(n)]; self.loss = loss; self.part = [0] * n; self.post = []; self.t = 0; self.log = []; self.double = 0; self.none = 0; self.sent = 0
+    def send(self, a, b, *m):
+        self.sent += 1
+        if self.part[a] == self.part[b] and random.random() &gt; self.loss: self.post.append((self.t + random.randint(1, 2), b, a, m))
+    def all(self, a, *m): [self.send(a, x.me, *m) for x in self.N if x.me != a]
+    def enough(self, votes):
+        return votes &gt; len(self.N) / 2
+    def step(self):
+        self.t += 1; now = [p for p in self.post if p[0] &lt;= self.t]; self.post = [p for p in self.post if p[0] &gt; self.t]
+        for _, b, a, (kind, term) in now:
+            x = self.N[b]
+            if not x.up: continue
+            if term &gt; x.term: x.term = term; x.role = &quot;follows&quot;; x.leader = None
+            if term &lt; x.term: continue
+            if kind == &quot;vote for me?&quot; and x.gave.get(term, a) == a and x.role != &quot;leads&quot;: x.gave[term] = a; x.heard = self.t; self.send(b, a, &quot;yes&quot;, term)
+            if kind == &quot;yes&quot; and x.role == &quot;stands&quot;:
+                x.votes.add(a)
+                if self.enough(len(x.votes)): x.role = &quot;leads&quot;; x.leader = b; self.log.append(f&quot;  tick {self.t:4}: lamp {b} leads, term {term}&quot;); self.all(b, &quot;I lead&quot;, term)
+            if kind == &quot;I lead&quot; and x.role != &quot;leads&quot;: x.role = &quot;follows&quot;; x.leader = a; x.heard = self.t
+        for x in self.N:
+            if not x.up: continue
+            if x.role == &quot;leads&quot;:
+                if self.t % 5 == 0: self.all(x.me, &quot;I lead&quot;, x.term)
+            elif self.t - x.heard &gt; x.wait:
+                x.term += 1; x.role = &quot;stands&quot;; x.votes = {x.me}; x.gave[x.term] = x.me; x.heard = self.t; x.wait = x.dice(); self.all(x.me, &quot;vote for me?&quot;, x.term)
+        lead = [x for x in self.N if x.up and x.role == &quot;leads&quot;]
+        self.none += not lead
+        for k in set(x.term for x in lead): self.double += sum(x.term == k for x in lead) &gt; 1
+
+def story(seed, talk=False):
+    w = World(seed=seed); say = lambda s: w.log.append(f&quot;  tick {w.t:4}: {s}&quot;); followed = []
+    def run(n):
+        for _ in range(n): w.step()
+    run(150); lead = next((x for x in w.N if x.role == &quot;leads&quot;), w.N[0]); say(f&quot;lamp {lead.me} loses power&quot;); lead.up = False; run(150)
+    say(f&quot;lamp {lead.me} is back, and thinks it still leads&quot;); lead.up = True; run(150)
+    boss = next((x.me for x in w.N if x.role == &quot;leads&quot; and x is not lead), 0); other = [i for i in range(7) if i != boss][:2]
+    for i in [boss] + other[:1]: w.part[i] = 1
+    say(f&quot;the hall is cut: lamps {boss} and {other[0]} alone, five on the other side&quot;); run(200); say(&quot;the way is free again&quot;); w.part = [0] * 7; run(150)
+    leaders = [x for x in w.N if x.role == &quot;leads&quot;]
+    if talk: print(&quot;\n&quot;.join(w.log))
+    return len(leaders) == 1 and all(x.leader == leaders[0].me for x in w.N), w.double, w.none / w.t, w.sent / w.t
+story(3, True)
+R = [story(s) for s in range(100)]
+print(f&quot;\n100 evenings: at the end all agree in {sum(r[0] for r in R)}. Two leaders in the same term in {sum(r[1] &gt; 0 for r in R)}&quot;)
+print(f&quot;Without any leader {100 * sum(r[2] for r in R) / 100:.0f}% of the time. {sum(r[3] for r in R) / 100:.1f} messages for each tick&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Three places.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>One vote each term</summary><pre class="snip"><code>x.gave.get(term, a) == a</code></pre><p>Whoever has voted for someone else in this term says nothing.</p></details><details class="sc-why"><summary>The past is ignored</summary><pre class="snip"><code>if term &lt; x.term: continue</code></pre><p>A message from an old term may be right, but it's no longer of use.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: 9 lamps, 4 of them lose power. Can the rest still choose? (Yes: 5 is a majority of 9.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="11"><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr></table></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="13"><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>This is a model: real radio has longer gaps and louder noise.</li><li>For lights that people rely on, such as at an exit, use nothing that needs an election.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Team badges that blink in step, even if one goes home early.</li><li>Large websites choose the leader of their databases like this. The method is called Raft; yours is its first half.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Let the leader send its beat along. How far apart are the lamps' beats?</li><li>Add an eighth lamp while the show runs. Why is that hard?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-ens1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-ens1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

@@ -66,11 +66,24 @@ EB.DEGREE = (function () {
       mod("ind", "Individual Project", 30, "All year", [["Proposal", "Your capstone, stage by stage", "deg-x4"], ...stages(["Background reading", "Specification", "Design", "Build and testing", "Final report and demonstration"])], { note: "You choose the topic." })
     ] },
     // Not part of any degree: modules that caught our eye at several universities. No weight, any order.
-    { n: 5, title: "Extras", extra: true, weight: 0, pass: 50, blurb: "Short modules on themes that good universities teach, for whenever you like. Any order, and they don't count for the degree mark. More arrive in updates.", modules: [
+    { n: 5, title: "Extras", extra: true, weight: 0, pass: 50, blurb: "Short modules on themes that good universities teach, for whenever you like. Any order, and they don't count for the degree mark.", modules: [
       extra("spe", "Speech Processing", "Imperial", [["How a voice is made", "A voice from nothing", "deg-spe1"], ["From sound to word", "Which word was that?", "deg-spe2"], ["Whole sentences, few bits", ""]], "How computers understand and make speech."),
       extra("ddf", "Digital Signal Processing and Digital Filters", "Imperial", [["Filters to order", ""], ["Filters that learn", "A filter that teaches itself", "deg-ddf1"], ["Filters in real chips", ""]], "Shaping sound and sensor data in code."),
       extra("asp", "Analogue Signal Processing", "Imperial", [["Three famous shapes", ""], ["Filters with knobs", "Three filters in one", "deg-asp1"], ["Sums without a computer", ""]], "Shaping signals with circuits alone."),
-      extra("fci", "Full-Custom Integrated Circuit Design", "Imperial", [["Gates by hand", ""], ["As fast as it goes", "How large should each gate be?", "deg-fci1"], ["Memory and matching", "Six transistors, one bit", "deg-fci2"]], "Drawing a chip transistor by transistor.")
+      extra("fci", "Full-Custom Integrated Circuit Design", "Imperial", [["Gates by hand", ""], ["As fast as it goes", "How large should each gate be?", "deg-fci1"], ["Memory and matching", "Six transistors, one bit", "deg-fci2"]], "Drawing a chip transistor by transistor."),
+      extra("hma", "How to Make (Almost) Anything", "MIT", [["Cut and click", "A box that clicks", "deg-hma1"], ["Print and cast", ""], ["Machines and one large project", ""]], "A new making skill each week, ending in your own project."),
+      extra("hap", "Introduction to Haptics", "Stanford", [["How skin feels", ""], ["A wall made of code", "A wall that isn't there", "deg-hap1"], ["Far away, and tested", ""]], "Making things you can feel."),
+      extra("imr", "Intelligent Mobile Robotics", "Southampton", [["Where am I?", "Lost in a flat", "deg-imr1"], ["Maps and ways", "From here to there", "deg-imr2"], ["Among people", ""]], "Robots that sense, map and move by themselves."),
+      extra("rkd", "Robot Kinematics and Dynamics", "Southampton", [["Frames and joints", ""], ["Torque and motors", "Which motor does an arm need?", "deg-rkd1"], ["Speeds, pushes and lively moves", ""]], "The maths of moving arms and joints."),
+      extra("sec", "Secure Hardware and Embedded Devices", "Southampton", [["What a chip gives away", "A lock that gives itself away", "deg-sec1"], ["Proofs, keys and playback", "A key that never says the same thing twice", "deg-sec2"], ["Start up safely, update safely", ""]], "Making devices that are hard to break into."),
+      extra("ens", "Embedded Networked Systems", "Southampton", [["One bus for all", ""], ["Choosing a leader", "Who's in charge?", "deg-ens1"], ["Topics, promises and clocks", ""]], "Many small computers that work together."),
+      extra("rtc", "Real-Time Computing and Embedded Systems", "Southampton", [["Deadlines and locks", "A robot on Mars", "deg-rtc1"], ["How long at worst?", ""], ["Two cores, and safe failure", ""]], "Code that's always in time."),
+      extra("grn", "Green Electronics", "Southampton", [["Count every joule", ""], ["Living from light", "A sensor that lives from light", "deg-grn1"], ["Made to last", ""]], "Using less energy, and wasting less stuff."),
+      extra("bsd", "Biosensors and Diagnostics", "Southampton", [["From molecule to number", "A sugar meter, make-believe", "deg-bsd1"], ["Catch it, copy it", ""], ["How sure is a yes?", ""]], "Sensors that detect things in the body."),
+      extra("pho", "Photonics", "Southampton", [["Light in thin layers", "A mirror made of glass", "deg-pho1"], ["Fibers", ""], ["Photons, diodes and lasers", ""]], "Light in fibers, lasers and chips."),
+      extra("qco", "Introduction to Quantum Computing", "Southampton", [["One qubit", ""], ["Links and a search", "A quantum computer in forty lines", "deg-qco1"], ["Why it's hard", ""]], "How quantum computers work, in small steps."),
+      extra("mfl", "Microfluidics and Lab-on-a-Chip", "Southampton", [["Ohm's law for water", ""], ["Mixing in lanes", "Mixing without stirring", "deg-mfl1"], ["Droplets, valves and chips", ""]], "Tiny channels that move drops of liquid."),
+      extra("nan", "Nanofabrication and Microscopy", "Southampton", [["How chips are drawn", ""], ["Feel the atoms", "Feel a surface", "deg-nan1"], ["Look with electrons", ""]], "How chips are made and looked at, up close.")
     ] }
   ];
   // The current levels that belong before Year 1.

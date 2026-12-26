@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>From here to there · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-imr2">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Extras · Mobile Robotics, unit 2</span></div>
+    <h1>From here to there</h1>
+    <p class="lede-left">S wants to get to G. Write the most famous way finder of all, stop it from scraping round corners, and make it a little afraid of walls.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Finds the shortest way through a flat.</li><li>Tries half as many squares as the simple way.</li><li>Keeps away from walls if there's room.</li></ul><p class="muted">Lab for <a href="degree.html#imr2">Mobile Robotics, unit 2</a>. Time: an hour. Cost: nothing.</p></section>
+    <h2>🐍 A*, step by step</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>By hand</strong></label><div class="sc-body"><p>Look at the plan in the program. Which way would you go? Count the squares.</p><p class="check"><strong>✅ Done when:</strong> A number, about 28.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-imr2-way.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># From here to there, without touching a thing. A* tries the promising squares first.
+import heapq, math
+PLAN = &quot;&quot;&quot;########################
+#S.....#...............#
+#......#...............#
+#......#...#########...#
+#..........#.......#...#
+#......#...#.......#...#
+#......#...#...#...#...#
+####.###...###.#####...#
+#..............#.......#
+#..............#.......#
+#......#####...#...#...#
+#......#...........#..G#
+########################&quot;&quot;&quot;.split(&quot;\n&quot;)
+H, W = len(PLAN), len(PLAN[0])
+def find(c): return next((x, y) for y, r in enumerate(PLAN) for x, v in enumerate(r) if v == c)
+START, GOAL = find(&quot;S&quot;), find(&quot;G&quot;)
+
+def near_wall(x, y):                              # how far to the nearest wall, in squares, up to 3
+    return min([math.hypot(dx, dy) for dx in range(-2, 3) for dy in range(-2, 3) if not (0 &lt;= x + dx &lt; W and 0 &lt;= y + dy &lt; H) or PLAN[y + dy][x + dx] == &quot;#&quot;] or [3])
+
+def guess(x, y, clever):
+    # TODO 1: the straight way to the goal. Never more than the real way, or it may miss the best one
+    return 0.0
+
+def plan(clever=True, shy=0.0):                   # shy: how much it dislikes walls
+    todo, cost, back, tried = [(0.0, START)], {START: 0.0}, {}, 0
+    done = set()
+    while todo:
+        _, p = heapq.heappop(todo)
+        if p in done: continue
+        done.add(p); tried += 1
+        if p == GOAL: break
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                q = (p[0] + dx, p[1] + dy)
+                if (dx, dy) == (0, 0) or PLAN[q[1]][q[0]] == &quot;#&quot;: continue
+                # TODO 2: a slanted step must not cut a corner: both squares beside it must be free too
+                pass
+                c = cost[p] + math.hypot(dx, dy)
+                # TODO 3: add shy / (distance to the nearest wall) for q
+                pass
+                if c &lt; cost.get(q, 1e9): cost[q] = c; back[q] = p; heapq.heappush(todo, (c + guess(*q, clever), q))
+    way = [GOAL]
+    while way[-1] != START: way.append(back[way[-1]])
+    return way[::-1], tried
+
+def report(name, way, tried):
+    length = sum(math.dist(a, b) for a, b in zip(way, way[1:])); cuts = sum(1 for a, b in zip(way, way[1:]) if a[0] != b[0] and a[1] != b[1] and &quot;#&quot; in (PLAN[a[1]][b[0]], PLAN[b[1]][a[0]]))
+    tight = sum(near_wall(*p) &lt;= 1 for p in way)
+    print(f&quot;{name:22} {length:5.1f} squares long, tried {tried:3}, {tight:2} squares beside a wall, {cuts} corners cut&quot;)
+def show(way): print(&quot;\n&quot;.join(&quot;   &quot; + &quot;&quot;.join(&quot;o&quot; if (x, y) in way and v == &quot;.&quot; else v for x, v in enumerate(r)) for y, r in enumerate(PLAN)))
+a, n = plan(False); report(&quot;tries everything&quot;, a, n)
+a, n = plan(True); report(&quot;A*&quot;, a, n); show(a)
+b, n = plan(True, 5.0); report(&quot;A*, shy of walls&quot;, b, n); show(b)</code></pre></details><p class="check"><strong>✅ Done when:</strong> All three rows are alike: 26.8 squares long, 196 tried, and <strong>5 corners cut</strong>.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: a promise</strong></label><div class="sc-body"><p>What's the least that it can still cost from here? The straight line.</p><p class="why">🤔 <strong>Couldn't it be a bit more?</strong> Try it: multiply it by 2. It gets faster, but the way may get longer.</p><p class="check"><strong>✅ Done when:</strong> A* tries far fewer squares, for the same length.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: corners</strong></label><div class="sc-body"><p>A slanted step squeezes past two squares. Both must be free.</p><details class="sc-why"><summary>Stuck? A hint</summary><p>Those are <code>PLAN[p[1]][q[0]]</code> and <code>PLAN[q[1]][p[0]]</code>. If one of them is a wall, <code>continue</code>.</p></details><p class="check"><strong>✅ Done when:</strong> <strong>28.0</strong> squares, no corners cut. Tried 196, and <strong>109</strong> with A*.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>TODO 3: shy of walls</strong></label><div class="sc-body"><p class="check"><strong>✅ Done when:</strong> Still 28.0 long, but only <strong>8</strong> squares beside a wall instead of 10. The price: 169 tried.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Even shyer</strong></label><div class="sc-body"><p>Set the 5.0 in the last lines to 30. Why does the way hardly change?</p><details class="sc-why"><summary>Check your answer</summary><p>The doors leave it no choice: whoever wants through must pass close to a wall. In an open hall, it would keep to the middle.</p></details><p class="check"><strong>✅ Done when:</strong> It tries 177 squares now, for nearly the same way.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>Your own flat</strong></label><div class="sc-body"><p>Draw it into PLAN, one character for 25 cm. All lines must be equally long.</p><p class="check"><strong>✅ Done when:</strong> A way from your bed to the kettle.</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-imr2.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># From here to there, without touching a thing. A* tries the promising squares first.
+import heapq, math
+PLAN = &quot;&quot;&quot;########################
+#S.....#...............#
+#......#...............#
+#......#...#########...#
+#..........#.......#...#
+#......#...#.......#...#
+#......#...#...#...#...#
+####.###...###.#####...#
+#..............#.......#
+#..............#.......#
+#......#####...#...#...#
+#......#...........#..G#
+########################&quot;&quot;&quot;.split(&quot;\n&quot;)
+H, W = len(PLAN), len(PLAN[0])
+def find(c): return next((x, y) for y, r in enumerate(PLAN) for x, v in enumerate(r) if v == c)
+START, GOAL = find(&quot;S&quot;), find(&quot;G&quot;)
+
+def near_wall(x, y):                              # how far to the nearest wall, in squares, up to 3
+    return min([math.hypot(dx, dy) for dx in range(-2, 3) for dy in range(-2, 3) if not (0 &lt;= x + dx &lt; W and 0 &lt;= y + dy &lt; H) or PLAN[y + dy][x + dx] == &quot;#&quot;] or [3])
+
+def guess(x, y, clever):
+    return math.hypot(GOAL[0] - x, GOAL[1] - y) if clever else 0.0
+
+def plan(clever=True, shy=0.0):                   # shy: how much it dislikes walls
+    todo, cost, back, tried = [(0.0, START)], {START: 0.0}, {}, 0
+    done = set()
+    while todo:
+        _, p = heapq.heappop(todo)
+        if p in done: continue
+        done.add(p); tried += 1
+        if p == GOAL: break
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                q = (p[0] + dx, p[1] + dy)
+                if (dx, dy) == (0, 0) or PLAN[q[1]][q[0]] == &quot;#&quot;: continue
+                if dx and dy and &quot;#&quot; in (PLAN[p[1]][q[0]], PLAN[q[1]][p[0]]): continue
+                c = cost[p] + math.hypot(dx, dy)
+                c += shy / near_wall(*q)
+                if c &lt; cost.get(q, 1e9): cost[q] = c; back[q] = p; heapq.heappush(todo, (c + guess(*q, clever), q))
+    way = [GOAL]
+    while way[-1] != START: way.append(back[way[-1]])
+    return way[::-1], tried
+
+def report(name, way, tried):
+    length = sum(math.dist(a, b) for a, b in zip(way, way[1:])); cuts = sum(1 for a, b in zip(way, way[1:]) if a[0] != b[0] and a[1] != b[1] and &quot;#&quot; in (PLAN[a[1]][b[0]], PLAN[b[1]][a[0]]))
+    tight = sum(near_wall(*p) &lt;= 1 for p in way)
+    print(f&quot;{name:22} {length:5.1f} squares long, tried {tried:3}, {tight:2} squares beside a wall, {cuts} corners cut&quot;)
+def show(way): print(&quot;\n&quot;.join(&quot;   &quot; + &quot;&quot;.join(&quot;o&quot; if (x, y) in way and v == &quot;.&quot; else v for x, v in enumerate(r)) for y, r in enumerate(PLAN)))
+a, n = plan(False); report(&quot;tries everything&quot;, a, n)
+a, n = plan(True); report(&quot;A*&quot;, a, n); show(a)
+b, n = plan(True, 5.0); report(&quot;A*, shy of walls&quot;, b, n); show(b)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Three places.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>The heart of it</summary><pre class="snip"><code>heapq.heappush(todo, (c + guess(*q, clever), q))</code></pre><p>A pile that always gives you the smallest first: cost so far, plus the least that's still to come.</p></details><details class="sc-why"><summary>The way back</summary><pre class="snip"><code>back[q] = p</code></pre><p>Each square remembers where it was reached from. At the goal, you only walk back along these.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: cost so far 5, and the goal is 5 right and 12 up. What's the total? (18.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="10"><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details></div></li><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr></table></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="12"><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Nothing here can hurt you.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Every game with walking figures uses this, and so does your satnav.</li><li>With the last lab, your robot knows where it is. With this one, how to get where it wants.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Doors may cost 3 squares more. Which way does it take now?</li><li>Two robots share the flat. How do you keep them from meeting in a door?</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-imr2">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-imr2";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

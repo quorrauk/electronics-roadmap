@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lost in a flat · Electronics Roadmap</title>
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="guide-page">
+  <header class="guide-head">
+    <a class="back" href="guide.html?p=deg-imr1">← Project guide</a>
+    <div class="meta"><span class="tag">Exact build · 🎓 Extras · Mobile Robotics, unit 1</span></div>
+    <h1>Lost in a flat</h1>
+    <p class="lede-left">The robot has a map of the flat, but no idea where in it it is. 1,500 guesses drive along. After a while, only the right ones are left.</p>
+    <div class="progress-wrap left" aria-live="polite"><div class="progress-bar"><div id="g-fill"></div></div><span id="g-progress"></span></div>
+  </header>
+  <main class="guide-main">
+    <section class="card howto"><h2>What it does</h2><ul><li>Finds a robot's place from four echo sensors.</li><li>Shows the cloud of guesses shrinking.</li><li>Lets it recover after somebody has carried it away.</li></ul><p class="muted">Lab for <a href="degree.html#imr1">Mobile Robotics, unit 1</a>. Time: an hour and a half. Cost: nothing.</p></section>
+    <h2>🐍 1,500 guesses</h2><ol class="sc-steps" start="1"><li class="g-step" data-n="1"><label class="tick"><input type="checkbox" data-step="1"> <strong>Look at the plan</strong></label><div class="sc-body"><p>It's at the top of the program. Find two places where four walls are equally far away.</p><details class="sc-why"><summary>Check your answer</summary><p>Many places in the open hall below look alike. And turned by 180°, some corners are the same.</p></details><p class="check"><strong>✅ Done when:</strong> Two places. There, the robot can't know which one it's in.</p></div></li><li class="g-step" data-n="2"><label class="tick"><input type="checkbox" data-step="2"> <strong>Run the program</strong></label><div class="sc-body"><p>Open <a href="https://www.programiz.com/python-programming/online-compiler/" target="_blank" rel="noopener">Programiz's online Python compiler</a>. It runs in your browser, on a phone too, with nothing to install. Any other Python 3 works as well. Delete what's there, paste this and press <strong>Run</strong>.</p><details class="g-code" open><summary>🐍 deg-imr1-lost.py (the full program)</summary><button type="button" class="copy">Copy</button><pre><code># Lost in a flat. The robot knows the plan, but not where it is. 1,500 guesses drive along, and the wrong ones die out.
+import math, random
+random.seed(4)
+PLAN = [&quot;####################&quot;,
+        &quot;#......#...........#&quot;,
+        &quot;#......#...........#&quot;,
+        &quot;#..........#####...#&quot;,
+        &quot;#......#...#...#...#&quot;,
+        &quot;#......#...#...#...#&quot;,
+        &quot;####.###...##.##...#&quot;,
+        &quot;#..................#&quot;,
+        &quot;#..................#&quot;,
+        &quot;#.....###......##..#&quot;,
+        &quot;#.....###......##..#&quot;,
+        &quot;####################&quot;]
+W, H = len(PLAN[0]), len(PLAN)
+def wall(x, y): return not (0 &lt;= x &lt; W and 0 &lt;= y &lt; H) or PLAN[int(y)][int(x)] == &quot;#&quot;
+def look(x, y, a):                                # an echo sensor: how far to the wall? At most 8 squares
+    dx, dy = math.cos(a) * 0.1, math.sin(a) * 0.1; d = 0.0
+    while d &lt; 8 and not wall(x, y): x += dx; y += dy; d += 0.1
+    return d
+MEMO = {}
+def quick(x, y, a):                               # the same for the guesses, remembered for each quarter of a square
+    k = (int(x * 4), int(y * 4), int(a * 32 / math.pi) % 64)
+    if k not in MEMO: MEMO[k] = look((k[0] + 0.5) / 4, (k[1] + 0.5) / 4, (k[2] + 0.5) * math.pi / 32)
+    return MEMO[k]
+EYES = (0, math.pi / 2, math.pi, -math.pi / 2)    # four sensors: ahead, left, behind, right
+def move(p, go, turn, s=0.08):
+    a = p[2] + turn + random.gauss(0, s); g = go + random.gauss(0, s)
+    return (p[0] + g * math.cos(a), p[1] + g * math.sin(a), a)
+
+def likely(p, seen):
+    if wall(p[0], p[1]): return 0.0
+    # TODO 1: for each eye: e = quick(x, y, angle + eye) - seen. Multiply all exp(-e * e / 2 / 0.6 ** 2) together. Add 0.05 to each, for surprises
+    return 1.0
+def survive(ps, ws):                              # draw as many again: good ones often, bad ones hardly ever
+    # TODO 2: random.choices(ps, ws, k=len(ps)) does just that
+    return ps
+def middle(ps): return (sum(p[0] for p in ps) / len(ps), sum(p[1] for p in ps) / len(ps))
+def spread(ps): m = middle(ps); return math.sqrt(sum((p[0] - m[0]) ** 2 + (p[1] - m[1]) ** 2 for p in ps) / len(ps))
+def draw(ps, true):
+    g = [list(r) for r in PLAN]
+    for p in ps:
+        if not wall(p[0], p[1]) and g[int(p[1])][int(p[0])] != &quot;#&quot;:
+            c = g[int(p[1])][int(p[0])]; g[int(p[1])][int(p[0])] = &quot;+&quot; if c == &quot;.&quot; else &quot;*&quot;
+    g[int(true[1])][int(true[0])] = &quot;R&quot;
+    return &quot;\n&quot;.join(&quot;   &quot; + &quot;&quot;.join(r) for r in g)
+
+def drive(steps=40, n=1500, kidnap=None, show=False, fresh=0.0):
+    me = (2.5, 2.5, 0.0); ps = [(random.uniform(1, W - 1), random.uniform(1, H - 1), random.uniform(-math.pi, math.pi)) for _ in range(n)]; miss = []
+    for k in range(steps):
+        if k == kidnap: me = (17.5, 2.5, math.pi / 2)
+        go, turn = (0.5, 0.0) if look(*me) &gt; 1.3 else (0.0, math.pi / 2 if look(me[0], me[1], me[2] + math.pi / 2) &gt; look(me[0], me[1], me[2] - math.pi / 2) else -math.pi / 2)
+        me = move(me, go, turn, 0.02); seen = [look(me[0], me[1], me[2] + e) + random.gauss(0, 0.15) for e in EYES]
+        ps = [move(p, go, turn) for p in ps]
+        ps = survive(ps, [likely(p, seen) + 1e-12 for p in ps])
+        # TODO 3: replace a part (fresh) of the guesses by new random ones, so that it can start again
+        pass
+        m = middle(ps); miss.append(math.hypot(m[0] - me[0], m[1] - me[1]))
+        if show and k in (0, 6, steps - 1): print(f&quot;After {k + 1} looks: spread {spread(ps):.1f} squares, wrong by {miss[-1]:.1f}\n&quot; + draw(ps, me))
+    return miss
+def found(**kw): return sum(drive(**kw)[-1] &lt; 1 for _ in range(10))
+drive(show=True)
+print(f&quot;Found itself in {found()} of 10 drives&quot;)
+print(f&quot;Carried away by hand after 14 of 60 looks: {found(steps=60, kidnap=14)} of 10. With 5% fresh guesses: {found(steps=60, kidnap=14, fresh=0.05)} of 10&quot;)</code></pre></details><p class="check"><strong>✅ Done when:</strong> The cloud stays all over the flat. It finds itself in 0 of 10 drives.</p></div></li><li class="g-step" data-n="3"><label class="tick"><input type="checkbox" data-step="3"> <strong>TODO 1: how likely?</strong></label><div class="sc-body"><p>For each eye: compare what the guess would see with what the robot sees.</p><p class="why">🤔 <strong>Why + 0.05?</strong> Somebody may stand in front of one sensor. Without it, one wrong echo kills the right guess.</p><p class="check"><strong>✅ Done when:</strong> Nothing changes yet: the weights aren't used.</p></div></li><li class="g-step" data-n="4"><label class="tick"><input type="checkbox" data-step="4"> <strong>TODO 2: survive</strong></label><div class="sc-body"><p>Draw again, by weight. One line.</p><p class="check"><strong>✅ Done when:</strong> It takes about 10 seconds now. After 7 looks a few clouds are left, after 40 only one, right on the R. <strong>About 9 of 10</strong> drives.</p></div></li><li class="g-step" data-n="5"><label class="tick"><input type="checkbox" data-step="5"> <strong>Read the pictures</strong></label><div class="sc-body"><p>In the second picture: how many clouds are there, and why there?</p><details class="sc-why"><summary>Check your answer</summary><p>Two or three: in corners that look alike from inside. The robot needs to drive on, to tell them apart.</p></details><p class="check"><strong>✅ Done when:</strong> You can say what the robot “thinks”.</p></div></li><li class="g-step" data-n="6"><label class="tick"><input type="checkbox" data-step="6"> <strong>Carried away</strong></label><div class="sc-body"><p>Look at the last line. Why can't it recover?</p><details class="sc-why"><summary>Check your answer</summary><p>All guesses are in the wrong room. None of them fits, and no new ones are ever made.</p></details><p class="check"><strong>✅ Done when:</strong> A reason.</p></div></li><li class="g-step" data-n="7"><label class="tick"><input type="checkbox" data-step="7"> <strong>TODO 3: fresh guesses</strong></label><div class="sc-body"><p>Replace 5% of them by random ones, each time.</p><p class="check"><strong>✅ Done when:</strong> <strong>10 of 10</strong> recover (it was 0).</p></div></li><li class="g-step" data-n="8"><label class="tick"><input type="checkbox" data-step="8"> <strong>Fewer guesses</strong></label><div class="sc-body"><p>Set <code>n=1500</code> to 300, then to 100.</p><p class="check"><strong>✅ Done when:</strong> It gets lost more often: at the start, no guess was near the right place.</p></div></li><li class="g-step" data-n="9"><label class="tick"><input type="checkbox" data-step="9"> <strong>Compare</strong></label><div class="sc-body"><details class="sc-why"><summary>Show me the finished program</summary><p>Try for at least twenty minutes first.</p><details class="g-code" open><summary>🐍 deg-imr1.py (finished)</summary><button type="button" class="copy">Copy</button><pre><code># Lost in a flat. The robot knows the plan, but not where it is. 1,500 guesses drive along, and the wrong ones die out.
+import math, random
+random.seed(4)
+PLAN = [&quot;####################&quot;,
+        &quot;#......#...........#&quot;,
+        &quot;#......#...........#&quot;,
+        &quot;#..........#####...#&quot;,
+        &quot;#......#...#...#...#&quot;,
+        &quot;#......#...#...#...#&quot;,
+        &quot;####.###...##.##...#&quot;,
+        &quot;#..................#&quot;,
+        &quot;#..................#&quot;,
+        &quot;#.....###......##..#&quot;,
+        &quot;#.....###......##..#&quot;,
+        &quot;####################&quot;]
+W, H = len(PLAN[0]), len(PLAN)
+def wall(x, y): return not (0 &lt;= x &lt; W and 0 &lt;= y &lt; H) or PLAN[int(y)][int(x)] == &quot;#&quot;
+def look(x, y, a):                                # an echo sensor: how far to the wall? At most 8 squares
+    dx, dy = math.cos(a) * 0.1, math.sin(a) * 0.1; d = 0.0
+    while d &lt; 8 and not wall(x, y): x += dx; y += dy; d += 0.1
+    return d
+MEMO = {}
+def quick(x, y, a):                               # the same for the guesses, remembered for each quarter of a square
+    k = (int(x * 4), int(y * 4), int(a * 32 / math.pi) % 64)
+    if k not in MEMO: MEMO[k] = look((k[0] + 0.5) / 4, (k[1] + 0.5) / 4, (k[2] + 0.5) * math.pi / 32)
+    return MEMO[k]
+EYES = (0, math.pi / 2, math.pi, -math.pi / 2)    # four sensors: ahead, left, behind, right
+def move(p, go, turn, s=0.08):
+    a = p[2] + turn + random.gauss(0, s); g = go + random.gauss(0, s)
+    return (p[0] + g * math.cos(a), p[1] + g * math.sin(a), a)
+
+def likely(p, seen):
+    if wall(p[0], p[1]): return 0.0
+    w = 1.0
+    for eye, s in zip(EYES, seen): e = quick(p[0], p[1], p[2] + eye) - s; w *= math.exp(-e * e / 2 / 0.6 ** 2) + 0.05
+    return w
+def survive(ps, ws):                              # draw as many again: good ones often, bad ones hardly ever
+    return random.choices(ps, ws, k=len(ps))
+def middle(ps): return (sum(p[0] for p in ps) / len(ps), sum(p[1] for p in ps) / len(ps))
+def spread(ps): m = middle(ps); return math.sqrt(sum((p[0] - m[0]) ** 2 + (p[1] - m[1]) ** 2 for p in ps) / len(ps))
+def draw(ps, true):
+    g = [list(r) for r in PLAN]
+    for p in ps:
+        if not wall(p[0], p[1]) and g[int(p[1])][int(p[0])] != &quot;#&quot;:
+            c = g[int(p[1])][int(p[0])]; g[int(p[1])][int(p[0])] = &quot;+&quot; if c == &quot;.&quot; else &quot;*&quot;
+    g[int(true[1])][int(true[0])] = &quot;R&quot;
+    return &quot;\n&quot;.join(&quot;   &quot; + &quot;&quot;.join(r) for r in g)
+
+def drive(steps=40, n=1500, kidnap=None, show=False, fresh=0.0):
+    me = (2.5, 2.5, 0.0); ps = [(random.uniform(1, W - 1), random.uniform(1, H - 1), random.uniform(-math.pi, math.pi)) for _ in range(n)]; miss = []
+    for k in range(steps):
+        if k == kidnap: me = (17.5, 2.5, math.pi / 2)
+        go, turn = (0.5, 0.0) if look(*me) &gt; 1.3 else (0.0, math.pi / 2 if look(me[0], me[1], me[2] + math.pi / 2) &gt; look(me[0], me[1], me[2] - math.pi / 2) else -math.pi / 2)
+        me = move(me, go, turn, 0.02); seen = [look(me[0], me[1], me[2] + e) + random.gauss(0, 0.15) for e in EYES]
+        ps = [move(p, go, turn) for p in ps]
+        ps = survive(ps, [likely(p, seen) + 1e-12 for p in ps])
+        for i in range(int(fresh * n)): ps[i] = (random.uniform(1, W - 1), random.uniform(1, H - 1), random.uniform(-math.pi, math.pi))
+        m = middle(ps); miss.append(math.hypot(m[0] - me[0], m[1] - me[1]))
+        if show and k in (0, 6, steps - 1): print(f&quot;After {k + 1} looks: spread {spread(ps):.1f} squares, wrong by {miss[-1]:.1f}\n&quot; + draw(ps, me))
+    return miss
+def found(**kw): return sum(drive(**kw)[-1] &lt; 1 for _ in range(10))
+drive(show=True)
+print(f&quot;Found itself in {found()} of 10 drives&quot;)
+print(f&quot;Carried away by hand after 14 of 60 looks: {found(steps=60, kidnap=14)} of 10. With 5% fresh guesses: {found(steps=60, kidnap=14, fresh=0.05)} of 10&quot;)</code></pre></details></details><p class="check"><strong>✅ Done when:</strong> Three places.</p></div></li><li class="g-step" data-n="10"><label class="tick"><input type="checkbox" data-step="10"> <strong>Understand the code (the why)</strong></label><div class="sc-body"><p>You can make it work without this, but this is where the learning is. Each part of the program, and <strong>why</strong> it's written that way:</p><details class="sc-why"><summary>Ask each guess</summary><pre class="snip"><code>e = quick(p[0], p[1], p[2] + eye) - s</code></pre><p>The robot never works out where it is. It only asks: if I were there, what would I see?</p></details><details class="sc-why"><summary>Survive</summary><pre class="snip"><code>random.choices(ps, ws, k=len(ps))</code></pre><p>One line of evolution.</p></details><p class="check"><strong>✅ Done when:</strong> Test yourself: one guess has a tenth of all the weight. How many copies does it get, of 1,500? (About 150.)</p></div></li></ol><h2>🔧 Part B: Make it real</h2><ol class="sc-steps" start="11"><li class="g-step" data-n="11"><label class="tick"><input type="checkbox" data-step="11"> <strong>Know your parts</strong></label><div class="sc-body"><p>Before you buy or wire anything: what each part is, and what it does in this build.</p><details class="sc-why"><summary>💻 A browser, or Python 3</summary><p><strong>What it is:</strong> Nothing to install.</p><p><strong>Why it's here:</strong> Where the program runs.</p></details></div></li><li class="g-step" data-n="12"><label class="tick"><input type="checkbox" data-step="12"> <strong>Get the parts</strong></label><div class="sc-body"><table class="sc-table"><tr><th>Part</th><th>How many</th><th>About</th></tr><tr><td>A browser, or Python 3</td><td>1</td><td>£0</td></tr></table></div></li></ol><h2>🛠️ Part C: Build it</h2><ol class="sc-steps" start="13"><li class="g-step" data-n="13"><label class="tick"><input type="checkbox" data-step="13"> <strong>Safety check</strong></label><div class="sc-body"><ul><li>Nothing here can hurt you.</li></ul></div></li></ol>
+    <h2>💡 What else you can do with it</h2><p class="muted">Each idea builds on what you just made.</p><ul><li>Robot vacuum cleaners do this with a turning laser. Watch one after you've lifted it up.</li><li>Your phone finds its way indoors in a similar way, from steps, Wi-Fi and a map.</li></ul><section class="challenge"><h2>🏆 Challenges (no hints)</h2><ul><li>Use only one eye, ahead. How many more looks does it need?</li><li>Put a piece of furniture into the flat that isn't on the plan.</li></ul></section>
+    <nav class="g-nav"><a class="btn ghost" href="guide.html?p=deg-imr1">← Project guide</a><a class="btn" href="index.html#side-quests">More side quests →</a></nav>
+  </main>
+  <script>
+  (function () {
+    var KEY = "electronics-roadmap-steps-build-deg-imr1";
+    var done = new Set(JSON.parse(localStorage.getItem(KEY) || "[]"));
+    var boxes = document.querySelectorAll("input[data-step]");
+    function upd() {
+      document.getElementById("g-fill").style.width = (100 * done.size / boxes.length) + "%";
+      document.getElementById("g-progress").textContent = done.size + " of " + boxes.length + " steps done";
+    }
+    boxes.forEach(function (b) {
+      b.checked = done.has(b.dataset.step);
+      b.closest("li").classList.toggle("done", b.checked);
+      b.addEventListener("change", function () {
+        b.checked ? done.add(b.dataset.step) : done.delete(b.dataset.step);
+        b.closest("li").classList.toggle("done", b.checked);
+        localStorage.setItem(KEY, JSON.stringify(Array.from(done)));
+        upd();
+      });
+    });
+    upd();
+    document.addEventListener("click", function (e) {
+      var c = e.target.closest(".copy");
+      if (!c) return;
+      navigator.clipboard.writeText(c.parentElement.querySelector("code").textContent).then(function () {
+        c.textContent = "Copied!"; setTimeout(function () { c.textContent = "Copy"; }, 1500);
+      });
+    });
+  })();
+  </script>
+  <script src="assets/game.js"></script>
+</body>
+</html>

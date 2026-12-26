@@ -3,12 +3,15 @@
 from b.y3_kit import *
 from b.g7_degree_y4_sensors import uno_wokwi
 
-BUILDS = []
-def extra(module, name):
-    B = maker(BUILDS, module, name)
+def extra_maker(builds, module, name):
+    """Like maker, but for the extras, which don't belong to a year."""
+    B = maker(builds, module, name)
     def E(id, title, unit, *rest):
-        B(id, title, unit, *rest); BUILDS[-1]['meta'] = f'🎓 Extras · {name}, unit {unit}'
+        B(id, title, unit, *rest); builds[-1]['meta'] = f'🎓 Extras · {name}, unit {unit}'
     return E
+
+BUILDS = []
+def extra(module, name): return extra_maker(BUILDS, module, name)
 SPE = extra('spe', 'Speech Processing'); DDF = extra('ddf', 'DSP and Digital Filters'); ASP = extra('asp', 'Analogue Signal Processing'); FCI = extra('fci', 'Full-Custom IC Design')
 
 SPE('deg-spe1', 'A voice from nothing', 1,
