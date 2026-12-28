@@ -13,6 +13,34 @@
   const today = () => new Date().toISOString().slice(0, 10);
   const guessCats = (text) => cats().filter((c) => c.re.test(text)).map((c) => c.id);
 
+  // The headings on My parts, in the order they're shown. A part's group comes from its name, so
+  // cards loaded or typed in earlier are grouped too. Names are tried by "turn" (1 unless given):
+  // tools first, so an "LED screwdriver" is a tool, and boards last, so a "USB cable for the
+  // control board" is a cable. A name that fits nothing goes by its kinds of part (cats).
+  const GROUPS = [
+    { id: "boards", icon: "🧠", name: "Boards", turn: 2, re: /arduino|esp32|esp8266|\bxiao\b|\buno\b|\bnano\b|\bpico\b|raspberry|micro:bit|control board/i, cats: ["mcu", "s3cam", "pi"] },
+    { id: "breadboards", icon: "🍞", name: "Breadboards and protoboards", re: /breadboard|perfboard|stripboard|prototype board|gpio extension/i, cats: ["bread", "pcb"] },
+    { id: "wires", icon: "🔌", name: "Wires, cables and connectors", re: /jumper|cable|\bwires?\b|header strip|header pins|connector|\bjst\b|usb-c socket/i, cats: [] },
+    { id: "resistors", icon: "〰️", name: "Resistors", re: /\bresistors?\b/i, cats: [] },
+    { id: "capacitors", icon: "🥫", name: "Capacitors", re: /\bcapacitors?\b/i, cats: [] },
+    { id: "diodes", icon: "➡️", name: "Diodes", re: /\bdiodes?\b|\b1n\d{3,4}/i, cats: [] },
+    { id: "transistors", icon: "🎚️", name: "Transistors", re: /transistor|mosfet/i, cats: ["fet"] },
+    { id: "chips", icon: "🔲", name: "Chips", re: /shift register|74hc|\b555\b|op-?amp|logic gate/i, cats: ["ic555"] },
+    { id: "leds", icon: "💡", name: "LEDs and lights", re: /\bleds?\b|neopixel|ws2812/i, cats: ["leds", "pixels"] },
+    { id: "displays", icon: "🖥️", name: "Displays", re: /display|\bo?led screen|\blcd\b|\be-?paper/i, cats: ["display"] },
+    { id: "sensors", icon: "📡", name: "Sensors", re: /sensor|mpu-?6050|\bpir\b|\bdht\d|\bbm[ep]\d|\bldr\b|photoresistor|thermistor|accelerometer|gyro|radar|vibration switch|tilt switch|microphone|\bgps\b/i, cats: ["env", "imu", "range", "thermal", "body", "light", "hall", "mic", "gps"] },
+    { id: "controls", icon: "🎛️", name: "Buttons, knobs and switches", re: /button|switch|keypad|joystick|potentiometer|rotary encoder|knob/i, cats: ["input"] },
+    { id: "wireless", icon: "📶", name: "Remotes, RFID and NFC", re: /remote|infrared receiver|\bir receiver|rfid|\bnfc\b|\blora\b/i, cats: ["rfid"] },
+    { id: "sound", icon: "🔊", name: "Sound", re: /speaker|buzzer|amplifier|\bamp\b|dfplayer/i, cats: ["audio"] },
+    { id: "motors", icon: "⚙️", name: "Motors, servos and relays", re: /motor|servo|stepper|\brelay|solenoid|fan blade/i, cats: ["servo", "motor"] },
+    { id: "power", icon: "🔋", name: "Power and batteries", re: /batter|\blipo\b|power|charger|regulator|\bbuck\b|\bboost\b/i, cats: ["lipo", "charger", "power"] },
+    { id: "tools", icon: "🛠️", name: "Tools", turn: 0, re: /screwdriver|soldering iron|multimeter|heat gun|helping hands|tweezers|pliers|cutters|crimp|printer/i, cats: ["meter", "iron", "printer"] },
+    { id: "fixings", icon: "🔩", name: "Screws, inserts and feet", re: /\bscrews?\b|insert|\bnuts?\b|\bbolts?\b|washers?|standoff|rubber feet/i, cats: [] },
+    { id: "other", icon: "🧩", name: "Other", re: /$^/, cats: [] }
+  ];
+  const turns = GROUPS.slice().sort((a, b) => (a.turn ?? 1) - (b.turn ?? 1));
+  const groupOf = (p) => turns.find((g) => g.re.test(p.name)) || GROUPS.find((g) => g.cats.some((c) => p.cats.includes(c))) || GROUPS[GROUPS.length - 1];
+
   // Save the list. Returns false, and changes nothing, when it won't fit.
   function save(list) {
     const text = JSON.stringify(list);
@@ -95,7 +123,9 @@
   EB.screen("myparts", function (root) {
     let q = "", editing = null; // null, "" for a new part, or the id of the part being edited
     let form = null;            // what's typed in the open form
-    const open = new Set();
+    const open = new Set();     // ids of the open cards
+    const groupOpen = new Map(); // group id → true or false, once you've opened or closed it
+    const showPart = (id) => { open.add(id); const p = load().find((x) => x.id === id); if (p) groupOpen.set(groupOf(p).id, true); };
 
     const card = (p) => {
       const kinds = p.cats.map((id) => cats().find((c) => c.id === id)).filter(Boolean);
@@ -133,10 +163,19 @@
     function listHtml(list) {
       const s = q.toLowerCase().trim(), shown = list.filter((p) => !s || [p.name, p.note, ...p.has, ...p.can, ...p.match].join(" ").toLowerCase().includes(s));
       if (!list.length) return `<p class="hint">No parts here yet. Got a pile of new bits? Photograph them, a few at a time, with any printed numbers showing.</p>`;
-      return shown.length ? shown.slice().sort((a, b) => a.name.localeCompare(b.name)).map(card).join("") : `<p class="hint">None of your parts match that.</p>`;
+      if (!shown.length) return `<p class="hint">None of your parts match that.</p>`;
+      shown.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+      // A long list starts with its groups closed, so you can see them all. A search opens them.
+      return GROUPS.map((g) => {
+        const ps = shown.filter((p) => groupOf(p) === g);
+        if (!ps.length) return "";
+        const isOpen = s ? true : groupOpen.get(g.id) ?? list.length <= 8;
+        return `<details class="mp-group" data-group="${g.id}"${isOpen ? " open" : ""}><summary><h2><span aria-hidden="true">${g.icon}</span> ${g.name} <small>${ps.length}</small></h2></summary>${ps.map(card).join("")}</details>`;
+      }).join("");
     }
     function drawList() {
       const box = $("#mp-list", root); box.innerHTML = listHtml(load());
+      $$(".mp-group", box).forEach((d) => $("summary", d).addEventListener("click", () => { if (!q.trim()) groupOpen.set(d.dataset.group, !d.open); }));
       $$(".mypart", box).forEach((d) => {
         const id = d.dataset.id;
         d.addEventListener("toggle", () => { if (d.open) open.add(id); else open.delete(id); });
@@ -189,13 +228,13 @@
         if (i < 0) for (let n = 2, base = p.id; l.some((x) => x.id === p.id); n++) p.id = `${base}-${n}`;
         if (i < 0) l.push(p); else l[i] = p;
         if (!save(l)) return;
-        tickBox([p]); open.add(p.id); stopForm(); render(); EB.toast("📦 Saved to your parts");
+        tickBox([p]); showPart(p.id); stopForm(); render(); EB.toast("📦 Saved to your parts");
       };
     }
     EB.onShow("myparts", () => { 
       const id = decodeURIComponent(location.hash.split("/")[1] || ""); // #myparts/<id> opens that card
       if (draft) { startForm("", draft); draft = null; }
-      if (id) { open.add(id); q = ""; }
+      if (id) { showPart(id); q = ""; }
       render();
       const d = id && $$(".mypart", root).find((x) => x.dataset.id === id);
       if (d) setTimeout(() => d.scrollIntoView({ block: "start" }));

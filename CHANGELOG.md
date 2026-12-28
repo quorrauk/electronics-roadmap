@@ -2,6 +2,13 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
+## My parts in groups (Sparkbench 1.37.0)
+
+- My parts is now sorted under headings: Boards, Breadboards, Wires, Resistors, Capacitors, Sensors, Tools and so on, each with a count. Tap a heading to open it.
+- The group is worked out from the part's name, so parts you've already added are sorted too. There's nothing to load again.
+- Searching shows matches from every group.
+- The offline cache name is `sparkbench-v60`.
+
 ## All 17 degree extras (Sparkbench 1.36.0)
 
 - 13 more extras, 39 units: How to Make (Almost) Anything, Haptics, Mobile Robotics, Robot Arms, Secure Hardware, Embedded Networked Systems, Real-Time Computing, Green Electronics, Biosensors, Photonics, Quantum Computing, Microfluidics, and Nanofabrication and Microscopy.

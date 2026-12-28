@@ -399,6 +399,10 @@ body:has(.screen:not([hidden]) .stepbar) #s-sparkfall { padding-bottom: 5.5rem; 
 .wish-text { width: 100%; font: inherit; margin-top: .5rem; }
 /* My parts */
 .mp-link { white-space: nowrap; font-weight: 600; }
+.mp-group { margin: .4rem 0; }
+.mp-group > summary { cursor: pointer; padding: .7rem .2rem; border-bottom: 1px solid var(--line); }
+.mp-group > summary h2 { display: inline; margin: 0; font-size: 1.1rem; }
+.mp-group > summary small { color: var(--muted); font-weight: 400; }
 .mypart { scroll-margin-top: 5rem; }
 #s-myparts { overflow-wrap: anywhere; }
 .mypart summary { display: flex; gap: .7rem; align-items: center; cursor: pointer; }

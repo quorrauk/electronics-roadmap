@@ -82,7 +82,7 @@ Each profile's data is under `ebench.p.<id>.<key>`:
 | `guide` | Tinkercad/Wokwi steps done |
 | `explained` | your "explain it back" answers |
 | `parts` | parts box: the part categories you own |
-| `myparts` | My parts: a picture card for each part you own (see Parts file) |
+| `myparts` | My parts: a picture card for each part you own, under headings by kind of part (`GROUPS` in `js/myparts.js`, worked out from the name; see Parts file) |
 | `built` | projects built (the first profile on the web also shares `electronics-roadmap-done` with the site) |
 | `circuit`, `clinic`, `board` | sandbox circuit, fault clinic scores, whiteboard |
 | `predicted`, `review` | predict-first answers; spaced review queue (lesson id → due date and gap) |
