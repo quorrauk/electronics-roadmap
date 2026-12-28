@@ -34,7 +34,7 @@
     { id: "sound", icon: "🔊", name: "Sound", re: /speaker|buzzer|amplifier|\bamp\b|dfplayer/i, cats: ["audio"] },
     { id: "motors", icon: "⚙️", name: "Motors, servos and relays", re: /motor|servo|stepper|\brelay|solenoid|fan blade/i, cats: ["servo", "motor"] },
     { id: "power", icon: "🔋", name: "Power and batteries", re: /batter|\blipo\b|power|charger|regulator|\bbuck\b|\bboost\b/i, cats: ["lipo", "charger", "power"] },
-    { id: "tools", icon: "🛠️", name: "Tools", turn: 0, re: /screwdriver|soldering iron|multimeter|heat gun|helping hands|tweezers|pliers|cutters|crimp|printer/i, cats: ["meter", "iron", "printer"] },
+    { id: "tools", icon: "🛠️", name: "Tools", turn: 0, re: /screwdriver|\bsolder(ing)?\b|desolder|multimeter|insulating tape|electrical tape|heat gun|helping hands|tweezers|pliers|cutters|crimp|printer/i, cats: ["meter", "iron", "printer"] },
     { id: "fixings", icon: "🔩", name: "Screws, inserts and feet", re: /\bscrews?\b|insert|\bnuts?\b|\bbolts?\b|washers?|standoff|rubber feet/i, cats: [] },
     { id: "other", icon: "🧩", name: "Other", re: /$^/, cats: [] }
   ];
@@ -131,8 +131,8 @@
       const kinds = p.cats.map((id) => cats().find((c) => c.id === id)).filter(Boolean);
       const uses = usedIn(p), wish = wished(p), ul = (xs) => `<ul>${xs.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`;
       return `<details class="card mypart" data-id="${esc(p.id)}"${open.has(p.id) ? " open" : ""}><summary>
-          ${p.pics[0] ? `<img src="${p.pics[0]}" alt="">` : `<span class="mp-ic" aria-hidden="true">${kinds[0] ? kinds[0].icon : "🧩"}</span>`}
-          <span><b>${esc(p.name)}</b><small>${p.q > 1 ? `${p.q} of them · ` : ""}${kinds.map((c) => esc(c.name)).join(", ") || "Other"}</small></span></summary>
+          ${p.pics[0] ? `<img src="${p.pics[0]}" alt="">` : `<span class="mp-ic" aria-hidden="true">${(kinds[0] || groupOf(p)).icon}</span>`}
+          <span><b>${esc(p.name)}</b><small>${p.q > 1 ? `${p.q} of them · ` : ""}${kinds.map((c) => esc(c.name)).join(", ") || groupOf(p).name}</small></span></summary>
         ${p.unsure ? `<p class="warn">🔎 Not certain yet: ${esc(p.unsure)}</p>` : ""}
         ${p.warn ? `<p class="warn">⚠️ ${esc(p.warn)}</p>` : ""}
         ${p.pics.length ? `<div class="mp-pics">${p.pics.map((x, i) => `<img src="${x}" alt="Picture ${i + 1} of ${esc(p.name)}">`).join("")}</div>` : ""}

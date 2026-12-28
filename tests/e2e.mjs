@@ -109,11 +109,12 @@ for (const size of SIZES) {
   expect(await page.locator(`${MP} .mypart[data-id="mpu6050"]`).evaluate((d) => d.open), `${tag}: a link to a part didn't open its card`);
   expect(await page.evaluate(() => EB.partsHtml(["MPU6050 accelerometer"]).includes("#myparts/mpu6050")), `${tag}: a build's parts list doesn't link to your part`);
   // Groups: each part under its heading, closed when the list is long, and opened by a tap, a search or a link.
-  const names = { r: "220 Ω resistors", b: "Breadboard, half size", u: "Arduino Uno", c: "USB cable for the control board", d: "LED screwdriver", l: "Red LED", o: "OLED display", v: "Vibration switch", w: "Push button", x: "Mystery thing" };
+  const names = { r: "220 Ω resistors", b: "Breadboard, half size", u: "Arduino Uno", c: "USB cable for the control board", d: "LED screwdriver", l: "Red LED", o: "OLED display", v: "Vibration switch", w: "Push button", x: "Mystery thing", s: "Solder, 0.8 mm", n: "Solderless breadboard", t: "Tweezers" };
   await page.setInputFiles("#mp-file", partsFile(Object.entries(names).map(([id, name]) => ({ id: "g-" + id, name })))); await page.waitForTimeout(150);
   const groups = await page.locator(`${MP} .mypart[data-id^="g-"]`).evaluateAll((ds) => Object.fromEntries(ds.map((d) => [d.dataset.id.slice(2), d.closest(".mp-group").dataset.group])));
-  const inGroup = { r: "resistors", b: "breadboards", u: "boards", c: "wires", d: "tools", l: "leds", o: "displays", v: "sensors", w: "controls", x: "other" };
+  const inGroup = { r: "resistors", b: "breadboards", u: "boards", c: "wires", d: "tools", l: "leds", o: "displays", v: "sensors", w: "controls", x: "other", s: "tools", n: "breadboards", t: "tools" };
   for (const k in inGroup) expect(groups[k] === inGroup[k], `${tag}: "${names[k]}" is under ${groups[k]}, not ${inGroup[k]}`);
+  expect((await page.locator(`${MP} [data-id="g-t"] summary small`).textContent()) === "Tools", `${tag}: a part with no kind doesn't show its group`);
   const groupIsOpen = (g) => page.locator(`${MP} [data-group="${g}"]`).evaluate((d) => d.open);
   expect(await groupIsOpen("sensors") && !(await groupIsOpen("resistors")), `${tag}: groups should start closed, apart from the linked part's`);
   await page.click(`${MP} [data-group="resistors"] > summary`); await page.click(`${MP} [data-id="g-r"] summary`); await page.click(`${MP} [data-id="g-r"] [data-mp-q="1"]`);
