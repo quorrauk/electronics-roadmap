@@ -2,6 +2,12 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
+## My parts: clearer labels (Sparkbench 1.37.1)
+
+- A part that isn't one of the parts box kinds now shows its group, such as "Tools", instead of "Other".
+- Solder, desoldering tools and insulating tape go under Tools.
+- The offline cache name is `sparkbench-v61`.
+
 ## My parts in groups (Sparkbench 1.37.0)
 
 - My parts is now sorted under headings: Boards, Breadboards, Wires, Resistors, Capacitors, Sensors, Tools and so on, each with a count. Tap a heading to open it.
