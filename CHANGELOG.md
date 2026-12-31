@@ -2,6 +2,11 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
+## Open lessons in Voltwren (Sparkbench 1.38.0)
+
+- 48 of the 53 "Code the chips" lessons, and 8 of the 9 boss challenges, have an "Open in Voltwren" button. It saves a file with the starter code, the board, the libraries and the parts already wired. Open the file and it starts in Voltwren, the project's own Windows electronics app (version 0.2 or newer).
+- The other lessons use a part that Voltwren can't simulate yet, so they have no button.
+
 ## My parts: clearer labels (Sparkbench 1.37.1)
 
 - A part that isn't one of the parts box kinds now shows its group, such as "Tools", instead of "Other".

@@ -828,7 +828,9 @@ for (const size of [SIZES[0], SIZES[2]]) {
   const next = async () => { await page.click("#s-code .ct-step.current [data-act=next]"); await page.waitForTimeout(60); };
   await next();
   await page.click("#s-code [data-act=predict] >> nth=0"); await next();
-  expect(await page.locator("#s-code .ct-code").count() >= 1, `${tag}: build step has no code`); await next();
+  expect(await page.locator("#s-code .ct-code").count() >= 1, `${tag}: build step has no code`);
+  const [file] = await Promise.all([page.waitForEvent("download"), page.click("#s-code [data-act=voltwren]")]);
+  expect(file.suggestedFilename().endsWith(".voltwren"), `${tag}: Open in Voltwren did not save a project file`); await next();
   await page.click("#s-code [data-act=reroll]"); await next();
   await page.click(`#s-code [data-act=bug][data-n="${l.bug.line}"]`); await next();
   for (let n = 0; n < l.quiz.length; n++) await page.click(`#s-code [data-act=quiz][data-n="${n}"][data-k="${l.quiz[n].a}"]`);

@@ -83,7 +83,7 @@ window.CTCore = (function () {
           ${picked == null ? "" : `<p class="ct-result ${picked === p.a ? "ok" : "bad"}">${picked === p.a ? "✅ Right." : "Not this time, and that's how you learn it."} ${p.why}</p>
           <button type="button" class="btn ct-next" data-act="next">Next: build it →</button>`}`;
       }
-      case 2: return `<ol class="ct-list"><li>${ext(W, newProject(lv))} (sign in so you can save it).</li>
+      case 2: return `${voltwrenStep(l)}<ol class="ct-list"><li>${ext(W, newProject(lv))} (sign in so you can save it).</li>
           ${l.diagram ? `<li>Click the <strong>diagram.json</strong> tab, select everything and paste the circuit below over it.${boardNote(lv)}</li>` : ""}
           ${libsStep(l)}<li>Click the <strong>sketch.ino</strong> tab and paste the starter code over it.</li>
           <li>Do each <code>// TODO</code> yourself, then press the green <strong>▶</strong>. The Serial Monitor opens under the board.</li></ol>
@@ -128,6 +128,43 @@ window.CTCore = (function () {
     return "";
   }
 
+  // "Open in Voltwren": a .voltwren file is a plain zip of the sketch, the wiring list and a few settings.
+  const crc = (b) => { let c = -1; for (const x of b) { c ^= x; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (c & 1 ? 0xEDB88320 : 0); } return ~c >>> 0; };
+  function zip(files) {
+    const enc = new TextEncoder(), out = [], list = [];
+    let at = 0;
+    const head = (sig, name, data, extra) => {
+      const h = new DataView(new ArrayBuffer(sig === 0x04034b50 ? 30 : 46)), o = sig === 0x04034b50 ? 4 : 6;
+      h.setUint32(0, sig, true); if (o === 6) h.setUint16(4, 20, true);
+      h.setUint16(o, 20, true); h.setUint16(o + 2, 0x0800, true); // names are UTF-8, nothing is squashed
+      h.setUint16(o + 8, 0x21, true); // 1 January 1980, because the time doesn't matter
+      h.setUint32(o + 10, crc(data), true); h.setUint32(o + 14, data.length, true); h.setUint32(o + 18, data.length, true);
+      h.setUint16(o + 22, name.length, true); if (o === 6) h.setUint32(42, extra, true);
+      return new Uint8Array(h.buffer);
+    };
+    for (const [n, text] of files) {
+      const name = enc.encode(n), data = enc.encode(text);
+      list.push(head(0x02014b50, name, data, at), name);
+      out.push(head(0x04034b50, name, data), name, data);
+      at += 30 + name.length + data.length;
+    }
+    const size = list.reduce((n, b) => n + b.length, 0), end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, size, true); end.setUint32(16, at, true);
+    return new Blob([...out, ...list, end.buffer], { type: "application/octet-stream" });
+  }
+  function voltwrenFile(lv, x) {
+    const meta = { name: x.title.slice(0, 60), board: lv.boardId, lang: "cpp", libs: x.vw.libs, maybePatent: false, lesson: null };
+    return zip([["voltwren.json", JSON.stringify(meta, null, 2)], ["wiring.json", JSON.stringify({ parts: x.vw.parts }, null, 2)], ["src/main.ino", x.starter.trimEnd() + "\n"]]);
+  }
+  function saveVoltwren(lv, x) {
+    const a = document.createElement("a"), u = URL.createObjectURL(voltwrenFile(lv, x));
+    a.href = u; a.download = x.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") + ".voltwren";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 60000);
+  }
+  const voltwrenStep = (x) => x.vw ? `<div class="ct-row"><button type="button" class="btn ghost" data-act="voltwren">🐦 Open in Voltwren</button></div>
+    <p class="ct-small">Got Voltwren 0.2 or newer on your PC? This saves a file with the starter code and the parts already wired. Open the file and it starts in Voltwren.${x.vw.radio ? " Voltwren's simulator has no Wi-Fi or Bluetooth, so the wireless part needs your real board." : ""}</p>` : "";
+
   let host = null;
   function link(id) {
     const t = (CODE_TRACK.titles && CODE_TRACK.titles[id]) || id;
@@ -167,6 +204,7 @@ window.CTCore = (function () {
       const p = host.getProgress(), at = stepsDone(p, l.id), act = b.dataset.act;
       if (act === "next") return complete(at);
       if (act === "predict") { st.predict = +b.dataset.k; if (st.predict === l.predict.a) host.xp(5, "Good prediction"); return draw(); }
+      if (act === "voltwren") return saveVoltwren(lv, l);
       if (act === "reroll") { st.challenge = rollChallenge(l.challenges); return draw(); }
       if (act === "bug") {
         const n = +b.dataset.n;
@@ -189,7 +227,7 @@ window.CTCore = (function () {
       const p = host.getProgress(), done = bossDone(p, lv);
       root.innerHTML = `<div class="ct-lesson"><p class="ct-small">${esc(lv.icon + " " + lv.title)} · boss challenge</p><h2 class="ct-title">👾 ${esc(b.title)}</h2>
         <div class="ct-step current"><h3>The brief</h3>${b.brief}<p class="ct-small">No step-by-step this time: you write it. Plan it on paper first, then build it a piece at a time and test each piece.</p></div>
-        <div class="ct-step current"><h3>Your bench in Wokwi</h3><p>${ext(lv.wokwiNew || CODE_TRACK.wokwiNew, newProject(lv).replace(" in Wokwi", ""))}, paste the circuit into diagram.json and the skeleton into sketch.ino.${boardNote(lv)}</p>${b.libs && b.libs.length ? `<ol class="ct-list">${libsStep(b)}</ol>` : ""}
+        <div class="ct-step current"><h3>Your bench in Wokwi</h3>${voltwrenStep(b)}<p>${ext(lv.wokwiNew || CODE_TRACK.wokwiNew, newProject(lv).replace(" in Wokwi", ""))}, paste the circuit into diagram.json and the skeleton into sketch.ino.${boardNote(lv)}</p>${b.libs && b.libs.length ? `<ol class="ct-list">${libsStep(b)}</ol>` : ""}
           ${circuitBlock(b, "The circuit (already wired for you):")}${code(b.starter, "sketch.ino (skeleton only)")}
           <p>💡 <strong>Hints</strong> (one at a time, only if you're stuck):</p><ol class="ct-list">${b.hints.slice(0, shown).map((x) => `<li>${x}</li>`).join("")}</ol>
           ${shown < b.hints.length ? `<button type="button" class="btn ghost" data-act="hint">Show hint ${shown + 1} of ${b.hints.length}</button>` : ""}
@@ -200,6 +238,7 @@ window.CTCore = (function () {
     }
     root.onclick = (e) => {
       const t = e.target.closest("[data-act]"); if (!t || !root.contains(t)) return;
+      if (t.dataset.act === "voltwren") saveVoltwren(lv, b);
       if (t.dataset.act === "hint") { shown++; draw(); }
       if (t.dataset.act === "beat") {
         const p = host.getProgress();
@@ -220,5 +259,5 @@ window.CTCore = (function () {
     return out;
   }
 
-  return { forProject, STEPS, N, esc, all, find, stepsDone, lessonDone, bossDone, levelDone, unlocked, bossUnlocked, next, counts, lesson, boss, rollChallenge };
+  return { forProject, STEPS, N, esc, all, find, stepsDone, lessonDone, bossDone, levelDone, unlocked, bossUnlocked, next, counts, lesson, boss, rollChallenge, voltwrenFile };
 })();

@@ -132,6 +132,61 @@ def wiring(circuit, board='uno'):
         return f'{names[pid]} {pin}'
     return [[side(a), side(b)] for a, b, _c in wires]
 
+# Voltwren (our Windows IDE) can open a lesson with its parts already wired. Exact library versions, as Voltwren asks for them.
+VW_LIBS = {'Servo.h': 'arduino-libraries/Servo@1.2.2', 'Adafruit_NeoPixel.h': 'adafruit/Adafruit NeoPixel@1.15.6',
+           'Adafruit_SSD1306.h': 'adafruit/Adafruit SSD1306@2.5.18', 'Adafruit_MPU6050.h': 'adafruit/Adafruit MPU6050@2.2.9'}
+VW_RADIO = re.compile(r'#include <(WiFi|esp_now|BLE\w*|ArduinoOTA|WebServer)\.h>')
+VW_COLOURS = {'red', 'orange', 'yellow', 'green', 'blue', 'white'}
+
+def voltwren(circuit, board, code):
+    """The circuit as Voltwren's parts list, or None when it has a part Voltwren can't simulate."""
+    parts, wires = circuit
+    kinds = {p[0]: p[1] for p in parts}
+    joined = {}
+    for a, b, _c in wires:
+        joined.setdefault(a, []).append(b)
+        joined.setdefault(b, []).append(a)
+    def reach(start):
+        """Every board pin joined to a leg, straight or through a resistor."""
+        seen, todo, found = set(), [start], set()
+        while todo:
+            end = todo.pop()
+            if end in seen: continue
+            seen.add(end)
+            pid, pin = end.split(':', 1)
+            if pid == board:
+                found.add(re.sub(r'\.\d+$', '', pin))
+                continue
+            if kinds[pid] == 'wokwi-resistor': todo.append(f'{pid}:{3 - int(pin)}')
+            todo += joined.get(end, [])
+        return found
+    def pin(*legs):
+        got = {p for leg in legs for p in reach(leg)} - {'GND', '5V', '3V3'}
+        return got.pop() if len(got) == 1 else None
+    out = []
+    for pid, typ, attrs, label in parts:
+        def add(kind, pins, options=None, name=label, id=pid):
+            out.append(dict(id=id, kind=kind, name=re.sub(r'\s*\(.*', '', re.sub(r'^Button \((.)(.*)\)$', lambda m: 'Button' if m[1].upper() + m[2].upper() == 'BUTTON' else m[1].upper() + m[2].lower() + ' button', name))[:40], pins=pins, **({'options': options} if options else {})))
+        i2c = lambda: dict(sda=pin(f'{pid}:SDA'), scl=pin(f'{pid}:SCL'))
+        power = {'power': '3.3' if board == 'xiao' else '5'}
+        if typ == 'wokwi-resistor': continue
+        elif typ == 'wokwi-led' and 'GND' in reach(f'{pid}:C'):
+            c = str(attrs.get('color', 'red'))
+            add('led', dict(signal=pin(f'{pid}:A')), {'colour': c if c in VW_COLOURS else 'red'})
+        elif typ == 'wokwi-rgb-led' and attrs.get('common') == 'cathode':
+            for leg, c in (('R', 'red'), ('G', 'green'), ('B', 'blue')): add('led', dict(signal=pin(f'{pid}:{leg}')), {'colour': c}, f'{label}, {c} part', f'{pid}-{c}')
+        elif typ == 'wokwi-pushbutton': add('button', dict(signal=pin(*[f'{pid}:{n}' for n in ('1.l', '1.r', '2.l', '2.r')])))
+        elif typ == 'wokwi-potentiometer': add('dial', dict(signal=pin(f'{pid}:SIG')))
+        elif typ == 'wokwi-buzzer': add('buzzer', dict(signal=pin(f'{pid}:1', f'{pid}:2')))
+        elif typ == 'wokwi-servo': add('servo', dict(signal=pin(f'{pid}:PWM')))
+        elif typ == 'wokwi-led-ring': add('strip', dict(signal=pin(f'{pid}:DIN')), {'lights': str(attrs['pixels'])})
+        elif typ == 'board-ssd1306': add('oled', i2c(), power)
+        elif typ == 'wokwi-mpu6050': add('motion', i2c(), power)
+        else: return None
+        if None in out[-1]['pins'].values(): raise SystemExit(f'{pid}: could not work out its pin for Voltwren')
+    libs = [spec for h, spec in VW_LIBS.items() if f'#include <{h}>' in code]
+    return dict(libs=libs, parts=out, **({'radio': True} if VW_RADIO.search(code) else {}))
+
 def break_code(fixed, old, new):
     n = fixed.count(old)
     if n != 1: raise SystemExit(f'Bug text found {n} times, expected once: {old!r}')
@@ -158,6 +213,8 @@ def lesson_out(l, sketches, board='uno'):
                explain=[[a, b] for a, b in l['explain']], done=l['done'], challenges=l['challenges'],
                bug=dict(code=broken, line=bad_line, symptom=l['bug']['symptom'], why=l['bug']['why']),
                quiz=l['quiz'], look=l['look'], used=used, libs=l.get('libs', []))
+    vw = voltwren(l['circuit'], board, full)
+    if vw: out['vw'] = vw
     if l['circuit'][0]:
         out.update(diagram=diagram(l['circuit'], board), parts=part_list(l['circuit']), wiring=wiring(l['circuit'], board))
     return out
@@ -166,7 +223,8 @@ def boss_out(b, lid, sketches, board='uno'):
     sketches[lid + '-boss-starter'] = b['starter']
     sketches[lid + '-boss-solution'] = b['solution']
     if not os.path.exists(os.path.join(ROOT, f'build-{b["build"]}.html')): raise SystemExit(f'No build page for {b["build"]}')
-    return dict(libs=b.get('libs', []), build=b['build'], title=b['title'], brief=b['brief'], hints=b['hints'], starter=b['starter'], done=b['done'], real=b['real'],
+    vw = voltwren(b['circuit'], board, b['solution'])
+    return dict(**({'vw': vw} if vw else {}), libs=b.get('libs', []), build=b['build'], title=b['title'], brief=b['brief'], hints=b['hints'], starter=b['starter'], done=b['done'], real=b['real'],
                 diagram=diagram(b['circuit'], board), parts=part_list(b['circuit']), wiring=wiring(b['circuit'], board))
 
 def build_titles():
