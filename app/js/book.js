@@ -1,7 +1,7 @@
 // Book companion (#book, #book/<experiment>): for each experiment in Make: Electronics, which parts you
 // own (from My parts), what to buy, what to try on screen first and which lessons go with it.
 // The data is in js/book-data.js. Saved per profile as "book":
-//   { done: { n: date }, xp: { n: 1 }, got: { part: 1 or 0 }, note: { n: text }, ok: { n: 1 }, extra: { n: [names] } }
+//   { done: { n: date }, xp: { n: 1 }, got: { part: 1 or 0 }, note: { n: text }, extra: { n: [names] } }
 (function () {
   const { $, $$, esc } = EB, B = EB.BOOK;
   const byN = Object.fromEntries(B.EX.map((e) => [e.n, e]));
@@ -53,7 +53,7 @@
     if (other) return { st: "near", card: other, why: p.near[1], short: few(p.near[0]) };
     return { st: "buy", why: p.wrong && find(st, p.wrong[0]) ? p.wrong[1] : "" };
   }
-  const rowsOf = (e, st) => e.parts.map(([k, q, flag]) => ({ k, q, opt: flag === "opt", ask: flag === "?", p: B.PARTS[k], ...check(k, st, q) }));
+  const rowsOf = (e, st) => e.parts.map(([k, q, flag]) => ({ k, q, opt: flag === "opt", p: B.PARTS[k], ...check(k, st, q) }));
   EB.bookCheck = (n) => rowsOf(byN[n], stock());
 
   const data = () => { const d = EB.get("book", {}); return d && typeof d === "object" && !Array.isArray(d) ? d : {}; };
@@ -131,15 +131,15 @@
             ${buy ? `<button class="btn small ghost" data-bk-sec="${s}">🛒 Add this section's ${buy} missing part${buy === 1 ? "" : "s"} to my wishlist</button>` : ""}</details>`;
         }).join("")}
         ${all ? `<p class="hint">${all} different part${all === 1 ? "" : "s"} to buy for the whole book. You can buy one section at a time. Many parts are used again later.</p>` : ""}
-        <p class="hint">Parts come from the tables in the book's Appendix A. In experiments 15 to 23, check the ones marked ❓ in the book before you buy. This is our own guide, not made or approved by the author or publisher.</p>`;
+        <p class="hint">Parts come from the tables in the book's Appendix A. This is our own guide, not made or approved by the author or publisher.</p>`;
       $$(".bk-sec", root).forEach((d) => $("summary", d).addEventListener("click", () => openSec.set(+d.dataset.sec, !d.open)));
       $$("[data-bk-sec]", root).forEach((b) => b.onclick = () => { const s = +b.dataset.bkSec, done = data().done || {}; wish(B.EX.filter((e) => e.s === s && !done[e.n]), `${B.title}, section ${s + 1}`); });
     }
 
     function page(e) {
-      const st = stock(), d = data(), rows = rowsOf(e, st), xs = extras(e.n), buy = toBuy([e], st).length, prev = byN[e.n - 1], next = byN[e.n + 1], done = (d.done || {})[e.n], ls = links(e.learn), own = rows.filter((r) => r.st === "have"), unsure = rows.some((r) => r.ask);
+      const st = stock(), d = data(), rows = rowsOf(e, st), xs = extras(e.n), buy = toBuy([e], st).length, prev = byN[e.n - 1], next = byN[e.n + 1], done = (d.done || {})[e.n], ls = links(e.learn), own = rows.filter((r) => r.st === "have");
       const row = (r) => `<li class="bk-${r.st}"><span class="st" title="${SAY[r.st]}" role="img" aria-label="${SAY[r.st]}">${ICON[r.st]}</span>
-          <span><b>${r.ask ? "❓ " : r.q > 1 ? r.q + " × " : ""}${esc(r.p.n)}</b>${r.opt ? `<small>Optional</small>` : ""}${r.ask ? `<small>Check how many on page 297. We think ${r.q}.</small>` : ""}${r.card ? `<small>${r.st === "near" ? "You have" : "Yours"}: <a href="#myparts/${esc(r.card.id)}">${esc(r.card.name)}</a>${r.short ? `. You have ${r.short}, so get ${r.q - r.short} more` : ""}</small>` : ""}${r.why ? `<small>${esc(r.why)}</small>` : ""}${r.p.also && r.st === "have" ? `<small>${esc(r.p.also)}</small>` : ""}${r.p.note && r.st !== "have" ? `<small>${esc(r.p.note)}</small>` : ""}</span>
+          <span><b>${r.q > 1 ? r.q + " × " : ""}${esc(r.p.n)}</b>${r.opt ? `<small>Optional</small>` : ""}${r.card ? `<small>${r.st === "near" ? "You have" : "Yours"}: <a href="#myparts/${esc(r.card.id)}">${esc(r.card.name)}</a>${r.short ? `. You have ${r.short}, so get ${r.q - r.short} more` : ""}</small>` : ""}${r.why ? `<small>${esc(r.why)}</small>` : ""}${r.p.also && r.st === "have" ? `<small>${esc(r.p.also)}</small>` : ""}${r.p.note && r.st !== "have" ? `<small>${esc(r.p.note)}</small>` : ""}</span>
           <button class="btn small ghost" data-bk-got="${esc(r.k)}" data-v="${r.st === "have" || r.st === "home" ? 0 : 1}">${r.st === "have" || r.st === "home" ? "Don't have it" : "I have this"}</button></li>`;
       root.innerHTML = `<a class="btn small ghost" href="#book">← All experiments</a>
         <p class="hint">Section ${e.s + 1}, ${esc(B.SECTIONS[e.s])} · page ${e.p} of the book</p>
@@ -147,12 +147,11 @@
         ${e.watch ? `<p class="card warn">⚠️ ${esc(e.watch)}</p>` : ""}${e.tip ? `<p class="card">💡 ${esc(e.tip)}</p>` : ""}
         <div class="card"><h3>📦 Parts</h3>
           <p class="hint">Quantities are from the tables in the book's Appendix A. We've added the tools, and the breadboard and wire.</p>
-          ${unsure ? (d.ok || {})[e.n] ? `<p class="ok">You've checked the ❓ parts against the book.</p>` : `<p class="warn">❓ We're not certain about these. Check them on page 297 before you buy.</p>` : ""}
           <ul class="bk-parts">${rows.filter((r) => r.st !== "have").map(row).join("")}${xs.map((n, i) => { const have = st.got["x:" + n] || st.bought.has(n.toLowerCase()); return `<li><span class="st">${have ? "✅" : "🛒"}</span><span><b>${esc(n)}</b><small>You added this</small></span><span class="bk-two">${have ? "" : `<button class="btn small ghost" data-bk-got="x:${esc(n)}" data-v="1">I have this</button>`}<button class="btn small ghost" data-bk-rm="${i}" aria-label="Remove ${esc(n)}">✕</button></span></li>`; }).join("")}</ul>
           ${own.length ? `<details class="bk-own"${ownOpen ? " open" : ""}><summary>✅ ${own.length} part${own.length === 1 ? "" : "s"} you already have</summary><ul class="bk-parts">${own.map(row).join("")}</ul></details>` : ""}
           <form class="wish-add" id="bk-add"><input id="bk-x" maxlength="80" placeholder="Add a part the book lists" aria-label="Add a part the book lists" required><button class="btn small ghost">Add</button></form>
           <div class="row">${buy ? `<button class="btn small" id="bk-wish">🛒 Add ${buy} missing part${buy === 1 ? "" : "s"} to my wishlist</button>` : `<span class="ok">✅ Nothing to buy</span>`}
-          </div>${!unsure ? "" : `<label class="wish-tick bk-ok"><input type="checkbox" id="bk-ok"${(d.ok || {})[e.n] ? " checked" : ""}><span>I've checked the ❓ parts in the book</span></label>`}</div>
+          </div></div>
         <div class="card"><h3>🤔 Predict first</h3><p>${esc(e.ask)}</p><p class="hint">Write your answer in the notes below before you build.</p></div>
         ${e.vw ? `<div class="card"><h3>💻 Do this one in Voltwren</h3><p>Type the book's code into Voltwren, run it on screen, then upload it to your board. The book uses the Arduino program, but the code is the same. In Voltwren, pick the board you really have.</p></div>` : ""}
         ${e.sim ? `<div class="card"><h3>🖥️ Try it on screen first</h3><p>${e.sim.map(([t, h]) => `<a href="${h}">${esc(t)}</a>`).join(" or ")}</p></div>` : ""}
@@ -175,7 +174,6 @@
       $$("[data-bk-rm]", root).forEach((b) => b.onclick = () => { const l = extras(e.n).slice(); l.splice(+b.dataset.bkRm, 1); put("extra", e.n, l.length ? l : undefined); redo(); });
       $("#bk-add", root).onsubmit = (ev) => { ev.preventDefault(); const n = $("#bk-x", root).value.trim(), l = extras(e.n); if (n && !l.includes(n)) put("extra", e.n, [...l, n].slice(0, 30)); redo(); };
       const w = $("#bk-wish", root); if (w) w.onclick = () => wish([e], `${B.title} ${e.n}`);
-      const ok = $("#bk-ok", root); if (ok) ok.onchange = () => { put("ok", e.n, ok.checked ? 1 : undefined); redo(); };
       $("#bk-note", root).oninput = (ev) => put("note", e.n, ev.target.value || undefined);
       $("#bk-done", root).onclick = () => {
         const first = !(data().done || {})[e.n];

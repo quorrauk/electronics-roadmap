@@ -1019,4 +1019,3 @@ html[data-theme="light"] .ladder .rung.base { background: #dcefff; }
 .bk-note textarea { width: 100%; box-sizing: border-box; background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: .5rem; font: inherit; }
 .bk-links small { display: block; margin: 0; white-space: normal; }
 .bk-own summary { cursor: pointer; padding: .5rem 0; }
-.bk-ok { margin-top: .7rem; flex: none; } .bk-ok input { min-height: 0; padding: 0; }

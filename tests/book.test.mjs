@@ -19,6 +19,13 @@ test("30 experiments in page order, and every part is known", () => {
   });
 });
 
+test("Section Four quantities add up to the book's own totals", () => {
+  const total = (k) => EB.BOOK.EX.filter((e) => e.s === 3).flatMap((e) => e.parts).filter(([x]) => x === k).reduce((a, [, q]) => a + q, 0);
+  const want = { ne555: 13, slide: 4, trim500k: 2, btn: 21, led3: 29, spk: 1, trim10k: 3, diode: 2, cd4026: 3, seg: 3, v5: 5, ic08: 4, ic32: 3, relay9: 1, npn: 1, ic02: 1, ic393: 1, ic27: 1, r100: 1, r470: 17, r1k: 13,
+    r4k7: 1, r10k: 34, r47k: 5, r100k: 2, r470k: 5, c10n: 10, c47n: 1, c100n: 8, c470n: 11, c10u: 8, c100u: 5 };
+  for (const k in want) assert.equal(total(k), want[k], k);
+});
+
 test("values are read from a card's lists, but not from its ranges", () => {
   const ohm = "kΩ|MΩ|Ω";
   same(EB.partValues("1, 2.2 and 4.7 kΩ; 10 MΩ", ohm), [1000, 2200, 4700, 1e7]);

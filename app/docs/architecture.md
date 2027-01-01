@@ -73,7 +73,7 @@ learner's current tier, so ideas aren't introduced too early.
 ## Book companion
 - `#book` and `#book/<n>` (`js/book.js`, data in `js/book-data.js`) go alongside Make: Electronics, Third Edition. Only titles, page numbers and part quantities come from the book. Never add its text, diagrams or photos.
 - Owned parts come from My parts: resistors and capacitors by the values listed on their cards (`EB.partValues`), other parts by name. Each part's `near` is a stand-in and `wrong` is a part that looks right but won't work.
-- A part can be flagged `"opt"` (optional, left out of the shopping list) or `"?"` (quantity not confirmed from the book). Remove a `"?"` only when it has been checked.
+- A part flagged `"opt"` is optional, so it's left out of the shopping list.
 
 ## Data (localStorage)
 Device keys: `ebench.profiles`, `ebench.profile` (active id), `ebench.schema` (2), `ebench.key` (optional API key).
