@@ -37,7 +37,7 @@ for (const size of SIZES) {
   // Jump the guide to a step by marking every step before it as skipped.
   const skipTo = (route) => page.evaluate((r) => { EB.ensure("learn"); const s = EB.guideSteps(), i = s.findIndex((x) => x.route === r); EB.set("skipped", Object.fromEntries(s.slice(0, i).map((x) => [x.route, "2026-01-01"]))); }, route);
   const shot = async (n) => { if (shots) await page.screenshot({ path: `${shots}/${tag}-${n}.png` }); };
-  for (const s of ["home", "howto", "howto/battery", "learn", "learn/b-ohm", "learn/mix", "tutorials", "tutorials/meter", "tutorials/meter/3", "scanner", "sandbox", "clinic", "scope", "trainer", "paths", "wishlist", "myparts", "badges", "settings", "profiles", "workshop", "search", "bookmarks", "notebook", "wiring", "recap", "hunt", "teach", "encyclopedia", "datasheet", "symbols", "solder", "briefs", "challenges", "tutor", "map", "portfolio", "check", "check/redo", "code", "code/lesson/c0-1"]) {
+  for (const s of ["home", "howto", "howto/battery", "learn", "learn/b-ohm", "learn/mix", "tutorials", "tutorials/meter", "tutorials/meter/3", "scanner", "sandbox", "clinic", "scope", "trainer", "paths", "wishlist", "myparts", "book", "book/19", "badges", "settings", "profiles", "workshop", "search", "bookmarks", "notebook", "wiring", "recap", "hunt", "teach", "encyclopedia", "datasheet", "symbols", "solder", "briefs", "challenges", "tutor", "map", "portfolio", "check", "check/redo", "code", "code/lesson/c0-1"]) {
     await page.goto(base + "#" + s);
     await page.waitForTimeout(200);
   }
@@ -123,6 +123,25 @@ for (const size of SIZES) {
   expect(await page.locator(`${MP} .mp-group`).count() === 1 && await groupIsOpen("displays"), `${tag}: a search didn't open the matching group`);
   await page.fill("#mp-q", "");
   await page.evaluate(() => { EB.set("myparts", []); EB.set("wishlist", []); EB.set("parts", []); });
+
+  // Book companion: owned parts, a missing one to the wishlist, your own answers, and done.
+  const BK = "#s-book", bk = (n, k) => page.evaluate(([a, b]) => EB.bookCheck(a).find((r) => r.k === b).st, [n, k]);
+  await page.evaluate(() => EB.importParts({ app: "sparkbench-parts", v: 1, parts: [{ name: "Resistor kit", has: ["15, 150 and 470 Ω; 1.5 kΩ"] }, { name: "Red LED, 5 mm", q: 10 }, { name: "9 V battery lead" }] }));
+  await page.goto(base + "#book/2"); await page.waitForTimeout(150);
+  expect(await bk(2, "r1k5") === "have" && await bk(2, "ledr") === "have" && await bk(2, "bat9") === "buy", `${tag}: book parts don't match My parts`);
+  await page.click("#bk-wish");
+  expect((await page.evaluate(() => EB.get("wishlist").map((w) => w.n).join())).includes("9 V battery (PP3)"), `${tag}: book parts not added to the wishlist`);
+  await page.click(`${BK} [data-bk-got="croc"]`);
+  expect(await bk(2, "croc") === "have", `${tag}: "I have this" didn't stick`);
+  await page.click(`${BK} .bk-own summary`); await page.click(`${BK} [data-bk-got="croc"]`);
+  expect(await bk(2, "croc") === "buy", `${tag}: "Don't have it" didn't undo it`);
+  await page.fill("#bk-x", "Odd <b> part"); await page.click("#bk-add .btn");
+  await page.fill("#bk-note", "9 V, 15 mA"); await page.click("#bk-done");
+  await page.goto(base + "#book"); await page.waitForTimeout(100); await page.goto(base + "#book/2"); await page.waitForTimeout(150);
+  expect(await page.inputValue("#bk-note") === "9 V, 15 mA" && (await page.locator(BK).innerText()).includes("Odd <b> part") && (await page.locator("#bk-done").innerText()).includes("Done"), `${tag}: a book note, part or tick was lost`);
+  for (const n of [18, 28]) { await page.goto(base + "#book/" + n); await page.waitForTimeout(100); expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${tag}: book experiment ${n} scrolls sideways`); }
+  await shot("book");
+  await page.evaluate(() => { EB.set("myparts", []); EB.set("wishlist", []); EB.set("parts", []); EB.set("book", {}); });
 
   // Guide: first visit asks where to start.
   await page.goto(base + "#learn"); await page.waitForTimeout(200);

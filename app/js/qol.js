@@ -246,6 +246,7 @@
     (R.projects || []).forEach((p) => out.push({ t: p.title, d: p.summary || "", x: (p.parts || []).join(" ") + " " + (p.tags || []).join(" "), h: "#paths", i: "🔧", k: "Project" }));
     (EB.BRIEFS || []).forEach((b) => out.push({ t: b.title, d: b.brief, x: b.parts.join(" "), h: "#briefs", i: "📝", k: "Design brief" }));
     HUNT.forEach((h) => out.push({ t: h.title, d: h.task, x: h.q || "", h: "#hunt", i: "🏠", k: "Find it at home" }));
+    (EB.BOOK ? EB.BOOK.EX : []).forEach((e) => out.push({ t: `Experiment ${e.n}: ${e.t}`, d: e.short, x: EB.BOOK.title + " book " + e.parts.map(([k]) => EB.BOOK.PARTS[k].n).join(" "), h: "#book/" + e.n, i: "📗", k: "Book" }));
     out.push({ t: "Learning check", d: "Predictions, reviews, stage quizzes and a redo without the worked example", x: "learning check predictions reviews quiz redo", h: "#check", i: "✅", k: "Check" });
     return out;
   }

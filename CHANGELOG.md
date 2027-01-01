@@ -2,6 +2,16 @@
 
 Notable changes to the Electronics Roadmap site and the Sparkbench app, newest first.
 
+## Book companion for Make: Electronics (Sparkbench 1.39.0)
+
+- A new screen under More, "Book companion", for working through Make: Electronics, Third Edition, by Charles Platt.
+- All 30 experiments are listed with their page numbers. Each one shows the parts you own (from My parts), stand-ins that will do, and what to buy. One button adds the missing parts to your wishlist.
+- It reads the values in your resistor and capacitor kits. If you don't have a resistor value, it suggests two that add up to it.
+- Each experiment also has a question to answer first, safety notes, what to try on screen, the lessons that go with it, and space for notes.
+- Quantities follow the book's Appendix A. A few in experiments 15 to 23 are marked ❓ because they still need checking on page 297. You can add parts to any list.
+- None of the book's text or pictures are included. It isn't made or approved by the author or publisher.
+- The offline cache name is `sparkbench-v63`.
+
 ## Open lessons in Voltwren (Sparkbench 1.38.0)
 
 - 48 of the 53 "Code the chips" lessons, and 8 of the 9 boss challenges, have an "Open in Voltwren" button. It saves a file with the starter code, the board, the libraries and the parts already wired. Open the file and it starts in Voltwren, the project's own Windows electronics app (version 0.2 or newer).

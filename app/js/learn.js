@@ -157,7 +157,7 @@ EB.screen("learn", function (root) {
     return { route: st.route, n: st.i + 1, total: STEPS.length, title: st.title, icon: stepIcon(st), kindName: kindName(st) };
   };
   // For search, the notebook and teach mode.
-  EB.guideSteps = () => STEPS.map((st) => ({ route: st.route, title: st.title, icon: stepIcon(st), kind: kindName(st), tier: st.tier.name, tierId: st.tier.id, done: isDone(st),
+  EB.guideSteps = () => STEPS.map((st) => ({ route: st.route, title: st.title, icon: stepIcon(st), kind: kindName(st), tier: st.tier.name, tierId: st.tier.id, done: isDone(st), locked: stepLocked(st),
     text: st.kind === "lesson" ? st.l.title + " " + (st.l.intro || "") : st.kind === "course" ? plain(st.st.html).slice(0, 600) : st.kind === "build" ? (st.p.summary || "") + " " + (st.p.parts || []).join(" ") : "" }));
   EB.stepDone = (route) => { const st = STEPS.find((x) => x.route === route); return !!(st && isDone(st)); };
   // How far the learner has reached: used to hold back ideas that would come too early.

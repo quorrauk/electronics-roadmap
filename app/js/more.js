@@ -80,6 +80,7 @@
           <a href="#maths" class="tile wide"><span>🧮</span><b>Maths and logic track</b><small>Units, Ohm, forward voltage, power, series and parallel. Build the equations, then predict and measure. Daily drill too.</small></a>
           <a href="#degree" class="tile wide"><span>🎓</span><b>Degree syllabus</b><small>Four years in a university's order: lessons, problem sheets, labs and module exams.</small></a>
           <a href="#tutorials" class="tile wide"><span>🧰</span><b>Tutorials</b><small>Tinkercad, the multimeter, Wokwi, Falstad, KiCad and Fusion. Every step says what to click.</small></a>
+          <a href="#book" class="tile wide"><span>📗</span><b>Book companion</b><small>Working through Make: Electronics? See which parts you own for each experiment, and what to buy.</small></a>
           <a href="#learn" class="tile wide"><span>🧭</span><b>The whole guide</b><small>Every stage and step, and how far you've got.</small></a>
           <a href="#check" class="tile wide"><span>✅</span><b>Learning check</b><small>Predictions, reviews, stage quizzes, and a redo with the worked example hidden.</small></a>
           <a href="#sparkfall" class="tile wide"><span>⚡</span><b>Sparkfall: the novel</b><small>A story where your circuits, sums and code save a city. Your choices change what happens.</small></a>

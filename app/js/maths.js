@@ -10,6 +10,7 @@
   function saveMod(id, patch) { const s = state(); s[id] = Object.assign({ i: 0, v: {} }, s[id], patch); EB.set("maths", s); }
   const isDone = (id) => !!(state()[id] && state()[id].done);
   EB.mathsDone = isDone;
+  EB.mathsUnlocked = (id) => unlocked(id);
   const idx = (id) => D.MODULES.findIndex((m) => m.id === id);
   // Degree units (degree-data.js) use this same runner, each with its own list of neighbours.
   const degree = () => (EB.DEGREE ? EB.DEGREE.UNITS : []);
