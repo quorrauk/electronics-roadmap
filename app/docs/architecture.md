@@ -70,6 +70,11 @@ learner's current tier, so ideas aren't introduced too early.
 - `#check/redo/<lesson>` asks a fresh question with the worked answer hidden until submit. A miss is scheduled for review the next day.
 - Bench designs and predictions live in `sf.m[<bench id>]`.
 
+## Book companion
+- `#book` and `#book/<n>` (`js/book.js`, data in `js/book-data.js`) go alongside Make: Electronics, Third Edition. Only titles, page numbers and part quantities come from the book. Never add its text, diagrams or photos.
+- Owned parts come from My parts: resistors and capacitors by the values listed on their cards (`EB.partValues`), other parts by name. Each part's `near` is a stand-in and `wrong` is a part that looks right but won't work.
+- A part flagged `"opt"` is optional, so it's left out of the shopping list.
+
 ## Data (localStorage)
 Device keys: `ebench.profiles`, `ebench.profile` (active id), `ebench.schema` (2), `ebench.key` (optional API key).
 Each profile's data is under `ebench.p.<id>.<key>`:
@@ -83,6 +88,7 @@ Each profile's data is under `ebench.p.<id>.<key>`:
 | `explained` | your "explain it back" answers |
 | `parts` | parts box: the part categories you own |
 | `myparts` | My parts: a picture card for each part you own, under headings by kind of part (`GROUPS` in `js/myparts.js`, worked out from the name; see Parts file) |
+| `book` | book companion: experiments done, parts you said you have or don't, notes, parts you added |
 | `built` | projects built (the first profile on the web also shares `electronics-roadmap-done` with the site) |
 | `circuit`, `clinic`, `board` | sandbox circuit, fault clinic scores, whiteboard |
 | `predicted`, `review` | predict-first answers; spaced review queue (lesson id → due date and gap) |

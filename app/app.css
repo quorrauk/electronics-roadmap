@@ -1005,3 +1005,17 @@ html[data-theme="light"] .ladder .rung.base { background: #dcefff; }
 .cpu-log { font-size: .85rem; color: var(--muted); padding-left: 1.2rem; }
 .cpu-log li:first-child { color: var(--text); }
 @media (max-width: 700px) { .cpu-grid { grid-template-columns: 1fr; } }
+
+/* Book companion */
+.bk-sec summary { cursor: pointer; }
+.bk-sec summary small { color: var(--muted); }
+.bk-sec .btn { margin-top: .6rem; white-space: normal; }
+.bk-parts { list-style: none; margin: .5rem 0; padding: 0; }
+.bk-parts li { display: flex; gap: .6rem; align-items: flex-start; padding: .5rem 0; border-top: 1px solid var(--line); }
+.bk-parts li > span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.bk-parts small { display: block; color: var(--muted); line-height: 1.35; }
+.bk-parts .btn { flex: none; white-space: nowrap; }
+.bk-two { display: flex; gap: .3rem; flex: none; }
+.bk-note textarea { width: 100%; box-sizing: border-box; background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: .5rem; font: inherit; }
+.bk-links small { display: block; margin: 0; white-space: normal; }
+.bk-own summary { cursor: pointer; padding: .5rem 0; }

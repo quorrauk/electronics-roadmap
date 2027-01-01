@@ -41,6 +41,19 @@
     EB.toast("🛒 " + bits.join(" · ") + ` · <a href="#wishlist">open</a>`);
     return r;
   };
+  // Add parts from somewhere other than a build: [{ n, q, cat, note }], for the thing named in "title".
+  // A part that's already there keeps the larger quantity, because parts get reused. Returns how many were new.
+  EB.wishAdd = function (items, title) {
+    const list = load(); let added = 0;
+    items.forEach(({ n, q, cat, note }) => {
+      const k = keyOf(n), have = list.find((x) => x.k === k);
+      if (!have) { list.push({ k, n, q: q || 1, cat: cat || "", for: [title], note: note || "", got: false }); added++; return; }
+      if (!have.for.includes(title)) have.for.push(title);
+      if (have.got) { have.got = false; have.q = q || 1; added++; } else have.q = Math.max(have.q, q || 1);
+    });
+    save(list);
+    return added;
+  };
   function addCommon(id) {
     let item;
     COMMON.some(([, items]) => (item = items.find((x) => x[0] === id)));
